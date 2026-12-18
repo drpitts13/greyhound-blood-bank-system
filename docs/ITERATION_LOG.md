@@ -30060,3 +30060,19 @@ The loop was resumed after Iteration 1140, and its count of clean ticks starts a
 - `FacilityPolicyDto.From` now takes the description from the catalog. Checked live: the row now shows the current text.
 
 URS-BB-1170, FRS-BB-1288, TEST-BB-1431. Clean tick 0 of 5.
+
+## Iteration 1142 — End-user testing loop 3, tick 72: one Antibody ID group on Facility Policies (2026-12-18)
+
+### How it was tested
+
+- Read the group headings and the filter on Admin › Facility Policies.
+
+### Findings
+
+- **Antibody ID settings were split between two groups.** The page groups settings by category and has a name/key/citation filter. But five antibody identification settings were filed as "AntibodyId" and six as "Antibody ID", so the page showed two groups for one area: dosage-aware, minimum homozygous and heterozygous exclusions, supervisor review, and self-review block.
+
+### Change
+
+- All eleven are now in "Antibody ID", in the catalog and in the seeder. A test checks that no two categories differ only in spacing or case.
+
+URS-BB-1171, FRS-BB-1289, TEST-BB-1432. Clean tick 0 of 5.

@@ -1176,3 +1176,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1168 | Product fields the software does not act on are presented as reference notes, not as rules. | P2 | FRS-BB-1286 |
 | URS-BB-1169 | The facility sets how many days a tube is stored after it expires, whether tubes past that period are discarded automatically, and whether the medical director may extend a tube's expiration, including that of an expired tube still in storage. | P2 | FRS-BB-1287 |
 | URS-BB-1170 | Each facility setting is described by its current wording, including on a database that already has the setting. | P3 | FRS-BB-1288 |
+| URS-BB-1171 | Facility settings for one area appear under one heading. | P3 | FRS-BB-1289 |

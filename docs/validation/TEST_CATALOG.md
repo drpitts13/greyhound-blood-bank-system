@@ -1439,6 +1439,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1429 | D, I | `SpecimenExpirationOverrideRuleTests.Extension_IsApprovedOrRefused_AndAnUnchangedExpirationNeedsNoNewOverride`, `SpecimenExpirationExtensionTests.Extension_NeedsTheMedicalDirector_AndIsRefusedWhenTheFacilityTurnsItOff`, `SpecimenExpirationExtensionTests.ExpiredTube_CanBeExtendedByTheMedicalDirector_AndGoesBackToReceived` | URS-BB-1169 / FRS-BB-1287 |
 | TEST-BB-1430 | I | `SpecimenDiscardTests.AutoDiscard_RecordsDueTubesAsDiscarded_OnlyWhenTheFacilityTurnsItOn` | URS-BB-1169 / FRS-BB-1287 |
 | TEST-BB-1431 | A | `FacilityPolicyDescriptionTests.PolicyRow_ShowsTheCatalogDescription_NotTheStoredCopy` (loop 3 tick 71) | URS-BB-1170 / FRS-BB-1288 |
+| TEST-BB-1432 | D | `FacilityPolicyCategoryTests.EachCategory_IsSpelledOneWay` (loop 3 tick 72) | URS-BB-1171 / FRS-BB-1289 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

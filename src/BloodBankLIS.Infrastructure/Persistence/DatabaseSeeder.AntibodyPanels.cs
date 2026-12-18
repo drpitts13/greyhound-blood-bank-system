@@ -14,35 +14,35 @@ public static partial class DatabaseSeeder
             context,
             FacilityPolicyKeys.AntibodyIdDosageAware,
             "true",
-            "AntibodyId",
+            "Antibody ID",
             "Heterozygous cells do not rule out dosage-sensitive antibodies during assistance.",
             ct);
         await EnsureSettingAsync(
             context,
             FacilityPolicyKeys.AntibodyIdMinHomozygousExclusions,
             "1",
-            "AntibodyId",
+            "Antibody ID",
             "Minimum homozygous negative cells required to exclude a dosage-sensitive antibody.",
             ct);
         await EnsureSettingAsync(
             context,
             FacilityPolicyKeys.AntibodyIdMinHeterozygousExclusions,
             "2",
-            "AntibodyId",
+            "Antibody ID",
             "Minimum antigen-positive negative cells required to exclude when dosage-aware evaluation is off.",
             ct);
         await EnsureSettingAsync(
             context,
             FacilityPolicyKeys.AntibodyIdRequireSupervisorReview,
             "true",
-            "AntibodyId",
+            "Antibody ID",
             "Supervisor review is required before an antibody-identification workup can complete.",
             ct);
         await EnsureSettingAsync(
             context,
             FacilityPolicyKeys.AntibodyIdBlockSelfReview,
             "true",
-            "AntibodyId",
+            "Antibody ID",
             "The interpreting technologist cannot also perform supervisor review.",
             ct);
     }
