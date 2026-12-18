@@ -25,7 +25,8 @@ public sealed record FacilityPolicyDto(
         setting.Value,
         definition.Category,
         definition.DisplayName,
-        setting.Description ?? definition.Description,
+        // The catalog text, not the copy stored when the setting was added, which goes stale when the wording changes.
+        definition.Description,
         definition.Citation,
         definition.Kind.ToString(),
         definition.DefaultValue,

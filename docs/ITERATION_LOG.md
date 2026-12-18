@@ -30042,3 +30042,21 @@ No change. Clean tick 5 of 5: end-user testing loop 2 is complete, so the schedu
   - Fixed in passing: a tube with an extended expiration no longer asks for the override again on every later edit.
 
 URS-BB-1169, FRS-BB-1287, TEST-BB-1429, TEST-BB-1430.
+
+## Iteration 1141 — End-user testing loop 3, tick 71: Facility Policies shows each setting's current description (2026-12-18)
+
+The loop was resumed after Iteration 1140, and its count of clean ticks starts again at 0.
+
+### How it was tested
+
+- Read Admin › Facility Policies after Iteration 1140 reworded *Tube storage days after expiration*.
+
+### Findings
+
+- **The page showed the old wording.** It preferred the description stored on the setting's row over the catalog's. That copy is written only when the setting is added or saved, so any rewording since then never reached a database that already had the setting. In the dev database the storage-days row still read "Days a stored patient tube is kept after its expiration…".
+
+### Change
+
+- `FacilityPolicyDto.From` now takes the description from the catalog. Checked live: the row now shows the current text.
+
+URS-BB-1170, FRS-BB-1288, TEST-BB-1431. Clean tick 0 of 5.
