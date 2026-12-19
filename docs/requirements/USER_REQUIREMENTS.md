@@ -1193,3 +1193,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1185 | The in-page reference panels on Instrument Interfaces and Order & Test Rules are named apart from page help, and the instrument one comes into view when opened. | P3 | FRS-BB-1303 |
 | URS-BB-1186 | The report designer's SQL reference is named apart from page help and comes into view when opened; Roles says what a security level is for. | P3 | FRS-BB-1304 |
 | URS-BB-1187 | An exception that is always a hard stop does not offer a security level or an Overridable setting, since neither has any effect. | P3 | FRS-BB-1305 |
+| URS-BB-1188 | On Users, the periodic access review does not push the user list down; it sits folded below the list and says when the last review was recorded. | P3 | FRS-BB-1306 |

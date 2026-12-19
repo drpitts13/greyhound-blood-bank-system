@@ -22,7 +22,7 @@ Status is active, locked, or inactive. Lock is what you do after five failed pas
 
 ## Access review
 
-Review who can sign in at the interval your facility sets. **Last sign-in** shows when each person last signed in ("Never" if they have not). Tick **Active, not signed in for … days** (90 by default; choose your own) to list active accounts that look unused, marked **Dormant**; service accounts are not listed. Deactivate or change roles on each account as usual, with a reason. Then type what you checked and decided and choose **Record access review**: the audit trail keeps every active account with its roles and last sign-in at that moment, and the page shows when the last review was recorded and by whom. Recording changes no account.
+Review who can sign in at the interval your facility sets. **Last sign-in** shows when each person last signed in ("Never" if they have not). Tick **Active, not signed in for … days** (90 by default; choose your own) to list active accounts that look unused, marked **Dormant**; service accounts are not listed. Deactivate or change roles on each account as usual, with a reason. Then open **Access review** below the user list (its heading shows when the last one was recorded), type what you checked and decided, and choose **Record access review**: the audit trail keeps every active account with its roles and last sign-in at that moment, and the page shows when the last review was recorded and by whom. Recording changes no account.
 
 ## Privilege changes
 

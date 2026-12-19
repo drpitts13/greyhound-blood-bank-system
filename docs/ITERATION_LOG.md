@@ -30456,3 +30456,18 @@ Admin › Exceptions lists four stops that the software never looks up: ABO inco
 - The intro and help say these rows have no level or override setting.
 
 No blocking changed: these stops were hard stops before and still are. URS-BB-1187, FRS-BB-1305, TEST-BB-1448. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
+
+## Iteration 1168 — End-user testing loop 3, tick 96: access review below the user list (2026-12-19)
+
+### Finding
+
+Admin › Users opened with the access review form (last review, a note field and Record access review) above the user list. That form is used at the interval the facility sets, perhaps quarterly, while the list is used every time the page opens. The occasional task pushed the everyday one down.
+
+### Change
+
+- The access review is now a folded section below the user list.
+- Its heading shows when the last review was recorded and by whom, or "none recorded yet", so the status can be seen without opening it.
+- Recording works as before.
+- The help says where to find it.
+
+URS-BB-1188, FRS-BB-1306, TEST-BB-1449. This tick found an issue, so the count of clean ticks starts again at 0 of 5.

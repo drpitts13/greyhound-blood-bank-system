@@ -1456,6 +1456,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1446 | U | `ReferencePanelTests.ReferencePanels_AreNamedApartFromHelp_AndTheInstrumentOneScrollsIntoView` | URS-BB-1185 / FRS-BB-1303 |
 | TEST-BB-1447 | U | `RolesAndSqlReferenceTests.SecurityLevel_IsExplained_AndTheSqlReferenceScrollsIntoView` | URS-BB-1186 / FRS-BB-1304 |
 | TEST-BB-1448 | U | `ExceptionsReferenceOnlyTests.ReferenceOnlyStop_HasNoLevelOrOverrideSetting` | URS-BB-1187 / FRS-BB-1305 |
+| TEST-BB-1449 | U | `UsersAccessReviewPlacementTests.AccessReview_IsFoldedBelowTheUserList` | URS-BB-1188 / FRS-BB-1306 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

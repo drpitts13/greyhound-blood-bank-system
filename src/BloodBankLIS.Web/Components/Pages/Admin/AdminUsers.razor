@@ -15,24 +15,6 @@
 
 <Outcome Value="_feedback" />
 
-@* Periodic access review: who can sign in, with which roles, and who has not signed in for a while. *@
-<div class="bb-card" style="margin-top:1rem;" data-access-review>
-    <div class="bb-card-title"><h3>Access review</h3></div>
-    @if (_lastReview is { } review)
-    {
-        <p class="muted" style="margin:0 0 .5rem;">Last recorded @review.ReviewedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm") by @review.ReviewedBy (@review.ActiveAccounts active accounts): @review.Note</p>
-    }
-    else
-    {
-        <p class="muted" style="margin:0 0 .5rem;">No access review recorded yet.</p>
-    }
-    <div class="form-row" style="align-items:flex-end;">
-        <div class="field" style="flex:2;"><label>What was reviewed and decided</label><input @bind="_reviewNote" @bind:event="oninput" placeholder="e.g. Quarterly review: roles checked against staffing list; 2 dormant accounts deactivated" /></div>
-        <button class="btn btn-secondary" disabled="@(_busy || string.IsNullOrWhiteSpace(_reviewNote))" @onclick="RecordReviewAsync" data-record-review>Record access review</button>
-    </div>
-    <p class="muted" style="margin:.25rem 0 0;">Recording keeps every active account with its roles and last sign-in in the audit trail. It changes no account.</p>
-</div>
-
 <div class="bb-card" style="margin-top:1rem;">
     <div class="flex gap" style="margin-bottom:.6rem;align-items:center;flex-wrap:wrap;">
         <input style="flex:1;" placeholder="Filter by username, name or role" @bind="_filter" @bind:event="oninput" />
@@ -95,6 +77,24 @@
         </div>
     }
 </div>
+
+@* Periodic access review: who can sign in, with which roles, and who has not signed in for a while. *@
+<details class="bb-card" style="margin-top:1rem;" data-access-review>
+    <summary><strong>Access review</strong> <span class="muted">@(_lastReview is { } lastReview ? $"last recorded {lastReview.ReviewedUtc.ToLocalTime():yyyy-MM-dd} by {lastReview.ReviewedBy}" : "none recorded yet")</span></summary>
+    @if (_lastReview is { } review)
+    {
+        <p class="muted" style="margin:0 0 .5rem;">Last recorded @review.ReviewedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm") by @review.ReviewedBy (@review.ActiveAccounts active accounts): @review.Note</p>
+    }
+    else
+    {
+        <p class="muted" style="margin:0 0 .5rem;">No access review recorded yet.</p>
+    }
+    <div class="form-row" style="align-items:flex-end;">
+        <div class="field" style="flex:2;"><label>What was reviewed and decided</label><input @bind="_reviewNote" @bind:event="oninput" placeholder="e.g. Quarterly review: roles checked against staffing list; 2 dormant accounts deactivated" /></div>
+        <button class="btn btn-secondary" disabled="@(_busy || string.IsNullOrWhiteSpace(_reviewNote))" @onclick="RecordReviewAsync" data-record-review>Record access review</button>
+    </div>
+    <p class="muted" style="margin:.25rem 0 0;">Recording keeps every active account with its roles and last sign-in in the audit trail. It changes no account.</p>
+</details>
 
 @if (_editing is not null)
 {
