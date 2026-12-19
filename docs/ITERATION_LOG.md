@@ -30264,3 +30264,15 @@ The reactions list on Admin › Reactions and Treatments has every CDC NHSN hemo
 - Nothing is blocked.
 
 URS-BB-1177, FRS-BB-1295, TEST-BB-1438. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
+
+## Iteration 1155 — End-user testing loop 3, tick 83: Reaction Workup, nothing to fix (2026-12-19)
+
+Admin › Reaction Workup was checked against the eight criteria.
+
+- **Navigation:** the header links to Test Groupers and to the reaction investigations.
+- **The page:** one choice per specimen, pre-transfusion and post-transfusion. Each is set (TRX-PRE and TRX-POST), with the chosen group's tests listed under it: ABORH and DAT, then ABORH, DAT and ABSC.
+- **Choices offered:** only active, released Test Groupers.
+- **Blocking:** while a specimen has no group chosen, its workup cannot be ordered and the investigation cannot be closed. That is a setup precondition for the required workup, the page says so, and the seeded setup meets it.
+- **Changes:** versioned and need a change reason.
+
+No change. Clean tick 1 of 5.
