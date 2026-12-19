@@ -30592,3 +30592,23 @@ Choosing **History** on a row opened a panel headed only "History", below the li
 - The four pages head it "History: <code>".
 
 URS-BB-1194, FRS-BB-1313, TEST-BB-1460. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1178 — End-user testing loop 3, tick 106: Phases explains how to set a phase up (2026-12-19)
+
+### Review
+
+Admin › Phases was reviewed live. The four seeded phases (IS, 37°C, AHG, check cells) are listed. **New phase** can add any further reading, such as room temperature, 4°C, enzyme or PEG. The editor has Include in interpretation, Check cell with Validates phase, a reason beside Save, and Deactivate. History is headed "History: CC" after tick 105.
+
+### Finding
+
+The page's **How it works** held one line about how the list labels a phase with a blank name. It said nothing about building a phase.
+
+### Change
+
+How it works now explains:
+
+- adding a phase for each reading, in bench order;
+- what Include in interpretation and Check cell / Validates phase do;
+- deactivating a phase and adding a new one instead of redefining it.
+
+URS-BB-1195, FRS-BB-1314, TEST-BB-1461. This tick found an issue, so the count of clean ticks stays at 0 of 5.

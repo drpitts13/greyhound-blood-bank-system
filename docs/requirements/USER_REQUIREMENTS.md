@@ -1200,3 +1200,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1192 | An antibody panel lot's panel name and expiry date can be corrected after it is created, even once workups have used it, with a reason, without re-entering the lot. | P2 | FRS-BB-1311 |
 | URS-BB-1193 | An antibody panel manufacturer's name can be corrected with a reason without re-creating the manufacturer or its lots. | P3 | FRS-BB-1312 |
 | URS-BB-1194 | A change-history panel opened from a configuration list names the item it shows and comes into view when opened. | P3 | FRS-BB-1313 |
+| URS-BB-1195 | The Phases page explains how to set a phase up: adding readings, interpretation, check cells and retiring a phase. | P3 | FRS-BB-1314 |
