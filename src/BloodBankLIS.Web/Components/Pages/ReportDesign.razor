@@ -59,9 +59,9 @@ else
             <div class="bb-card">
                 <div class="bb-card-title">
                     <h3>SQL</h3>
-                    <button class="btn btn-ghost btn-sm" @onclick="() => _showSqlHelp = !_showSqlHelp">@(_showSqlHelp ? "Hide help" : "Help")</button>
+                    <button class="btn btn-ghost btn-sm" @onclick="() => _showSqlHelp = !_showSqlHelp">@(_showSqlHelp ? "Hide SQL reference" : "SQL reference")</button>
                 </div>
-                <p class="muted">One SELECT or WITH … SELECT. FROM and JOIN may use only the reporting views in Help. Comments and writes are rejected.</p>
+                <p class="muted">One SELECT or WITH … SELECT. FROM and JOIN may use only the reporting views listed in the SQL reference. Comments and writes are rejected.</p>
                 <textarea rows="12" @bind="_sql" disabled="@_systemOwned"></textarea>
                 <div style="margin-top:.5rem;">
                     <button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="ValidateSqlAsync">Validate</button>

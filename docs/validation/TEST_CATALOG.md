@@ -1454,6 +1454,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1444 | U | `ValidatedConfigEditReasonTests.EditForms_HaveTheReason` | URS-BB-1183 / FRS-BB-1301 |
 | TEST-BB-1445 | I | `OrderingLocationHl7Tests.InboundCode_KeepsTheNameAndMapping_AndAnUnknownCodeAddsABlankNamedLocation` | URS-BB-1184 / FRS-BB-1302 |
 | TEST-BB-1446 | U | `ReferencePanelTests.ReferencePanels_AreNamedApartFromHelp_AndTheInstrumentOneScrollsIntoView` | URS-BB-1185 / FRS-BB-1303 |
+| TEST-BB-1447 | U | `RolesAndSqlReferenceTests.SecurityLevel_IsExplained_AndTheSqlReferenceScrollsIntoView` | URS-BB-1186 / FRS-BB-1304 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

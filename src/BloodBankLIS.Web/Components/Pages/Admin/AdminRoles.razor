@@ -31,7 +31,7 @@
     {
         <div class="table-scroll">
         <table class="bb">
-            <thead><tr><th>Role</th><th>Description</th><th>Level</th><th>Permissions</th><th></th></tr></thead>
+            <thead><tr><th>Role</th><th>Description</th><th>Security level</th><th>Permissions</th><th></th></tr></thead>
             <tbody>
                 @foreach (var r in _roles)
                 {
@@ -61,7 +61,8 @@
         <div class="form-row">
             <div class="field"><label>Name</label><input @bind="_editing.Name" disabled="@(_editId is not null)" /></div>
             <div class="field"><label>Description</label><input @bind="_editing.Description" /></div>
-            <div class="field"><label>Security level</label><input type="number" min="0" @bind="_editing.SecurityLevel" /></div>
+            <div class="field"><label>Security level</label><input type="number" min="0" @bind="_editing.SecurityLevel" />
+                <span class="muted" style="font-size:.85rem;" data-security-level-hint>An override in <a href="/admin/exceptions">Exceptions</a> needs this level or higher as well as the permission.</span></div>
         </div>
 
         <div class="field">

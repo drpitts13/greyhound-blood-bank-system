@@ -30427,3 +30427,17 @@ Nothing to change. Clean tick: 1 of 5.
 - The help topics use the new names.
 
 URS-BB-1185, FRS-BB-1303, TEST-BB-1446. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
+
+## Iteration 1166 — End-user testing loop 3, tick 94: SQL reference and security level (2026-12-19)
+
+### Findings
+
+- **The report designer's SQL "Help" had the tick 93 problem.** In SQL mode, Help opened the list of allowed views and functions below the whole editor, out of view, under a name that read like the page help.
+- **Admin › Roles showed an unexplained number.** A bare "Level" column (0 to 3) and a "Security level" field with nothing to say what the number does. Only the help topic explained that exception overrides need a minimum level.
+
+### Change
+
+- The SQL button and panel now read **SQL reference**, and the panel scrolls into view when opened. The SQL card's note names it.
+- The Roles column now reads **Security level**. The edit form says under the field that an override in Exceptions needs this level or higher as well as the permission, with a link to Exceptions.
+
+Roles was opened and the edit form was looked at without saving. URS-BB-1186, FRS-BB-1304, TEST-BB-1447. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
