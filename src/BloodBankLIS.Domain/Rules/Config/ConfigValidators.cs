@@ -286,6 +286,7 @@ public static class CrossmatchSettingsValidator
     public const string MinVisitsCode = "XMSET.EXM.VISITS";
     public const string MinSpecimensCode = "XMSET.EXM.SPECIMENS";
     public const string MinTestsCode = "XMSET.EXM.TESTS";
+    public const string ElectronicSameAsSerologicCode = "XMSET.EXM.SAME";
 
     public static RuleEvaluation Validate(
         CrossmatchSettings settings,
@@ -331,6 +332,16 @@ public static class CrossmatchSettingsValidator
                 "The electronic crossmatch test must use the Crossmatch result type (not complex)."));
         }
 
+        // The electronic test is what an eligible patient gets instead of a serologic crossmatch, so one test cannot be both.
+        if (!string.IsNullOrWhiteSpace(settings.ElectronicCrossmatchTestCode)
+            && (SameCode(settings.ElectronicCrossmatchTestCode, settings.NegativeAntibodyHistoryTestCode)
+                || SameCode(settings.ElectronicCrossmatchTestCode, settings.PositiveAntibodyHistoryTestCode)))
+        {
+            results.Add(RuleResult.HardStop(
+                ElectronicSameAsSerologicCode,
+                $"'{settings.ElectronicCrossmatchTestCode.Trim()}' is set as both the electronic crossmatch test and a serologic default. Choose a different test for one of them."));
+        }
+
         if (settings.ElectronicXmMinimumVisits < 1)
         {
             results.Add(RuleResult.HardStop(MinVisitsCode, "Electronic XM minimum visits must be at least 1."));
@@ -348,6 +359,9 @@ public static class CrossmatchSettingsValidator
 
         return new RuleEvaluation(results);
     }
+
+    private static bool SameCode(string? a, string? b) =>
+        !string.IsNullOrWhiteSpace(b) && string.Equals(a?.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
 
     private static void AddSerologicTestCheck(
         List<RuleResult> results,

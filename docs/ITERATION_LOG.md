@@ -30495,3 +30495,16 @@ Admin › Compatibility Tables shows the seeded active table, PLACEHOLDER-1, wit
 The version name PLACEHOLDER-1 and policy PLACEHOLDER-POLICY-1 are deliberate. The seeded table carries the note that institutional policy review and medical director approval are needed before clinical use, and the name keeps that visible until a facility builds its own version.
 
 URS-BB-1189, FRS-BB-1307, TEST-BB-1450. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
+
+## Iteration 1171 — End-user testing loop 3, tick 99: electronic and serologic crossmatch kept apart (2026-12-19)
+
+### Finding
+
+On Admin › Crossmatch Settings, both serologic default lists (negative and positive antibody history) offered the Electronic Crossmatch test, and the Electronic XM test list offered the serologic Crossmatch. Nothing stopped one test being saved in both roles. Serologic defaults are what a patient gets when not eligible for electronic crossmatch, so making the electronic test a serologic default would attach the electronic test to exactly the patients who need serology. The catalog has no flag that marks a test as electronic, so the lists could not tell the two kinds apart.
+
+### Change
+
+- The serologic lists leave out the test chosen as the electronic crossmatch test, and the electronic list leaves out the two serologic defaults.
+- Saving with one test in both roles is refused (`XMSET.EXM.SAME`) with a message saying which test it is.
+
+This is a configuration check on Save. Nothing at the bench is blocked, and the dev settings (XM, CXM and EXM) already meet it. URS-BB-1190, FRS-BB-1308, FRS-BB-1309, TEST-BB-1451, TEST-BB-1452. This tick found an issue, so the count of clean ticks starts again at 0 of 5.

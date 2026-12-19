@@ -1458,6 +1458,8 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1448 | U | `ExceptionsReferenceOnlyTests.ReferenceOnlyStop_HasNoLevelOrOverrideSetting` | URS-BB-1187 / FRS-BB-1305 |
 | TEST-BB-1449 | U | `UsersAccessReviewPlacementTests.AccessReview_IsFoldedBelowTheUserList` | URS-BB-1188 / FRS-BB-1306 |
 | TEST-BB-1450 | I | `SeederTests.Seed_BaseCompatibilityRow_IsDescribedInWords_AndOnlyTheEarlierSeedTextIsReworded` | URS-BB-1189 / FRS-BB-1307 |
+| TEST-BB-1451 | U | `CrossmatchSettingsValidatorTests.Validate_ElectronicTestUsedAsSerologicDefault_IsHardStop` | URS-BB-1190 / FRS-BB-1308 |
+| TEST-BB-1452 | U | `CrossmatchSettingsChoicesTests.SerologicAndElectronicLists_LeaveEachOtherOut` | URS-BB-1190 / FRS-BB-1309 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

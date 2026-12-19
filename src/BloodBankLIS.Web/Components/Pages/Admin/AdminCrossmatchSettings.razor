@@ -31,7 +31,7 @@ else if (_settings is not null)
             <div class="field">
                 <label>Default test — negative antibody history</label>
                 <select @bind="_negCode" disabled="@(!CanEdit)">
-                    @foreach (var t in SerologicTests)
+                    @foreach (var t in SerologicChoices)
                     {
                         <option value="@t.Code">@t.Name (@t.Code) — @Ui.EnumText(t.ResultValueType)</option>
                     }
@@ -40,7 +40,7 @@ else if (_settings is not null)
             <div class="field">
                 <label>Default test — positive antibody history</label>
                 <select @bind="_posCode" disabled="@(!CanEdit)">
-                    @foreach (var t in SerologicTests)
+                    @foreach (var t in SerologicChoices)
                     {
                         <option value="@t.Code">@t.Name (@t.Code) — @Ui.EnumText(t.ResultValueType)</option>
                     }
@@ -114,8 +114,15 @@ else if (_settings is not null)
     private IEnumerable<CrossmatchTestOptionDto> SerologicTests =>
         _settings?.CrossmatchTests ?? Enumerable.Empty<CrossmatchTestOptionDto>();
 
+    // One test cannot be both: the serologic lists leave out the electronic test, and the electronic list leaves out
+    // the serologic defaults.
+    private IEnumerable<CrossmatchTestOptionDto> SerologicChoices =>
+        SerologicTests.Where(t => !string.Equals(t.Code, _exmCode, StringComparison.OrdinalIgnoreCase));
+
     private IEnumerable<CrossmatchTestOptionDto> ElectronicTests =>
-        SerologicTests.Where(t => t.ResultValueType == ResultValueType.Crossmatch);
+        SerologicTests.Where(t => t.ResultValueType == ResultValueType.Crossmatch
+            && !string.Equals(t.Code, _negCode, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(t.Code, _posCode, StringComparison.OrdinalIgnoreCase));
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 

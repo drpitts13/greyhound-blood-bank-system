@@ -1303,6 +1303,8 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1187 / FRS-BB-1305 | Reference-only exceptions show no level or override setting | `AdminExceptions.razor` | TEST-BB-1448 | U | |
 | URS-BB-1188 / FRS-BB-1306 | Access review folded below the user list | `AdminUsers.razor` | TEST-BB-1449 | U | |
 | URS-BB-1189 / FRS-BB-1307 | Seeded RBC-ABO-BASE row described in words | `DatabaseSeeder.cs` | TEST-BB-1450 | I | |
+| URS-BB-1190 / FRS-BB-1308 | Electronic XM test cannot be a serologic default | `ConfigValidators.cs` | TEST-BB-1451 | U | |
+| URS-BB-1190 / FRS-BB-1309 | Crossmatch Settings lists leave each other out | `AdminCrossmatchSettings.razor` | TEST-BB-1452 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |
