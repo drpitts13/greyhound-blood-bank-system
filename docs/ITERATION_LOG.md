@@ -30441,3 +30441,18 @@ URS-BB-1185, FRS-BB-1303, TEST-BB-1446. This tick found an issue, so the count o
 - The Roles column now reads **Security level**. The edit form says under the field that an override in Exceptions needs this level or higher as well as the permission, with a link to Exceptions.
 
 Roles was opened and the edit form was looked at without saving. URS-BB-1186, FRS-BB-1304, TEST-BB-1447. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
+
+## Iteration 1167 — End-user testing loop 3, tick 95: reference-only exceptions lose their dead settings (2026-12-19)
+
+### Finding
+
+Admin › Exceptions lists four stops that the software never looks up: ABO incompatibility, Rh incompatibility, ABO/Rh unknown and crossmatch required. They are always hard stops. Each still showed a minimum level (0) and "Overridable: No", and the editor let you change both. The intro then had to warn that they "stay hard stops whatever Overridable says". These were settings that do nothing.
+
+### Change
+
+- Reference-only rows show — for Min security level and Overridable.
+- Their editor hides both fields and keeps the note saying the code is not looked up. Saved values are not changed.
+- The column reads **Min security level**, as on Roles.
+- The intro and help say these rows have no level or override setting.
+
+No blocking changed: these stops were hard stops before and still are. URS-BB-1187, FRS-BB-1305, TEST-BB-1448. This tick found an issue, so the count of clean ticks starts again at 0 of 5.

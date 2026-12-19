@@ -15,7 +15,7 @@
         }
     </div>
 </div>
-<p class="muted">Catalog of clinical exceptions and the minimum security level required to override them. Override + e-sign still uses this catalog on the chart. Only the stops marked <strong>Can be overridden</strong> in the Used for column look up their definition here; the others are listed for reference and stay hard stops whatever Overridable says.</p>
+<p class="muted">Catalog of clinical exceptions and the minimum security level required to override them. Override + e-sign still uses this catalog on the chart. Only the stops marked <strong>Can be overridden</strong> in the Used for column look up their definition here; the others are listed for reference and are always hard stops, so they have no level or override setting.</p>
 
 <Outcome Value="_feedback" />
 
@@ -37,15 +37,24 @@
     {
         <div class="table-scroll">
         <table class="bb">
-            <thead><tr><th>Rule code</th><th>Name</th><th>Min level</th><th>Overridable</th><th>Used for</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Rule code</th><th>Name</th><th>Min security level</th><th>Overridable</th><th>Used for</th><th>Status</th><th></th></tr></thead>
             <tbody>
                 @foreach (var e in Filtered)
                 {
                     <tr>
                         <td class="mono">@e.RuleCode</td>
                         <td>@e.Name</td>
-                        <td>@e.MinSecurityLevel</td>
-                        <td>@(e.IsOverridable ? "Yes" : "No")</td>
+                        @if (ExceptionOverridePolicy.IsUsedForOverride(e.RuleCode))
+                        {
+                            <td>@e.MinSecurityLevel</td>
+                            <td>@(e.IsOverridable ? "Yes" : "No")</td>
+                        }
+                        else
+                        {
+                            @* A reference-only stop is never looked up, so its level and Overridable do nothing. *@
+                            <td class="muted" data-reference-only>—</td>
+                            <td class="muted">—</td>
+                        }
                         <td data-override-use>@(ExceptionOverridePolicy.IsUsedForOverride(e.RuleCode) ? "Can be overridden" : "Reference only: always a hard stop")</td>
                         <td>@(e.IsActive ? "Active" : "Inactive")</td>
                         <td class="right nowrap">
@@ -88,11 +97,17 @@
         <div class="form-row">
             <div class="field"><label>Rule code</label><input class="mono" @bind="_draft.RuleCode" disabled="@(_editId is not null)" /></div>
             <div class="field"><label>Name</label><input @bind="_draft.Name" /></div>
-            <div class="field"><label>Min security level</label><input type="number" min="0" @bind="_draft.MinSecurityLevel" /></div>
+            @if (!IsReferenceOnly)
+            {
+                <div class="field" data-min-level><label>Min security level</label><input type="number" min="0" @bind="_draft.MinSecurityLevel" /></div>
+            }
         </div>
         <div class="field"><label>Description</label><input @bind="_draft.Description" /></div>
-        <label class="flex" style="gap:.35rem; margin-top:.4rem;"><input type="checkbox" @bind="_draft.IsOverridable" /> Overridable</label>
-        @if (!string.IsNullOrWhiteSpace(_draft.RuleCode) && !ExceptionOverridePolicy.IsUsedForOverride(_draft.RuleCode))
+        @if (!IsReferenceOnly)
+        {
+            <label class="flex" style="gap:.35rem; margin-top:.4rem;"><input type="checkbox" @bind="_draft.IsOverridable" /> Overridable</label>
+        }
+        @if (IsReferenceOnly)
         {
             <p class="muted" data-override-reference-note>The software does not look up @_draft.RuleCode before stopping, so this definition does not create an override. Overrides are available for: @string.Join(", ", ExceptionOverridePolicy.OverrideCodes).</p>
         }
@@ -208,4 +223,8 @@
             IsOverridable = e.IsOverridable
         };
     }
+
+    // A typed code that the software never looks up: hide the settings that would do nothing.
+    private bool IsReferenceOnly => _draft is not null && !string.IsNullOrWhiteSpace(_draft.RuleCode)
+        && !ExceptionOverridePolicy.IsUsedForOverride(_draft.RuleCode);
 }

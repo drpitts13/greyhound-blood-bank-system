@@ -1192,3 +1192,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1184 | An inbound HL7 order does not rename an ordering location or change the HL7 mapping code set in Admin; the Ordering Locations page explains its fields in plain words. | P2 | FRS-BB-1302 |
 | URS-BB-1185 | The in-page reference panels on Instrument Interfaces and Order & Test Rules are named apart from page help, and the instrument one comes into view when opened. | P3 | FRS-BB-1303 |
 | URS-BB-1186 | The report designer's SQL reference is named apart from page help and comes into view when opened; Roles says what a security level is for. | P3 | FRS-BB-1304 |
+| URS-BB-1187 | An exception that is always a hard stop does not offer a security level or an Overridable setting, since neither has any effect. | P3 | FRS-BB-1305 |
