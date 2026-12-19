@@ -30107,3 +30107,17 @@ No change. Clean tick 1 of 5.
 - Each of the four pages it serves has the coded comment field: the patient header and new patient, chart orders, chart specimens, and the test line comment.
 
 No change. Clean tick 2 of 5.
+
+## Iteration 1145 — End-user testing loop 3, tick 75: Specimen Labels, nothing to fix (2026-12-18)
+
+### How it was tested
+
+- Read Admin › Specimen Labels. Nothing was created or saved.
+
+### Findings
+
+- Two default designs: a tube label (2 × 1 in, 7 elements) and an aliquot label (1.5 × 0.5 in, 5 elements), each versioned and opened with Design.
+- New design offers tube or aliquot, six common label sizes plus Custom, and a start from a starter layout for the size or from a copy of an existing design.
+- The intro says one design per purpose is the default and the others are chosen when printing.
+
+No change. Clean tick 3 of 5.
