@@ -30756,3 +30756,19 @@ The card read "ISBT product code —" for this unit, which Inventory lists as E0
 The card falls back to the product's ISBT code, as Inventory and MTP packing already do. It shows "—" only when neither is known.
 
 URS-BB-1200, FRS-BB-1319, TEST-BB-1467. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1187 — End-user testing loop 3, tick 115: ISBT Product Codes clean (1/5) (2026-12-19)
+
+Admin › ISBT Product Codes was reviewed live.
+
+- **Licensed-code readiness** shows "Not ready". There are 51 product description codes, 10 ABO/RhD codes and 1 collection type, all placeholders or the US public subset pending ICCBBA. The 20 products and units that use a placeholder code are listed in a collapsed section, so the catalog is not pushed down.
+- **Import licensed extract…** takes any of these, each with the standard version, a reason and the license acknowledgment:
+  - uploaded CSV, TSV, TXT or JSON files;
+  - drop-folder files;
+  - pasted licensee JSON;
+  - a single code added by hand, for example a new supplier product.
+
+  Placeholder or pending versions are rejected.
+- The catalog lists every code with its description, class, extended division flag, status and version.
+
+Loading the full licensed table needs the facility's ICCBBA licence (OCD-004). This software does not invent codes, so none were added. Nothing needed changing: clean tick 1 of 5. Nothing was imported or saved.
