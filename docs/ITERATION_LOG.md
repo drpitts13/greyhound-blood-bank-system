@@ -30471,3 +30471,9 @@ Admin › Users opened with the access review form (last review, a note field an
 - The help says where to find it.
 
 URS-BB-1188, FRS-BB-1306, TEST-BB-1449. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
+
+## Iteration 1169 — End-user testing loop 3, tick 97: Database backups reviewed, nothing found (2026-12-19)
+
+Admin › Database backups was reviewed live. The status line gives the last verified backup, the schedule, when a backup counts as overdue, how many files are kept and the folder. Each recent backup shows its trigger, file, size, integrity check and the audit-trail manifest that proves what it contains. Scheduled rows read "Scheduled · DEV_ADMIN" only because dev mode signs background work as the dev administrator. Outside dev mode, `HttpCurrentUser` records them as "system". Back up now was not pressed. Nothing to change.
+
+Clean tick: 1 of 5.
