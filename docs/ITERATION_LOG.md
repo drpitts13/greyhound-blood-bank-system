@@ -30772,3 +30772,23 @@ Admin › ISBT Product Codes was reviewed live.
 - The catalog lists every code with its description, class, extended division flag, status and version.
 
 Loading the full licensed table needs the facility's ICCBBA licence (OCD-004). This software does not invent codes, so none were added. Nothing needed changing: clean tick 1 of 5. Nothing was imported or saved.
+
+## Iteration 1188 — End-user testing loop 3, tick 116: Interface Setup wording and duplicate notes (2026-12-19)
+
+### Review
+
+Admin › Interface Setup (`/admin/hl7`) was reviewed live. No interfaces are configured, and the page says 13 outbound messages are waiting. **New interface** offers vendor presets or a custom mapping, type, direction, MLLP or file transport, host and port or drop folder, the MSH applications and facilities, ACK timeout, retries, logging, replay, and the handling of times without a UTC offset. Nothing was saved.
+
+### Findings
+
+- Interface type read "Adt" and "Bpam", the raw names, where the other acronyms on the page (MLLP, HL7) are capitalised.
+- The note that the API binds inbound MLLP on startup appeared twice: in How it works and again in a paragraph under the form, together with the polling settings.
+- The path field for a non-file transport was labelled "Path (file / HTTP)". HTTP is not a transport choice.
+
+### Change
+
+- ADT and BPAM are added to the shared acronym list.
+- The polling detail moves into How it works and the duplicate paragraph is removed.
+- The field reads "Path".
+
+URS-BB-1201, FRS-BB-1320, TEST-BB-1468. This tick found an issue, so the count of clean ticks goes back to 0 of 5.

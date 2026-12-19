@@ -1206,3 +1206,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1198 | Pathogen reduction can be set up as a modification rule and performed on a unit like any one-unit modification. | P2 | FRS-BB-1317 |
 | URS-BB-1199 | A product's shelf life, entered in hours, is also shown in days so a mistyped value is easy to see. | P3 | FRS-BB-1318 |
 | URS-BB-1200 | Modify Products shows a unit's ISBT product code the same way the inventory list does. | P3 | FRS-BB-1319 |
+| URS-BB-1201 | Interface Setup names interface types plainly and gives its connection notes once. | P3 | FRS-BB-1320 |

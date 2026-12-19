@@ -22,6 +22,7 @@
     <ul>
         <li>Apply an EHR or billing preset, or map this application's data items to HL7 fields.</li>
         <li>Inbound MLLP is bound by the API on startup. Restart the API after enabling an inbound listener or changing its port.</li>
+        <li data-hl7-polling>Outbound results (ORU) and charges (DFT) are sent to the enabled outbound MLLP host and port or file-drop folder every <code>Hl7:Mllp:OutboundIntervalSeconds</code>, or at once with Send on the HL7 page. Inbound file-drop folders are read every <code>Hl7:FileDrop:IntervalSeconds</code> (default 15; 0 turns it off).</li>
     </ul>
 </details>
 
@@ -108,7 +109,7 @@
                     <div class="field"><label>Host / IP</label><input @bind="_editing.Host" placeholder="10.0.0.12" /></div>
                     <div class="field"><label>Port</label><input type="number" @bind="_editing.Port" /></div>
                 }
-                <div class="field"><label>@( _editing.Transport == InterfaceTransport.File ? "Drop folder (required)" : "Path (file / HTTP)" )</label>
+                <div class="field"><label>@( _editing.Transport == InterfaceTransport.File ? "Drop folder (required)" : "Path" )</label>
                     <input @bind="_editing.Path" placeholder="@(_editing.Transport == InterfaceTransport.File ? @"C:\hl7\adt-in" : "")" />
                 </div>
                 @if (_editing.Transport == InterfaceTransport.File)
@@ -229,9 +230,6 @@
             }
             <button class="btn btn-ghost" @onclick="() => _editing = null">Cancel</button>
         </div>
-        <p class="muted" style="margin-top:.75rem;font-size:.8rem;">
-            Inbound MLLP is listened on by the API process. After you enable an inbound MLLP endpoint or change its port, restart the API so the TCP listener binds. Outbound ORU/DFT queued in HL7 Messages are sent to the enabled outbound MLLP host/port or file-drop folder (poll interval <code>Hl7:Mllp:OutboundIntervalSeconds</code>, or use Send on the HL7 page). Inbound file-drop folders are polled every <code>Hl7:FileDrop:IntervalSeconds</code> (default 15; 0 disables).
-        </p>
     </div>
 }
 
