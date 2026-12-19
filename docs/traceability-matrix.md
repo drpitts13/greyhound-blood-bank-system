@@ -1302,6 +1302,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1186 / FRS-BB-1304 | SQL reference panel; security level explained on Roles | `SqlReportHelpPanel.razor`, `AdminRoles.razor` | TEST-BB-1447 | U | |
 | URS-BB-1187 / FRS-BB-1305 | Reference-only exceptions show no level or override setting | `AdminExceptions.razor` | TEST-BB-1448 | U | |
 | URS-BB-1188 / FRS-BB-1306 | Access review folded below the user list | `AdminUsers.razor` | TEST-BB-1449 | U | |
+| URS-BB-1189 / FRS-BB-1307 | Seeded RBC-ABO-BASE row described in words | `DatabaseSeeder.cs` | TEST-BB-1450 | I | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |

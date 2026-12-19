@@ -374,6 +374,36 @@ public class SeederTests : IClassFixture<SqliteContextFactory>
         await reset.SaveChangesAsync();
     }
 
+    // TEST-BB-1450: the seeded RBC-ABO-BASE row is described in words; an earlier seed's code-terms text is reworded,
+    // and a description the facility wrote is left alone.
+    [Fact]
+    public async Task Seed_BaseCompatibilityRow_IsDescribedInWords_AndOnlyTheEarlierSeedTextIsReworded()
+    {
+        await using (var context = _factory.Create())
+        {
+            await DatabaseSeeder.SeedAsync(context);
+            var row = await context.CompatibilityRules.SingleAsync(r => r.RuleCode == "RBC-ABO-BASE");
+            row.Description = "Delegates to domain AboCompatibilityRule (placeholder version row).";
+            await context.SaveChangesAsync();
+            await DatabaseSeeder.SeedAsync(context);
+        }
+
+        await using (var verify = _factory.Create())
+        {
+            var row = await verify.CompatibilityRules.SingleAsync(r => r.RuleCode == "RBC-ABO-BASE");
+            Assert.Equal(DatabaseSeeder.BaseRowDescription, row.Description);
+            row.Description = "Our own note";
+            await verify.SaveChangesAsync();
+            await DatabaseSeeder.SeedAsync(verify);
+        }
+
+        await using var again = _factory.Create();
+        var kept = await again.CompatibilityRules.SingleAsync(r => r.RuleCode == "RBC-ABO-BASE");
+        Assert.Equal("Our own note", kept.Description);
+        kept.Description = DatabaseSeeder.BaseRowDescription;
+        await again.SaveChangesAsync();
+    }
+
     [Fact]
     public async Task Seed_ProductsCarryTheAttributesTheirNamesState()
     {

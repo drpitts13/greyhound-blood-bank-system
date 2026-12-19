@@ -30477,3 +30477,21 @@ URS-BB-1188, FRS-BB-1306, TEST-BB-1449. This tick found an issue, so the count o
 Admin › Database backups was reviewed live. The status line gives the last verified backup, the schedule, when a backup counts as overdue, how many files are kept and the folder. Each recent backup shows its trigger, file, size, integrity check and the audit-trail manifest that proves what it contains. Scheduled rows read "Scheduled · DEV_ADMIN" only because dev mode signs background work as the dev administrator. Outside dev mode, `HttpCurrentUser` records them as "system". Back up now was not pressed. Nothing to change.
 
 Clean tick: 1 of 5.
+
+## Iteration 1170 — End-user testing loop 3, tick 98: seeded compatibility row described in words (2026-12-19)
+
+### Finding
+
+Admin › Compatibility Tables shows the seeded active table, PLACEHOLDER-1, with 16 rows. One of them, RBC-ABO-BASE, was described as "Delegates to domain AboCompatibilityRule (placeholder version row)": code terms on a clinical configuration screen. The code is not a built-in rule and no check reports it, so the row has no effect at issue. Red-cell ABO is checked by ISS-ABO-COMPAT.
+
+### Change
+
+- The seed describes the row in words: an example row that no check reports, so it has no effect, and red-cell ABO is checked by ISS-ABO-COMPAT.
+- A database that still holds the earlier text is reworded at start-up. A description a facility wrote is left alone.
+- Nothing about what is checked or blocked changed.
+
+### Kept as it is
+
+The version name PLACEHOLDER-1 and policy PLACEHOLDER-POLICY-1 are deliberate. The seeded table carries the note that institutional policy review and medical director approval are needed before clinical use, and the name keeps that visible until a facility builds its own version.
+
+URS-BB-1189, FRS-BB-1307, TEST-BB-1450. This tick found an issue, so the count of clean ticks starts again at 0 of 5.

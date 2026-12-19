@@ -969,11 +969,26 @@ public static partial class DatabaseSeeder
                 RuleFamily = "RedBloodCells",
                 ExpressionJson = "{}",
                 Severity = "HardStop",
-                Description = "Delegates to domain AboCompatibilityRule (placeholder version row)."
+                Description = BaseRowDescription
             });
             await context.SaveChangesAsync(ct);
         }
+
+        // Earlier seeds described this row in code terms. Reword it only while it still holds that text.
+        var baseRow = await context.CompatibilityRules.FirstOrDefaultAsync(
+            r => r.RuleCode == "RBC-ABO-BASE" && r.Description == EarlierBaseRowDescription, ct);
+        if (baseRow is not null)
+        {
+            baseRow.Description = BaseRowDescription;
+            await context.SaveChangesAsync(ct);
+        }
     }
+
+    private const string EarlierBaseRowDescription = "Delegates to domain AboCompatibilityRule (placeholder version row).";
+
+    /// <summary>What the seeded RBC-ABO-BASE row does, in words: nothing reports it, so it changes no decision.</summary>
+    public const string BaseRowDescription =
+        "Example row from the seeded table. No check reports this code, so it has no effect at issue; red-cell ABO is checked by ISS-ABO-COMPAT.";
 
     /// <summary>
     /// Idempotent upsert of commonly published US supplier ISBT PDCs into <see cref="IsbtProductCode"/>.
