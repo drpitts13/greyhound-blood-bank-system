@@ -1184,3 +1184,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1176 | A transport container cannot be packed (MTP pack or shipment) until the facility has entered its validated temperature range; a shipment cannot use a container that is not set up (regulatory requirement). | P1 | FRS-BB-1294 |
 | URS-BB-1177 | The Reactions and Treatments builder says when a list has nothing set up beyond No reaction or No treatment, so the gap is seen before a provider meets it. | P3 | FRS-BB-1295 |
 | URS-BB-1178 | The example charge codes the system supplies carry CPT codes that match their descriptions, so billing does not start from a mis-coded example. | P2 | FRS-BB-1296 |
+| URS-BB-1179 | The Charge Rules builder explains correctly when a rule charges (only when no specific billing map covers the event) and links to every billing screen. | P3 | FRS-BB-1297 |

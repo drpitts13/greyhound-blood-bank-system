@@ -30296,3 +30296,24 @@ A facility starting from these examples would bill a modification under the wron
 - **Not changed:** BB-ABORH "ABO/Rh typing" carries 86900 (ABO) only. Rh(D) is a separate CPT code, 86901. That is left for the facility's charge master. Splitting the example charge is not done here.
 
 URS-BB-1178, FRS-BB-1296, TEST-BB-1439. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
+
+## Iteration 1157 — End-user testing loop 3, tick 85: Charge Rules explains the fallback correctly (2026-12-19)
+
+### Findings
+
+On Admin › Charge Rules:
+
+- **Navigation:** the header linked to three of the four billing screens. Action Billing was missing, though Charge Codes links all four.
+- **How it works:** one line was internal wording: "A blank name stays Product {id}…".
+- **The help was wrong about double charges.** It said a rule with no key "will double-charge if a more specific map also exists". In fact `BillingService.CaptureAsync` uses charge rules only when no active Test/Service, Product or Action Billing entry matches the event. The double charge that can happen is between two charge rules for the same event.
+- **The help listed only two events** (result verification and unit issue). Rules can also trigger on a unit transfused, a completed action, or a procedure.
+
+### Change
+
+- Action Billing is now linked from the header.
+- How it works and the help describe the fallback and the two-rules case.
+- The help lists every trigger.
+- The key field asks for an action code when the trigger is a completed action.
+- Billing behaviour is unchanged.
+
+URS-BB-1179, FRS-BB-1297, TEST-BB-1440. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
