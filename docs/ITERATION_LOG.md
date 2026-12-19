@@ -30508,3 +30508,9 @@ On Admin › Crossmatch Settings, both serologic default lists (negative and pos
 - Saving with one test in both roles is refused (`XMSET.EXM.SAME`) with a message saying which test it is.
 
 This is a configuration check on Save. Nothing at the bench is blocked, and the dev settings (XM, CXM and EXM) already meet it. URS-BB-1190, FRS-BB-1308, FRS-BB-1309, TEST-BB-1451, TEST-BB-1452. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
+
+## Iteration 1172 — End-user testing loop 3, tick 100: Transfusion criteria reviewed, nothing found (2026-12-19)
+
+Admin › Transfusion criteria was reviewed live. The dev database has no criteria, and the page says so. New criterion builds one. Load draft criteria adds an unverified starting set, inactive and marked DRAFT, for the transfusion committee to review (the tooltip says so). The banner marks the thresholds as a clinical decision (OCD-038) and names the Facility Policies switch that turns order checking on, the same open-decision marker MTP packs uses. Neither button was pressed. Nothing to change.
+
+Clean tick: 1 of 5.
