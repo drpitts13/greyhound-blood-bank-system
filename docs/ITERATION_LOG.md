@@ -30844,3 +30844,20 @@ The page opened with a dense three-sentence paragraph defining on hand, the ABO/
 The intro is one line. The four rules move into a collapsed How it works.
 
 URS-BB-1203, FRS-BB-1322, TEST-BB-1470. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1192 — End-user testing loop 3, tick 120: Storage temperatures clean (1/5) (2026-12-19)
+
+### Check of tick 119
+
+Inventory › Minimum stock was checked live. It opens with the one-line intro, and How it works is collapsed.
+
+### Review
+
+Storage temperatures (`/storage-temps`) was reviewed live with the seeded readings. Nothing was recorded.
+
+- **Open excursions** lists OR-FRIDGE at 7.2 °C and FRIDGE-1 at 8.5 °C, each with its range, time, who recorded it and the deviation (DEV-4, DEV-3). Both show "Back in range: close the deviation", because their latest readings are 4.0 °C.
+- **Locations** shows each location's range, last reading with its age, and units stored, with Record and History Report. FREEZER-1 is flagged: no reading on record while 6 units are stored there.
+- When no reading interval is set, the page says readings are not marked due and names the setting (Facility policies › Inventory). The interval is a facility decision, so it is left unset.
+- **Record a reading** takes the location, the reading in °C and a comment. The header links to the temperature history report and to managing refrigerators and freezers.
+
+Nothing needed changing: clean tick 1 of 5.
