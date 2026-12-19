@@ -1202,3 +1202,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1194 | A change-history panel opened from a configuration list names the item it shows and comes into view when opened. | P3 | FRS-BB-1313 |
 | URS-BB-1195 | The Phases page explains how to set a phase up: adding readings, interpretation, check cells and retiring a phase. | P3 | FRS-BB-1314 |
 | URS-BB-1196 | Builder pages and the order entry screen carry no notes about internal list labelling; their help explains what the user is building. | P3 | FRS-BB-1315 |
+| URS-BB-1197 | The Subtests page says correctly where phases are assigned to subtests. | P3 | FRS-BB-1316 |

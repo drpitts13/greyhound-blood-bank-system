@@ -30640,3 +30640,19 @@ Admin › Reflex Rules was reviewed live.
 - After tick 107, How it works no longer carries the list-label note.
 
 Which reflexes a facility runs, for example a positive DAT or an indeterminate Rh, is a medical director decision. No rules were added. Nothing needed changing, so this is clean tick 1 of 5. Nothing was saved on the dev database.
+
+## Iteration 1181 — End-user testing loop 3, tick 109: Subtests help says where phases are set (2026-12-19)
+
+### Review
+
+Admin › Subtests was reviewed live. It lists 20 graded subtests: cells, reagents, controls, enzyme, PEG and last wash. The editor has the result type, Load standard grades, Add missing standard grades, choices with polarity, a reason beside Save, and Deactivate. The banner noting that the seeded grades lack mixed field (mf), with Add to all, is the existing design.
+
+### Finding
+
+How it works said "Phases (IS, 37°C, AHG) are assigned here and used on Tests". The subtest editor has no phase setting. Phases are given to each subtest in a test's panel on Tests, which has a Phases column and Apply first-row phases to all. A builder following the help would look for a setting that does not exist.
+
+### Change
+
+How it works now says what a subtest records and that phases are set on Tests, with a link. The help article already said this correctly.
+
+URS-BB-1197, FRS-BB-1316, TEST-BB-1463. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
