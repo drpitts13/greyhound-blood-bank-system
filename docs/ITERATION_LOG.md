@@ -30792,3 +30792,25 @@ Admin › Interface Setup (`/admin/hl7`) was reviewed live. No interfaces are co
 - The field reads "Path".
 
 URS-BB-1201, FRS-BB-1320, TEST-BB-1468. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1189 — End-user testing loop 3, tick 117: History names settings in words (2026-12-19)
+
+### Check of tick 116
+
+Admin › Interface Setup was checked live. Interface type reads ADT, Billing, Orders, Results, BPAM. The polling note is in How it works, and HTTP is no longer mentioned.
+
+### Review
+
+Admin › History (`/admin/history`) was reviewed live. It is the last admin page not yet reviewed in loop 3. Nothing was saved.
+
+### Findings
+
+- The filter names each kind of setting in words, for example "Facility policy". The Entity column in the table showed the code name instead, for example "SystemSetting".
+- The panel showed a Close button that did nothing on this page. The same happened on Specimen Labels.
+
+### Change
+
+- One shared list of names builds both the filter and the Entity column. The code name stays as a tooltip.
+- Close appears only where the page gives it something to close.
+
+URS-BB-1202, FRS-BB-1321, TEST-BB-1469. This tick found an issue, so the count of clean ticks stays at 0 of 5.

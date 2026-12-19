@@ -5,7 +5,10 @@
 <div class="bb-card" style="margin-top:1rem;" data-scroll-on-show="@ScrollOnShow" data-config-history>
     <div class="bb-card-title">
         <h3>@Title</h3>
-        <button class="btn btn-ghost btn-sm" @onclick="OnClose">Close</button>
+        @if (OnClose.HasDelegate)
+        {
+            <button class="btn btn-ghost btn-sm" @onclick="OnClose">Close</button>
+        }
     </div>
 
     <Outcome Value="_feedback" />
@@ -31,7 +34,7 @@
                     <tr>
                         <td class="nowrap">@h.ChangedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</td>
                         <td>@h.Action</td>
-                        <td class="mono">@h.EntityType</td>
+                        <td data-history-entity title="@h.EntityType">@EntityLabel(h.EntityType)</td>
                         <td class="mono">@(h.EntityId is null ? "—" : $"#{h.EntityId}")</td>
                         <td>@h.Version</td>
                         <td class="mono">@h.ChangedBy</td>
@@ -165,6 +168,48 @@
         "CodedCommentDefinition" => "/admin/coded-comments",
         _ => null
     };
+
+    /// <summary>
+    /// Configuration types in words, as Admin › History's filter names them (end-user testing loop 3 tick 117: the Entity
+    /// column read SystemSetting where the filter read Facility policy).
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> EntityLabels = new Dictionary<string, string>
+    {
+        ["AntibodyPanelLot"] = "Antibody panel lots",
+        ["AntibodyPanelManufacturer"] = "Antibody panel manufacturers",
+        ["BloodAttributeDefinition"] = "Blood attributes",
+        ["ChargeCode"] = "Charge codes",
+        ["ChargeRule"] = "Charge rules",
+        ["CompatibilityRule"] = "Compatibility rules",
+        ["CompatibilityRuleVersion"] = "Compatibility tables",
+        ["CrossmatchSettings"] = "Crossmatch settings",
+        ["ExceptionDefinition"] = "Exceptions",
+        ["ExpirationModificationCode"] = "Expiration codes",
+        ["SystemSetting"] = "Facility policy",
+        ["InterfaceEndpoint"] = "HL7 endpoints",
+        ["InterfaceValueTranslation"] = "HL7 translations",
+        ["InventoryLocation"] = "Inventory locations",
+        ["ModificationRule"] = "Modification rules",
+        ["OrderingLocation"] = "Ordering locations",
+        ["OrderingProvider"] = "Ordering providers",
+        ["RuleDefinition"] = "Order and test rules",
+        ["PhaseDefinition"] = "Phases",
+        ["ProductBilling"] = "Product billing",
+        ["ProductType"] = "Products",
+        ["ReflexRule"] = "Reflex rules",
+        ["Role"] = "Roles",
+        ["SpecialRequirementDefinition"] = "Special requirements",
+        ["SpecimenTypeDefinition"] = "Specimen types",
+        ["SubtestDefinition"] = "Subtests",
+        ["TestDefinition"] = "Test definitions",
+        ["TestGrouper"] = "Test groupers",
+        ["TestServiceBilling"] = "Test/service billing",
+        ["User"] = "Users",
+        ["CodedCommentDefinition"] = "Coded comments"
+    };
+
+    public static string EntityLabel(string? entityType) =>
+        entityType is null ? "—" : EntityLabels.TryGetValue(entityType, out var label) ? label : Ui.CodeNameText(entityType);
 
     private static string AdminHopLabel(string entityType) => entityType switch
     {

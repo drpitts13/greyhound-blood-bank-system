@@ -1316,6 +1316,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1199 / FRS-BB-1318 | Product shelf life shown in days | `AdminProducts.razor`, `Ui.cs` | TEST-BB-1466 | U | |
 | URS-BB-1200 / FRS-BB-1319 | Modify shows the unit ISBT code from its product | `Modifications.razor` | TEST-BB-1467 | U | |
 | URS-BB-1201 / FRS-BB-1320 | Interface Setup acronyms and single notes | `Ui.cs`, `AdminHl7Endpoints.razor` | TEST-BB-1468 | U | |
+| URS-BB-1202 / FRS-BB-1321 | History entity names in words, Close only when it closes | `ConfigHistoryPanel.razor`, `AdminHistory.razor` | TEST-BB-1469 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |

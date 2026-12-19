@@ -1476,6 +1476,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1466 | U | `ShelfLifeDaysTests.HoursAsDays_ReadsInDaysAndHours` | URS-BB-1199 / FRS-BB-1318 |
 | TEST-BB-1467 | U | `ModifyUnitIsbtCodeTests.UnitIsbtCode_FallsBackToTheProduct` | URS-BB-1200 / FRS-BB-1319 |
 | TEST-BB-1468 | U | `InterfaceSetupWordingTests.InterfaceSetup_AcronymsAndOneSetOfNotes` | URS-BB-1201 / FRS-BB-1320 |
+| TEST-BB-1469 | U | `ConfigHistoryEntityLabelTests.EntityLabel_MatchesTheFilterNames` | URS-BB-1202 / FRS-BB-1321 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).
