@@ -30814,3 +30814,13 @@ Admin › History (`/admin/history`) was reviewed live. It is the last admin pag
 - Close appears only where the page gives it something to close.
 
 URS-BB-1202, FRS-BB-1321, TEST-BB-1469. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1190 — End-user testing loop 3, tick 118: Supplier orders clean (1/5) (2026-12-19)
+
+Inventory › Supplier orders was reviewed live with the seeded orders.
+
+- **How it works** covers the whole cycle in four lines: draft from the minimum-stock shortfall, signature to submit, export to the supplier, then link the delivery.
+- **The list** shows order, supplier, status, units and created. The draft shows how long it has gone unsent and which patient it is for. A submitted order not received by its date carries an "Arrival overdue" badge that tells you to chase the supplier, and a short delivery says how many units were missing.
+- **Opening the draft** shows its line: RBC-LR O Pos, irradiated and CMV-negative, for the patient, with the patient's needs listed. You can add a line by product, ABO, Rh, requirements, patient and quantity. Notes, Export PDF and Export CSV, Save changes, Sign and submit, and Cancel with a reason sit together.
+
+Nothing needed changing: clean tick 1 of 5. Nothing was saved, signed or exported.
