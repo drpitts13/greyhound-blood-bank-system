@@ -30171,3 +30171,22 @@ On Admin › Order Cancellation Reasons, the row **SPEC-EXPIRED** looks like any
 - Nothing is blocked: the row stays editable and can be deactivated.
 
 URS-BB-1173, FRS-BB-1291, TEST-BB-1434. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1149 — End-user testing loop 3, tick 78: Blood Suppliers intro in plain words (2026-12-18)
+
+### Finding
+
+The intro on Admin › Blood Suppliers read: "The code stays in the catalog. A blank name on this list stays the supplier id. The edit form still shows the stored name." That describes how old data is displayed, not what the user needs to know. It also never said that the code is locked once saved.
+
+### Change
+
+The intro now says:
+
+- Code, name and registration are required; address is optional.
+- Deliveries pick from the active suppliers.
+- The code cannot be changed after saving.
+- To retire a supplier, deactivate it; past deliveries keep it.
+
+Nothing else on the page changed.
+
+URS-BB-1174, FRS-BB-1292, TEST-BB-1435. This tick found an issue, so the count of clean ticks stays at 0 of 5.
