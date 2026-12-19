@@ -30092,3 +30092,18 @@ URS-BB-1171, FRS-BB-1289, TEST-BB-1432. Clean tick 0 of 5.
 - The test builder covers coded, numeric, free text, ABO/Rh, subtest panel, blood attribute, crossmatch, complex crossmatch and titer results. Drafted examples cover titers, fetal bleed quantitation, a DAT with IgG and C3, an elution, weak D and phenotypes.
 
 No change. Clean tick 1 of 5.
+
+## Iteration 1144 — End-user testing loop 3, tick 74: Coded Comments, nothing to fix (2026-12-18)
+
+### How it was tested
+
+- Read Admin › Coded Comments. Nothing was saved.
+- Checked where comment codes are offered in the code.
+
+### Findings
+
+- Eight seeded codes, two each for Patient, Order, Specimen and Test, each with its text and order.
+- The list can be filtered by page and can include inactive codes.
+- Each of the four pages it serves has the coded comment field: the patient header and new patient, chart orders, chart specimens, and the test line comment.
+
+No change. Clean tick 2 of 5.
