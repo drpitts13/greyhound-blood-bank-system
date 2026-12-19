@@ -30121,3 +30121,18 @@ No change. Clean tick 2 of 5.
 - The intro says one design per purpose is the default and the others are chosen when printing.
 
 No change. Clean tick 3 of 5.
+
+## Iteration 1146 — End-user testing loop 3, tick 76: Transport Containers, nothing to fix (2026-12-18)
+
+### How it was tested
+
+- Read Admin › Transport Containers. Nothing was saved.
+
+### Findings
+
+- Each container has a code, name, type, temperature range, validated hours and status. One demo cooler is active, marked as demo data to replace. One test container is inactive.
+- The page says the range and hours are the facility's own validation results and that the software supplies none.
+- A packing temperature outside the range is recorded and printed on the pack report, not blocked. That fits "block only for an imminent safety threat".
+- The reason field above the table serves Deactivate and Activate on the rows.
+
+No change. Clean tick 4 of 5.
