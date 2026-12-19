@@ -1208,3 +1208,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1200 | Modify Products shows a unit's ISBT product code the same way the inventory list does. | P3 | FRS-BB-1319 |
 | URS-BB-1201 | Interface Setup names interface types plainly and gives its connection notes once. | P3 | FRS-BB-1320 |
 | URS-BB-1202 | Configuration history names each kind of setting in words, and shows only buttons that do something. | P3 | FRS-BB-1321 |
+| URS-BB-1203 | Minimum stock opens with one line on its purpose and keeps the counting rules in How it works. | P3 | FRS-BB-1322 |

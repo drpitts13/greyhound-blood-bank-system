@@ -30824,3 +30824,23 @@ Inventory › Supplier orders was reviewed live with the seeded orders.
 - **Opening the draft** shows its line: RBC-LR O Pos, irradiated and CMV-negative, for the patient, with the patient's needs listed. You can add a line by product, ABO, Rh, requirements, patient and quantity. Notes, Export PDF and Export CSV, Save changes, Sign and submit, and Cancel with a reason sit together.
 
 Nothing needed changing: clean tick 1 of 5. Nothing was saved, signed or exported.
+
+## Iteration 1191 — End-user testing loop 3, tick 119: Minimum stock intro (2026-12-19)
+
+### Review
+
+Inventory › Minimum stock was reviewed live with the seeded minimums. Nothing was saved.
+
+- The table shows 3 rows below minimum, with Short, On order (including overdue and still-to-order counts) and Open orders. "More orders than on hand" is flagged.
+- Order the shortfall links to Supplier orders.
+- Set a minimum takes product, ABO, Rh(D) and the minimum.
+
+### Finding
+
+The page opened with a dense three-sentence paragraph defining on hand, the ABO/Rh scope, open orders and where to order. Other pages give one line on the purpose and keep the detail in How it works.
+
+### Change
+
+The intro is one line. The four rules move into a collapsed How it works.
+
+URS-BB-1203, FRS-BB-1322, TEST-BB-1470. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
