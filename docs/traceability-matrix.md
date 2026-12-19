@@ -1295,6 +1295,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1179 / FRS-BB-1297 | Charge Rules explains the fallback and links every billing screen | `AdminChargeRules.razor`, `docs/user-manual/admin/charge-rules.md` | TEST-BB-1440 | U | |
 | URS-BB-1180 / FRS-BB-1298 | Single-trigger billing maps drop the trigger column and field | `AdminActionBilling.razor`, `AdminTestServiceBilling.razor` | TEST-BB-1441 | U | |
 | URS-BB-1181 / FRS-BB-1299 | Product Billing intro names both triggers | `AdminProductBilling.razor` | TEST-BB-1442 | U | |
+| URS-BB-1182 / FRS-BB-1300 | Storage location edit reason beside Save; satellite said once | `AdminInventoryLocations.razor` | TEST-BB-1443 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |

@@ -30347,3 +30347,20 @@ The Admin › Product Billing intro said a charge drops "When a unit is issued",
 - **Test fix:** the tick 86 test (TEST-BB-1441) rendered the pages with no rows, and an empty page has no table, so its "no Trigger column" check passed without seeing one. It now renders a row on each page first.
 
 URS-BB-1181, FRS-BB-1299, TEST-BB-1442. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
+
+## Iteration 1160 — End-user testing loop 3, tick 88: storage location edit reason beside Save (2026-12-19)
+
+### Findings
+
+On Admin › Inventory Locations:
+
+- **The edit form is hard to complete.** Editing a location needs a reason for the change, but the only reason field was at the top of the page, well above the form. Save stayed disabled with the hint "Give the reason for the change at the top of the page", so the user had to scroll up, type and come back.
+- **"Satellite" was said twice.** A row whose type is Satellite refrigerator also showed a Satellite badge.
+
+### Change
+
+- The edit form now has the reason field beside Save. It is the same value as the field at the top, which Activate and Deactivate still use.
+- The Satellite badge shows only for a location marked satellite whose type does not already say so.
+- The help says where the reason goes in each case.
+
+URS-BB-1182, FRS-BB-1300, TEST-BB-1443. This tick found an issue, so the count of clean ticks starts again at 0 of 5.

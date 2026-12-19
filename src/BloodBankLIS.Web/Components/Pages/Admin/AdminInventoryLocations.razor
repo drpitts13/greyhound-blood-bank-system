@@ -75,7 +75,7 @@
                         <td>@loc.NameLabel</td>
                         <td>
                             @Ui.EnumText(loc.LocationType)
-                            @if (loc.IsSatellite)
+                            @if (loc.IsSatellite && loc.LocationType != LocationType.SatelliteRefrigerator)
                             {
                                 <span class="badge badge-amber">Satellite</span>
                             }
@@ -156,8 +156,15 @@
             <label class="flex" style="gap:.35rem;"><input type="checkbox" @bind="_draft.AllowsCryo" /> Cryo</label>
         </div>
         <label class="flex" style="gap:.35rem;margin:.6rem 0;"><input type="checkbox" @bind="_draft.ApplyTypeDefaults" /> Apply AABB storage defaults for the selected type on save</label>
+        @if (_editId is not null)
+        {
+            @* The same reason as the field at the top of the page, here beside Save so it is not missed. *@
+            <div class="field" style="max-width:32rem;" data-edit-reason><label>Reason for the change</label>
+                <input @bind="_changeReason" @bind:event="oninput" placeholder="e.g. New fridge validated 2026-11-04, range per SOP 12" />
+            </div>
+        }
         <div class="flex gap">
-            <button class="btn btn-primary" disabled="@(_busy || (_editId is not null && !HasReason))" title="@(_editId is not null && !HasReason ? "Give the reason for the change at the top of the page" : null)" @onclick="SaveAsync">Save</button>
+            <button class="btn btn-primary" disabled="@(_busy || (_editId is not null && !HasReason))" title="@(_editId is not null && !HasReason ? "Give the reason for the change" : null)" @onclick="SaveAsync">Save</button>
             <button class="btn btn-ghost" @onclick="CancelEdit">Cancel</button>
         </div>
     </div>
