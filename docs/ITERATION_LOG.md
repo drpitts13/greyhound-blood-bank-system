@@ -30136,3 +30136,24 @@ No change. Clean tick 3 of 5.
 - The reason field above the table serves Deactivate and Activate on the rows.
 
 No change. Clean tick 4 of 5.
+
+## Iteration 1147 — Out-of-range transport container temperature is refused and the units quarantined (2026-12-18)
+
+### Request
+
+Tick 76 found that a packing temperature outside a transport container's range was recorded, not blocked. The user corrected this: blocking is a regulatory requirement, and every unit in an out-of-range container must be quarantined automatically.
+
+### Changes
+
+- **MTP packs (Issue & Transfuse):**
+  - A reading outside the container's validated range now refuses the pack.
+  - Each unit chosen for the pack is returned from its issue straight to quarantine, coded with the new reason **Transport temperature excursion**, with the reading in the note.
+  - The refusal is audited, and the form shows a red warning before the pack is recorded.
+- **Ship to facility:**
+  - An out-of-range packing temperature refuses each unit scanned, and the unit goes to quarantine with the same reason.
+  - The warning under the packing details now says so.
+- **Screens and help:** the Transport Containers page and the help for MTP packs, shipping and containers say the temperature is refused and the units are quarantined.
+- **Not changed:** a container with no range set is not checked. A reading outside -40 to 60 °C is still treated as a typing slip and refused without quarantine. Packs recorded earlier with an out-of-range flag keep it on their report.
+- **Tests:** the earlier tests that expected out-of-range packs and shipments to go through now expect refusal and quarantine.
+
+URS-BB-1172, FRS-BB-1290, TEST-BB-1433. Loop 3's count of clean ticks starts again at 0 of 5, because tick 76's "nothing to fix" was wrong.

@@ -2106,7 +2106,9 @@ public sealed class InventoryService
         var reason = $"Shipped to {facility}" + (reference is null ? "" : $" ({reference})")
             + (string.IsNullOrWhiteSpace(request.Note) ? "" : $": {request.Note.Trim()}");
 
-        // Pass 82: a packing temperature outside the container's validated range is recorded with the shipment.
+        // Regulatory: a packing temperature outside the container's validated range refuses the shipment, and the unit
+        // is quarantined (Transport temperature excursion) until it is evaluated and released.
+        var fromStatus = unit.Status;
         if (_transportContainers is not null)
         {
             var containerCode = request.Container!.Trim().ToUpperInvariant();
@@ -2114,10 +2116,28 @@ public sealed class InventoryService
             if (container is not null
                 && ShipOutRule.OutsideContainerRange(container.Code, container.MinTemperatureC, container.MaxTemperatureC, request.PackingTemperatureC) is { } outside)
             {
-                reason += $". {outside}";
+                var note = $"Transport temperature excursion: {outside}";
+                unit.QuarantineReasonCode = UnitQuarantineReason.TransportTemperatureExcursion;
+                unit.QuarantineReason = note;
+                var held = await ChangeStatusAsync(unit, UnitStatus.Quarantine, note, ct);
+                if (!held.Succeeded)
+                {
+                    return held;
+                }
+
+                _audit.Record(
+                    AuditEventType.ProductStatus,
+                    nameof(BloodUnit),
+                    unit.Id,
+                    oldValue: new { Status = fromStatus },
+                    newValue: new { unit.UnitNumber, Status = UnitStatus.Quarantine, Path = "TransportTemperatureExcursion", ReasonCode = UnitQuarantineReason.TransportTemperatureExcursion, Notes = note },
+                    reason: "Shipment refused: packing temperature outside the container's validated range; unit quarantined.");
+                await _unitOfWork.SaveChangesAsync(ct);
+                return InventoryActionResult.Fail(
+                    $"{unit.UnitNumber} was not shipped: {outside} The unit is quarantined (Transport temperature excursion). Repack the shipment in a container within range.");
             }
         }
-        var fromStatus = unit.Status;
+
         unit.ShippedToFacility = facility;
         unit.ShippedUtc = now;
         unit.OutboundShipmentReference = reference;

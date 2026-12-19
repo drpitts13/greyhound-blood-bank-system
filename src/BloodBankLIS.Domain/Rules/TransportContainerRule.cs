@@ -66,7 +66,8 @@ public static class TransportContainerRule
     /// <summary>
     /// Packing needs an active protocol, an active container, a plausible temperature reading, and at least one
     /// eligible unit. An eligible unit was issued under this protocol, is still issued, and is in no other pack.
-    /// A reading outside the container's facility range is a warning: it is recorded and printed, not blocked.
+    /// A reading outside the container's validated range is refused (a regulatory requirement); the service then
+    /// quarantines the units that were to go in the pack.
     /// </summary>
     public static RuleEvaluation EvaluatePacking(
         MtpActivationStatus activationStatus,
@@ -96,8 +97,7 @@ public static class TransportContainerRule
         }
         else if (container is not null && IsOutsideRange(container, t))
         {
-            results.Add(RuleResult.Warning(PackCode,
-                $"{t} °C is outside the range your facility set for {container.Name}. It will be recorded and printed on the pack report."));
+            results.Add(RuleResult.HardStop(PackCode, OutOfRangeText(container.Name, t)));
         }
 
         if (selectedUnits == 0)
@@ -118,6 +118,13 @@ public static class TransportContainerRule
 
         return new RuleEvaluation(results);
     }
+
+    /// <summary>A plausible reading outside the container's validated range: the pack or shipment is refused and its units quarantined.</summary>
+    public static bool RefusesAndQuarantines(TransportContainer? container, decimal? temperatureC) =>
+        container is not null && temperatureC is decimal t && Plausible(t) && IsOutsideRange(container, t);
+
+    public static string OutOfRangeText(string containerName, decimal temperatureC) =>
+        $"{temperatureC} °C is outside the validated range of {containerName}. The units cannot be sent in it: they are quarantined (Transport temperature excursion). Repack them in a container within range once they are released.";
 
     private static bool Plausible(decimal? value) =>
         value is null || (value >= LowestPlausibleC && value <= HighestPlausibleC);

@@ -15,7 +15,7 @@ During an active massive transfusion protocol, each container you send is record
 1. Issue the units under the protocol as usual. Each unit passes every safety check.
 2. On the red protocol banner, choose **Pack a cooler…**.
 3. Pick the **Container** and, if you have several of the same kind, which one (for example "Cooler 3").
-4. Read the thermometer and enter the **Temperature °C**. This is required. A reading outside the container's range is saved, flagged, and printed; it is not blocked.
+4. Read the thermometer and enter the **Temperature °C**. This is required. A reading outside the container's validated range is refused, and the form warns you before you record it. The pack is not recorded, and each unit you chose is returned from its issue to quarantine (**Transport temperature excursion**). Issue units again in a container within range.
 5. Tick the units going in. Only units issued under this protocol, still issued, and not already in a pack are listed. **Select all** ticks every one shown.
 6. Choose **Record pack**. The packed date and time and your name are saved with it.
 

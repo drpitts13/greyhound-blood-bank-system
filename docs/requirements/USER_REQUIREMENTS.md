@@ -865,7 +865,7 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-857 | The lookback physician notification is due within 84 days of opening, for every lookback type (OCD-089). | P2 | FRS-BB-975 |
 | URS-BB-858 | A Major or Critical deviation cannot be closed without an FDA reportability determination (OCD-090). | P1 | FRS-BB-976 |
 | URS-BB-859 | Naming a device for a modification says when one of its equipment checks needs action. | P2 | FRS-BB-977 |
-| URS-BB-860 | A shipment's packing temperature outside the container's validated range is named and recorded with each unit shipped. | P2 | FRS-BB-978 |
+| URS-BB-860 | A shipment's packing temperature outside the container's validated range is named and recorded with each unit shipped. Superseded 2026-12-18 by URS-BB-1172: such a shipment is refused and its units quarantined. | P2 | FRS-BB-978 |
 | URS-BB-861 | A supplier delivery completed short of or over its packing list records why. | P2 | FRS-BB-979 |
 | URS-BB-862 | An instrument's own QC sample results are recognised and filed as QC, not as failures and not to a patient. | P2 | FRS-BB-980 |
 | URS-BB-863 | A hand-entered result tested earlier than it is entered keeps when it was tested. | P2 | FRS-BB-981 |
@@ -1177,3 +1177,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1169 | The facility sets how many days a tube is stored after it expires, whether tubes past that period are discarded automatically, and whether the medical director may extend a tube's expiration, including that of an expired tube still in storage. | P2 | FRS-BB-1287 |
 | URS-BB-1170 | Each facility setting is described by its current wording, including on a database that already has the setting. | P3 | FRS-BB-1288 |
 | URS-BB-1171 | Facility settings for one area appear under one heading. | P3 | FRS-BB-1289 |
+| URS-BB-1172 | A transport container whose packing temperature is outside its validated range is not used: the MTP pack or shipment is refused and every unit in it is quarantined automatically (regulatory requirement). | P1 | FRS-BB-1290 |

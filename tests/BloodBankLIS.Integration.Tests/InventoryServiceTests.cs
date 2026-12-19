@@ -1143,6 +1143,32 @@ public class InventoryServiceTests : IClassFixture<SqliteContextFactory>
         Assert.False(InventoryStatusTransition.IsAllowed(UnitStatus.ShippedOut, UnitStatus.Available));
     }
 
+    // TEST-BB-1433: a shipment packed outside the container's validated range is refused and the scanned unit quarantined.
+    [Fact]
+    public async Task ShipOutByScan_OutOfRangePackingTemperature_IsRefused_AndQuarantinesTheUnit()
+    {
+        var productTypeId = await EnsureProductTypeAsync();
+        var key = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+        await using var context = _factory.Create();
+        context.TransportContainers.Add(new TransportContainer { Code = $"CX{key}", Name = "Validated cooler", ContainerType = TransportContainerType.Cooler, MinTemperatureC = 1m, MaxTemperatureC = 10m, IsActive = true });
+        await context.SaveChangesAsync();
+        var service = CreateService(context);
+        var id = (await service.ReceiveUnitAsync(NewUnitRequest($"U-SHX-{key}", productTypeId))).Unit!.Id;
+        (await context.BloodUnits.FindAsync(id))!.Status = UnitStatus.Available;
+        await context.SaveChangesAsync();
+
+        var refused = await service.ShipOutByScanAsync(Packed(new ShipOutByScanRequest($"U-SHX-{key}", "St. Mary's Hospital")) with
+        {
+            Container = $"CX{key}", PackingTemperatureC = 14m
+        });
+
+        Assert.False(refused.Succeeded);
+        Assert.Contains("quarantined", refused.Error);
+        var row = await context.BloodUnits.AsNoTracking().SingleAsync(u => u.Id == id);
+        Assert.Equal((UnitStatus.Quarantine, UnitQuarantineReason.TransportTemperatureExcursion, (string?)null),
+            (row.Status, row.QuarantineReasonCode, row.ShippedToFacility));
+    }
+
     // OCD-072: the packing details every shipment records; the tests that are not about them use these.
     private static ShipOutByScanRequest Packed(ShipOutByScanRequest request) => request with
     {
@@ -1183,10 +1209,10 @@ public class InventoryServiceTests : IClassFixture<SqliteContextFactory>
             (listed.Container, listed.PackingTemperatureC, listed.PackedBy, listed.ReceivingContact));
     }
 
-    // TEST-BB-1095 (end-user testing pass 82): a packing temperature outside the container's validated range ships the
-    // unit (a warning) and is recorded in the ship reason; inside the range nothing is added.
+    // TEST-BB-1095 (end-user testing pass 82, changed 2026-12-18): a packing temperature outside the container's validated range
+    // refuses the shipment and quarantines the unit; inside the range nothing is added to the ship reason.
     [Fact]
-    public async Task ShipOutByScan_OutsideTheContainerRange_IsRecorded()
+    public async Task ShipOutByScan_OutsideTheContainerRange_IsRefused()
     {
         var productTypeId = await EnsureProductTypeAsync();
         var key = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
@@ -1205,10 +1231,11 @@ public class InventoryServiceTests : IClassFixture<SqliteContextFactory>
         var warm = await InStock("A");
         var cold = await InStock("B");
         var facility = $"Range Hospital {key}";
-        var shipped = await service.ShipOutByScanAsync(Packed(new ShipOutByScanRequest($"U-SHRA-{key}", facility)) with { Container = $"rbc-{key}", PackingTemperatureC = 14m });
-        Assert.True(shipped.Succeeded, shipped.Error);
-        Assert.True(await context.AuditEvents.AnyAsync(a => a.EntityType == nameof(BloodUnit) && a.EntityId == warm
-            && a.Reason == $"Shipped to {facility}. Packing temperature 14 °C is outside the validated range of RBC-{key} (1 to 10 °C)."));
+        // Out of range is refused and the unit quarantined (regulatory; TEST-BB-1433).
+        var refused = await service.ShipOutByScanAsync(Packed(new ShipOutByScanRequest($"U-SHRA-{key}", facility)) with { Container = $"rbc-{key}", PackingTemperatureC = 14m });
+        Assert.False(refused.Succeeded);
+        Assert.Contains($"outside the validated range of RBC-{key} (1 to 10 °C)", refused.Error);
+        Assert.Equal(UnitStatus.Quarantine, (await context.BloodUnits.AsNoTracking().SingleAsync(u => u.Id == warm)).Status);
 
         Assert.True((await service.ShipOutByScanAsync(Packed(new ShipOutByScanRequest($"U-SHRB-{key}", facility)) with { Container = $"RBC-{key}", PackingTemperatureC = 4m })).Succeeded);
         Assert.True(await context.AuditEvents.AnyAsync(a => a.EntityType == nameof(BloodUnit) && a.EntityId == cold && a.Reason == $"Shipped to {facility}"));

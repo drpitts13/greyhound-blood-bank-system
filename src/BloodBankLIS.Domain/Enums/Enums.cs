@@ -376,7 +376,10 @@ public enum UnitQuarantineReason
     StorageTemperatureExcursion = 11,
 
     /// <summary>Returned with disposal requested; it is discarded from quarantine with a coded reason.</summary>
-    ReturnedForDisposal = 12
+    ReturnedForDisposal = 12,
+
+    /// <summary>Placed by the system when a transport container's packing temperature was outside its validated range.</summary>
+    TransportTemperatureExcursion = 13
 }
 
 /// <summary>

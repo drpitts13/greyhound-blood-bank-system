@@ -74,7 +74,8 @@ public sealed record MtpPackReportDto(
 /// <summary>
 /// Records each physical pack sent during a massive transfusion protocol (container, temperature, who and when,
 /// which issued units) and builds its printable report. Packing needs <see cref="PermissionCodes.IssueCreate"/>.
-/// Packing and printing are audited. A pack never changes a unit's status; the units were already issued.
+/// Packing and printing are audited. A pack never changes a unit's status; the units were already issued. A pack whose
+/// temperature is outside the container's validated range is refused and its units are returned to quarantine.
 /// </summary>
 public sealed class MtpPackingService
 {
@@ -92,6 +93,7 @@ public sealed class MtpPackingService
     private readonly IAuditWriter _audit;
     private readonly IPermissionEvaluator? _permissions;
     private readonly IFacilityTimeZone? _timeZone;
+    private readonly IssuingService? _issuing;
 
     public MtpPackingService(
         IRepository<MtpPackRecord> packs,
@@ -107,8 +109,10 @@ public sealed class MtpPackingService
         ICurrentUser currentUser,
         IAuditWriter audit,
         IPermissionEvaluator? permissions = null,
-        IFacilityTimeZone? timeZone = null)
+        IFacilityTimeZone? timeZone = null,
+        IssuingService? issuing = null)
     {
+        _issuing = issuing;
         _timeZone = timeZone;
         _packs = packs;
         _activations = activations;
@@ -162,6 +166,20 @@ public sealed class MtpPackingService
         }
 
         var evaluation = TransportContainerRule.EvaluatePacking(activation.Status, container, request.TemperatureC, issueIds.Count, ineligible);
+        if (TransportContainerRule.RefusesAndQuarantines(container, request.TemperatureC))
+        {
+            // Regulatory: units packed in a container outside its validated range are not sent; each is returned from
+            // its issue straight to quarantine, so it cannot be issued or packed again until released.
+            var quarantined = await QuarantineOutOfRangeAsync(activationId, issues, container!, request.TemperatureC!.Value, ct);
+            var results = evaluation.Results.ToList();
+            if (quarantined.Count > 0)
+            {
+                results.Add(RuleResult.HardStop(TransportContainerRule.PackCode, $"Quarantined: {string.Join(", ", quarantined)}."));
+            }
+
+            return EvaluationResult<MtpPackSummaryDto>.Blocked(new RuleEvaluation(results));
+        }
+
         if (evaluation.IsHardStopped)
         {
             return EvaluationResult<MtpPackSummaryDto>.Blocked(evaluation);
@@ -214,6 +232,46 @@ public sealed class MtpPackingService
             new MtpPackSummaryDto(record.Id, record.PackNumber, record.PackedUtc, record.PackedBy, container.Name,
                 record.ContainerLabel, record.TemperatureC, record.TemperatureOutsideRange, issues.Count),
             evaluation);
+    }
+
+    // Each eligible unit goes back from its issue to quarantine, coded as a transport temperature excursion.
+    private async Task<List<string>> QuarantineOutOfRangeAsync(
+        long activationId, IReadOnlyList<Issue> issues, TransportContainer container, decimal temperatureC, CancellationToken ct)
+    {
+        var quarantined = new List<string>();
+        if (_issuing is null)
+        {
+            return quarantined;
+        }
+
+        var note = $"Transport temperature excursion: packed at {temperatureC} °C in {container.Name} ({container.Code}), outside its validated range.";
+        foreach (var issue in issues)
+        {
+            var returned = await _issuing.ReturnUnitAsync(issue.Id, new ReturnUnitRequest(
+                note, TemperatureAcceptable: false, Destination: UnitStatus.Quarantine), ct);
+            if (!returned.Succeeded)
+            {
+                continue;
+            }
+
+            var unit = await _units.GetByIdAsync(issue.BloodProductId, ct);
+            if (unit is not null)
+            {
+                unit.QuarantineReasonCode = UnitQuarantineReason.TransportTemperatureExcursion;
+                unit.QuarantineReason = note;
+                _units.Update(unit);
+                quarantined.Add(unit.UnitNumber);
+            }
+        }
+
+        _audit.Record(
+            AuditEventType.MassiveTransfusionProtocol,
+            nameof(MtpActivation),
+            activationId,
+            newValue: new { Action = "PackRefused", Container = container.Code, TemperatureC = temperatureC, Quarantined = quarantined },
+            reason: "Pack refused: temperature outside the container's validated range; units quarantined.");
+        await _unitOfWork.SaveChangesAsync(ct);
+        return quarantined;
     }
 
     public async Task<IReadOnlyList<MtpPackSummaryDto>> ListForActivationAsync(long activationId, CancellationToken ct = default)

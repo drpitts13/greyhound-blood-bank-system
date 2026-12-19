@@ -76,7 +76,7 @@ else
         </div>
         @if (OutsideRange is { } outside)
         {
-            <div class="alert alert-warning" style="margin-top:.4rem;" data-ship-temperature-range>@outside It is recorded with each unit shipped. Follow your shipping procedure.</div>
+            <div class="alert alert-danger" style="margin-top:.4rem;" data-ship-temperature-range>@outside A unit scanned now is not shipped: it is quarantined (Transport temperature excursion). Repack in a container within range.</div>
         }
         <div class="form-row" style="align-items:flex-end;">
             <div class="field">
@@ -234,7 +234,7 @@ else
     private string _receivingContact = string.Empty;
     private List<TransportContainerDto> _containers = new();
 
-    // Pass 82: the packing temperature against the chosen container's validated range (a warning, recorded on shipping).
+    // The packing temperature against the chosen container's validated range: out of range, a scan quarantines the unit.
     private string? OutsideRange => _containers.FirstOrDefault(c => c.Code.Equals(_container.Trim(), StringComparison.OrdinalIgnoreCase)) is { } c
         ? ShipOutRule.OutsideContainerRange(c.Code, c.MinTemperatureC, c.MaxTemperatureC, _temperatureC)
         : null;

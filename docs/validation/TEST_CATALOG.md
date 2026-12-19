@@ -334,7 +334,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-323 | D / I | `RetypeStockStatusTests`; `IssueGateTests.VerifiedRetypeMismatch_IsHardStopped_OnAnyIssueType`, `NoRetypeMismatch_Passes`; `Phase4IssuingTests.Return_OfUnretypedEmergencyUnit_GoesBackToReceived_ForRetype`, `Return_OfRetypedUnit_StillGoesToAvailable`, `EmergencyRelease_OfUnitWithVerifiedRetypeMismatch_IsHardStopped`; `InventoryServiceTests.QuarantineRelease_RespectsPendingRetype`, `HoldRelease_RespectsPendingRetype` | URS-BB-432 / FRS-BB-467 / RISK-BB-534 |
 | TEST-BB-324 | D / I | `MtpActivationRuleTests`; `Phase4IssuingTests.MassiveTransfusionIssue_*`, `MtpActivation_*`, `EmergencyRelease_DoesNotNeedOrLinkAnActivation` | URS-BB-433 / FRS-BB-468 / RISK-BB-535 |
 | TEST-BB-325 | D / I | `MtpPackRuleTests`; `Phase4IssuingTests.MtpPack_ChosenAtActivation_ShowsRoundProgress_AndIgnoresReturnedUnits`, `MtpActivation_WithInactiveOrUnknownPack_IsRefused`, `MtpPack_InvalidContents_AreRefused_AndNoneAreShipped` | URS-BB-434 / FRS-BB-469 / RISK-BB-536 |
-| TEST-BB-326 | D / I | `TransportContainerRuleTests`; `MtpPackReportTextTests`; `MtpPackCrossmatchTextTests`; `Phase4IssuingTests.MtpPack_IsRecorded_Audited_AndReported`, `MtpPack_OutOfRangeTemperature_IsRecordedAndFlagged`, `MtpPack_Refusals_WriteNothing`; `SeederTests.Seed_PopulatesReferenceAndDemoData_AndIsIdempotent` | URS-BB-435 / FRS-BB-470 / RISK-BB-537 |
+| TEST-BB-326 | D / I | `TransportContainerRuleTests`; `MtpPackReportTextTests`; `MtpPackCrossmatchTextTests`; `Phase4IssuingTests.MtpPack_IsRecorded_Audited_AndReported`, `MtpPack_OutOfRangeTemperature_IsRefused_AndTheUnitsAreQuarantined`, `MtpPack_Refusals_WriteNothing`; `SeederTests.Seed_PopulatesReferenceAndDemoData_AndIsIdempotent` | URS-BB-435 / FRS-BB-470 / RISK-BB-537 |
 | TEST-BB-327 | D / I | `ReactionInvestigationLockRuleTests`; `ReactionInvestigationServiceTests.ClosedInvestigation_RefusesChanges_ButAcceptsAnUnchangedResave`, `Reopen_NeedsReason_KeepsTheCloseInTheAudit_AndNeedsANewSignatureToClose`, `ClosedFatality_StillTakesItsFollowUpReporting` | URS-BB-436 / FRS-BB-471 / RISK-BB-538 |
 | TEST-BB-328 | I | `FacilityTimeZoneTests`; `Phase4IssuingTests.MtpPackReport_PrintsLocalTime_AndNamesTheZone` | URS-BB-435 / FRS-BB-472 / RISK-BB-537 |
 | TEST-BB-329 | D / I | `TransfusionDocumentationRuleTests`; `Phase4IssuingTests.DocumentTransfusion_InconsistentTimesOrVolume_AreRefused` | URS-BB-437 / FRS-BB-473 / RISK-BB-539 |
@@ -1103,7 +1103,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1092 | I | `SeederTests.Seed_LookbackNotifyWithin_NotSetBecomes84`, `FacilityPolicyAwaitsEntryTests.AwaitsEntry_OnlyForDecidedSettingsStillAtTheirDefault` | URS-BB-857 / FRS-BB-975 |
 | TEST-BB-1093 | I | `DeviationServiceTests.Close_MajorOrCritical_NeedsReportabilityDetermined` | URS-BB-858 / FRS-BB-976 |
 | TEST-BB-1094 | U | `EquipmentTestNoticeTests.ForDevice_NamesChecksNeedingAction` | URS-BB-859 / FRS-BB-977 |
-| TEST-BB-1095 | U, I | `ShipOutDetailsRuleTests.OutsideContainerRange_NamesTheRange`, `InventoryServiceTests.ShipOutByScan_OutsideTheContainerRange_IsRecorded` | URS-BB-860 / FRS-BB-978 |
+| TEST-BB-1095 | U, I | `ShipOutDetailsRuleTests.OutsideContainerRange_NamesTheRange`, `InventoryServiceTests.ShipOutByScan_OutsideTheContainerRange_IsRefused` | URS-BB-860 / FRS-BB-978 |
 | TEST-BB-1096 | U, I | `DeliveryCompletionRuleTests.Evaluate_NeedsANoteOnlyWhenTheDeliveryDiffers`, `DeliveryServiceTests.Receive_RequiresOpenDeliveryLine_AndCountsUnits`, `DeliveryCompletionPageTests.ShortDelivery_NeedsANote_AndCompletedShowsIt`, `DeliveryCompletionPageTests.CompletedDelivery_ShowsTheDifferenceAndNote` | URS-BB-861 / FRS-BB-979 |
 | TEST-BB-1097 | U, I | `InstrumentQcSampleTests.IsQc_MatchesTheInstrumentsPrefixes`, `InstrumentInterfaceTests.QcSample_IsFiledAsQc_NotAFailure` | URS-BB-862 / FRS-BB-980 |
 | TEST-BB-1098 | U, I | `ResultTestedTimeRuleTests.Evaluate_KeepsTheTimeBetweenCollectionAndNow`, `TestWorklistTests.Save_TestedEarlier_KeepsTheTimeTested` | URS-BB-863 / FRS-BB-981 |
@@ -1440,6 +1440,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1430 | I | `SpecimenDiscardTests.AutoDiscard_RecordsDueTubesAsDiscarded_OnlyWhenTheFacilityTurnsItOn` | URS-BB-1169 / FRS-BB-1287 |
 | TEST-BB-1431 | A | `FacilityPolicyDescriptionTests.PolicyRow_ShowsTheCatalogDescription_NotTheStoredCopy` (loop 3 tick 71) | URS-BB-1170 / FRS-BB-1288 |
 | TEST-BB-1432 | D | `FacilityPolicyCategoryTests.EachCategory_IsSpelledOneWay` (loop 3 tick 72) | URS-BB-1171 / FRS-BB-1289 |
+| TEST-BB-1433 | D, I | `TransportContainerRuleTests.Packing_OutOfRange_IsRefused_AndQuarantinesTheUnits`, `Phase4IssuingTests.MtpPack_OutOfRangeTemperature_IsRefused_AndTheUnitsAreQuarantined`, `InventoryServiceTests.ShipOutByScan_OutOfRangePackingTemperature_IsRefused_AndQuarantinesTheUnit` | URS-BB-1172 / FRS-BB-1290 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

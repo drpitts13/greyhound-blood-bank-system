@@ -119,6 +119,12 @@
                                 <div class="field"><label>Temperature °C</label><input type="number" step="0.1" @bind="_packTemperature" placeholder="Read it now" /></div>
                                 <div class="field" style="flex:2;"><label>Comment</label><input @bind="_packComment" placeholder="Optional" /></div>
                             </div>
+                            @if (_containers.FirstOrDefault(tc => tc.Id == _packContainerId) is { } packContainer
+                                && _packTemperature is decimal packTemp
+                                && ((packContainer.MinTemperatureC is decimal lo && packTemp < lo) || (packContainer.MaxTemperatureC is decimal hi && packTemp > hi)))
+                            {
+                                <div class="alert alert-danger" data-pack-out-of-range>@packTemp °C is outside the validated range of @packContainer.Name (@packContainer.RangeText). Recording this pack will refuse it and quarantine the units chosen below. Repack in a container within range if you can.</div>
+                            }
                             @if (unpacked.Count == 0)
                             {
                                 <p class="muted">Every unit issued under this protocol is already in a pack. Issue more units first.</p>

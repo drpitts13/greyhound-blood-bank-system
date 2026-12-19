@@ -2118,11 +2118,11 @@ public class Phase4IssuingTests : IClassFixture<SqliteContextFactory>
             new ConfigurationHistoryWriter(c, _factory.Clock, _factory.CurrentUser, env));
     }
 
-    private MtpPackingService Packing(BloodBankDbContext c, IPermissionEvaluator? permissions = null, IFacilityTimeZone? timeZone = null) =>
+    private MtpPackingService Packing(BloodBankDbContext c, IPermissionEvaluator? permissions = null, IFacilityTimeZone? timeZone = null, IssuingService? issuing = null) =>
         new(new EfRepository<MtpPackRecord>(c), new EfRepository<MtpActivation>(c), new EfRepository<TransportContainer>(c),
             new EfRepository<Issue>(c), new EfRepository<BloodUnit>(c), new EfRepository<ProductType>(c), new EfRepository<Patient>(c),
             new EfRepository<MtpPackDefinition>(c), c, _factory.Clock, _factory.CurrentUser,
-            new AuditWriter(c, _factory.Clock, _factory.CurrentUser), permissions ?? new FixedPermissionEvaluator(3), timeZone);
+            new AuditWriter(c, _factory.Clock, _factory.CurrentUser), permissions ?? new FixedPermissionEvaluator(3), timeZone, issuing);
 
     // TEST-BB-328: the pack report prints the facility's local time and names the zone; the UTC record is unchanged.
     [Fact]
@@ -2234,20 +2234,24 @@ public class Phase4IssuingTests : IClassFixture<SqliteContextFactory>
         }
     }
 
+    // TEST-BB-1433: a pack whose temperature is outside the container's validated range is refused, and its unit is
+    // returned from its issue to quarantine as a transport temperature excursion.
     [Fact]
-    public async Task MtpPack_OutOfRangeTemperature_IsRecordedAndFlagged()
+    public async Task MtpPack_OutOfRangeTemperature_IsRefused_AndTheUnitsAreQuarantined()
     {
         var (_, activationId, issueId, containerId) = await IssuedUnderMtpAsync("MTP-WARM", "COOL-W");
         await using var c = _factory.Create();
 
-        var packed = await Packing(c).PackAsync(activationId, new PackMtpRequest(containerId, null, 12.0m, [issueId]));
+        var packed = await Packing(c, issuing: Issuing(c)).PackAsync(activationId, new PackMtpRequest(containerId, null, 12.0m, [issueId]));
 
-        Assert.True(packed.Succeeded, packed.Error);
-        Assert.True(packed.Value!.TemperatureOutsideRange);
-        Assert.Contains(packed.Evaluation!.Warnings, r => r.Code == TransportContainerRule.PackCode);
-        var report = await Packing(c).GetReportAsync(packed.Value.Id);
-        Assert.True(report!.TemperatureOutsideRange);
-        Assert.Contains(report.Disclaimers, l => l.Contains("outside the range"));
+        Assert.False(packed.Succeeded);
+        Assert.Contains(packed.Evaluation!.HardStops, r => r.Code == TransportContainerRule.PackCode && r.Message.Contains("U-MTP-WARM"));
+        Assert.False(await c.MtpPackRecords.AnyAsync(p => p.MtpActivationId == activationId));
+        var issue = await c.Issues.AsNoTracking().SingleAsync(i => i.Id == issueId);
+        Assert.Equal(IssueStatus.Returned, issue.Status);
+        var unit = await c.BloodUnits.AsNoTracking().SingleAsync(u => u.Id == issue.BloodProductId);
+        Assert.Equal((UnitStatus.Quarantine, UnitQuarantineReason.TransportTemperatureExcursion), (unit.Status, unit.QuarantineReasonCode));
+        Assert.Contains("12.0 °C", unit.QuarantineReason);
     }
 
     [Fact]

@@ -53,12 +53,18 @@ public class TransportContainerRuleTests
     public void Packing_AllGood_Passes() =>
         Assert.False(TransportContainerRule.EvaluatePacking(MtpActivationStatus.Active, Cooler(), 4m, 2, []).IsHardStopped);
 
+    // TEST-BB-1433: a packing temperature outside the container's validated range is refused (regulatory) and its
+    // units are quarantined; an implausible reading or a container with no range is not treated as an excursion.
     [Fact]
-    public void Packing_OutOfRange_IsWarningNotStop()
+    public void Packing_OutOfRange_IsRefused_AndQuarantinesTheUnits()
     {
         var evaluation = TransportContainerRule.EvaluatePacking(MtpActivationStatus.Active, Cooler(), 12m, 2, []);
-        Assert.False(evaluation.IsHardStopped);
-        Assert.Contains(evaluation.Warnings, r => r.Code == TransportContainerRule.PackCode);
+        Assert.True(evaluation.IsHardStopped);
+        Assert.Contains(evaluation.HardStops, r => r.Code == TransportContainerRule.PackCode && r.Message.Contains("quarantined"));
+        Assert.True(TransportContainerRule.RefusesAndQuarantines(Cooler(), 12m));
+        Assert.False(TransportContainerRule.RefusesAndQuarantines(Cooler(), 4m));
+        Assert.False(TransportContainerRule.RefusesAndQuarantines(Cooler(), 99m));
+        Assert.False(TransportContainerRule.RefusesAndQuarantines(Cooler(null, null), 12m));
     }
 
     [Theory]
