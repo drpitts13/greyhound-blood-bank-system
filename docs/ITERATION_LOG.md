@@ -30561,3 +30561,17 @@ On Admin › Antibody panel lots, a lot had no Edit action. Once a lot was creat
 - The help describes it.
 
 The lot was not edited on the dev database. URS-BB-1192, FRS-BB-1311, TEST-BB-1454 to TEST-BB-1456. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1176 — End-user testing loop 3, tick 104: antibody panel manufacturers can be renamed (2026-12-19)
+
+### Finding
+
+After tick 103 made lot details editable, Admin › Antibody panel lots still had no way to correct a manufacturer. A misspelt manufacturer name could only be fixed by creating a new manufacturer under a new code and re-entering its lots.
+
+### Change
+
+- **View workups › Rename** on a manufacturer opens its name with a reason. **Save name** stays off until a reason is given.
+- The new endpoint `PUT …/manufacturers/{id}` saves it with admin.config.edit. The code does not change, and lot rows show the new name because they look it up live.
+- The change is audited with before and after and the reason. The help describes it.
+
+The manufacturer was not renamed on the dev database. URS-BB-1193, FRS-BB-1312, TEST-BB-1457 to TEST-BB-1459. This tick found an issue, so the count of clean ticks stays at 0 of 5.

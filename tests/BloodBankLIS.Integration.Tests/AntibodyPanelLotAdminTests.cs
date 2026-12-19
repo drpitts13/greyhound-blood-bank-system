@@ -481,6 +481,32 @@ public class AntibodyPanelLotAdminTests : IClassFixture<SqliteContextFactory>
         Assert.False(await c.AntibodyPanelManufacturers.AnyAsync(m => m.Code == "NEW-MFG"));
     }
 
+    // TEST-BB-1457: a manufacturer whose lot is in use can be renamed with a reason; the code stays, the lot shows the new
+    // name, the change is audited, and a missing reason or permission is refused.
+    [Fact]
+    public async Task RenameManufacturer_KeepsCode_AndLotsShowTheNewName()
+    {
+        var lotId = await SeedLotAsync("GHP-RENAME");
+        await using var c = _factory.Create();
+        var manufacturerId = (await c.AntibodyPanelLots.SingleAsync(l => l.Id == lotId)).ManufacturerId;
+        var svc = Admin(c, new FixedPermissionEvaluator(1, PermissionCodes.AdminConfigEdit));
+        var request = new RenameAntibodyPanelManufacturerRequest("Greyhound Teaching Panels", "Name misspelt");
+
+        var noReason = await svc.RenameManufacturerAsync(manufacturerId, request with { Reason = "" });
+        Assert.Contains(noReason.Evaluation!.Results, r => r.Code == AntibodyPanelManufacturerAdminRule.RenameReasonCode);
+        Assert.False((await Admin(c, new FixedPermissionEvaluator(1, PermissionCodes.AdminConfigView)).RenameManufacturerAsync(manufacturerId, request)).Succeeded);
+
+        var saved = await svc.RenameManufacturerAsync(manufacturerId, request);
+        Assert.True(saved.Succeeded, saved.Error);
+        Assert.Equal("M-GHP-RENAME", saved.Value!.Code);
+
+        await using var verify = _factory.Create();
+        var lot = Assert.Single((await Admin(verify).ListAsync(includeInactive: true)), l => l.Id == lotId);
+        Assert.Equal("Greyhound Teaching Panels", lot.ManufacturerName);
+        Assert.True(await verify.AuditEvents.AnyAsync(e =>
+            e.EntityType == nameof(AntibodyPanelManufacturer) && e.EntityId == manufacturerId && e.Reason!.Contains("Name misspelt")));
+    }
+
     [Fact]
     public async Task CreateManufacturer_ThenLot_DoesNotIdentify()
     {

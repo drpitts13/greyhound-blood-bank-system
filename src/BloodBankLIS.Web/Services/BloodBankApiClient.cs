@@ -1262,6 +1262,9 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<AntibodyPanelManufacturerListItemDto>> CreateAntibodyPanelManufacturerAsync(CreateAntibodyPanelManufacturerRequest req, CancellationToken ct = default) =>
         SendAsync<AntibodyPanelManufacturerListItemDto>(HttpMethod.Post, "api/admin/antibody-panel-lots/manufacturers", req, ct);
 
+    public Task<ApiResult<AntibodyPanelManufacturerListItemDto>> RenameAntibodyPanelManufacturerAsync(long id, RenameAntibodyPanelManufacturerRequest request, CancellationToken ct = default) =>
+        SendAsync<AntibodyPanelManufacturerListItemDto>(HttpMethod.Put, $"api/admin/antibody-panel-lots/manufacturers/{id}", request, ct);
+
     public Task<ApiResult<AntibodyPanelManufacturerListItemDto>> ActivateAntibodyPanelManufacturerAsync(long id, string? reason, CancellationToken ct = default) =>
         SendAsync<AntibodyPanelManufacturerListItemDto>(HttpMethod.Post, $"api/admin/antibody-panel-lots/manufacturers/{id}/activate", new ReasonOnlyRequest(reason), ct);
 

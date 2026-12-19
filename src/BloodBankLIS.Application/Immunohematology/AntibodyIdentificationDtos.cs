@@ -59,6 +59,9 @@ public sealed record AntibodyPanelManufacturerListItemDto(
 
 public sealed record CreateAntibodyPanelManufacturerRequest(string Code, string Name);
 
+// Correct a manufacturer's name; its code is unchanged.
+public sealed record RenameAntibodyPanelManufacturerRequest(string Name, string? Reason);
+
 public sealed record CreateAntibodyPanelLotAntigenRequest(
     long BloodAttributeDefinitionId,
     AntigenExpression Expression);

@@ -43,4 +43,6 @@ Once any workup (open, completed or voided) uses the lot, the antigram cannot be
 
 **View cells** › **Edit details** corrects a lot's panel name or expiry date at any time, even after workups have used it. Give a **reason** and choose **Save details**. The lot number, manufacturer and cells do not change, so workups keep the same lot. The audit entry holds the details before and after, with the reason.
 
+To correct a manufacturer's name, choose **View workups** on its row, then **Rename**. Give a **reason** and choose **Save name**. The manufacturer code does not change, and its lots show the new name.
+
 The system does not fetch antigrams from manufacturers' sites itself: they sit behind each manufacturer's customer login.

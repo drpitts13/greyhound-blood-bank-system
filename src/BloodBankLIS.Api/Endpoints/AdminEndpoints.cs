@@ -191,6 +191,10 @@ public static class AdminEndpoints
             EndpointResults.FromEvaluation(await svc.CreateManufacturerAsync(request, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigEdit);
 
+        group.MapPut("/manufacturers/{id:long}", async (long id, RenameAntibodyPanelManufacturerRequest request, AntibodyPanelLotAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.RenameManufacturerAsync(id, request, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+
         group.MapPost("/manufacturers/{id:long}/activate", async (long id, ReasonOnlyRequest? req, AntibodyPanelLotAdminService svc, CancellationToken ct) =>
             EndpointResults.FromEvaluation(await svc.ActivateManufacturerAsync(id, req?.Reason, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigActivate);

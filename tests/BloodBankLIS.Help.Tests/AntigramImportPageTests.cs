@@ -154,6 +154,35 @@ public class AntigramImportPageTests : BunitContext
         return page;
     }
 
+    // TEST-BB-1459: View workups on a manufacturer offers Rename, which opens its name with a reason; Save name stays off
+    // until a reason is given, and the code is named as unchanged.
+    [Fact]
+    public void RenameManufacturer_OpensNameAndReason()
+    {
+        var mfg = new AntibodyPanelManufacturerListItemDto(1, "MFR", "Panel Maker", true);
+        CannedApi.Register(this, new Dictionary<string, object>
+        {
+            ["/api/admin/antibody-panel-lots"] = new List<AntibodyPanelLotListItemDto>(),
+            ["/api/admin/antibody-panel-lots/manufacturers"] = new List<AntibodyPanelManufacturerListItemDto> { mfg },
+            ["/api/admin/blood-attributes"] = new List<BloodAttributeDefinitionDto>(),
+            ["/api/admin/antibody-panel-lots/manufacturers/1"] = new AntibodyPanelManufacturerDetailDto(mfg, [], [])
+        });
+        Services.AddSingleton(new ReportDownloadCache(new MemoryCache(new MemoryCacheOptions())));
+        var page = Render<AdminAntibodyPanelLots>();
+        page.WaitForAssertion(() => Assert.NotNull(page.FindAll("button").FirstOrDefault(b => b.TextContent.Trim() == "View workups")));
+        page.FindAll("button").First(b => b.TextContent.Trim() == "View workups").Click();
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-mfg-rename]")));
+        page.Find("[data-mfg-rename]").Click();
+
+        var form = page.Find("[data-mfg-rename-form]");
+        Assert.Equal("Panel Maker", form.QuerySelector("input")!.GetAttribute("value"));
+        Assert.Contains("MFR does not change", form.TextContent);
+        var save = () => page.FindAll("[data-mfg-rename-form] button").First(b => b.TextContent.Trim() == "Save name");
+        Assert.True(save().HasAttribute("disabled"));
+        page.FindAll("[data-mfg-rename-form] input").Last().Input("Misspelt");
+        Assert.False(save().HasAttribute("disabled"));
+    }
+
     // TEST-BB-1455: Edit details on a lot opens its panel name and expiry with a reason; Save details stays off until a
     // reason is given.
     [Fact]

@@ -242,6 +242,43 @@ public sealed class AntibodyPanelLotAdminService : ConfigAdminServiceBase
         return EvaluationResult<AntibodyPanelManufacturerListItemDto>.Ok(dto);
     }
 
+    public async Task<EvaluationResult<AntibodyPanelManufacturerListItemDto>> RenameManufacturerAsync(
+        long id,
+        RenameAntibodyPanelManufacturerRequest request,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var denied = await RejectUnauthorizedEvalAsync<AntibodyPanelManufacturerListItemDto>(
+            PermissionCodes.AdminConfigEdit, AntibodyPanelManufacturerAdminRule.EvaluateCreate, ct);
+        if (denied is not null)
+        {
+            return denied;
+        }
+
+        var entity = await _manufacturers.GetByIdAsync(id, ct);
+        if (entity is null)
+        {
+            return EvaluationResult<AntibodyPanelManufacturerListItemDto>.Fail("Antibody panel manufacturer was not found.");
+        }
+
+        var stops = AntibodyPanelManufacturerAdminRule.EvaluateRenameDraft(request.Name, request.Reason);
+        if (stops.Count > 0)
+        {
+            return EvaluationResult<AntibodyPanelManufacturerListItemDto>.Blocked(new RuleEvaluation(stops));
+        }
+
+        var before = ToManufacturerDto(entity);
+        entity.Name = request.Name.Trim();
+        _manufacturers.Update(entity);
+
+        RecordChange(nameof(AntibodyPanelManufacturer), entity.Id, entity.Version, ConfigChangeAction.Update,
+            AuditEventType.TestChange, oldValue: before, newValue: ToManufacturerDto(entity),
+            reason: $"Rename manufacturer: {request.Reason!.Trim()}");
+        await UnitOfWork.SaveChangesAsync(ct);
+        return EvaluationResult<AntibodyPanelManufacturerListItemDto>.Ok(ToManufacturerDto(entity));
+    }
+
     public async Task<EvaluationResult<AntibodyPanelManufacturerListItemDto>> ActivateManufacturerAsync(
         long id,
         string? reason,

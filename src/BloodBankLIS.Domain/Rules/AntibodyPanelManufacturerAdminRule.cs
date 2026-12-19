@@ -12,6 +12,28 @@ public static class AntibodyPanelManufacturerAdminRule
     public const string ActivatePermCode = "ABID-MFG-ACT-PERM";
     public const string DeactivatePermCode = "ABID-MFG-DEACT-PERM";
     public const string DeactivateReasonCode = "ABID-MFG-DEACT-REASON";
+    public const string RenameNameCode = "ABID-MFG-RENAME-NAME";
+    public const string RenameReasonCode = "ABID-MFG-RENAME-REASON";
+
+    /// <summary>
+    /// A manufacturer's name can be corrected with a reason at any time; its code stays, so its lots and their workups
+    /// keep pointing at the same manufacturer. Uses the same permission as creating one.
+    /// </summary>
+    public static IReadOnlyList<RuleResult> EvaluateRenameDraft(string? name, string? reason)
+    {
+        var stops = new List<RuleResult>();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            stops.Add(RuleResult.HardStop(RenameNameCode, "Manufacturer name is required."));
+        }
+
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            stops.Add(RuleResult.HardStop(RenameReasonCode, "Give the reason for the change."));
+        }
+
+        return stops;
+    }
 
     public static RuleResult EvaluateCreate(bool hasAdminConfigEdit) =>
         hasAdminConfigEdit

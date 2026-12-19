@@ -101,8 +101,28 @@
     <div @key="_mfgDetail.Manufacturer.Id" class="bb-card" style="margin-top:1rem;" data-scroll-on-show>
         <div class="bb-card-title">
             <h3>@_mfgDetail.Manufacturer.Name (@_mfgDetail.Manufacturer.Code)</h3>
-            <button class="btn btn-ghost btn-sm" type="button" @onclick="CloseManufacturerDetail">Close</button>
+            <div class="flex gap">
+                @if (CanEdit && _renameMfg is null)
+                {
+                    <button class="btn btn-ghost btn-sm" type="button" @onclick="BeginRenameManufacturer" data-mfg-rename>Rename</button>
+                }
+                <button class="btn btn-ghost btn-sm" type="button" @onclick="CloseManufacturerDetail">Close</button>
+            </div>
         </div>
+        @if (_renameMfg is not null)
+        {
+            <div data-mfg-rename-form style="margin:.6rem 0;">
+                <div class="form-row">
+                    <div class="field"><label>Name</label><input @bind="_renameMfg.Name" @bind:event="oninput" /></div>
+                    <div class="field" style="flex:2;"><label>Reason for the change</label><input @bind="_renameMfg.Reason" @bind:event="oninput" placeholder="e.g. Name misspelt" /></div>
+                </div>
+                <div class="flex gap">
+                    <button class="btn btn-primary btn-sm" type="button" disabled="@(_busy || string.IsNullOrWhiteSpace(_renameMfg.Name) || string.IsNullOrWhiteSpace(_renameMfg.Reason))" @onclick="SaveManufacturerNameAsync">Save name</button>
+                    <button class="btn btn-ghost btn-sm" type="button" @onclick="() => _renameMfg = null">Cancel</button>
+                </div>
+                <p class="muted" style="margin:.3rem 0 0;">The code @_mfgDetail.Manufacturer.Code does not change, so its lots and their workups are unaffected.</p>
+            </div>
+        }
         <p class="muted">Open and completed workups that used a lot from this manufacturer. Voided workups are omitted. This list does not identify antibodies.</p>
         @if (_mfgDetail.OpenWorkups.Count == 0 && _mfgDetail.CompletedWorkups.Count == 0)
         {
@@ -854,7 +874,47 @@
         }
     }
 
-    private void CloseManufacturerDetail() => _mfgDetail = null;
+    private void CloseManufacturerDetail()
+    {
+        _mfgDetail = null;
+        _renameMfg = null;
+    }
+
+    private sealed class ManufacturerRenameDraft
+    {
+        public string Name { get; set; } = string.Empty;
+        public string Reason { get; set; } = string.Empty;
+    }
+
+    private ManufacturerRenameDraft? _renameMfg;
+
+    private void BeginRenameManufacturer()
+    {
+        if (_mfgDetail is not null)
+        {
+            _renameMfg = new ManufacturerRenameDraft { Name = _mfgDetail.Manufacturer.Name };
+        }
+    }
+
+    private async Task SaveManufacturerNameAsync()
+    {
+        if (_mfgDetail is null || _renameMfg is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        var id = _mfgDetail.Manufacturer.Id;
+        var r = await Api.RenameAntibodyPanelManufacturerAsync(id, new RenameAntibodyPanelManufacturerRequest(_renameMfg.Name, _renameMfg.Reason));
+        _busy = false;
+        _feedback = r.ToFeedback("Manufacturer name saved.");
+        if (r.Succeeded)
+        {
+            _renameMfg = null;
+            await LoadAsync();
+            await ViewManufacturerAsync(id);
+        }
+    }
 
     private async Task BeginDeactivateManufacturer(AntibodyPanelManufacturerListItemDto manufacturer)
     {
