@@ -1313,6 +1313,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1196 / FRS-BB-1315 | Blank-name label notes removed from builders and order entry | `AdminTestGroupers.razor`, `PatientChartOrdersTab.razor` | TEST-BB-1462 | U | |
 | URS-BB-1197 / FRS-BB-1316 | Subtests help points to Tests for phases | `AdminSubtests.razor` | TEST-BB-1463 | U | |
 | URS-BB-1198 / FRS-BB-1317 | Pathogen reduction modification type | `Enums.cs`, `AdminModificationRules.razor` | TEST-BB-1464, TEST-BB-1465 | I, U | |
+| URS-BB-1199 / FRS-BB-1318 | Product shelf life shown in days | `AdminProducts.razor`, `Ui.cs` | TEST-BB-1466 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |

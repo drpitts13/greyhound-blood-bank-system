@@ -112,7 +112,12 @@
             <div class="field"><label>Component class</label>
                 <select value="@_editing.ComponentClass" @onchange="OnComponentClassChanged">@foreach (var c in Enum.GetValues<ComponentClass>()) { <option value="@c">@Ui.EnumText(c)</option> }</select>
             </div>
-            <div class="field"><label>Shelf life (hours)</label><input type="number" @bind="_editing.DefaultShelfLifeHours" /></div>
+            <div class="field"><label>Shelf life (hours)</label><input type="number" @bind="_editing.DefaultShelfLifeHours" @bind:event="oninput" placeholder="e.g. 1008 for 42 days" />
+                @if (Ui.HoursAsDays(_editing.DefaultShelfLifeHours) is { } shelfDays)
+                {
+                    <span class="muted" data-shelf-life-days>= @shelfDays</span>
+                }
+            </div>
             <div class="field"><label>ISBT 128 code</label>
                 @* Loop 2 tick 62: suggested from the loaded ISBT catalog, with the matched description shown. *@
                 <input class="mono" @bind="_editing.Isbt128ProductCode" @bind:event="oninput" list="isbt-catalog" placeholder="e.g. E0336" autocomplete="off" />

@@ -30699,3 +30699,28 @@ Admin › Modification Rules was reviewed live. It has five seeded rules: whole 
 - The Modify Products introduction and both help articles list the new type.
 
 No pathogen-reduced products or rules were seeded, because which products a facility treats is its own decision. URS-BB-1198, FRS-BB-1317, TEST-BB-1464 and TEST-BB-1465. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1184 — End-user testing loop 3, tick 112: product shelf life shown in days (2026-12-19)
+
+### Review
+
+Admin › Products was reviewed live on RBC-LR. The editor has the following, all sound:
+
+- product code, name and component class;
+- the ISBT 128 code, suggested from the loaded catalog with its description;
+- the reference-only notes, collapsed when empty;
+- crossmatch, ABO and Rh match, retype;
+- the ABO grid and the Rh grid by sex, with Reset to standard for this class;
+- the Rh+ and Rh− retype tests;
+- attributes;
+- a reason beside Save, and Deactivate.
+
+### Finding
+
+Shelf life is entered in hours: 1008 for a 42-day red cell. Nothing showed what that meant in days, so a slip such as 1080 (45 days) for a red cell, or 1200 instead of 120 for a 5-day platelet, would go unnoticed.
+
+### Change
+
+The field now shows "= 42 days" (days and hours for other values) as it is typed, with the placeholder "e.g. 1008 for 42 days". The stored value is unchanged. Nothing was saved on the dev database.
+
+URS-BB-1199, FRS-BB-1318, TEST-BB-1466. This tick found an issue, so the count of clean ticks stays at 0 of 5.

@@ -29,6 +29,24 @@ public static class Ui
     /// "CMV negative", "Hl7" → "HL7"), using the curated label where one exists (product classes, pending retype);
     /// anything else as it is. The option's value stays the enum name, so binding and stored data do not change.
     /// </summary>
+    /// <summary>
+    /// A number of hours in days and hours, for a shelf life entered in hours (end-user testing loop 3 tick 112):
+    /// 1008 → "42 days", 30 → "1 day 6 hours", 6 → "6 hours". Null for no value or a value under 1.
+    /// </summary>
+    public static string? HoursAsDays(int? hours)
+    {
+        if (hours is not > 0)
+        {
+            return null;
+        }
+
+        var days = hours.Value / 24;
+        var rest = hours.Value % 24;
+        var dayText = days == 0 ? null : days == 1 ? "1 day" : $"{days} days";
+        var hourText = rest == 0 ? null : rest == 1 ? "1 hour" : $"{rest} hours";
+        return string.Join(" ", new[] { dayText, hourText }.Where(x => x is not null));
+    }
+
     public static string EnumText(object? value) => value switch
     {
         null => string.Empty,

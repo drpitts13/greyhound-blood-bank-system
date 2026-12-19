@@ -1473,6 +1473,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1463 | U | `SubtestsHelpTests.SubtestsHowItWorks_PointsToTestsForPhases` | URS-BB-1197 / FRS-BB-1316 |
 | TEST-BB-1464 | I | `BloodProductModificationServiceTests.ApplySingle_HappyPath_RetiresSourceAndCreatesResult` (PathogenReduction case) | URS-BB-1198 / FRS-BB-1317 |
 | TEST-BB-1465 | U | `ModificationRulesTypesTests.NewRule_OffersPathogenReduction` | URS-BB-1198 / FRS-BB-1317 |
+| TEST-BB-1466 | U | `ShelfLifeDaysTests.HoursAsDays_ReadsInDaysAndHours` | URS-BB-1199 / FRS-BB-1318 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).
