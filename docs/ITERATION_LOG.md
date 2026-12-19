@@ -30317,3 +30317,18 @@ On Admin › Charge Rules:
 - Billing behaviour is unchanged.
 
 URS-BB-1179, FRS-BB-1297, TEST-BB-1440. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
+
+## Iteration 1158 — End-user testing loop 3, tick 86: single-trigger billing maps drop the trigger (2026-12-19)
+
+### Finding
+
+Admin › Action Billing listed a **Trigger** column that read "Action completed" on every row, and its form had a Trigger field with that single option. The validator allows no other trigger. Admin › Test/Service Billing had the same with "Test verified". Both were screen clutter: a column and a field that can never differ.
+
+### Change
+
+- The Trigger column and the one-option field are removed from both pages.
+- Each page's intro already says when the charge drops: "When an order action is completed…" and "When a test is verified…".
+- Saving still sends the fixed trigger, so billing is unchanged.
+- Product Billing keeps its trigger, because there it is a real choice between unit issued and unit transfused.
+
+URS-BB-1180, FRS-BB-1298, TEST-BB-1441. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
