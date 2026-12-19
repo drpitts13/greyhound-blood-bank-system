@@ -1180,3 +1180,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1172 | A transport container whose packing temperature is outside its validated range is not used: the MTP pack or shipment is refused and every unit in it is quarantined automatically (regulatory requirement). | P1 | FRS-BB-1290 |
 | URS-BB-1173 | The order cancellation reason the system uses on its own (expired-specimen cancellations) is marked on the builder, so an administrator knows to keep its code. | P3 | FRS-BB-1291 |
 | URS-BB-1174 | The Blood Suppliers builder explains itself in plain words: what is required, that the code is fixed once saved, and how to retire a supplier. | P3 | FRS-BB-1292 |
+| URS-BB-1175 | The auto-thaw product builder offers only plasma codes that can be stored frozen, so a thawed or liquid product cannot be picked by mistake. | P3 | FRS-BB-1293 |

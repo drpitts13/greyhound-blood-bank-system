@@ -21,6 +21,8 @@ Each code can also have an **Open system** and a **Pooled** shelf life, set with
 
 Each thaw records whether it was open-system or pooled and the hours it applied.
 
+The **ISBT product code** list offers only plasma codes that can be stored frozen. A code whose description says THAWED or LIQUID, or states an above-zero storage range such as 1-6C, is not listed: there is nothing to thaw. A code whose description states no storage is still listed.
+
 Add a code only if your procedure allows thaw-on-allocation for that product and the 24-hour expiration is the dating you intend. A code added by mistake will thaw a frozen unit the moment someone reserves it, and the original frozen expiration will no longer be the one on the label.
 
 Remove a code to stop future auto-thaw. Units already thawed keep the thawed expiration. They do not revert to frozen stock.

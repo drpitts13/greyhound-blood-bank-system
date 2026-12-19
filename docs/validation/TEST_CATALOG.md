@@ -1443,6 +1443,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1433 | D, I | `TransportContainerRuleTests.Packing_OutOfRange_IsRefused_AndQuarantinesTheUnits`, `Phase4IssuingTests.MtpPack_OutOfRangeTemperature_IsRefused_AndTheUnitsAreQuarantined`, `InventoryServiceTests.ShipOutByScan_OutOfRangePackingTemperature_IsRefused_AndQuarantinesTheUnit` | URS-BB-1172 / FRS-BB-1290 |
 | TEST-BB-1434 | U | `OrderCancellationSystemReasonTests.SystemReason_IsMarked_OnlyOnItsRow` | URS-BB-1173 / FRS-BB-1291 |
 | TEST-BB-1435 | U | `BloodSuppliersIntroTests.Intro_ReadsPlainly` | URS-BB-1174 / FRS-BB-1292 |
+| TEST-BB-1436 | D | `IsbtFrozenStorageRuleTests.MayBeFrozen_ReadsTheStatedStorage` | URS-BB-1175 / FRS-BB-1293 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

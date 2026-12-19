@@ -30190,3 +30190,19 @@ The intro now says:
 Nothing else on the page changed.
 
 URS-BB-1174, FRS-BB-1292, TEST-BB-1435. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1150 — End-user testing loop 3, tick 79: the auto-thaw picker offers frozen plasma only (2026-12-18)
+
+### Finding
+
+The **ISBT product code** list on Admin › Auto thaw products offered every plasma code in the loaded catalog. That included E2618 "THAWED PLASMA|CPD/XX/1-6C", a product already stored thawed, so there is nothing to thaw.
+
+### Change
+
+- A new rule, `IsbtFrozenStorageRule`, reads each code's own ISBT storage statement.
+- The picker now leaves out a code named THAWED or LIQUID, or one stating an above-zero storage range.
+- A code whose description states no storage stays listed, so nothing the catalog leaves open is hidden.
+- A note under the list says so, and the help explains it.
+- Codes already on the list are not touched.
+
+URS-BB-1175, FRS-BB-1293, TEST-BB-1436. This tick found an issue, so the count of clean ticks stays at 0 of 5.

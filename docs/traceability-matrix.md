@@ -1288,6 +1288,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1172 / FRS-BB-1290 | Out-of-range transport container temperature refused, units quarantined | `TransportContainerRule.cs`, `MtpPackingService.cs`, `InventoryService.cs`, `Issuing.razor`, `InventoryShipOut.razor`, `docs/user-manual/admin/transport-containers.md` | TEST-BB-1433 | D, I | |
 | URS-BB-1173 / FRS-BB-1291 | System cancellation reason marked on its builder | `AdminOrderCancellationReasons.razor`, `docs/user-manual/admin/order-cancellation-reasons.md` | TEST-BB-1434 | U | |
 | URS-BB-1174 / FRS-BB-1292 | Blood Suppliers intro in plain words | `AdminBloodSuppliers.razor` | TEST-BB-1435 | U | |
+| URS-BB-1175 / FRS-BB-1293 | Auto-thaw picker offers frozen plasma codes only | `IsbtFrozenStorageRule.cs`, `AdminAutoThawProducts.razor` | TEST-BB-1436 | D | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |
