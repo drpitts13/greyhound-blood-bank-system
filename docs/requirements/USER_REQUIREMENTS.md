@@ -1188,3 +1188,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1180 | A billing map that allows only one trigger does not ask for it or list it. | P3 | FRS-BB-1298 |
 | URS-BB-1181 | Product Billing says in words that a row charges on a unit issued or transfused, as its trigger says. | P3 | FRS-BB-1299 |
 | URS-BB-1182 | When editing a storage location, the reason for the change is asked beside Save, not only at the top of the page; a satellite refrigerator is not labelled satellite twice. | P3 | FRS-BB-1300 |
+| URS-BB-1183 | When editing an MTP pack or a transport container, the reason for the change is asked beside Save, as on Inventory Locations. | P3 | FRS-BB-1301 |

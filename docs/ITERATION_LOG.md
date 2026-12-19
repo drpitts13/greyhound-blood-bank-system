@@ -30364,3 +30364,16 @@ On Admin › Inventory Locations:
 - The help says where the reason goes in each case.
 
 URS-BB-1182, FRS-BB-1300, TEST-BB-1443. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
+
+## Iteration 1161 — End-user testing loop 3, tick 89: MTP pack and transport container edit reason beside Save (2026-12-19)
+
+### Finding
+
+The awkward edit fixed on Inventory Locations in tick 88 was repeated on two more builders: Admin › MTP packs and Admin › Transport Containers. Editing an entry kept Save disabled with "Give the reason for the change at the top of the page", while the only reason field sat above the list. The other builders asking for a change reason were checked and do not point to the top of the page.
+
+### Change
+
+- Both edit forms now have the reason field beside Save. It is the same value as the top field, which Activate and Deactivate still use.
+- Save's hint no longer points to the top of the page.
+
+URS-BB-1183, FRS-BB-1301, TEST-BB-1444. This tick found an issue, so the count of clean ticks starts again at 0 of 5.

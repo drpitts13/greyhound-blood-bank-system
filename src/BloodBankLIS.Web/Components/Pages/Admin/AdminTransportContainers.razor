@@ -79,8 +79,15 @@
             <div class="field"><label>Highest °C (validated)</label><input type="number" step="0.1" @bind="_max" /></div>
             <div class="field"><label>Validated hours</label><input type="number" min="1" max="168" @bind="_hours" /></div>
         </div>
+        @if (_editId is not null)
+        {
+            @* The same reason as the field at the top of the page, here beside Save so it is not missed. *@
+            <div class="field" style="max-width:32rem;" data-edit-reason><label>Reason for the change</label>
+                <input @bind="_changeReason" @bind:event="oninput" placeholder="e.g. Revalidated 2026-11-04, report QA-17" />
+            </div>
+        }
         <div class="flex gap">
-            <button type="button" class="btn btn-primary" disabled="@(_busy || (_editId is not null && !HasReason))" title="@(_editId is not null && !HasReason ? "Give the reason for the change at the top of the page" : null)" @onclick="SaveAsync">Save</button>
+            <button type="button" class="btn btn-primary" disabled="@(_busy || (_editId is not null && !HasReason))" title="@(_editId is not null && !HasReason ? "Give the reason for the change" : null)" @onclick="SaveAsync">Save</button>
             <button type="button" class="btn btn-ghost" disabled="@_busy" @onclick="() => _editing = false">Cancel</button>
         </div>
     </div>
