@@ -1196,3 +1196,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1188 | On Users, the periodic access review does not push the user list down; it sits folded below the list and says when the last review was recorded. | P3 | FRS-BB-1306 |
 | URS-BB-1189 | The seeded compatibility table describes its example red-cell ABO row in words, saying it has no effect and which rule does the check. | P3 | FRS-BB-1307 |
 | URS-BB-1190 | Crossmatch Settings does not let the electronic crossmatch test also be a serologic default, and its lists offer only the choices that fit each role. | P2 | FRS-BB-1308, FRS-BB-1309 |
+| URS-BB-1191 | The P-tag layout page carries the same name as the menu entry and Admin home card that open it. | P3 | FRS-BB-1310 |

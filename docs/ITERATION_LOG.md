@@ -30514,3 +30514,17 @@ This is a configuration check on Save. Nothing at the bench is blocked, and the 
 Admin › Transfusion criteria was reviewed live. The dev database has no criteria, and the page says so. New criterion builds one. Load draft criteria adds an unverified starting set, inactive and marked DRAFT, for the transfusion committee to review (the tooltip says so). The banner marks the thresholds as a clinical decision (OCD-038) and names the Facility Policies switch that turns order checking on, the same open-decision marker MTP packs uses. Neither button was pressed. Nothing to change.
 
 Clean tick: 1 of 5.
+
+## Iteration 1173 — End-user testing loop 3, tick 101: P-tag layout heading matches its menu entry (2026-12-19)
+
+### Finding
+
+The menu and the Admin home card both open "P-tag Layout", but the page was headed "Compatibility tag", so the user landed on a page with a different name from the one they clicked. The browser tab said "P-tag" and the help topic "P-tag layout". The designer itself was fine: two pages (tag and verification form), drag-to-place elements, Reset and Save, and a note giving the tag size.
+
+### Change
+
+- The page is now headed **P-tag layout**.
+- The menu entry and Admin home card now use the same sentence case, matching the help topic.
+- The printed tag still reads COMPATIBILITY TAG.
+
+URS-BB-1191, FRS-BB-1310, TEST-BB-1453. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
