@@ -16,7 +16,7 @@
         }
     </div>
 </div>
-<p class="muted">When a unit is issued and the ISBT product description code matches, a charge drops and a DFT is queued. Amount comes from the selected charge code.</p>
+<p class="muted" data-product-billing-intro>When a unit is issued or transfused (as the row's trigger says) and its ISBT product code matches, a charge drops and a DFT is queued. Amount comes from the selected charge code.</p>
 
 <Outcome Value="_feedback" />
 
@@ -38,7 +38,7 @@
     {
         <div class="table-scroll">
         <table class="bb">
-            <thead><tr><th>Charge code</th><th>ISBT PDC</th><th>Trigger</th><th class="right">Amount</th><th>Description</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Charge code</th><th>ISBT product code</th><th>Trigger</th><th class="right">Amount</th><th>Description</th><th>Status</th><th></th></tr></thead>
             <tbody>
                 @foreach (var row in Filtered)
                 {

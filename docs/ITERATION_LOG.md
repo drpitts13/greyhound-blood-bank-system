@@ -30332,3 +30332,18 @@ Admin › Action Billing listed a **Trigger** column that read "Action completed
 - Product Billing keeps its trigger, because there it is a real choice between unit issued and unit transfused.
 
 URS-BB-1180, FRS-BB-1298, TEST-BB-1441. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
+
+## Iteration 1159 — End-user testing loop 3, tick 87: Product Billing intro names both triggers (2026-12-19)
+
+### Finding
+
+The Admin › Product Billing intro said a charge drops "When a unit is issued", but the seeded second row charges on **Unit transfused**, and the form offers both. The column header read "ISBT PDC", while the form calls the same field "ISBT product code".
+
+### Change
+
+- The intro now says a charge drops when a unit is issued or transfused, as the row's trigger says, and its ISBT product code matches.
+- The column header reads "ISBT product code".
+- Billing is unchanged.
+- **Test fix:** the tick 86 test (TEST-BB-1441) rendered the pages with no rows, and an empty page has no table, so its "no Trigger column" check passed without seeing one. It now renders a row on each page first.
+
+URS-BB-1181, FRS-BB-1299, TEST-BB-1442. This tick found an issue, so the count of clean ticks starts again at 0 of 5.

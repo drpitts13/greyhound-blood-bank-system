@@ -1449,6 +1449,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1439 | I | `SeederTests.Seed_ModificationChargeCodes_CarryMatchingCpt_AndCorrectTheEarlierSeed` | URS-BB-1178 / FRS-BB-1296 |
 | TEST-BB-1440 | U | `ChargeRulesPageTests.Page_LinksEveryBillingMap_AndExplainsTheFallback` | URS-BB-1179 / FRS-BB-1297 |
 | TEST-BB-1441 | U | `SingleTriggerBillingTests.SingleTriggerMaps_HaveNoTriggerColumn` | URS-BB-1180 / FRS-BB-1298 |
+| TEST-BB-1442 | U | `SingleTriggerBillingTests.ProductBilling_IntroNamesBothTriggers` | URS-BB-1181 / FRS-BB-1299 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

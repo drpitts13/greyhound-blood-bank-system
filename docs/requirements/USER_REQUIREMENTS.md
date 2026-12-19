@@ -1186,3 +1186,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1178 | The example charge codes the system supplies carry CPT codes that match their descriptions, so billing does not start from a mis-coded example. | P2 | FRS-BB-1296 |
 | URS-BB-1179 | The Charge Rules builder explains correctly when a rule charges (only when no specific billing map covers the event) and links to every billing screen. | P3 | FRS-BB-1297 |
 | URS-BB-1180 | A billing map that allows only one trigger does not ask for it or list it. | P3 | FRS-BB-1298 |
+| URS-BB-1181 | Product Billing says in words that a row charges on a unit issued or transfused, as its trigger says. | P3 | FRS-BB-1299 |
