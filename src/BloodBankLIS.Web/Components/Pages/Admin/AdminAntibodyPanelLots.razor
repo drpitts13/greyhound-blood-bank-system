@@ -353,6 +353,10 @@
                 {
                     <button class="btn btn-ghost btn-sm" type="button" @onclick="DownloadAntigramAsync" data-antigram-download>Download antigram (CSV)</button>
                 }
+                @if (CanEdit && _editDetails is null)
+                {
+                    <button class="btn btn-ghost btn-sm" type="button" @onclick="BeginEditDetails" data-lot-edit-details>Edit details</button>
+                }
                 @if (CanEdit && !InUse(_detail) && !_creating)
                 {
                     <button class="btn btn-secondary btn-sm" type="button" @onclick="BeginCorrectAsync" data-antigram-correct>Correct antigram</button>
@@ -366,6 +370,22 @@
             · exp @_detail.Lot.ExpiresOn.ToString("yyyy-MM-dd")
             · @(_detail.Lot.IsSelectedCellLot ? "Selected cells" : "Panel")
         </p>
+        @if (_editDetails is not null)
+        {
+            @* Panel name and expiry can be corrected at any time; the lot number, manufacturer and cells stay, so workups keep their lot. *@
+            <div data-lot-details-form style="margin:.6rem 0;">
+                <div class="form-row">
+                    <div class="field"><label>Panel name</label><input @bind="_editDetails.PanelName" @bind:event="oninput" /></div>
+                    <div class="field"><label>Expires</label><input type="date" @bind="_editDetails.ExpiresOn" /></div>
+                    <div class="field" style="flex:2;"><label>Reason for the change</label><input @bind="_editDetails.Reason" @bind:event="oninput" placeholder="e.g. Expiry typed wrong; insert says 2027-11-30" /></div>
+                </div>
+                <div class="flex gap">
+                    <button class="btn btn-primary btn-sm" type="button" disabled="@(_busy || string.IsNullOrWhiteSpace(_editDetails.PanelName) || string.IsNullOrWhiteSpace(_editDetails.Reason))" @onclick="SaveDetailsAsync">Save details</button>
+                    <button class="btn btn-ghost btn-sm" type="button" @onclick="() => _editDetails = null">Cancel</button>
+                </div>
+                <p class="muted" style="margin:.3rem 0 0;">The lot number, manufacturer and cells do not change, so workups that used this lot keep it.</p>
+            </div>
+        }
         @if (CanEdit && InUse(_detail))
         {
             <p class="muted" data-antigram-locked>
@@ -1211,7 +1231,55 @@
         }
     }
 
-    private void CloseDetail() => _detail = null;
+    private void CloseDetail()
+    {
+        _detail = null;
+        _editDetails = null;
+    }
+
+    private sealed class LotDetailsDraft
+    {
+        public string PanelName { get; set; } = string.Empty;
+        public DateTime ExpiresOn { get; set; }
+        public string Reason { get; set; } = string.Empty;
+    }
+
+    private LotDetailsDraft? _editDetails;
+
+    private void BeginEditDetails()
+    {
+        if (_detail is null)
+        {
+            return;
+        }
+
+        _editDetails = new LotDetailsDraft
+        {
+            PanelName = _detail.Lot.PanelName,
+            ExpiresOn = _detail.Lot.ExpiresOn.ToDateTime(TimeOnly.MinValue)
+        };
+    }
+
+    private async Task SaveDetailsAsync()
+    {
+        if (_detail is null || _editDetails is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        var id = _detail.Lot.Id;
+        var r = await Api.UpdateAntibodyPanelLotDetailsAsync(id, new UpdateAntibodyPanelLotDetailsRequest(
+            _editDetails.PanelName, DateOnly.FromDateTime(_editDetails.ExpiresOn), _editDetails.Reason));
+        _busy = false;
+        _feedback = r.ToFeedback("Lot details saved.");
+        if (r.Succeeded)
+        {
+            _editDetails = null;
+            await LoadAsync();
+            await ViewLotAsync(id);
+        }
+    }
 
     private static string ExpressionLabel(AntibodyPanelLotAntigenDetailDto antigen) =>
         $"{antigen.AntigenCode} {antigen.Expression}";

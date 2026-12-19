@@ -1197,3 +1197,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1189 | The seeded compatibility table describes its example red-cell ABO row in words, saying it has no effect and which rule does the check. | P3 | FRS-BB-1307 |
 | URS-BB-1190 | Crossmatch Settings does not let the electronic crossmatch test also be a serologic default, and its lists offer only the choices that fit each role. | P2 | FRS-BB-1308, FRS-BB-1309 |
 | URS-BB-1191 | The P-tag layout page carries the same name as the menu entry and Admin home card that open it. | P3 | FRS-BB-1310 |
+| URS-BB-1192 | An antibody panel lot's panel name and expiry date can be corrected after it is created, even once workups have used it, with a reason, without re-entering the lot. | P2 | FRS-BB-1311 |

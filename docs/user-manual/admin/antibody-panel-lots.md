@@ -41,4 +41,6 @@ Until a workup uses the lot, **View cells** › **Correct antigram** opens the c
 
 Once any workup (open, completed or voided) uses the lot, the antigram cannot be changed: that workup's reactions were read against the cells as they stood. **Correct antigram** is not offered and the server refuses it. If the antigram is wrong, deactivate the lot with the reason, create a corrected lot (the manufacturer's lot number with a suffix, since a lot number cannot repeat), and review the workups listed on the lot.
 
+**View cells** › **Edit details** corrects a lot's panel name or expiry date at any time, even after workups have used it. Give a **reason** and choose **Save details**. The lot number, manufacturer and cells do not change, so workups keep the same lot. The audit entry holds the details before and after, with the reason.
+
 The system does not fetch antigrams from manufacturers' sites itself: they sit behind each manufacturer's customer login.

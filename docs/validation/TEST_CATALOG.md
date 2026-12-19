@@ -1461,6 +1461,9 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1451 | U | `CrossmatchSettingsValidatorTests.Validate_ElectronicTestUsedAsSerologicDefault_IsHardStop` | URS-BB-1190 / FRS-BB-1308 |
 | TEST-BB-1452 | U | `CrossmatchSettingsChoicesTests.SerologicAndElectronicLists_LeaveEachOtherOut` | URS-BB-1190 / FRS-BB-1309 |
 | TEST-BB-1453 | U | `PtagLayoutTitleTests.PtagPage_IsHeadedLikeItsMenuEntry` | URS-BB-1191 / FRS-BB-1310 |
+| TEST-BB-1454 | I | `AntibodyPanelLotAdminTests.UpdateDetails_OnALotInUse_CorrectsNameAndExpiry_WithAReason` | URS-BB-1192 / FRS-BB-1311 |
+| TEST-BB-1455 | U | `AntigramImportPageTests.EditDetails_OpensNameExpiryAndReason` | URS-BB-1192 / FRS-BB-1311 |
+| TEST-BB-1456 | U | `AntibodyPanelLotAdminRuleTests.EditDetails_NeedsNameReasonAndPermission` | URS-BB-1192 / FRS-BB-1311 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

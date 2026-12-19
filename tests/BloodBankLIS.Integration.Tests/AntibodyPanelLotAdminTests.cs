@@ -225,6 +225,49 @@ public class AntibodyPanelLotAdminTests : IClassFixture<SqliteContextFactory>
         Assert.Equal(AntigenExpression.Present, (await c.AntibodyPanelCellAntigens.SingleAsync(a => a.CellId == cell.Id)).Expression);
     }
 
+    // TEST-BB-1454: a lot already used by a workup can have its panel name and expiry corrected with a reason; the lot
+    // number and the workup's link stay, the change is audited, and a missing reason or permission is refused.
+    [Fact]
+    public async Task UpdateDetails_OnALotInUse_CorrectsNameAndExpiry_WithAReason()
+    {
+        var lotId = await SeedLotAsync("GHP-DETAILS");
+        await using var c = _factory.Create();
+        var patient = new Patient
+        {
+            MedicalRecordNumber = "MRN-ABID-LOT-DETAILS",
+            LastName = "Lot",
+            FirstName = "Details",
+            DateOfBirth = new DateOnly(1980, 1, 1),
+            Sex = Sex.Unknown
+        };
+        c.Patients.Add(patient);
+        await c.SaveChangesAsync();
+        var workup = new AntibodyIdentificationWorkup { PatientId = patient.Id, PrimaryLotId = lotId, Status = AntibodyWorkupStatus.InProgress };
+        c.AntibodyIdentificationWorkups.Add(workup);
+        await c.SaveChangesAsync();
+
+        var svc = Admin(c, new FixedPermissionEvaluator(1, PermissionCodes.AdminConfigEdit));
+        var expires = new DateOnly(2027, 11, 30);
+        var request = new UpdateAntibodyPanelLotDetailsRequest("Corrected 11-cell panel", expires, "Expiry typed wrong; insert says 2027-11-30");
+
+        var noReason = await svc.UpdateDetailsAsync(lotId, request with { Reason = " " });
+        Assert.False(noReason.Succeeded);
+        Assert.Contains(noReason.Evaluation!.Results, r => r.Code == AntibodyPanelLotAdminRule.DetailsReasonCode);
+        Assert.False((await Admin(c, new FixedPermissionEvaluator(1, PermissionCodes.AdminConfigView)).UpdateDetailsAsync(lotId, request)).Succeeded);
+
+        var saved = await svc.UpdateDetailsAsync(lotId, request);
+        Assert.True(saved.Succeeded, saved.Error);
+
+        await using var verify = _factory.Create();
+        var lot = await verify.AntibodyPanelLots.SingleAsync(l => l.Id == lotId);
+        Assert.Equal("Corrected 11-cell panel", lot.PanelName);
+        Assert.Equal(expires, lot.ExpiresOn);
+        Assert.Equal("GHP-DETAILS", lot.LotNumber);
+        Assert.Equal(lotId, (await verify.AntibodyIdentificationWorkups.SingleAsync(w => w.Id == workup.Id)).PrimaryLotId);
+        Assert.True(await verify.AuditEvents.AnyAsync(e =>
+            e.EntityType == nameof(AntibodyPanelLot) && e.EntityId == lotId && e.Reason!.Contains("Expiry typed wrong")));
+    }
+
     // TEST-BB-966: the supply list reads the facility's lots: a lot created to expire within the warning window with no
     // later lot of its kind is listed as needing action, naming the manufacturer's lot.
     [Fact]

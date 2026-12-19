@@ -508,6 +508,44 @@ public sealed class AntibodyPanelLotAdminService : ConfigAdminServiceBase
         }
     }
 
+    public async Task<EvaluationResult<AntibodyPanelLotListItemDto>> UpdateDetailsAsync(
+        long id,
+        UpdateAntibodyPanelLotDetailsRequest request,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var denied = await RejectUnauthorizedEvalAsync<AntibodyPanelLotListItemDto>(
+            PermissionCodes.AdminConfigEdit, AntibodyPanelLotAdminRule.EvaluateEditDetails, ct);
+        if (denied is not null)
+        {
+            return denied;
+        }
+
+        var lot = await _lots.GetByIdAsync(id, ct);
+        if (lot is null)
+        {
+            return EvaluationResult<AntibodyPanelLotListItemDto>.Fail("Antibody panel lot was not found.");
+        }
+
+        var stops = AntibodyPanelLotAdminRule.EvaluateDetailsDraft(request.PanelName, request.Reason);
+        if (stops.Count > 0)
+        {
+            return EvaluationResult<AntibodyPanelLotListItemDto>.Blocked(new RuleEvaluation(stops));
+        }
+
+        var before = await ToDtoAsync(lot, ct);
+        lot.PanelName = request.PanelName.Trim();
+        lot.ExpiresOn = request.ExpiresOn;
+        _lots.Update(lot);
+
+        RecordChange(EntityType, lot.Id, 1, ConfigChangeAction.Update, AuditEventType.TestChange,
+            oldValue: before, newValue: await ToDtoAsync(lot, ct), reason: $"Edit lot details: {request.Reason!.Trim()}");
+        await UnitOfWork.SaveChangesAsync(ct);
+
+        return EvaluationResult<AntibodyPanelLotListItemDto>.Ok(await ToDtoAsync(lot, ct));
+    }
+
     public async Task<EvaluationResult<AntibodyPanelLotListItemDto>> ActivateAsync(
         long id,
         string? reason,

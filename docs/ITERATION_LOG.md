@@ -30544,3 +30544,20 @@ The pull request's **Vulnerable packages** check had been failing on every push.
 - **Outside this repository:** the same advisory covers the shared ASP.NET Core runtime below 10.0.16. This machine has runtimes 10.0.8 and 10.0.14. Servers that run the application need runtime 10.0.16 or later. The NuGet check cannot see the installed runtime.
 
 This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1175 — End-user testing loop 3, tick 103: antibody panel lot details can be edited (2026-12-19)
+
+The tick 102 CI fix passed: the Vulnerable packages check is green.
+
+### Finding
+
+On Admin › Antibody panel lots, a lot had no Edit action. Once a lot was created, its panel name and expiry date could not be changed. Correct antigram changes only the cells, and only until a workup uses the lot. A mistyped expiry (which drives the Expired badge and the supply warning) meant deactivating the lot and re-entering it under a new lot number, losing the link between the existing workups and the lot they used.
+
+### Change
+
+- **View cells › Edit details** opens the panel name and expiry with a reason field. **Save details** stays off until a reason is given.
+- The new endpoint `PUT …/{id}/details` saves them, with admin.config.edit, at any time, including after workups have used the lot.
+- The lot number, manufacturer and cells do not change, so workups keep their lot. The change is audited with before and after and the reason.
+- The help describes it.
+
+The lot was not edited on the dev database. URS-BB-1192, FRS-BB-1311, TEST-BB-1454 to TEST-BB-1456. This tick found an issue, so the count of clean ticks stays at 0 of 5.

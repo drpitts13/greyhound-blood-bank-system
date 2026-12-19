@@ -141,4 +141,16 @@ public class AntibodyPanelLotAdminRuleTests
         var result = AntibodyPanelLotAdminRule.EvaluateDeactivateReason("QC failure.");
         Assert.Equal(RuleSeverity.Pass, result.Severity);
     }
+
+    // TEST-BB-1456: editing a lot's details needs a panel name and a reason, and the admin.config.edit permission.
+    [Fact]
+    public void EditDetails_NeedsNameReasonAndPermission()
+    {
+        Assert.Empty(AntibodyPanelLotAdminRule.EvaluateDetailsDraft("Panel A", "Expiry typed wrong"));
+        var stops = AntibodyPanelLotAdminRule.EvaluateDetailsDraft(" ", "");
+        Assert.Contains(stops, r => r.Code == AntibodyPanelLotAdminRule.DetailsNameCode);
+        Assert.Contains(stops, r => r.Code == AntibodyPanelLotAdminRule.DetailsReasonCode);
+        Assert.Equal(RuleSeverity.HardStop, AntibodyPanelLotAdminRule.EvaluateEditDetails(false).Severity);
+        Assert.Equal(RuleSeverity.Pass, AntibodyPanelLotAdminRule.EvaluateEditDetails(true).Severity);
+    }
 }

@@ -204,6 +204,10 @@ public static class AdminEndpoints
             .RequirePermission(PermissionCodes.AdminConfigEdit);
 
         // Correct a lot's antigram before any workup uses it (Cycle 706).
+        group.MapPut("/{id:long}/details", async (long id, UpdateAntibodyPanelLotDetailsRequest request, AntibodyPanelLotAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.UpdateDetailsAsync(id, request, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+
         group.MapPost("/{id:long}/antigram", async (long id, CorrectAntibodyPanelLotAntigramRequest request, AntibodyPanelLotAdminService svc, CancellationToken ct) =>
             EndpointResults.FromEvaluation(await svc.CorrectAntigramAsync(id, request, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigEdit);

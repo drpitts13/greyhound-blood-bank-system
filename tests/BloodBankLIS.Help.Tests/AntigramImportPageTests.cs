@@ -154,6 +154,22 @@ public class AntigramImportPageTests : BunitContext
         return page;
     }
 
+    // TEST-BB-1455: Edit details on a lot opens its panel name and expiry with a reason; Save details stays off until a
+    // reason is given.
+    [Fact]
+    public void EditDetails_OpensNameExpiryAndReason()
+    {
+        var page = ViewLot(Lot);
+        page.Find("[data-lot-edit-details]").Click();
+        var form = page.Find("[data-lot-details-form]");
+        Assert.Equal("Panel A", form.QuerySelector("input")!.GetAttribute("value"));
+        Assert.Equal("2027-01-31", form.QuerySelector("input[type=date]")!.GetAttribute("value"));
+        var save = () => page.FindAll("[data-lot-details-form] button").First(b => b.TextContent.Trim() == "Save details");
+        Assert.True(save().HasAttribute("disabled"));
+        page.FindAll("[data-lot-details-form] input").Last().Input("Expiry typed wrong");
+        Assert.False(save().HasAttribute("disabled"));
+    }
+
     // TEST-BB-961: on a lot no workup has used, Correct antigram opens the cell editor filled with the lot's cells; saving
     // needs a reason, and the lot then shows the corrected cells.
     [Fact]

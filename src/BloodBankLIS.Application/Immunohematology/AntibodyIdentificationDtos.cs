@@ -92,6 +92,9 @@ public sealed record AntibodyPanelLotSupplyItemDto(
     bool NeedsAction,
     string Message);
 
+// Correct a lot's panel name or expiry at any time; the lot number, manufacturer and cells are unchanged.
+public sealed record UpdateAntibodyPanelLotDetailsRequest(string PanelName, DateOnly ExpiresOn, string? Reason);
+
 // Correct a lot's antigram before any workup uses it: the cells are replaced (the old ones superseded, not deleted).
 public sealed record CorrectAntibodyPanelLotAntigramRequest(
     IReadOnlyList<CreateAntibodyPanelLotCellRequest> Cells,

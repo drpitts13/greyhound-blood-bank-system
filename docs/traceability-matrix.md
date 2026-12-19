@@ -1306,6 +1306,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1190 / FRS-BB-1308 | Electronic XM test cannot be a serologic default | `ConfigValidators.cs` | TEST-BB-1451 | U | |
 | URS-BB-1190 / FRS-BB-1309 | Crossmatch Settings lists leave each other out | `AdminCrossmatchSettings.razor` | TEST-BB-1452 | U | |
 | URS-BB-1191 / FRS-BB-1310 | P-tag layout heading matches its menu entry | `AdminPtag.razor` | TEST-BB-1453 | U | |
+| URS-BB-1192 / FRS-BB-1311 | Edit an antibody panel lot's name and expiry with a reason | `AntibodyPanelLotAdminService.cs`, `AdminAntibodyPanelLots.razor` | TEST-BB-1454, TEST-BB-1455, TEST-BB-1456 | I, U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |

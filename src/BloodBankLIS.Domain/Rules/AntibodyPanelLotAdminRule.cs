@@ -21,6 +21,36 @@ public static class AntibodyPanelLotAdminRule
     public const string CorrectPermCode = "ABID-LOT-CORRECT-PERM";
     public const string CorrectInUseCode = "ABID-LOT-CORRECT-INUSE";
     public const string CorrectReasonCode = "ABID-LOT-CORRECT-REASON";
+    public const string DetailsPermCode = "ABID-LOT-DETAILS-PERM";
+    public const string DetailsNameCode = "ABID-LOT-DETAILS-NAME";
+    public const string DetailsReasonCode = "ABID-LOT-DETAILS-REASON";
+
+    public static RuleResult EvaluateEditDetails(bool hasAdminConfigEdit) =>
+        hasAdminConfigEdit
+            ? RuleResult.Pass(DetailsPermCode)
+            : RuleResult.HardStop(
+                DetailsPermCode,
+                "Editing an antibody panel lot's details requires the admin.config.edit permission.");
+
+    /// <summary>
+    /// A lot's panel name and expiry can be corrected at any time, with a reason; the lot number, manufacturer and
+    /// cells stay as they are, so workups that used the lot keep pointing at the same lot.
+    /// </summary>
+    public static IReadOnlyList<RuleResult> EvaluateDetailsDraft(string? panelName, string? reason)
+    {
+        var stops = new List<RuleResult>();
+        if (string.IsNullOrWhiteSpace(panelName))
+        {
+            stops.Add(RuleResult.HardStop(DetailsNameCode, "Panel name is required."));
+        }
+
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            stops.Add(RuleResult.HardStop(DetailsReasonCode, "Give the reason for the change."));
+        }
+
+        return stops;
+    }
 
     public static RuleResult EvaluateCorrect(bool hasAdminConfigEdit) =>
         hasAdminConfigEdit
