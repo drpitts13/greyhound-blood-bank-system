@@ -30735,3 +30735,24 @@ Admin › Expiration Codes was reviewed live.
 - History is headed with the code (tick 105).
 
 The datings a facility needs are its own decision, for example a 10-year freeze or a 4-hour open-system pool. They can all be built here, so none were added. Nothing needed changing: clean tick 1 of 5. Nothing was saved on the dev database.
+
+## Iteration 1186 — End-user testing loop 3, tick 114: Modify shows the unit's ISBT code from its product (2026-12-19)
+
+### Review
+
+Inventory › Modify Products was reviewed live with the seeded plasma unit W0001230001008. Nothing was modified.
+
+- The intro names every modification type, including pathogen reduction (tick 111).
+- Find the source unit takes a scan or typed unit number.
+- The selected-unit card shows the product, volume, location, ABO/Rh, status and expiry.
+- The modification choice offers only the rules for the unit's product: THAW-FFP, "Thaw → E0701 Thawed Plasma (5D from modification)".
+
+### Finding
+
+The card read "ISBT product code —" for this unit, which Inventory lists as E0701. The card used only the code read from the unit's label. A unit received without one, as the seeded plasma was, showed a dash although its product carries E0701.
+
+### Change
+
+The card falls back to the product's ISBT code, as Inventory and MTP packing already do. It shows "—" only when neither is known.
+
+URS-BB-1200, FRS-BB-1319, TEST-BB-1467. This tick found an issue, so the count of clean ticks goes back to 0 of 5.

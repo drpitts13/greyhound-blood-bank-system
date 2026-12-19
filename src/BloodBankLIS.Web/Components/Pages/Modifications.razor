@@ -582,12 +582,23 @@
 
     private List<ProductTypeDto> _productTypes = [];
 
-    private string? SourceProductCode =>
-        _unit is null
-            ? null
-            : _unit.ProductCodeData
-                ?? _unit.Isbt128ProductCode
-                ?? _unit.ProductDescriptionCode;
+    private string? SourceProductCode => _unit is null ? null : UnitIsbtCode(_unit, _productTypes);
+
+    /// <summary>
+    /// The unit's ISBT product code: its own label code, else its product's ISBT code, as the inventory list shows it
+    /// (end-user testing loop 3 tick 114: a unit received without a label code read "—" here but E0701 on Inventory).
+    /// </summary>
+    public static string? UnitIsbtCode(BloodUnitDto unit, IReadOnlyList<ProductTypeDto> productTypes)
+    {
+        var own = unit.ProductCodeData ?? unit.Isbt128ProductCode ?? unit.ProductDescriptionCode;
+        if (!string.IsNullOrWhiteSpace(own))
+        {
+            return own;
+        }
+
+        var productCode = productTypes.FirstOrDefault(p => p.Id == unit.ProductTypeId)?.Isbt128ProductCode;
+        return string.IsNullOrWhiteSpace(productCode) ? null : productCode;
+    }
 
     private static string FormatVolume(decimal? volume) =>
         volume is null ? "—" : $"{volume.Value:0.##} mL";

@@ -1205,3 +1205,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1197 | The Subtests page says correctly where phases are assigned to subtests. | P3 | FRS-BB-1316 |
 | URS-BB-1198 | Pathogen reduction can be set up as a modification rule and performed on a unit like any one-unit modification. | P2 | FRS-BB-1317 |
 | URS-BB-1199 | A product's shelf life, entered in hours, is also shown in days so a mistyped value is easy to see. | P3 | FRS-BB-1318 |
+| URS-BB-1200 | Modify Products shows a unit's ISBT product code the same way the inventory list does. | P3 | FRS-BB-1319 |
