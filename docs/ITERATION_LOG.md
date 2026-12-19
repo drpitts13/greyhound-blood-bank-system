@@ -30377,3 +30377,9 @@ The awkward edit fixed on Inventory Locations in tick 88 was repeated on two mor
 - Save's hint no longer points to the top of the page.
 
 URS-BB-1183, FRS-BB-1301, TEST-BB-1444. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
+
+## Iteration 1162 — End-user testing loop 3, tick 90: Refrigerators & Freezers reviewed, nothing found (2026-12-19)
+
+Admin › Refrigerators & Freezers (storage devices) was reviewed live. The list shows range, last reading and units stored, with History, Edit and Deactivate on each row. The edit form keeps the reason for the change beside Save, and Activate and Deactivate each open a small confirmation with its own reason field. The Department column is blank only because the demo devices have no department. Nothing to change.
+
+Clean tick: 1 of 5.
