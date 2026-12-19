@@ -12,7 +12,7 @@ routes:
 
 **Instrument Interfaces** in Administration is the configuration for each analyzer connection. The status log that shows whether messages are arriving is the operational [Instrument interfaces](/help/clinical/instruments) screen. The [simulator](/help/clinical/instrument-simulator) sends a test message.
 
-On this page you set the connection, the field map, the instrument's translations, and if/then rules that adjust a message before it files. **Help** on this screen lists the instrument catalog fields. Use that panel while you are editing. It stays current with the catalog.
+On this page you set the connection, the field map, the instrument's translations, and if/then rules that adjust a message before it files. **Mapping reference** on this screen lists the instrument catalog fields and opens below the editor. Use that panel while you are editing. It stays current with the catalog.
 
 The list of interfaces counts each one's **Field maps**, **Translations** and **Rules** in their own columns.
 

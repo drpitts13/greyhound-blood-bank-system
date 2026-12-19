@@ -30409,3 +30409,21 @@ No dev data was changed. URS-BB-1184, FRS-BB-1302, TEST-BB-1445. This tick found
 - **Admin › Printers** was reviewed live. PDF and Zebra printers are listed separately, each with an empty-state line. The Zebra form offers network, Windows driver, USB, serial and Bluetooth, plus DPI; with Network selected it asks for host and port. The form was opened and cancelled without saving.
 
 Nothing to change. Clean tick: 1 of 5.
+
+## Iteration 1165 — End-user testing loop 3, tick 93: mapping and rule reference panels (2026-12-19)
+
+### Findings
+
+- **Zebra printer form:** each of the five connection types shows only its own fields: host and port for network, Windows printer name for Windows driver and USB, and COM port settings for serial and Bluetooth. Nothing to change.
+- **Admin › Instrument Interfaces:**
+  - **"Help" seemed to do nothing.** The button opened the field and rule reference at the very bottom of the page, out of view.
+  - **The label was confusing.** The button sat beside the site-wide "Help for this page", so the two read as the same thing.
+- **Admin › Order & Test Rules:** the same ambiguous "Help" label opened the rule reference. That panel opens near the top, so it is visible.
+
+### Change
+
+- The instrument button and its inline links read **Mapping reference**, and the panel has the same title. It now scrolls into view when opened.
+- The rules button and panel read **Rule reference**.
+- The help topics use the new names.
+
+URS-BB-1185, FRS-BB-1303, TEST-BB-1446. This tick found an issue, so the count of clean ticks starts again at 0 of 5.

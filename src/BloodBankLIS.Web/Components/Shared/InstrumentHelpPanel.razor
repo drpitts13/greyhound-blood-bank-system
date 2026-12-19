@@ -2,15 +2,15 @@
 @inject BloodBankApiClient Api
 @inject IJSRuntime Js
 
-<div id="instrument-help" class="bb-card" style="margin-top:1rem;">
+<div id="instrument-help" class="bb-card" style="margin-top:1rem;" data-scroll-on-show>
     <div class="bb-card-title">
-        <h3>Instrument interface help</h3>
+        <h3>Mapping reference</h3>
         <button type="button" class="btn btn-secondary btn-sm" @onclick="OnClose">Close</button>
     </div>
 
     @if (_loading)
     {
-        <div class="loading">Loading help...</div>
+        <div class="loading">Loading the reference...</div>
     }
     else
     {

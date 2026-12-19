@@ -13,7 +13,7 @@
     <h1>Instrument Interfaces</h1>
     <div class="flex gap">
         <button class="btn btn-secondary" @onclick="() => _showHelp = !_showHelp">
-            @(_showHelp ? "Hide help" : "Help")
+            @(_showHelp ? "Hide mapping reference" : "Mapping reference")
         </button>
         @if (CanManage)
         {
@@ -122,7 +122,7 @@
                 <span class="mono">subtest_result</span> and <span class="mono">test_interp</span> can
                 share a path; this setting decides which R records are assay-level interpretation versus
                 analyte results.
-                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _showHelp = true">Open help</button>
+                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _showHelp = true">Open mapping reference</button>
             </p>
             <div class="table-scroll">
             <table class="bb">
@@ -306,7 +306,7 @@
                 Conditions use the order/test expression language against <span class="mono">message.*</span>
                 data items. Actions are <span class="mono">set('subtest_result','4+')</span>. A grade such as
                 <span class="mono">4+</span> is not a number.
-                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _showHelp = true">Open help</button>
+                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _showHelp = true">Open mapping reference</button>
             </p>
         }
 

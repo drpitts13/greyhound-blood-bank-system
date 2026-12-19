@@ -1190,3 +1190,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1182 | When editing a storage location, the reason for the change is asked beside Save, not only at the top of the page; a satellite refrigerator is not labelled satellite twice. | P3 | FRS-BB-1300 |
 | URS-BB-1183 | When editing an MTP pack or a transport container, the reason for the change is asked beside Save, as on Inventory Locations. | P3 | FRS-BB-1301 |
 | URS-BB-1184 | An inbound HL7 order does not rename an ordering location or change the HL7 mapping code set in Admin; the Ordering Locations page explains its fields in plain words. | P2 | FRS-BB-1302 |
+| URS-BB-1185 | The in-page reference panels on Instrument Interfaces and Order & Test Rules are named apart from page help, and the instrument one comes into view when opened. | P3 | FRS-BB-1303 |
