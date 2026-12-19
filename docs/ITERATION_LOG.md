@@ -30076,3 +30076,19 @@ URS-BB-1170, FRS-BB-1288, TEST-BB-1431. Clean tick 0 of 5.
 - All eleven are now in "Antibody ID", in the catalog and in the seeder. A test checks that no two categories differ only in spacing or case.
 
 URS-BB-1171, FRS-BB-1289, TEST-BB-1432. Clean tick 0 of 5.
+
+## Iteration 1143 — End-user testing loop 3, tick 73: Specimen Rejection Reasons and test examples, nothing to fix (2026-12-18)
+
+### How it was tested
+
+- Read Admin › Specimen Rejection Reasons. Nothing was saved.
+- Checked the seeded categories on other grouped lists for split spellings, like the one fixed in tick 72.
+- Checked the result types and drafted example tests the test builder offers.
+
+### Findings
+
+- Nine seeded reasons, each with its wording and a sort order. A comment is required only for suspected wrong blood in tube and for Other. The intro says rejection needs a reason, so causes can be counted, and that the list is an example to edit.
+- Setting categories in the seeder are spelled one way each.
+- The test builder covers coded, numeric, free text, ABO/Rh, subtest panel, blood attribute, crossmatch, complex crossmatch and titer results. Drafted examples cover titers, fetal bleed quantitation, a DAT with IgG and C3, an elution, weak D and phenotypes.
+
+No change. Clean tick 1 of 5.
