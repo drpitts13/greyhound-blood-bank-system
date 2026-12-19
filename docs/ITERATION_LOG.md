@@ -30219,3 +30219,14 @@ Admin › Blood Attributes was checked against the eight criteria.
 - **Not changed:** loading a standard antigen list was considered and not done. Each antigen's clinical-significance flag is a medical director decision, so the software does not supply it.
 
 No change. Clean tick 1 of 5.
+
+## Iteration 1152 — End-user testing loop 3, tick 81: Special Requirements, nothing to fix (2026-12-18)
+
+Admin › Special Requirements was checked against the eight criteria.
+
+- **Navigation:** the header links to Blood Attributes and Compatibility Tables.
+- **Layout:** the four kinds of requirement each have their own section with a count: unit typings, unit modifications, informational and issue procedures.
+- **Unit category:** a new typing or modification must choose one. The two seeded rows showing **All categories** (CMVNEG, AGNEG) were entered before categories existed, and both How it works and the help say they apply to every unit.
+- **Blocking:** an unmet typing or modification stops selection and issue. On emergency or MTP release it can be overridden with authorization instead. Issue procedures are not overridden.
+
+No change. Clean tick 2 of 5.
