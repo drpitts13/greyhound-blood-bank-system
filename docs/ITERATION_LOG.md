@@ -30402,3 +30402,10 @@ Reviewing Admin › Ordering Locations led to the HL7 code that uses it.
 - The help describes the matching as it works, and the intro says in plain words what each field is for.
 
 No dev data was changed. URS-BB-1184, FRS-BB-1302, TEST-BB-1445. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
+
+## Iteration 1164 — End-user testing loop 3, tick 92: HL7 provider upsert and Printers reviewed, nothing found (2026-12-19)
+
+- **HL7 provider upsert** was checked for the tick 91 location bug. Inbound orders and ADT messages pass the provider's real name from the message, not the provider id, so updating the name keeps the EHR's spelling. There is no mapping field to overwrite.
+- **Admin › Printers** was reviewed live. PDF and Zebra printers are listed separately, each with an empty-state line. The Zebra form offers network, Windows driver, USB, serial and Bluetooth, plus DPI, and asks only for what the chosen connection needs. The form was opened and cancelled without saving.
+
+Nothing to change. Clean tick: 1 of 5.
