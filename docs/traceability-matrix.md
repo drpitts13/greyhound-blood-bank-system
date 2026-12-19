@@ -1286,6 +1286,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1170 / FRS-BB-1288 | End-user testing loop 3 tick 71: Facility Policies descriptions from the catalog | `FacilityPolicyAdminDtos.cs` | TEST-BB-1431 | A | |
 | URS-BB-1171 / FRS-BB-1289 | End-user testing loop 3 tick 72: one Antibody ID group on Facility Policies | `FacilityPolicyCatalog.cs`, `DatabaseSeeder.AntibodyPanels.cs` | TEST-BB-1432 | D | |
 | URS-BB-1172 / FRS-BB-1290 | Out-of-range transport container temperature refused, units quarantined | `TransportContainerRule.cs`, `MtpPackingService.cs`, `InventoryService.cs`, `Issuing.razor`, `InventoryShipOut.razor`, `docs/user-manual/admin/transport-containers.md` | TEST-BB-1433 | D, I | |
+| URS-BB-1173 / FRS-BB-1291 | System cancellation reason marked on its builder | `AdminOrderCancellationReasons.razor`, `docs/user-manual/admin/order-cancellation-reasons.md` | TEST-BB-1434 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |

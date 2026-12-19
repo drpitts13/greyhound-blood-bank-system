@@ -1178,3 +1178,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1170 | Each facility setting is described by its current wording, including on a database that already has the setting. | P3 | FRS-BB-1288 |
 | URS-BB-1171 | Facility settings for one area appear under one heading. | P3 | FRS-BB-1289 |
 | URS-BB-1172 | A transport container whose packing temperature is outside its validated range is not used: the MTP pack or shipment is refused and every unit in it is quarantined automatically (regulatory requirement). | P1 | FRS-BB-1290 |
+| URS-BB-1173 | The order cancellation reason the system uses on its own (expired-specimen cancellations) is marked on the builder, so an administrator knows to keep its code. | P3 | FRS-BB-1291 |

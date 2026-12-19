@@ -33,7 +33,13 @@
                 {
                     <tr>
                         <td class="mono">@reason.Code</td>
-                        <td>@reason.Text</td>
+                        <td>
+                            @reason.Text
+                            @if (string.Equals(reason.Code, BloodBankLIS.Domain.Rules.ExpiredSpecimenOrderDisposition.CancellationReasonCode, StringComparison.OrdinalIgnoreCase))
+                            {
+                                <div class="muted small" data-system-reason>Used by the system when it cancels the orders of an expired specimen. Keep the code; change the text if you like.</div>
+                            }
+                        </td>
                         <td>@reason.SortOrder</td>
                         <td>
                             @if (reason.IsActive) { <span class="badge badge-green">Active</span> }

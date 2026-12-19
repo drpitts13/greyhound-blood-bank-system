@@ -30157,3 +30157,17 @@ Tick 76 found that a packing temperature outside a transport container's range w
 - **Tests:** the earlier tests that expected out-of-range packs and shipments to go through now expect refusal and quarantine.
 
 URS-BB-1172, FRS-BB-1290, TEST-BB-1433. Loop 3's count of clean ticks starts again at 0 of 5, because tick 76's "nothing to fix" was wrong.
+
+## Iteration 1148 — End-user testing loop 3, tick 77: the system's cancellation reason is marked on its builder (2026-12-18)
+
+### Finding
+
+On Admin › Order Cancellation Reasons, the row **SPEC-EXPIRED** looks like any other reason. It is not: the system uses it when it cancels the orders of an expired specimen. Neither the page nor its help said so. An administrator who tidied the code would silently switch those cancellations to the built-in text.
+
+### Change
+
+- The row now carries a note: the system uses it for expired-specimen cancellations, keep the code, and the text may be changed.
+- The help explains the same, including the fallback when the code changes or the row is inactivated.
+- Nothing is blocked: the row stays editable and can be deactivated.
+
+URS-BB-1173, FRS-BB-1291, TEST-BB-1434. This tick found an issue, so the count of clean ticks stays at 0 of 5.
