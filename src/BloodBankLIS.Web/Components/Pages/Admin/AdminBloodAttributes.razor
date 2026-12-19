@@ -62,7 +62,7 @@
                             <button class="btn btn-ghost btn-sm" @onclick="() => EditAsync(d.Id)">Edit</button>
                             @if (Session.Has(PermissionCodes.AdminAuditReview))
                             {
-                                <button class="btn btn-ghost btn-sm" @onclick="() => ShowHistoryAsync(d.Id)">History</button>
+                                <button class="btn btn-ghost btn-sm" @onclick="() => ShowHistoryAsync(d.Id, d.Code)">History</button>
                             }
                         </td>
                     </tr>
@@ -109,7 +109,7 @@
 
 @if (_historyEntityId is not null)
 {
-    <ConfigHistoryPanel EntityType="BloodAttributeDefinition" EntityId="_historyEntityId.Value" OnClose="() => _historyEntityId = null" />
+    <ConfigHistoryPanel Title="@($"History: {_historyCode}")" EntityType="BloodAttributeDefinition" EntityId="_historyEntityId.Value" OnClose="() => _historyEntityId = null" />
 }
 
 @code {
@@ -203,7 +203,13 @@
     }
 
     private void CancelEdit() { _editId = null; _editing = null; _changeReason = string.Empty; }
-    private void ShowHistoryAsync(long id) => _historyEntityId = id;
+    private string _historyCode = string.Empty;
+
+    private void ShowHistoryAsync(long id, string code)
+    {
+        _historyEntityId = id;
+        _historyCode = code;
+    }
 
     private static string StatusBadge(BloodAttributeDefinitionDto d) =>
         d.IsActive ? "Active" : d.IsDraft ? "Draft" : "Inactive";

@@ -58,7 +58,7 @@
                             <button class="btn btn-ghost btn-sm" @onclick="() => EditAsync(c.Id)">Edit</button>
                             @if (Session.Has(PermissionCodes.AdminAuditReview))
                             {
-                                <button class="btn btn-ghost btn-sm" @onclick="() => ShowHistoryAsync(c.Id)">History</button>
+                                <button class="btn btn-ghost btn-sm" @onclick="() => ShowHistoryAsync(c.Id, c.Code)">History</button>
                             }
                         </td>
                     </tr>
@@ -118,7 +118,7 @@
 
 @if (_history is not null)
 {
-    <ConfigHistoryPanel Title="@($"History: code #{_historyId}")" Rows="_history" OnClose="() => _history = null" />
+    <ConfigHistoryPanel Title="@($"History: {_historyCode}")" Rows="_history" OnClose="() => _history = null" />
 }
 
 @code {
@@ -133,7 +133,6 @@
     private string? _changeReason;
 
     private List<ConfigHistoryDto>? _history;
-    private long _historyId;
 
     private bool CanManage => Session.Has(PermissionCodes.AdminModificationRulesManage);
     private bool CanActivate => Session.Has(PermissionCodes.AdminConfigActivate);
@@ -196,7 +195,9 @@
         if (r.Succeeded) { _currentIsActive = false; await LoadAsync(); }
     }
 
-    private async Task ShowHistoryAsync(long id)
+    private string _historyCode = string.Empty;
+
+    private async Task ShowHistoryAsync(long id, string code)
     {
         var r = await Api.GetConfigHistoryAsync(nameof(BloodBankLIS.Domain.Entities.Configuration.ExpirationModificationCode), id);
         if (!r.Succeeded)
@@ -207,7 +208,7 @@
         }
 
         _history = r.Value ?? new();
-        _historyId = id;
+        _historyCode = code;
     }
 
     private sealed class EditModel

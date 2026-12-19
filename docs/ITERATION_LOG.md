@@ -30575,3 +30575,20 @@ After tick 103 made lot details editable, Admin › Antibody panel lots still ha
 - The change is audited with before and after and the reason. The help describes it.
 
 The manufacturer was not renamed on the dev database. URS-BB-1193, FRS-BB-1312, TEST-BB-1457 to TEST-BB-1459. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1177 — End-user testing loop 3, tick 105: history panels name their item (2026-12-19)
+
+### Review
+
+Admin › Specimen Types was reviewed live. The list, the editor (code locked on edit, expiration amount, unit and timing with a worked example, excluded tests, reason beside Save), and Deactivate are sound. The seeded SERUM type excludes XM. That is configuration data left to the facility, so it was not changed.
+
+### Finding
+
+Choosing **History** on a row opened a panel headed only "History", below the list, without scrolling to it. With several rows it was not clear which item's changes were shown. Specimen Types, Blood Attributes and Special Requirements all did this. Expiration Codes headed it with the internal database id ("code #3").
+
+### Change
+
+- The shared history panel now scrolls into view when opened. Admin › History, where it is the page's main content, and the specimen label editor turn that off.
+- The four pages head it "History: <code>".
+
+URS-BB-1194, FRS-BB-1313, TEST-BB-1460. This tick found an issue, so the count of clean ticks stays at 0 of 5.

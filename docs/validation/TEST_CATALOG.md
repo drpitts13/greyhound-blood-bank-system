@@ -1467,6 +1467,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1457 | I | `AntibodyPanelLotAdminTests.RenameManufacturer_KeepsCode_AndLotsShowTheNewName` | URS-BB-1193 / FRS-BB-1312 |
 | TEST-BB-1458 | U | `AntibodyPanelManufacturerAdminRuleTests.Rename_NeedsNameAndReason` | URS-BB-1193 / FRS-BB-1312 |
 | TEST-BB-1459 | U | `AntigramImportPageTests.RenameManufacturer_OpensNameAndReason` | URS-BB-1193 / FRS-BB-1312 |
+| TEST-BB-1460 | U | `ConfigHistoryPanelTitleTests.SpecimenTypeHistory_NamesTheType_AndScrollsIntoView` | URS-BB-1194 / FRS-BB-1313 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

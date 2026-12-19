@@ -1,7 +1,8 @@
 @* Configuration change history with old/new JSON comparison. *@
 @inject BloodBankApiClient Api
 
-<div class="bb-card" style="margin-top:1rem;">
+@* Opened on demand below a list, so it scrolls into view; a page that shows it as its main content turns that off. *@
+<div class="bb-card" style="margin-top:1rem;" data-scroll-on-show="@ScrollOnShow" data-config-history>
     <div class="bb-card-title">
         <h3>@Title</h3>
         <button class="btn btn-ghost btn-sm" @onclick="OnClose">Close</button>
@@ -73,6 +74,7 @@
 
 @code {
     [Parameter] public string Title { get; set; } = "History";
+    [Parameter] public bool ScrollOnShow { get; set; } = true;
     [Parameter] public IReadOnlyList<ConfigHistoryDto>? Rows { get; set; }
     [Parameter] public string? EntityType { get; set; }
     [Parameter] public long? EntityId { get; set; }

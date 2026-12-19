@@ -55,7 +55,7 @@
                             <button class="btn btn-ghost btn-sm" @onclick="() => EditAsync(d.Id)">Edit</button>
                             @if (Session.Has(PermissionCodes.AdminAuditReview))
                             {
-                                <button class="btn btn-ghost btn-sm" @onclick="() => ShowHistoryAsync(d.Id)">History</button>
+                                <button class="btn btn-ghost btn-sm" @onclick="() => ShowHistoryAsync(d.Id, d.Code)">History</button>
                             }
                         </td>
                     </tr>
@@ -132,7 +132,7 @@
 
 @if (_historyEntityId is not null)
 {
-    <ConfigHistoryPanel EntityType="SpecimenTypeDefinition" EntityId="_historyEntityId.Value" OnClose="() => _historyEntityId = null" />
+    <ConfigHistoryPanel Title="@($"History: {_historyCode}")" EntityType="SpecimenTypeDefinition" EntityId="_historyEntityId.Value" OnClose="() => _historyEntityId = null" />
 }
 
 @code {
@@ -251,7 +251,13 @@
         if (r.Succeeded) { CancelEdit(); await LoadAsync(); }
     }
 
-    private void ShowHistoryAsync(long id) => _historyEntityId = id;
+    private string _historyCode = string.Empty;
+
+    private void ShowHistoryAsync(long id, string code)
+    {
+        _historyEntityId = id;
+        _historyCode = code;
+    }
 
     private static RenderFragment StatusBadge(SpecimenTypeDefinitionDto d) => builder =>
     {
