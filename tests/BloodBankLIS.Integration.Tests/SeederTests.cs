@@ -345,6 +345,35 @@ public class SeederTests : IClassFixture<SqliteContextFactory>
         }
     }
 
+    // TEST-BB-1439: the example modification charge codes carry CPT codes that match their descriptions (volume reduction
+    // 86960; none guessed for leukoreduction or washing), and a database still holding the earlier wrong seed is
+    // corrected while a code the facility edited is left alone.
+    [Fact]
+    public async Task Seed_ModificationChargeCodes_CarryMatchingCpt_AndCorrectTheEarlierSeed()
+    {
+        await using (var context = _factory.Create())
+        {
+            await DatabaseSeeder.SeedAsync(context);
+            var lr = await context.ChargeCodes.SingleAsync(c => c.Code == "BB-LR");
+            var wash = await context.ChargeCodes.SingleAsync(c => c.Code == "BB-WASH");
+            lr.CptCode = "86960";      // the earlier wrong seed
+            (await context.ChargeCodes.SingleAsync(c => c.Code == "BB-VR")).CptCode = null;   // the earlier empty seed
+            wash.CptCode = "99999";    // a facility's own edit
+            await context.SaveChangesAsync();
+            await DatabaseSeeder.SeedAsync(context);
+        }
+
+        await using var verify = _factory.Create();
+        var cpt = await verify.ChargeCodes.AsNoTracking().Where(c => c.Code.StartsWith("BB-")).ToDictionaryAsync(c => c.Code, c => c.CptCode);
+        Assert.Equal("86960", cpt["BB-VR"]);
+        Assert.Null(cpt["BB-LR"]);
+        Assert.Equal("99999", cpt["BB-WASH"]);
+
+        await using var reset = _factory.Create();
+        (await reset.ChargeCodes.SingleAsync(c => c.Code == "BB-WASH")).CptCode = null;
+        await reset.SaveChangesAsync();
+    }
+
     [Fact]
     public async Task Seed_ProductsCarryTheAttributesTheirNamesState()
     {

@@ -30276,3 +30276,23 @@ Admin › Reaction Workup was checked against the eight criteria.
 - **Changes:** versioned and need a change reason.
 
 No change. Clean tick 1 of 5.
+
+## Iteration 1156 — End-user testing loop 3, tick 84: example modification charge codes carry matching CPT (2026-12-19)
+
+### Finding
+
+On Admin › Charge Codes, three of the example charge codes the software seeds were mis-coded:
+
+- **BB-LR** "Leukoreduction of blood product" carried 86960, the CPT code for volume reduction.
+- **BB-VR** "Volume reduction of blood product" had no CPT code.
+- **BB-WASH** "Washing of blood product" carried 86985, the CPT code for splitting a blood product.
+
+A facility starting from these examples would bill a modification under the wrong procedure code. The other seeded codes match their descriptions.
+
+### Change
+
+- **Seed:** BB-VR now gets 86960. BB-LR and BB-WASH get no CPT code rather than a guessed one, and the facility enters its own.
+- **Existing databases:** a row still holding exactly the earlier seeded CPT (for BB-VR, none) and description is corrected when the system starts. A code the facility has edited is left as it is. One limit: a facility that keeps BB-VR without a CPT under the seeded description will have 86960 filled in again. Changing its description keeps it as the facility set it.
+- **Not changed:** BB-ABORH "ABO/Rh typing" carries 86900 (ABO) only. Rh(D) is a separate CPT code, 86901. That is left for the facility's charge master. Splitting the example charge is not done here.
+
+URS-BB-1178, FRS-BB-1296, TEST-BB-1439. This tick found an issue, so the count of clean ticks starts again at 0 of 5.

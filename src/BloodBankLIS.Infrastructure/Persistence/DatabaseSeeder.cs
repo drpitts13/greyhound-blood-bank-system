@@ -1682,11 +1682,19 @@ public static partial class DatabaseSeeder
 
     private static async Task SeedActionCatalogAsync(BloodBankDbContext context, CancellationToken ct)
     {
-        async Task<ChargeCode> EnsureChargeAsync(string code, string description, decimal amount, string? cpt)
+        async Task<ChargeCode> EnsureChargeAsync(string code, string description, decimal amount, string? cpt, (string? Cpt, bool Set)? earlierSeed = null)
         {
             var existing = await context.ChargeCodes.FirstOrDefaultAsync(c => c.Code == code, ct);
             if (existing is not null)
             {
+                // Loop 3 tick 84: an earlier seed put the wrong CPT on this example code. Correct it only while the row
+                // still carries exactly that seeded value; a code the facility has edited is left as it is.
+                if (earlierSeed is { Set: true } earlier && existing.CptCode == earlier.Cpt && existing.Description == description)
+                {
+                    existing.CptCode = cpt;
+                    await context.SaveChangesAsync(ct);
+                }
+
                 return existing;
             }
 
@@ -1704,10 +1712,10 @@ public static partial class DatabaseSeeder
         }
 
         var irradiateCharge = await EnsureChargeAsync("BB-IRRAD", "Irradiation of blood product", 85.00m, "86945");
-        var washCharge = await EnsureChargeAsync("BB-WASH", "Washing of blood product", 120.00m, "86985");
+        var washCharge = await EnsureChargeAsync("BB-WASH", "Washing of blood product", 120.00m, null, earlierSeed: ("86985", true));
         var thawCharge = await EnsureChargeAsync("BB-THAW", "Thawing of plasma or cryoprecipitate", 45.00m, "86927");
-        var vrCharge = await EnsureChargeAsync("BB-VR", "Volume reduction of blood product", 65.00m, null);
-        var lrCharge = await EnsureChargeAsync("BB-LR", "Leukoreduction of blood product", 95.00m, "86960");
+        var vrCharge = await EnsureChargeAsync("BB-VR", "Volume reduction of blood product", 65.00m, "86960", earlierSeed: (null, true));
+        var lrCharge = await EnsureChargeAsync("BB-LR", "Leukoreduction of blood product", 95.00m, null, earlierSeed: ("86960", true));
         var unitAntigenCharge = await EnsureChargeAsync("BB-UAG", "Unit antigen typing", 48.00m, "86905");
 
         var seeds = new (string Code, string Name, ModificationType Type, ChargeCode Charge, string Description)[]
