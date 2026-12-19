@@ -30724,3 +30724,14 @@ Shelf life is entered in hours: 1008 for a 42-day red cell. Nothing showed what 
 The field now shows "= 42 days" (days and hours for other values) as it is typed, with the placeholder "e.g. 1008 for 42 days". The stored value is unchanged. Nothing was saved on the dev database.
 
 URS-BB-1199, FRS-BB-1318, TEST-BB-1466. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1185 — End-user testing loop 3, tick 113: Expiration Codes clean (1/5) (2026-12-19)
+
+Admin › Expiration Codes was reviewed live.
+
+- Four codes are seeded: 24H, 28D and 5D from modification, and 42D from collection.
+- New code takes a code, an offset in hours or days, relative to the modification or collection date/time, a description and a reason.
+- The intro explains that modification rules choose a code, that the result unit is capped at the source unit's expiration, and that a freeze takes the code's dating.
+- History is headed with the code (tick 105).
+
+The datings a facility needs are its own decision, for example a 10-year freeze or a 4-hour open-system pool. They can all be built here, so none were added. Nothing needed changing: clean tick 1 of 5. Nothing was saved on the dev database.
