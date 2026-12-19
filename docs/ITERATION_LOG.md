@@ -30528,3 +30528,19 @@ The menu and the Admin home card both open "P-tag Layout", but the page was head
 - The printed tag still reads COMPATIBILITY TAG.
 
 URS-BB-1191, FRS-BB-1310, TEST-BB-1453. This tick found an issue, so the count of clean ticks starts again at 0 of 5.
+
+## Iteration 1174 — End-user testing loop 3, tick 102: menu labels checked; vulnerable test package pinned (2026-12-19)
+
+### Menu labels
+
+Every sidebar link was compared with the heading of the page it opens, following up the tick 101 P-tag mismatch. Only three differ, and all three are fuller forms of the label: Dashboard opens "Transfusion Service Dashboard", Admin Home opens "Administration", and HL7 Interface Setup opens "Interface Setup". Nothing to change.
+
+### CI failure
+
+The pull request's **Vulnerable packages** check had been failing on every push. The cause was a high-severity advisory published 2026-12-10, GHSA-rqwp-67g9-2w53 (CVE-2026-136568, ASP.NET Core denial of service, fixed in 10.0.16). It covers Microsoft.Extensions.Validation 10.0.13, which reaches only the Help test project, through bunit. The newest bunit (2.15.2) still depends on 10.0.13, so updating the parent does not help.
+
+- **Change:** `BloodBankLIS.Help.Tests.csproj` pins Microsoft.Extensions.Validation 10.0.16, with a note to drop the pin once bunit moves.
+- **Result:** `scripts/check-vulnerable-packages.sh` passes, and the Help tests pass (510).
+- **Outside this repository:** the same advisory covers the shared ASP.NET Core runtime below 10.0.16. This machine has runtimes 10.0.8 and 10.0.14. Servers that run the application need runtime 10.0.16 or later. The NuGet check cannot see the installed runtime.
+
+This tick found an issue, so the count of clean ticks stays at 0 of 5.
