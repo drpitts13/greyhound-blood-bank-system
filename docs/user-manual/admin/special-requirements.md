@@ -19,7 +19,7 @@ routes:
 
 A new typing or modification names the unit category it applies to (RBC, platelets, plasma...). A requirement for red cells does not apply to plasma or platelets. Entries made before unit categories existed show **All categories** and apply to every unit, as before. To make one apply to a single unit category, add a new entry and deactivate the old one.
 
-Unit typings and modifications that a unit does not meet leave it out of selection, cannot be reserved, and stop issue. On emergency or MTP release they need an authorized override instead, which is recorded with the issue. Issue procedures are never overridden. While a requirement is active, selection and issue enforce it. The list keeps the requirement code. When the name is blank, the list says Requirement and the id. That wording is not saved, and the edit form still shows the stored name.
+Unit typings and modifications that a unit does not meet leave it out of selection, cannot be reserved, and stop issue. On emergency or MTP release they need an authorized override instead, which is recorded with the issue. Issue procedures are never overridden. While a requirement is active, selection and issue enforce it.
 
 The starter entries (for example Group O red cells only, Irradiated red cells, CMV-negative red cells, HbS-negative red cells) are examples to edit or deactivate. Create an entry here before the bench can apply it. Wording matters because the issue alert repeats it. Say what must be true of the unit, not a vague precaution.
 

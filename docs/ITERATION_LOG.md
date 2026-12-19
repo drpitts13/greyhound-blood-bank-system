@@ -30612,3 +30612,20 @@ How it works now explains:
 - deactivating a phase and adding a new one instead of redefining it.
 
 URS-BB-1195, FRS-BB-1314, TEST-BB-1461. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1179 — End-user testing loop 3, tick 107: label notes removed from builders and order entry (2026-12-19)
+
+### Review
+
+Admin › Test Groupers was reviewed live. Type and Screen and the two reaction workup groupers are listed with their member tests. The editor has the code locked on edit, member tests, and a reason beside Save.
+
+### Finding
+
+The Phases note fixed in tick 106 was not alone. Its How it works said only "Members are Test Definitions" plus a note on how a grouper with a blank name is labelled in the list. The same kind of note sat on six more builder pages: Tests, Subtests, Reflex Rules, Products, Modification Rules and Blood Attributes. It also appeared four times as muted text under the test and product choices on the patient chart Orders tab, which is clutter on an ordering screen.
+
+### Change
+
+- The notes are removed from all eleven places and from the matching help articles, including Phases and Special Requirements. How blank names are labelled is unchanged.
+- Test Groupers' How it works now says that ordering a grouper adds a line for each member test. Groupers are expanded when the order is placed (`OrderService.ExpandGrouperLinesAsync`), so it also says that editing a grouper leaves existing orders as they are.
+
+URS-BB-1196, FRS-BB-1315, TEST-BB-1462. This tick found an issue, so the count of clean ticks stays at 0 of 5.
