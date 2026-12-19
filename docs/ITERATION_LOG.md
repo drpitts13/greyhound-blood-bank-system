@@ -30249,3 +30249,18 @@ Iteration 1147 left a gap: a container with no validated range was never checked
 - **Existing data:** the development database has no transport containers set up. An administrator has to add one with its range before packing or shipping.
 
 URS-BB-1176, FRS-BB-1294, TEST-BB-1437. This replaces Iteration 1147's "a container with no range set is not checked". The loop count stays at 2 of 5: this was a decision the user made, not a finding of a loop tick.
+
+## Iteration 1154 — End-user testing loop 3, tick 82: an empty treatment list is named on its builder (2026-12-18)
+
+### Finding
+
+The reactions list on Admin › Reactions and Treatments has every CDC NHSN hemovigilance category as a starter. The treatments list is empty apart from the always-offered **No treatment**, which is correct because the medical director defines treatments. However, nothing on the page or anywhere else said the list was empty. A provider closing a reaction investigation could choose only No treatment.
+
+### Change
+
+- The open tab now carries a warning when it has no active entry besides its none option.
+- The warning names what the provider would be limited to and asks for the medical director's list.
+- The help says so too.
+- Nothing is blocked.
+
+URS-BB-1177, FRS-BB-1295, TEST-BB-1438. This tick found an issue, so the count of clean ticks starts again at 0 of 5.

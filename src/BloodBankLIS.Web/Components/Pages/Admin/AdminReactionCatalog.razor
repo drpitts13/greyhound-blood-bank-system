@@ -29,6 +29,10 @@
     }
     else
     {
+        @if (!Visible.Any(e => e.IsActive && !e.IsNoneOption))
+        {
+            <div class="alert alert-warning" data-catalog-empty>No @(_kind == ReactionCatalogKind.Treatment ? "treatments" : "reactions") are set up yet. A provider closing a reaction investigation can only choose @(_kind == ReactionCatalogKind.Treatment ? "No treatment" : "No reaction"). Add the ones your medical director has defined.</div>
+        }
         <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Code</th><th>Text</th><th>Sort</th><th>Status</th><th></th></tr></thead>

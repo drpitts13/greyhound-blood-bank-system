@@ -1182,3 +1182,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1174 | The Blood Suppliers builder explains itself in plain words: what is required, that the code is fixed once saved, and how to retire a supplier. | P3 | FRS-BB-1292 |
 | URS-BB-1175 | The auto-thaw product builder offers only plasma codes that can be stored frozen, so a thawed or liquid product cannot be picked by mistake. | P3 | FRS-BB-1293 |
 | URS-BB-1176 | A transport container cannot be packed (MTP pack or shipment) until the facility has entered its validated temperature range; a shipment cannot use a container that is not set up (regulatory requirement). | P1 | FRS-BB-1294 |
+| URS-BB-1177 | The Reactions and Treatments builder says when a list has nothing set up beyond No reaction or No treatment, so the gap is seen before a provider meets it. | P3 | FRS-BB-1295 |

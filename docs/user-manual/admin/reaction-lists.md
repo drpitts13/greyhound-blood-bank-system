@@ -18,3 +18,5 @@ routes:
 Each entry has a code, the text the provider sees, and a sort position. Codes are unique within a list; NONE is reserved. Deactivating an entry removes it from the choices; investigations already closed keep the text they recorded. Every change is recorded in configuration history.
 
 The investigation cannot be closed until the provider has chosen a reaction (or No reaction) and at least one treatment (or No treatment). No treatment cannot be combined with a treatment.
+
+While a list has nothing active besides **No reaction** or **No treatment**, the tab says so: a provider closing an investigation could choose only that option.
