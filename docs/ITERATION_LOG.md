@@ -30656,3 +30656,27 @@ How it works said "Phases (IS, 37°C, AHG) are assigned here and used on Tests".
 How it works now says what a subtest records and that phases are set on Tests, with a link. The help article already said this correctly.
 
 URS-BB-1197, FRS-BB-1316, TEST-BB-1463. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1182 — End-user testing loop 3, tick 110: Tests reviewed; specimen-type block raised as OCD-095 (2026-12-19)
+
+### Review
+
+Admin › Tests was reviewed live.
+
+- The catalog lists 21 tests. Besides the active ABO/Rh, retypes, screen, ID, DAT, weak D, antigen typing and the three crossmatches, there are drafts for:
+  - ABO and antibody titers;
+  - DAT with IgG and C3;
+  - elution;
+  - fetal bleed quantitation;
+  - Rh and Kell phenotype;
+  - a weak D panel.
+- **New test** offers 12 categories and 9 result value types (coded, numeric, free text, ABO/Rh, subtest panel, blood attribute, crossmatch, complex crossmatch, titer). It also has LOINC, allowed values, preferred specimen type, method, department, charge mapping, billable, verification, and the history and compatibility contributions. Every type of blood bank test seen so far can be built from these.
+- Nothing was saved.
+
+### Open decision
+
+Result entry is hard-stopped, with no override, when the specimen is not a type the test accepts or its type excludes the test. The loop asks for overrides except where there is an imminent patient-safety threat. That turns on the medical director's view of results from an unvalidated specimen type, for example an ABO/Rh that feeds history and compatibility.
+
+The facility already sets which types each test accepts. The block was therefore left as it is and raised as OCD-095 with three options. Once decided, the choice becomes a Facility Policies setting.
+
+No code changed, so this tick counts as clean: 1 of 5.
