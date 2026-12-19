@@ -264,6 +264,8 @@ public class BloodProductModificationServiceTests : IClassFixture<SqliteContextF
     [InlineData(ModificationType.Deglycerolize)]
     [InlineData(ModificationType.PlasmaReduction)]
     [InlineData(ModificationType.Rejuvenate)]
+    // TEST-BB-1464 (end-user testing loop 3 tick 111): pathogen reduction is set up and performed the same way.
+    [InlineData(ModificationType.PathogenReduction)]
     public async Task ApplySingle_HappyPath_RetiresSourceAndCreatesResult(ModificationType type)
     {
         var (sourceProductId, targetProductId) = await EnsureProductTypesAsync($"SINGLE-{type}");

@@ -53,7 +53,7 @@ public class ModifyProductsWordingTests
             [ModificationType.Irradiate] = "irradiate", [ModificationType.Thaw] = "thaw", [ModificationType.Wash] = "wash",
             [ModificationType.VolumeReduction] = "volume-reduce", [ModificationType.Leukoreduction] = "leukoreduce",
             [ModificationType.Freeze] = "freeze", [ModificationType.Deglycerolize] = "deglycerolize",
-            [ModificationType.PlasmaReduction] = "plasma-reduce", [ModificationType.Rejuvenate] = "rejuvenate"
+            [ModificationType.PlasmaReduction] = "plasma-reduce", [ModificationType.Rejuvenate] = "rejuvenate", [ModificationType.PathogenReduction] = "pathogen-reduce"
         };
         Assert.All(Enum.GetValues<ModificationType>(), t => Assert.True(words.ContainsKey(t), $"Add wording for {t}."));
 

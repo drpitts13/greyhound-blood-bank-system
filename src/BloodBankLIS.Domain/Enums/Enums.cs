@@ -830,7 +830,13 @@ public enum ModificationType
     PlasmaReduction = 10,
 
     /// <summary>Restores red cell 2,3-DPG and ATP with a rejuvenation solution (loop 2 tick 3).</summary>
-    Rejuvenate = 11
+    Rejuvenate = 11,
+
+    /// <summary>
+    /// Treats a unit with a pathogen reduction system, such as amotosalen and UVA light for platelets or plasma
+    /// (end-user testing loop 3 tick 111). One unit in, one unit out, like irradiation.
+    /// </summary>
+    PathogenReduction = 12
 }
 
 /// <summary>Catalog category for a clinical <c>ActionDefinition</c>.</summary>

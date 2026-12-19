@@ -30680,3 +30680,22 @@ Result entry is hard-stopped, with no override, when the specimen is not a type 
 The facility already sets which types each test accepts. The block was therefore left as it is and raised as OCD-095 with three options. Once decided, the choice becomes a Facility Policies setting.
 
 No code changed, so this tick counts as clean: 1 of 5.
+
+## Iteration 1183 — End-user testing loop 3, tick 111: pathogen reduction added to modification types (2026-12-19)
+
+### Review
+
+Admin › Modification Rules was reviewed live. It has five seeded rules: whole blood and red cell divide, irradiate, thaw plasma, and wash. The editor picks the modification code, source product, type, target product and expiration code.
+
+### Findings
+
+- The twelve modification types (divide, pool, aliquot, irradiate, thaw, wash, volume reduction, leukoreduction, freeze, deglycerolize, plasma reduction, rejuvenate) had no pathogen reduction. That is a modification some transfusion services perform on platelets or plasma.
+- The list's "Source Product Code" and "Target Product Code" columns showed the ISBT code (E0701), not the product code on Admin › Products (FFP, FFP-THAW). The "Offset" column showed the expiration.
+
+### Change
+
+- `ModificationType.PathogenReduction` is added. It is performed through the one-unit path like irradiation: the source is retired as Modified and the result unit is quarantined with the target product and the rule's expiration. It is not offered as an order attachment.
+- The column headers read "Source product (ISBT)", "Target product (ISBT)" and "Expiration".
+- The Modify Products introduction and both help articles list the new type.
+
+No pathogen-reduced products or rules were seeded, because which products a facility treats is its own decision. URS-BB-1198, FRS-BB-1317, TEST-BB-1464 and TEST-BB-1465. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
