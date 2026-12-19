@@ -53,6 +53,18 @@ public class TransportContainerRuleTests
     public void Packing_AllGood_Passes() =>
         Assert.False(TransportContainerRule.EvaluatePacking(MtpActivationStatus.Active, Cooler(), 4m, 2, []).IsHardStopped);
 
+    // TEST-BB-1437: a container with no validated range cannot be packed (regulatory); one limit is enough.
+    [Fact]
+    public void Packing_ContainerWithNoRange_IsRefused()
+    {
+        var evaluation = TransportContainerRule.EvaluatePacking(MtpActivationStatus.Active, Cooler(null, null), 4m, 1, []);
+        Assert.True(evaluation.IsHardStopped);
+        Assert.Contains(evaluation.HardStops, r => r.Code == TransportContainerRule.PackCode && r.Message.Contains("no validated temperature range"));
+        Assert.False(TransportContainerRule.EvaluatePacking(MtpActivationStatus.Active, Cooler(null, -18m), -25m, 1, []).IsHardStopped);
+        Assert.False(TransportContainerRule.HasValidatedRange(null, null));
+        Assert.True(TransportContainerRule.HasValidatedRange(1m, null));
+    }
+
     // TEST-BB-1433: a packing temperature outside the container's validated range is refused (regulatory) and its
     // units are quarantined; an implausible reading or a container with no range is not treated as an excursion.
     [Fact]

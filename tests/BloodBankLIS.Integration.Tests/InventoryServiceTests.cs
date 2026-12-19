@@ -100,7 +100,17 @@ public class InventoryServiceTests : IClassFixture<SqliteContextFactory>
 
     private readonly SqliteContextFactory _factory;
 
-    public InventoryServiceTests(SqliteContextFactory factory) => _factory = factory;
+    public InventoryServiceTests(SqliteContextFactory factory)
+    {
+        _factory = factory;
+        // The container the shipping tests pack into (Packed): set up with a validated range, as shipping requires.
+        using var context = _factory.Create();
+        if (!context.TransportContainers.Any(c => c.Code == "COOLER-7"))
+        {
+            context.TransportContainers.Add(new TransportContainer { Code = "COOLER-7", Name = "Test cooler", ContainerType = TransportContainerType.Cooler, MinTemperatureC = 1m, MaxTemperatureC = 10m, IsActive = true });
+            context.SaveChanges();
+        }
+    }
 
     private InventoryService CreateService(BloodBankDbContext context, IPermissionEvaluator? permissions = null)
     {
@@ -1167,6 +1177,29 @@ public class InventoryServiceTests : IClassFixture<SqliteContextFactory>
         var row = await context.BloodUnits.AsNoTracking().SingleAsync(u => u.Id == id);
         Assert.Equal((UnitStatus.Quarantine, UnitQuarantineReason.TransportTemperatureExcursion, (string?)null),
             (row.Status, row.QuarantineReasonCode, row.ShippedToFacility));
+    }
+
+    // TEST-BB-1437: a shipment in a container that is not set up, or has no validated range, is refused; the unit stays.
+    [Fact]
+    public async Task ShipOutByScan_ContainerNotSetUpOrWithoutRange_IsRefused_AndTheUnitStays()
+    {
+        var productTypeId = await EnsureProductTypeAsync();
+        var key = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+        await using var context = _factory.Create();
+        context.TransportContainers.Add(new TransportContainer { Code = $"NR{key}", Name = "Unvalidated box", ContainerType = TransportContainerType.Box, IsActive = true });
+        await context.SaveChangesAsync();
+        var service = CreateService(context);
+        var id = (await service.ReceiveUnitAsync(NewUnitRequest($"U-SHN-{key}", productTypeId))).Unit!.Id;
+        (await context.BloodUnits.FindAsync(id))!.Status = UnitStatus.Available;
+        await context.SaveChangesAsync();
+
+        var unknown = await service.ShipOutByScanAsync(Packed(new ShipOutByScanRequest($"U-SHN-{key}", "St. Mary's Hospital")) with { Container = $"zz{key}" });
+        Assert.False(unknown.Succeeded);
+        Assert.Contains("is not a transport container set up", unknown.Error);
+        var noRange = await service.ShipOutByScanAsync(Packed(new ShipOutByScanRequest($"U-SHN-{key}", "St. Mary's Hospital")) with { Container = $"NR{key}" });
+        Assert.False(noRange.Succeeded);
+        Assert.Contains("no validated temperature range", noRange.Error);
+        Assert.Equal(UnitStatus.Available, (await context.BloodUnits.AsNoTracking().SingleAsync(u => u.Id == id)).Status);
     }
 
     // OCD-072: the packing details every shipment records; the tests that are not about them use these.

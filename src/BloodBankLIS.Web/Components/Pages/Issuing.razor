@@ -111,7 +111,14 @@
                                         <option value="">Choose…</option>
                                         @foreach (var tc in _containers)
                                         {
-                                            <option value="@tc.Id">@tc.Name (@tc.RangeText)</option>
+                                            @if (TransportContainerRule.HasValidatedRange(tc.MinTemperatureC, tc.MaxTemperatureC))
+                                            {
+                                                <option value="@tc.Id">@tc.Name (@tc.RangeText)</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@tc.Id" disabled data-pack-container-no-range>@tc.Name (no validated range: cannot be used)</option>
+                                            }
                                         }
                                     </select>
                                 </div>

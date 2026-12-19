@@ -30230,3 +30230,22 @@ Admin › Special Requirements was checked against the eight criteria.
 - **Blocking:** an unmet typing or modification stops selection and issue. On emergency or MTP release it can be overridden with authorization instead. Issue procedures are not overridden.
 
 No change. Clean tick 2 of 5.
+
+## Iteration 1153 — A transport container without a validated range cannot be packed (2026-12-18)
+
+### Request
+
+Iteration 1147 left a gap: a container with no validated range was never checked, so any temperature passed. The user decided such a container must be refused.
+
+### Changes
+
+- **MTP packs:** a container with no validated range cannot be packed. Issue & Transfuse lists it as *no validated range: cannot be used*, and the pack is refused if it is sent anyway. One limit is enough, for example "at most -18 °C" for frozen.
+- **Ship to facility:** the shipment is refused when the container either:
+  - is not set up and active under Administration › Transport Containers, or
+  - has no validated range.
+
+  The page names the problem as soon as the container is entered, and scanning stays unavailable until it is fixed. The unit is not moved or quarantined, because no temperature excursion happened.
+- **Screens and help:** the Transport Containers page, its help and the MTP pack and shipping help say a range must be entered before a container can be used.
+- **Existing data:** the development database has no transport containers set up. An administrator has to add one with its range before packing or shipping.
+
+URS-BB-1176, FRS-BB-1294, TEST-BB-1437. This replaces Iteration 1147's "a container with no range set is not checked". The loop count stays at 2 of 5: this was a decision the user made, not a finding of a loop tick.

@@ -2113,8 +2113,18 @@ public sealed class InventoryService
         {
             var containerCode = request.Container!.Trim().ToUpperInvariant();
             var container = (await _transportContainers.ListAsync(c => c.Code == containerCode, ct)).FirstOrDefault();
-            if (container is not null
-                && ShipOutRule.OutsideContainerRange(container.Code, container.MinTemperatureC, container.MaxTemperatureC, request.PackingTemperatureC) is { } outside)
+            // Regulatory: only a set-up, active container with a validated range can be packed. The unit stays as it is.
+            if (container is null || !container.IsActive)
+            {
+                return InventoryActionResult.Fail($"{unit.UnitNumber} was not shipped: {TransportContainerRule.NotSetUpText(containerCode)}");
+            }
+
+            if (!TransportContainerRule.HasValidatedRange(container.MinTemperatureC, container.MaxTemperatureC))
+            {
+                return InventoryActionResult.Fail($"{unit.UnitNumber} was not shipped: {TransportContainerRule.NoRangeText(container.Code)}");
+            }
+
+            if (ShipOutRule.OutsideContainerRange(container.Code, container.MinTemperatureC, container.MaxTemperatureC, request.PackingTemperatureC) is { } outside)
             {
                 var note = $"Transport temperature excursion: {outside}";
                 unit.QuarantineReasonCode = UnitQuarantineReason.TransportTemperatureExcursion;

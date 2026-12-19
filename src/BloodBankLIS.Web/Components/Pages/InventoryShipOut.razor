@@ -53,7 +53,7 @@ else
         <div class="form-row" style="align-items:flex-end;" data-ship-details>
             <div class="field">
                 <label>Container</label>
-                <input @bind="_container" @bind:event="oninput" maxlength="@ShipOutRule.MaxContainerLength" list="ship-containers" placeholder="Cooler or box ID" data-ship-container />
+                <input @bind="_container" @bind:event="oninput" maxlength="@ShipOutRule.MaxContainerLength" list="ship-containers" placeholder="Choose a transport container" data-ship-container />
                 <datalist id="ship-containers">
                     @foreach (var c in _containers)
                     {
@@ -74,6 +74,10 @@ else
                 <input @bind="_receivingContact" @bind:event="oninput" maxlength="@ShipOutRule.MaxContactLength" placeholder="Name and phone at the receiving blood bank" data-ship-contact />
             </div>
         </div>
+        @if (ContainerProblem is { } problem)
+        {
+            <div class="alert alert-danger" style="margin-top:.4rem;" data-ship-container-problem>@problem</div>
+        }
         @if (OutsideRange is { } outside)
         {
             <div class="alert alert-danger" style="margin-top:.4rem;" data-ship-temperature-range>@outside A unit scanned now is not shipped: it is quarantined (Transport temperature excursion). Repack in a container within range.</div>
@@ -202,6 +206,7 @@ else
         _packedBy = Session.UserName ?? string.Empty;
         var containers = await Api.GetActiveTransportContainersAsync();
         _containers = containers.Value ?? new();
+        _containersLoaded = containers.Succeeded;
         await LoadHistoryAsync();
         if (!string.IsNullOrWhiteSpace(ShipmentQuery)
             && _shipments.FirstOrDefault(s => string.Equals(s.Reference?.Trim(), ShipmentQuery.Trim(), StringComparison.OrdinalIgnoreCase)) is { } found)
@@ -233,13 +238,21 @@ else
     private string _packedBy = string.Empty;
     private string _receivingContact = string.Empty;
     private List<TransportContainerDto> _containers = new();
+    private bool _containersLoaded;
 
     // The packing temperature against the chosen container's validated range: out of range, a scan quarantines the unit.
     private string? OutsideRange => _containers.FirstOrDefault(c => c.Code.Equals(_container.Trim(), StringComparison.OrdinalIgnoreCase)) is { } c
         ? ShipOutRule.OutsideContainerRange(c.Code, c.MinTemperatureC, c.MaxTemperatureC, _temperatureC)
         : null;
 
-    private bool ReadyToScan => !string.IsNullOrWhiteSpace(_facility) && !string.IsNullOrWhiteSpace(_container)
+    // Regulatory: a shipment is packed only in a set-up container with a validated range; the page says so before any scan.
+    private string? ContainerProblem => string.IsNullOrWhiteSpace(_container) || !_containersLoaded
+        ? null
+        : _containers.FirstOrDefault(c => c.Code.Equals(_container.Trim(), StringComparison.OrdinalIgnoreCase) && c.IsActive) is not { } c
+            ? TransportContainerRule.NotSetUpText(_container)
+            : !TransportContainerRule.HasValidatedRange(c.MinTemperatureC, c.MaxTemperatureC) ? TransportContainerRule.NoRangeText(c.Code) : null;
+
+    private bool ReadyToScan => ContainerProblem is null && !string.IsNullOrWhiteSpace(_facility) && !string.IsNullOrWhiteSpace(_container)
         && _temperatureC is not null && !string.IsNullOrWhiteSpace(_packedBy) && !string.IsNullOrWhiteSpace(_receivingContact);
     private string? _reference;
     private string? _note;

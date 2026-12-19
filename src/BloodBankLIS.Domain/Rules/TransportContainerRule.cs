@@ -86,6 +86,10 @@ public static class TransportContainerRule
         {
             results.Add(RuleResult.HardStop(PackCode, "Choose an active transport container."));
         }
+        else if (!HasValidatedRange(container.MinTemperatureC, container.MaxTemperatureC))
+        {
+            results.Add(RuleResult.HardStop(PackCode, NoRangeText(container.Name)));
+        }
 
         if (temperatureC is not decimal t)
         {
@@ -118,6 +122,18 @@ public static class TransportContainerRule
 
         return new RuleEvaluation(results);
     }
+
+    /// <summary>
+    /// A container can be packed only once the facility has entered its validated range (at least one limit). Without one
+    /// a packing temperature cannot be judged in or out of range, so the container cannot be used (regulatory).
+    /// </summary>
+    public static bool HasValidatedRange(decimal? minC, decimal? maxC) => minC is not null || maxC is not null;
+
+    public static string NoRangeText(string containerName) =>
+        $"{containerName} has no validated temperature range, so units cannot be packed in it. Enter the range from your container validation under Administration › Transport Containers, or choose another container.";
+
+    public static string NotSetUpText(string containerCode) =>
+        $"{containerCode.Trim().ToUpperInvariant()} is not a transport container set up under Administration › Transport Containers. Choose one with a validated temperature range.";
 
     /// <summary>A plausible reading outside the container's validated range: the pack or shipment is refused and its units quarantined.</summary>
     public static bool RefusesAndQuarantines(TransportContainer? container, decimal? temperatureC) =>

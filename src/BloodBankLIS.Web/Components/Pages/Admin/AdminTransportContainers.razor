@@ -12,7 +12,7 @@
     }
 </div>
 <p class="muted">The coolers, insulated bags, and boxes the blood bank packs units into. When a massive transfusion pack is recorded, the tech picks one of these.</p>
-<div class="alert alert-warning">The temperature range and validated hours are your facility's own container validation results. The software supplies none. Leave them blank until they are validated. A packing temperature outside the range is refused, as regulations require: the units are not sent and are quarantined automatically (Transport temperature excursion).</div>
+<div class="alert alert-warning">The temperature range and validated hours are your facility's own container validation results. The software supplies none. Leave them blank until they are validated, but a container cannot be packed until its range is entered. A packing temperature outside the range is refused, as regulations require: the units are not sent and are quarantined automatically (Transport temperature excursion).</div>
 <Outcome Value="_feedback" />
 @if (CanActivate || Session.Has(PermissionCodes.AdminConfigEdit))
 {
