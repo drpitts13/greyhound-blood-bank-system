@@ -30629,3 +30629,14 @@ The Phases note fixed in tick 106 was not alone. Its How it works said only "Mem
 - Test Groupers' How it works now says that ordering a grouper adds a line for each member test. Groupers are expanded when the order is placed (`OrderService.ExpandGrouperLinesAsync`), so it also says that editing a grouper leaves existing orders as they are.
 
 URS-BB-1196, FRS-BB-1315, TEST-BB-1462. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1180 — End-user testing loop 3, tick 108: Reflex Rules clean (1/5) (2026-12-19)
+
+Admin › Reflex Rules was reviewed live.
+
+- The seeded rule (positive antibody screen reflexes antibody identification) is listed with its trigger test, value and reflex test.
+- The editor picks the trigger and reflex tests from the catalog. The trigger result value suggests the trigger test's results (Negative and Positive for ABSC) and warns about a value the test never gives.
+- The editor has the code locked on edit, a reason beside Save, Deactivate, and History headed with the rule's code.
+- After tick 107, How it works no longer carries the list-label note.
+
+Which reflexes a facility runs, for example a positive DAT or an indeterminate Rh, is a medical director decision. No rules were added. Nothing needed changing, so this is clean tick 1 of 5. Nothing was saved on the dev database.
