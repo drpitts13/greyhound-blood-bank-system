@@ -30206,3 +30206,16 @@ The **ISBT product code** list on Admin › Auto thaw products offered every pla
 - Codes already on the list are not touched.
 
 URS-BB-1175, FRS-BB-1293, TEST-BB-1436. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1151 — End-user testing loop 3, tick 80: Blood Attributes, nothing to fix (2026-12-18)
+
+Admin › Blood Attributes was checked against the eight criteria.
+
+- **Navigation:** the header links to Special Requirements, Compatibility Tables and Antibody Panel Lots.
+- **The list:** each row shows the code, name, antibody, whether it is clinically significant, sort order and version, with Edit and History.
+- **The new-attribute form:** five fields (code, name, antibody name, sort order, a clinically-significant box saying it enforces compatibility) and an optional change reason.
+- **Activate and Deactivate:** they sit inside Edit, next to the change reason. That fits a setting that changes compatibility checking.
+- **Data:** the seeded antigens match the ones on the seeded antibody panels.
+- **Not changed:** loading a standard antigen list was considered and not done. Each antigen's clinical-significance flag is a medical director decision, so the software does not supply it.
+
+No change. Clean tick 1 of 5.
