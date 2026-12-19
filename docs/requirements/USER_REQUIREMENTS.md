@@ -1189,3 +1189,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1181 | Product Billing says in words that a row charges on a unit issued or transfused, as its trigger says. | P3 | FRS-BB-1299 |
 | URS-BB-1182 | When editing a storage location, the reason for the change is asked beside Save, not only at the top of the page; a satellite refrigerator is not labelled satellite twice. | P3 | FRS-BB-1300 |
 | URS-BB-1183 | When editing an MTP pack or a transport container, the reason for the change is asked beside Save, as on Inventory Locations. | P3 | FRS-BB-1301 |
+| URS-BB-1184 | An inbound HL7 order does not rename an ordering location or change the HL7 mapping code set in Admin; the Ordering Locations page explains its fields in plain words. | P2 | FRS-BB-1302 |

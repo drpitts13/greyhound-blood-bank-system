@@ -831,7 +831,8 @@ public sealed class Hl7InboundProcessor
         var encounter = await _encounters.EnsureEncounterForHl7OrderAsync(patient.Id, data.VisitNumber, ct);
         var location = await _orderingLocationCatalog.EnsureFromHl7Async(
                 data.OrderingLocationCode,
-                name: data.OrderingLocationCode,
+                // An order carries only the location code: passing it as the name would rename the ward to its code.
+                name: null,
                 department: null,
                 ct)
             ?? await _locationRepo.FirstOrDefaultAsync(l => l.IsActive, ct)

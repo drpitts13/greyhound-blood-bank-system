@@ -30383,3 +30383,22 @@ URS-BB-1183, FRS-BB-1301, TEST-BB-1444. This tick found an issue, so the count o
 Admin › Refrigerators & Freezers (storage devices) was reviewed live. The list shows range, last reading and units stored, with History, Edit and Deactivate on each row. The edit form keeps the reason for the change beside Save, and Activate and Deactivate each open a small confirmation with its own reason field. The Department column is blank only because the demo devices have no department. Nothing to change.
 
 Clean tick: 1 of 5.
+
+## Iteration 1163 — End-user testing loop 3, tick 91: HL7 orders no longer rename ordering locations (2026-12-19)
+
+### Findings
+
+Reviewing Admin › Ordering Locations led to the HL7 code that uses it.
+
+- **An inbound order renamed its ward.** An ORM carries only the location code, but the processor passed that code as the location's name too. A known location whose name differs was then renamed, so the first order from ED would turn "Emergency Department" into "ED".
+- **The HL7 mapping code was overwritten.** A location found by its own code had its HL7 mapping code replaced with that code. The next message sending the mapped value would no longer find it and would add a duplicate location.
+- **The help was wrong.** It said an unknown code fails the message, but an unknown code adds a new location.
+- **The page intro was in developer terms**, for example "A blank name stays the location id. The code is not stored as the name."
+
+### Change
+
+- The order's location is resolved with no name, so a known location keeps its name. An unknown code still adds an active location, now with a blank name, which shows as its id until someone names it.
+- The HL7 mapping code is filled only when it is blank.
+- The help describes the matching as it works, and the intro says in plain words what each field is for.
+
+No dev data was changed. URS-BB-1184, FRS-BB-1302, TEST-BB-1445. This tick found an issue, so the count of clean ticks starts again at 0 of 5.

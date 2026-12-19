@@ -1452,6 +1452,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1442 | U | `SingleTriggerBillingTests.ProductBilling_IntroNamesBothTriggers` | URS-BB-1181 / FRS-BB-1299 |
 | TEST-BB-1443 | U | `InventoryLocationsEditReasonTests.EditForm_HasTheReason_AndSatelliteIsSaidOnce` | URS-BB-1182 / FRS-BB-1300 |
 | TEST-BB-1444 | U | `ValidatedConfigEditReasonTests.EditForms_HaveTheReason` | URS-BB-1183 / FRS-BB-1301 |
+| TEST-BB-1445 | I | `OrderingLocationHl7Tests.InboundCode_KeepsTheNameAndMapping_AndAnUnknownCodeAddsABlankNamedLocation` | URS-BB-1184 / FRS-BB-1302 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

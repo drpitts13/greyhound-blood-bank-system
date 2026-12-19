@@ -48,7 +48,9 @@ public sealed class OrderingLocationService
                 changed = true;
             }
 
-            if (existing.Hl7MappingCode != normalized)
+            // Fill a missing HL7 mapping code only. Overwriting one set in Admin (matched here by the code) would
+            // stop the next message that sends the mapped value from finding this location.
+            if (string.IsNullOrWhiteSpace(existing.Hl7MappingCode))
             {
                 existing.Hl7MappingCode = normalized;
                 changed = true;
