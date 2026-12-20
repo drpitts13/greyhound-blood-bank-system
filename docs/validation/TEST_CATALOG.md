@@ -1498,6 +1498,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1488 | U | `RhigQueueIntroTests.RhigQueue_ShortIntro_DetailsCollapsed` | URS-BB-1218 / FRS-BB-1337 |
 | TEST-BB-1489 | U | `ReagentFieldsHelpTests.ReagentCard_FieldNotesCollapsed` | URS-BB-1219 / FRS-BB-1338 |
 | TEST-BB-1490 | U | `StoreTubesIntroTests.StoreTubes_ShortIntro_DetailsCollapsed` | URS-BB-1220 / FRS-BB-1339 |
+| TEST-BB-1491 | U | `WorklistSharedBlockReasonTests.SharedBlockReason_ShownOnce` | URS-BB-1221 / FRS-BB-1340 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

@@ -31318,3 +31318,29 @@ There were three multi-sentence paragraphs: the intro (four sentences), Discard 
 - The Discard and list notes are one line each.
 
 URS-BB-1220, FRS-BB-1339, TEST-BB-1490. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1215 — End-user testing loop 3, tick 141: Worklist block reason shown once (2026-12-20)
+
+### Check of tick 140
+
+Store tubes was checked live. It has the one-line intro, How it works is collapsed, and the list note is one line.
+
+### Review
+
+Patients & Testing › Test Worklist was reviewed live.
+
+- The equipment-attention banner links to Equipment.
+- The rush-test note says the STAT target is unset.
+- Filters: All, To verify and No specimen.
+- Scan a tube to work its tests.
+- Reaction workup rows say they may use the expired tube (OCD-058).
+
+### Finding
+
+All four no-specimen crossmatch rows repeated "No specimen is linked to this order. Accession a specimen and link it before entering results." under their buttons. This is the clutter fixed on Billing and HL7.
+
+### Change
+
+When every blocked line shares one reason, a warning above the table gives it once ("4 tests blocked: …"). The rows drop the line, and the button keeps it as hover text. Different reasons stay per row. A single blocked line still shows its reason in view (TEST-BB-1306).
+
+URS-BB-1221, FRS-BB-1340, TEST-BB-1491. This tick found an issue, so the count of clean ticks stays at 0 of 5.

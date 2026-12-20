@@ -198,6 +198,12 @@
     }
     else
     {
+        @* Loop 3 tick 141: when several lines are blocked for the same reason, say it once above the table. *@
+        var sharedBlock = SharedBlockReason(ShownItems);
+        if (sharedBlock is not null)
+        {
+            <div class="alert alert-warning" data-block-shared-reason>@sharedBlock.Value.Count tests blocked: @sharedBlock.Value.Reason</div>
+        }
         <div class="table-scroll">
         <table class="bb">
             <thead>
@@ -322,7 +328,7 @@
                                     data-bench-toggle data-bench-open="@(_expandedLineId == item.OrderLineId ? "true" : "false")">
                                 @(_expandedLineId == item.OrderLineId ? "Hide" : item.BenchActionLabelFor(Session.UserName))
                             </button>
-                            @if (!item.CanEnterResults && !string.IsNullOrWhiteSpace(item.BlockReason))
+                            @if (!item.CanEnterResults && !string.IsNullOrWhiteSpace(item.BlockReason) && sharedBlock?.Reason != item.BlockReason)
                             {
                                 @* Pass 280: why it is blocked, in view, not only on hover. *@
                                 <span class="sub" data-block-reason>@item.BlockReason</span>
@@ -612,6 +618,13 @@
     private string _tubeScan = string.Empty;
     // The tube accepted last on the Specimens tab, offered as the next thing to test.
     private string? _acceptedTube;
+    /// <summary>The reason two or more blocked lines share, when every blocked line has the same one; otherwise null.</summary>
+    public static (int Count, string Reason)? SharedBlockReason(IEnumerable<TestWorkItemDto> items)
+    {
+        var reasons = items.Where(i => !i.CanEnterResults && !string.IsNullOrWhiteSpace(i.BlockReason)).Select(i => i.BlockReason!).ToList();
+        return reasons.Count >= 2 && reasons.All(x => x == reasons[0]) ? (reasons.Count, reasons[0]) : null;
+    }
+
     private IReadOnlyList<TestWorkItemDto> ShownItems => TestWorklistView.ForTube(
         _show switch
         {
