@@ -1331,6 +1331,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1214 / FRS-BB-1333 | Shared HL7 waiting reason shown once | `Hl7.razor` | TEST-BB-1484 | U | |
 | URS-BB-1215 / FRS-BB-1334 | Expired specimens not offered for crossmatch; extend first | `Compatibility.razor`; `CrossmatchSpecimenRule` | TEST-BB-1485 | U | |
 | URS-BB-1216 / FRS-BB-1335 | Issue unit says what it waits for | `Issuing.razor` | TEST-BB-1486 | U | |
+| URS-BB-1217 / FRS-BB-1336 | Antibody workup row links in place | `AntibodyIdWorklist.razor` | TEST-BB-1487 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |

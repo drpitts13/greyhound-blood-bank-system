@@ -1494,6 +1494,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1484 | U | `Hl7SharedWaitingReasonTests.WaitingMessages_SharedReasonShownOnce` | URS-BB-1214 / FRS-BB-1333 |
 | TEST-BB-1485 | U | `CrossmatchExpiredSpecimenChoiceTests.ExpiredSpecimens_AreNotOffered_UnlessTheRetrospectiveExceptionIsOn` | URS-BB-1215 / FRS-BB-1334 |
 | TEST-BB-1486 | U | `IssueMissingTextTests.IssueMissingText_NamesWhatIsMissing` | URS-BB-1216 / FRS-BB-1335 |
+| TEST-BB-1487 | U | `AntibodyWorklistRowLinksTests.WorkupRow_LinksInPlace_OneButton` | URS-BB-1217 / FRS-BB-1336 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

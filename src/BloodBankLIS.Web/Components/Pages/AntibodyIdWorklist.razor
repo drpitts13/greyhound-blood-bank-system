@@ -191,7 +191,8 @@ else
                                 }
                                 else
                                 {
-                                    <span class="mono">@w.SpecimenAccession</span>
+                                    @* Loop 3 tick 136: the accession opens the chart's Specimens tab (was a separate button). *@
+                                    <a class="mono" href="@($"/patients/{w.PatientId}?tab=specimens")" data-workup-specimen-link>@w.SpecimenAccession</a>
                                     @if (w.HasUnusableSpecimen)
                                     {
                                         <span class="badge badge-red">Rejected/cancelled</span>
@@ -224,7 +225,7 @@ else
                                 }
                             </td>
                             <td>
-                                @NextActionLabel(w.NextAction)
+                                <a href="@($"/patients/{w.PatientId}/antibody-id/{w.Id}")" data-workup-next>@NextActionLabel(w.NextAction)</a>
                                 @if (w.HasWithdrawnJudgment)
                                 {
                                     <span class="badge badge-amber">Judgment withdrawn</span>
@@ -241,11 +242,7 @@ else
                             @* Pass 220: how long the workup has been open, as other worklists say. *@
                             <td class="nowrap">@w.CreatedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")<span class="sub" data-workup-open-for>open @AlertInboxView.OpenFor(w.CreatedUtc, DateTime.UtcNow)</span></td>
                             <td class="right nowrap">
-                                <a class="btn btn-ghost btn-sm" href="@($"/patients/{w.PatientId}")">Open Chart</a>
-                                @if (w.SpecimenId is not null)
-                                {
-                                    <a class="btn btn-ghost btn-sm" href="@($"/patients/{w.PatientId}?tab=specimens")">Open Specimens</a>
-                                }
+                                @* The patient name opens the chart and the accession its Specimens tab, so the row keeps one action. *@
                                 <a class="btn btn-primary btn-sm" href="@($"/patients/{w.PatientId}/antibody-id/{w.Id}")">Open workup</a>
                             </td>
                         </tr>

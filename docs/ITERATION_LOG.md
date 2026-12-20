@@ -31212,3 +31212,25 @@ A muted note beside the button says what Issue waits for:
 It shows for Sign & issue (override) as well.
 
 URS-BB-1216, FRS-BB-1335, TEST-BB-1486. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1210 — End-user testing loop 3, tick 136: Antibody workup row links in place (2026-12-20)
+
+### Check of tick 135
+
+Issue & Transfuse was checked live. The Issue form reads "Choose a unit and a patient first." beside the disabled Issue unit.
+
+### Review
+
+Patients & Testing › Antibody ID was reviewed live. It has the open workups with filter links ("1 needs interpretation", "1 has an expired specimen"), a status badge on the specimen, how long each workup has been open, and outside reports to confirm.
+
+### Finding
+
+The row had three buttons: Open Chart, Open Specimens and Open workup. At the pane's width, Open workup, the main action, sat off screen behind a sideways scroll. Open Chart repeated the patient-name link.
+
+### Change
+
+- The accession links to the chart's Specimens tab.
+- The Next step ("Interpret") links to the workup.
+- The row keeps the single Open workup button.
+
+URS-BB-1217, FRS-BB-1336, TEST-BB-1487. This tick found an issue, so the count of clean ticks stays at 0 of 5.
