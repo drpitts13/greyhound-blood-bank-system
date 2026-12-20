@@ -30883,3 +30883,27 @@ Inventory › ISBT Receive was reviewed live. Nothing was received.
 - A delivery reads as supplier · packing list · arrival date · units received of expected.
 
 URS-BB-1204, FRS-BB-1323, TEST-BB-1471. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1194 — End-user testing loop 3, tick 122: Blood orders to prepare intro (2026-12-19)
+
+### Check of tick 121
+
+ISBT Receive was checked live. The intro is in plain words, and a delivery reads "American Red Cross · packing list PL-UAT-2 · arrived 2026-11-12 · 1 of 1 received".
+
+### Review
+
+Transfusion › Blood orders to prepare was reviewed live with the seeded orders. Nothing was reserved.
+
+- Each row gives the patient, their type and antibodies, the order with its priority, how long it has waited and its needed-by time (flagged when passed), the products, what is still needed, and the specimen with its next step, "Collect a specimen".
+- A reaction under investigation shows "Check with the physician before preparing more units".
+- Units that were reserved and then expired are listed.
+
+### Finding
+
+The page opened with a dense four-sentence paragraph, the same pattern fixed on Minimum stock in tick 119.
+
+### Change
+
+The intro is one line. The sort order, the row content, the specimen rule and the reserve step move into a collapsed How it works.
+
+URS-BB-1205, FRS-BB-1324, TEST-BB-1472. This tick found an issue, so the count of clean ticks stays at 0 of 5.

@@ -1210,3 +1210,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1202 | Configuration history names each kind of setting in words, and shows only buttons that do something. | P3 | FRS-BB-1321 |
 | URS-BB-1203 | Minimum stock opens with one line on its purpose and keeps the counting rules in How it works. | P3 | FRS-BB-1322 |
 | URS-BB-1204 | ISBT Receive explains itself in plain words and names each open delivery as the receiver knows it. | P3 | FRS-BB-1323 |
+| URS-BB-1205 | Blood orders to prepare opens with one line on its purpose and keeps the ordering and next-step rules in How it works. | P3 | FRS-BB-1324 |

@@ -1319,6 +1319,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1202 / FRS-BB-1321 | History entity names in words, Close only when it closes | `ConfigHistoryPanel.razor`, `AdminHistory.razor` | TEST-BB-1469 | U | |
 | URS-BB-1203 / FRS-BB-1322 | Minimum stock short intro and How it works | `MinimumStock.razor` | TEST-BB-1470 | U | |
 | URS-BB-1204 / FRS-BB-1323 | ISBT Receive plain intro and delivery names | `IsbtReceive.razor` | TEST-BB-1471 | U | |
+| URS-BB-1205 / FRS-BB-1324 | Blood orders short intro and How it works | `BloodOrders.razor` | TEST-BB-1472 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |

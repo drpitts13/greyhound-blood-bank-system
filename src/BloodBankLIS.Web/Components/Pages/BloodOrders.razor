@@ -6,12 +6,16 @@
 <PageTitle>Blood orders to prepare &middot; HemoCore</PageTitle>
 
 <h1>Blood orders to prepare</h1>
-<p class="muted">
-    Open blood (product) orders whose units are not all reserved or issued yet, across patients: rush orders first, then by
-    when they are needed, then the oldest. Each row says what is still needed and the next step. A patient with no usable specimen needs one collected
-    before units can be crossmatched; otherwise reserve the units from the patient's products, which runs the
-    compatibility checks.
-</p>
+<p class="muted">Blood orders across patients that still need units reserved or issued, rush orders first.</p>
+<details class="bb-help" data-blood-orders-help>
+    <summary>How it works</summary>
+    <ul>
+        <li>Orders are listed rush first, then by when they are needed, then oldest first.</li>
+        <li>Each row says what is still needed and the next step.</li>
+        <li>A patient with no usable specimen needs one collected before units can be crossmatched.</li>
+        <li>Otherwise reserve the units from the patient's products, which runs the compatibility checks.</li>
+    </ul>
+</details>
 
 @if (!Session.Has(PermissionCodes.CompatibilityAllocate))
 {
