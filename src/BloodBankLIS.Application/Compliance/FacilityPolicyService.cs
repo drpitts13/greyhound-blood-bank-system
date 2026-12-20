@@ -296,7 +296,7 @@ public sealed class FacilityPolicyService
     /// <summary>OCD-091: what a paper result on a since-expired specimen needs (0 refused, 1 before expiry with a reason, 2 also in an outage).</summary>
     public Task<int> GetPaperResultOnExpiredSpecimenAsync(ExpiredSpecimenBackEntryRule.Kind kind, CancellationToken ct = default) =>
         kind == ExpiredSpecimenBackEntryRule.Kind.Crossmatch
-            ? GetIntAsync(FacilityPolicyKeys.CrossmatchOnExpiredSpecimen, 1, ct)
+            ? GetIntAsync(FacilityPolicyKeys.CrossmatchOnExpiredSpecimen, 0, ct)
             : GetIntAsync(FacilityPolicyKeys.PatientTestOnExpiredSpecimen, 2, ct);
 
     /// <summary>OCD-095 (default on): a result on a specimen type the test does not accept may be saved with a reason and who authorized it.</summary>

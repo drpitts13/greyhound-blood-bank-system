@@ -31494,3 +31494,23 @@ Administration › Products was reviewed live. It has 18 products with ISBT code
 - Retype reads "Yes", with the tests on hover. They show beneath only when one is not set, so TEST-BB-1387 still holds.
 
 URS-BB-1228, FRS-BB-1347, TEST-BB-1498. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1224 — OCD-091 revised: paper crossmatch needs the specimen extended (2026-12-20)
+
+### Decision
+
+The product owner answered the open question: "Yes, extend first." A crossmatch read on paper on a specimen that has expired since now needs the specimen's expiration extended on the chart first, as for any crossmatch on an expired specimen (decided earlier today, OCD-050).
+
+### Change
+
+- `Result.PaperCrossmatchOnExpiredSpecimen` defaults to 0, in the rule, the policy service and the catalog.
+- The refusal reads "The specimen has expired. To enter a crossmatch read on paper on it, extend its expiration on the patient's chart (Specimens tab) first; otherwise test a new specimen (OCD-091)."
+- The Test Worklist no longer offers the Time tested and reason form for a crossmatch line on such a specimen. The line is blocked with that message.
+- A downtime back-entry issue reads the same setting, so a specimen expired since does not count until it is extended.
+- Patient tests are unchanged: before expiry, in a recorded outage, with a reason.
+- Settings 1 and 2 still work for a facility that chooses them.
+- Updated: OPEN_CLINICAL_DECISIONS (OCD-091 row and settings table), facility-policies, test-worklist and downtime manuals. TEST-BB-1100 and TEST-BB-1362 now pass the setting explicitly, and the MedicalDirectorSettings default row is 0. TEST-BB-392 now checks that a downtime back-entry issue is refused at the default, then sets the policy to 1 to test the paper-time rules.
+
+URS-BB-1229, FRS-BB-1348, TEST-BB-1499.
+
+The loop's count of clean ticks stays at 0 of 5.

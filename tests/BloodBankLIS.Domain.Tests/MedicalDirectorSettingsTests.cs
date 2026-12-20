@@ -42,7 +42,7 @@ public class MedicalDirectorSettingsTests
     [InlineData(FacilityPolicyKeys.AntibodyIdOnReceivedSpecimen, "true")]
     [InlineData(FacilityPolicyKeys.TransfusionReportedForUnitNotIssued, "1")]
     [InlineData(FacilityPolicyKeys.PatientTestOnExpiredSpecimen, "2")]
-    [InlineData(FacilityPolicyKeys.CrossmatchOnExpiredSpecimen, "1")]
+    [InlineData(FacilityPolicyKeys.CrossmatchOnExpiredSpecimen, "0")]
     public void Decision_IsAFacilitySetting_DefaultingToTheDecisionMade(string key, string decided)
     {
         var definition = FacilityPolicyCatalog.Find(key);
@@ -187,7 +187,8 @@ public class MedicalDirectorSettingsTests
         Assert.Equal(RuleSeverity.HardStop, ExpiredSpecimenBackEntryRule.EvaluateTime(test, tested, expires, none).Severity);
         Assert.Equal(RuleSeverity.Pass, ExpiredSpecimenBackEntryRule.EvaluateTime(test, tested, expires, covering).Severity);
         Assert.Equal(RuleSeverity.Pass, ExpiredSpecimenBackEntryRule.EvaluateTime(test, tested, expires, none, 1).Severity);
-        Assert.Equal(RuleSeverity.Pass, ExpiredSpecimenBackEntryRule.EvaluateTime(xm, tested, expires, none).Severity);
+        Assert.Equal(RuleSeverity.HardStop, ExpiredSpecimenBackEntryRule.EvaluateTime(xm, tested, expires, none).Severity);
+        Assert.Equal(RuleSeverity.Pass, ExpiredSpecimenBackEntryRule.EvaluateTime(xm, tested, expires, none, 1).Severity);
         Assert.Equal(RuleSeverity.HardStop, ExpiredSpecimenBackEntryRule.EvaluateTime(xm, tested, expires, none, 2).Severity);
         Assert.Equal(RuleSeverity.HardStop, ExpiredSpecimenBackEntryRule.EvaluateTime(xm, tested, expires, covering, 0).Severity);
 

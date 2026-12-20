@@ -5,6 +5,7 @@ using BloodBankLIS.Domain.Entities;
 using BloodBankLIS.Domain.Entities.Configuration;
 using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Domain.Rules;
+using BloodBankLIS.Domain.Rules.Config;
 using BloodBankLIS.Domain.ValueObjects;
 
 namespace BloodBankLIS.Application.Results;
@@ -219,6 +220,11 @@ public sealed class TestWorklistService
                 ReactionWorkup: await _policy.GetReactionWorkupOnExpiredSpecimenAsync(ct));
         // OCD-095 (default on): a specimen type the test does not accept is entered with an override, not refused.
         var specimenTypeOverride = _policy is null || await _policy.GetSpecimenTypeOverrideAsync(ct);
+        // OCD-091 (crossmatches revised 2026-12-20): a crossmatch read on paper is not entered on a specimen expired since
+        // unless the facility allows it; by default the specimen is extended on the chart first.
+        var paperXmOnExpired = _policy is null
+            ? ExpiredSpecimenBackEntryRule.DefaultRequirement(ExpiredSpecimenBackEntryRule.Kind.Crossmatch)
+            : await _policy.GetPaperResultOnExpiredSpecimenAsync(ExpiredSpecimenBackEntryRule.Kind.Crossmatch, ct);
         foreach (var line in lines.OrderByDescending(l => orderById[l.OrderId].OrderedUtc).ThenBy(l => l.LineNumber))
         {
             if (string.IsNullOrWhiteSpace(line.TestCode))
@@ -293,6 +299,15 @@ public sealed class TestWorklistService
             var expiredOnly = !canEnter && specimen is not null && EvaluateEntryGate(
                 specimen, line.TestCode!, testDefs.GetValueOrDefault(line.TestCode!)?.RequiredSpecimenType, specimenTypeDefs, allowExpired: true,
                 specimenTypeOverride: specimenTypeOverride).CanEnter;
+            var lineIsCrossmatch = string.Equals(line.TestCode, ResultService.CrossmatchTestCode, StringComparison.OrdinalIgnoreCase)
+                || (testDefs.GetValueOrDefault(line.TestCode!) is { } xmDef && TestDefinitionValidator.IsCrossmatchResultType(xmDef.ResultValueType));
+            if (expiredOnly && lineIsCrossmatch && paperXmOnExpired <= 0)
+            {
+                expiredOnly = false;
+                blockReason = ExpiredSpecimenBackEntryRule.EvaluateTime(ExpiredSpecimenBackEntryRule.Kind.Crossmatch, _clock.UtcNow,
+                    specimen!.ExpiresUtc, [], paperXmOnExpired).Message;
+            }
+
             if (OrderControlRule.BlocksResultEntry(order.Status))
             {
                 canEnter = false;

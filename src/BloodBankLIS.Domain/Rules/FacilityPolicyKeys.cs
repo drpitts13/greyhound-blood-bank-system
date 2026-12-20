@@ -230,6 +230,6 @@ public static class FacilityPolicyKeys
     /// <summary>OCD-091: a patient test read on paper, entered on a specimen expired since (0 refused, 1 tested before expiry with a reason, 2 also in a recorded outage).</summary>
     public const string PatientTestOnExpiredSpecimen = "Result.PaperTestOnExpiredSpecimen";
 
-    /// <summary>OCD-091: a crossmatch read on paper, entered on a specimen expired since (same choices).</summary>
+    /// <summary>OCD-091: a crossmatch read on paper, entered on a specimen expired since (same choices; default 0, extend first).</summary>
     public const string CrossmatchOnExpiredSpecimen = "Result.PaperCrossmatchOnExpiredSpecimen";
 }

@@ -943,6 +943,16 @@ public class Phase4IssuingTests : IClassFixture<SqliteContextFactory>
 
         await using (var c = _factory.Create())
         {
+            // OCD-091 revised 2026-12-20: by default a specimen expired since does not count until its expiration is
+            // extended, so the back-entry is refused; with the facility setting at 1 it counts as of the paper time.
+            var atDefault = await Issuing(c).IssueUnitAsync(BackEntry() with
+            {
+                OverrideReason = "Near-expiry unit issued on paper during downtime", AuthorizedBy = "dr-authorizer"
+            });
+            Assert.False(atDefault.Succeeded);
+            c.SystemSettings.Add(new SystemSetting { Key = FacilityPolicyKeys.CrossmatchOnExpiredSpecimen, Value = "1" });
+            await c.SaveChangesAsync();
+
             // As of the paper time the unit and specimen were near expiry: those warnings still need an override.
             var unacknowledged = await Issuing(c).IssueUnitAsync(BackEntry());
             Assert.True(unacknowledged.Evaluation!.RequiresOverride);

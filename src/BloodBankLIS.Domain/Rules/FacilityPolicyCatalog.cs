@@ -317,8 +317,8 @@ public static class FacilityPolicyCatalog
             "A patient test read on paper while its specimen was acceptable, entered after the specimen expired: 0 = refused; 1 = allowed when the time tested is before the specimen expired and a reason is given; 2 = as 1, and the time tested must fall in a recorded outage (default). Set by the medical director.",
             FacilityPolicyValueKind.Integer, "2", "Medical director / OCD-091", 0, 2),
         new(FacilityPolicyKeys.CrossmatchOnExpiredSpecimen, "Result", "Paper crossmatch on a specimen expired since",
-            "A crossmatch read on paper while its specimen was acceptable, entered after the specimen expired: 0 = refused; 1 = allowed when the time tested is before the specimen expired and a reason is given (default); 2 = as 1, and the time tested must fall in a recorded outage. Set by the medical director.",
-            FacilityPolicyValueKind.Integer, "1", "Medical director / OCD-091", 0, 2)
+            "A crossmatch read on paper while its specimen was acceptable, entered after the specimen expired: 0 = refused: extend the specimen's expiration on the chart first (default); 1 = allowed when the time tested is before the specimen expired and a reason is given; 2 = as 1, and the time tested must fall in a recorded outage. Also decides whether such a specimen counts at a downtime back-entry issue (0 does not). Set by the medical director.",
+            FacilityPolicyValueKind.Integer, "0", "Medical director / OCD-091", 0, 2)
     ];
 
     /// <summary>The catalog default of a list policy; empty for a key the catalog does not define.</summary>
