@@ -31344,3 +31344,25 @@ All four no-specimen crossmatch rows repeated "No specimen is linked to this ord
 When every blocked line shares one reason, a warning above the table gives it once ("4 tests blocked: …"). The rows drop the line, and the button keeps it as hover text. Different reasons stay per row. A single blocked line still shows its reason in view (TEST-BB-1306).
 
 URS-BB-1221, FRS-BB-1340, TEST-BB-1491. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1216 — End-user testing loop 3, tick 142: Patient list rows trimmed (2026-12-20)
+
+### Check of tick 141
+
+The Test Worklist was checked live. It shows "4 tests blocked: No specimen is linked to this order. …" once, with no reason repeated under the rows.
+
+### Review
+
+Patients & Testing › Patients was reviewed live. It has the unidentified-patient banner, the possible-duplicates link, search, and rows with location, ABO/Rh and alert badges.
+
+### Finding
+
+- Every one of the 22 rows had an Open Lookback button. Lookback is already in the navigation and on the chart header as Recipient traceback.
+- 21 of 22 rows showed a gray "Active" badge in a Status column.
+
+### Change
+
+- The per-row button and the Status column are gone.
+- Merged or Inactive, and Deceased, show as badges beside the name.
+
+URS-BB-1222, FRS-BB-1341, TEST-BB-1492. This tick found an issue, so the count of clean ticks stays at 0 of 5.

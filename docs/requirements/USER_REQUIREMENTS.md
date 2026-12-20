@@ -1227,3 +1227,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1219 | The Reagent card keeps its field notes a click away, not as a paragraph above the form. | P3 | FRS-BB-1338 |
 | URS-BB-1220 | Store tubes opens with a short intro, with the details a click away. | P3 | FRS-BB-1339 |
 | URS-BB-1221 | The Test Worklist says once why lines are blocked when they share a reason. | P3 | FRS-BB-1340 |
+| URS-BB-1222 | Patient list rows show only what differs between patients. | P3 | FRS-BB-1341 |

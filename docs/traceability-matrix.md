@@ -1336,6 +1336,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1219 / FRS-BB-1338 | Reagent field notes collapsed | `Reagents.razor` | TEST-BB-1489 | U | |
 | URS-BB-1220 / FRS-BB-1339 | Store tubes short intro | `StoreTubes.razor` | TEST-BB-1490 | U | |
 | URS-BB-1221 / FRS-BB-1340 | Shared worklist block reason shown once | `TestWorklist.razor` | TEST-BB-1491 | U | |
+| URS-BB-1222 / FRS-BB-1341 | Patient list rows trimmed | `Patients.razor` | TEST-BB-1492 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |
