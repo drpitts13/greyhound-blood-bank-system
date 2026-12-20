@@ -31005,3 +31005,20 @@ DEV-3, the FRIDGE-1 excursion, printed its whole description in the list. That i
 A description over 200 characters shows its start, cut at a word with "…". Clicking it opens the full text. Short descriptions are unchanged, and the Update form still shows the full description.
 
 URS-BB-1209, FRS-BB-1328, TEST-BB-1479. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1200 — End-user testing loop 3, tick 127: Shift handoff clean (1/5) (2026-12-19)
+
+### Check of tick 126
+
+Deviations was checked live. Only DEV-3, the FRIDGE-1 excursion, is collapsed, cut at a word ("… 30 unit(s) …"). The shorter descriptions show whole.
+
+### Review
+
+Quality › Shift Handoff was reviewed live. Nothing was recorded.
+
+- **What you are handing over** lists every queue with a count, most urgent first: massive transfusion, results after failed QC, reagent QC, retrospective crossmatches, reactions, and so on down to RhIG evaluations and antibody workups.
+- Each count says why it matters ("5 overdue", "close their deviations"), and every one links to its queue.
+- A note is required. The incoming technologist is optional. The person who records the handoff cannot acknowledge it.
+- Recent handoffs are listed below.
+
+Nothing needed changing: clean tick 1 of 5.
