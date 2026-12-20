@@ -30959,3 +30959,26 @@ The red Recall all components button showed disabled beside Search, without sayi
 While the button is disabled, it says what is missing: the DIN, a recall reason, or both. The confirmation step is unchanged.
 
 URS-BB-1207, FRS-BB-1326, TEST-BB-1477. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1198 — End-user testing loop 3, tick 125: Reaction board report due only when due (2026-12-19)
+
+### Check of tick 124
+
+Lookback was checked live. The recall button reads "Enter the DIN and a recall reason to recall."
+
+### Review
+
+Transfusion › Reactions was reviewed live with the two seeded investigations. Nothing was saved.
+
+- Each row gives the next step ("Result and verify the workup tests: 2 still to verify", "Accession or choose the post-transfusion specimen…").
+- It shows the patient and unit types, the crossmatch, the workup progress with what is still to do, whether the remainder is held, severity and status, and a badge when the patient has units out or reserved.
+
+### Finding
+
+Every row ended with "Report due —". The written report is due only after a fatality, so on every other row the line was noise.
+
+### Change
+
+"Report due" with its date shows only when one is due.
+
+URS-BB-1208, FRS-BB-1327, TEST-BB-1478. This tick found an issue, so the count of clean ticks stays at 0 of 5.
