@@ -1339,6 +1339,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1222 / FRS-BB-1341 | Patient list rows trimmed | `Patients.razor` | TEST-BB-1492 | U | |
 | URS-BB-1223 / FRS-BB-1342 | Expired-unit alert counted words | `AlertScanner.cs` | TEST-BB-1493 | U | |
 | URS-BB-1224 / FRS-BB-1343 | Start here not repeated as a tile | `DashboardHomeLayout.cs`, `Home.razor` | TEST-BB-1494 | U | |
+| URS-BB-1225 / FRS-BB-1344 | Uniform report marks hidden | `Reports.razor` | TEST-BB-1495 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |

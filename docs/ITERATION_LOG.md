@@ -31404,3 +31404,20 @@ Start here showed "Reaction investigations: 2" with its note. The first Needs at
 The tiles below leave out the Start here card, which now leads alone. Needs attention starts at Retrospective crossmatch. This was checked live. The arranged layout is unchanged, so ordering and urgent styling stay the same.
 
 URS-BB-1224, FRS-BB-1343, TEST-BB-1494. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1219 — End-user testing loop 3, tick 145: Uniform report marks hidden (2026-12-20)
+
+### Review
+
+Reports & Billing › Reports was reviewed live. The catalog lists 21 reports, each with a description, its code and Run, plus a link to the report designer.
+
+### Finding
+
+All 21 rows said "· ready to run", and the Kind column read "Visual" on every row. Neither told any report apart.
+
+### Change
+
+- "Ready to run" shows only when facility-built reports are also listed.
+- The Kind column shows only when both visual and SQL reports exist.
+
+URS-BB-1225, FRS-BB-1344, TEST-BB-1495. This tick found an issue, so the count of clean ticks stays at 0 of 5.

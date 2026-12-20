@@ -1502,6 +1502,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1492 | U | `PatientListRowTests.PatientList_OnlyNonActiveStatusShown_NoPerRowLookback` | URS-BB-1222 / FRS-BB-1341 |
 | TEST-BB-1493 | U | `UnitsExpiredAlertTests.ExpiredAlert_CountedWords_NotUnitParens` | URS-BB-1223 / FRS-BB-1342 |
 | TEST-BB-1494 | U | `DashboardHomeTests.StartHereCard_NotRepeatedBelow` | URS-BB-1224 / FRS-BB-1343 |
+| TEST-BB-1495 | U | `ReportCatalogMarksTests.Catalog_UniformMarksHidden_MixedShown` | URS-BB-1225 / FRS-BB-1344 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).
