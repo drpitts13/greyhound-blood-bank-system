@@ -34,6 +34,8 @@
     else
     {
         var home = Layout;
+        var attention = DashboardHome.BelowStartHere(home.Attention, home.StartHere);
+        var queues = DashboardHome.BelowStartHere(home.Queues, home.StartHere);
         @if (home.StartHere is { } start)
         {
             <a class="bb-start-here @(home.Attention.Contains(start) ? "urgent" : "")" href="@start.Card.Href">
@@ -48,19 +50,19 @@
             <div class="alert alert-success" style="margin-bottom:1rem;">All of your @(DashboardHome.Label(_focus).ToLowerInvariant() == "everything" ? "" : DashboardHome.Label(_focus).ToLowerInvariant() + " ")queues are clear.</div>
         }
 
-        @if (home.Attention.Count > 0)
+        @if (attention.Count > 0)
         {
             <h3 class="bb-home-section">Needs attention</h3>
             <div class="bb-grid cols-4">
-                @foreach (var card in home.Attention) { @Card(card, "attention") }
+                @foreach (var card in attention) { @Card(card, "attention") }
             </div>
         }
 
-        @if (home.Queues.Count > 0)
+        @if (queues.Count > 0)
         {
             <h3 class="bb-home-section">@(_focus == WorkFocus.Everything ? "Queues with work" : $"{DashboardHome.Label(_focus)} queues with work")</h3>
             <div class="bb-grid cols-4">
-                @foreach (var card in home.Queues) { @Card(card, null) }
+                @foreach (var card in queues) { @Card(card, null) }
             </div>
         }
 

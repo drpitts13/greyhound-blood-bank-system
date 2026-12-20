@@ -324,4 +324,18 @@ public class DashboardHomeTests
         Assert.Equal((0, (string?)null), DashboardQueueCatalog.TubesDueForDiscardCard(0, 14));
         Assert.Equal((3, (string?)null), DashboardQueueCatalog.TubesDueForDiscardCard(3, 14));
     }
+
+    // TEST-BB-1494 (end-user testing loop 3 tick 144): the Start here card is not repeated as the first tile under it,
+    // whether it came from Needs attention or from the queues; the other cards stay.
+    [Fact]
+    public void StartHereCard_NotRepeatedBelow()
+    {
+        var urgent = DashboardHome.Arrange([State(Reactions, 2), State(TemperatureExcursions, 1), State(PendingTests, 3)], WorkFocus.Everything);
+        var below = DashboardHome.BelowStartHere(urgent.Attention, urgent.StartHere);
+        Assert.DoesNotContain(urgent.StartHere!, below);
+        Assert.Equal(urgent.Attention.Count - 1, below.Count);
+
+        var calm = DashboardHome.Arrange([State(PendingTests, 3)], WorkFocus.Everything);
+        Assert.Empty(DashboardHome.BelowStartHere(calm.Queues, calm.StartHere));
+    }
 }

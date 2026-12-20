@@ -108,6 +108,13 @@ public static class DashboardHome
             other);
     }
 
+    /// <summary>
+    /// The cards to show as tiles under Start here: the list without the Start here card itself, which is already in view
+    /// above them (end-user testing loop 3 tick 144).
+    /// </summary>
+    public static IReadOnlyList<DashboardCardState> BelowStartHere(IReadOnlyList<DashboardCardState> cards, DashboardCardState? startHere) =>
+        startHere is null ? cards : cards.Where(c => c != startHere).ToList();
+
     private static bool HasNote(DashboardCardState card) => !string.IsNullOrWhiteSpace(card.Note);
 
     private static int Rank(string key)

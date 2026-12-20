@@ -31388,3 +31388,19 @@ Expired-unit alerts read "1 unit(s) expired, 1 reserved for patients … 1 of th
 The sweep alert counts in words: "1 unit expired", "Remove it from storage. It was reserved for a patient …; that reservation has ended", "1 of them was reserved", and "N units". A partly cleared alert reads "N of M expired units still to remove". Alerts already raised keep their stored text. The existing tests were updated to the new wording.
 
 URS-BB-1223, FRS-BB-1342, TEST-BB-1493. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1218 — End-user testing loop 3, tick 144: Start here not repeated (2026-12-20)
+
+### Review
+
+The Dashboard was reviewed live. It has focus buttons (Everything, Bench, Issue desk, Supervisor), Start here, Needs attention tiles with notes, Queues with work, clear chips and quick actions.
+
+### Finding
+
+Start here showed "Reaction investigations: 2" with its note. The first Needs attention tile then repeated the same count and note.
+
+### Change
+
+The tiles below leave out the Start here card, which now leads alone. Needs attention starts at Retrospective crossmatch. This was checked live. The arranged layout is unchanged, so ordering and urgent styling stay the same.
+
+URS-BB-1224, FRS-BB-1343, TEST-BB-1494. This tick found an issue, so the count of clean ticks stays at 0 of 5.

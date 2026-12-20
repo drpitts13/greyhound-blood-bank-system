@@ -1229,3 +1229,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1221 | The Test Worklist says once why lines are blocked when they share a reason. | P3 | FRS-BB-1340 |
 | URS-BB-1222 | Patient list rows show only what differs between patients. | P3 | FRS-BB-1341 |
 | URS-BB-1223 | Expired-unit alerts give counts in plain words. | P3 | FRS-BB-1342 |
+| URS-BB-1224 | The Dashboard does not repeat its Start here item as a tile below it. | P3 | FRS-BB-1343 |
