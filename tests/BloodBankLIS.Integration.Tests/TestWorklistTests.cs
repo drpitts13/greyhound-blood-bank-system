@@ -39,7 +39,7 @@ public class TestWorklistTests : IClassFixture<SqliteContextFactory>
                 new EfRepository<AntibodyHistory>(c)),
             new BloodBankLIS.Application.Compliance.FacilityPolicyService(new EfRepository<SystemSetting>(c)));
 
-    private ResultService Results(BloodBankDbContext c, bool requireOrderSpecimen = false, bool withPhases = false) =>
+    private ResultService Results(BloodBankDbContext c, bool requireOrderSpecimen = false, bool withPhases = false, bool withOverrides = false) =>
         new(new EfRepository<TestResult>(c), new EfRepository<Specimen>(c), new EfRepository<PatientBloodTypeHistory>(c),
             c, _factory.Clock, _factory.CurrentUser, new AuditWriter(c, _factory.Clock, _factory.CurrentUser),
             new EfRepository<TestDefinition>(c), new EfRepository<SubtestDefinition>(c), new EfRepository<Order>(c), new EfRepository<OrderLine>(c),
@@ -49,7 +49,9 @@ public class TestWorklistTests : IClassFixture<SqliteContextFactory>
             allocations: new EfRepository<Allocation>(c),
             orderSpecimens: requireOrderSpecimen ? new EfRepository<OrderSpecimen>(c) : null,
             phaseDefinitions: withPhases ? new EfRepository<PhaseDefinition>(c) : null,
-            outages: new EfRepository<DowntimeEpisode>(c));
+            outages: new EfRepository<DowntimeEpisode>(c),
+            overrides: withOverrides ? new EfRepository<Override>(c) : null,
+            policy: withOverrides ? new BloodBankLIS.Application.Compliance.FacilityPolicyService(new EfRepository<SystemSetting>(c)) : null);
 
     private CompatibilityService Compatibility(BloodBankDbContext c) =>
         new(new InventoryRepository(c), new EfRepository<Crossmatch>(c), new EfRepository<Allocation>(c),
@@ -715,6 +717,78 @@ public class TestWorklistTests : IClassFixture<SqliteContextFactory>
         {
             var allowed = Assert.Single(await Worklist(c).ListForPatientAsync(seed.patient.Id, TestWorklistFilter.Pending));
             Assert.False(allowed.IsAboSelfVerifyBlocked(save.Value.EnteredBy));
+        }
+        finally
+        {
+            c.SystemSettings.Remove(setting);
+            await c.SaveChangesAsync();
+        }
+    }
+
+    private async Task<(Patient patient, Specimen specimen, PatientOrderDto order, OrderLineDto line)> SeedSerumOnlyTestOnEdtaAsync(BloodBankDbContext c)
+    {
+        var code = $"TS{Guid.NewGuid():N}"[..8].ToUpperInvariant();
+        var seed = await SeedOrderWithTestAsync(c, testCode: code);
+        var def = await c.TestDefinitions.SingleAsync(d => d.Code == code);
+        def.RequiredSpecimenType = "SERUM";
+        await c.SaveChangesAsync();
+        return (seed.patient, seed.specimen!, seed.order, seed.line);
+    }
+
+    // TEST-BB-1474 (OCD-095, default on): a test that does not accept the specimen's type stays enterable on the worklist with the
+    // mismatch shown; saving needs a reason and who authorized it, is kept as an override on the result, and the result verifies.
+    [Fact]
+    public async Task SpecimenTypeMismatch_SavedAndVerifiedWithAnOverride()
+    {
+        await using var c = _factory.Create();
+        var (patient, specimen, order, line) = await SeedSerumOnlyTestOnEdtaAsync(c);
+
+        var item = Assert.Single(await Worklist(c).ListForPatientAsync(patient.Id, TestWorklistFilter.Pending));
+        Assert.True(item.CanEnterResults);
+        Assert.Contains("requires specimen type SERUM", item.SpecimenTypeMismatch);
+
+        SaveTestResultRequest Request(string? reason, string? authorizedBy) => new(
+            specimen.Id, order.Id, line.Id, line.TestCode!, "Negative", null, null, null, null, null,
+            MarkComplete: true, CorrectionReason: null, UnitNumber: null, CrossmatchMethod: null,
+            CrossmatchResult: null, AntibodyScreenNegative: null,
+            SpecimenTypeOverrideReason: reason, SpecimenTypeAuthorizedBy: authorizedBy);
+        var results = Results(c, withOverrides: true);
+
+        var noReason = await results.SaveTestResultAsync(Request(null, null));
+        Assert.False(noReason.Succeeded);
+        Assert.Contains(noReason.Evaluation!.HardStops, h => h.Code == SpecimenTypeCompatibilityRule.OverrideCode);
+
+        var saved = await results.SaveTestResultAsync(Request("Only specimen available", "Dr. Supervisor"));
+        Assert.True(saved.Succeeded, saved.Error);
+        Assert.Equal(ResultStatus.Verified, saved.Value!.Status);
+        var kept = await c.Overrides.AsNoTracking().SingleAsync(o => o.ContextType == nameof(TestResult) && o.ContextId == saved.Value.Id);
+        Assert.Equal(SpecimenTypeCompatibilityRule.RequiredCode, kept.RuleCode);
+        Assert.Equal("Only specimen available", kept.Reason);
+        Assert.Equal("Dr. Supervisor", kept.AuthorizedBy);
+    }
+
+    // TEST-BB-1475 (OCD-095): with the facility setting off, the mismatch is refused on the worklist and on save, reason or not.
+    [Fact]
+    public async Task SpecimenTypeMismatch_RefusedWhenOverridesAreOff()
+    {
+        await using var c = _factory.Create();
+        var (patient, specimen, order, line) = await SeedSerumOnlyTestOnEdtaAsync(c);
+        var setting = new SystemSetting { Key = FacilityPolicyKeys.SpecimenTypeOverride, Value = "false", Category = "Result" };
+        c.SystemSettings.Add(setting);
+        await c.SaveChangesAsync();
+        try
+        {
+            var item = Assert.Single(await Worklist(c).ListForPatientAsync(patient.Id, TestWorklistFilter.Pending));
+            Assert.False(item.CanEnterResults);
+            Assert.Null(item.SpecimenTypeMismatch);
+
+            var save = await Results(c, withOverrides: true).SaveTestResultAsync(new SaveTestResultRequest(
+                specimen.Id, order.Id, line.Id, line.TestCode!, "Negative", null, null, null, null, null,
+                MarkComplete: false, CorrectionReason: null, UnitNumber: null, CrossmatchMethod: null,
+                CrossmatchResult: null, AntibodyScreenNegative: null,
+                SpecimenTypeOverrideReason: "Only specimen available", SpecimenTypeAuthorizedBy: "Dr. Supervisor"));
+            Assert.False(save.Succeeded);
+            Assert.Contains("Overrides are off", save.Evaluation!.HardStops.Single().Message);
         }
         finally
         {

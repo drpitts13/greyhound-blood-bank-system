@@ -1211,3 +1211,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1203 | Minimum stock opens with one line on its purpose and keeps the counting rules in How it works. | P3 | FRS-BB-1322 |
 | URS-BB-1204 | ISBT Receive explains itself in plain words and names each open delivery as the receiver knows it. | P3 | FRS-BB-1323 |
 | URS-BB-1205 | Blood orders to prepare opens with one line on its purpose and keeps the ordering and next-step rules in How it works. | P3 | FRS-BB-1324 |
+| URS-BB-1206 | A result on a specimen type the test does not accept can be saved with a reason and who authorized it, as the facility decides (OCD-095). | P1 | FRS-BB-1325 |

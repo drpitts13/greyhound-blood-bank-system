@@ -71,6 +71,12 @@ public sealed record TestWorkItemDto(
     /// </summary>
     public bool SpecimenExpiredOnly { get; init; }
 
+    /// <summary>
+    /// OCD-095: the specimen's type is not one the test accepts; with the facility setting on, a result may still be entered
+    /// with a reason and who authorized it. Null when the type is accepted.
+    /// </summary>
+    public string? SpecimenTypeMismatch { get; init; }
+
     /// <summary>The test types the patient (ABORH, or an ABO/Rh test contributing to the history, pass 123).</summary>
     public bool PatientTyping { get; init; }
 

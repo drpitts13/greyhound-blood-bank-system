@@ -57,6 +57,7 @@ Decisions that belong to the transfusion service medical director are facility s
 | *Another unit while a reaction is under investigation* | Issue | 1 | 0 no check; 1 warning with an override; 2 refused until the investigation closes (OCD-078) |
 | *Back-entry outside a recorded outage* | Downtime | 1 | 0 allowed; 1 needs a reason; 2 refused (OCD-081) |
 | *Verify a result after its specimen expires* | Result | on | off: verify before the specimen expires (OCD-093) |
+| *Override a specimen type the test does not accept* | Result | on: saved with a reason and who authorized it | off: refused (OCD-095) |
 | *Verify a correction after its specimen expires* | Result | on | off: the correction needs the specimen in date (OCD-051) |
 | *Rationale to identify an excluded specificity* | Antibody ID | on | off leaves the warning only (OCD-028) |
 | *Complete identification on an expired specimen* | Antibody ID | on | off refuses completion and acceptance instead of asking for an acknowledgment (OCD-025) |

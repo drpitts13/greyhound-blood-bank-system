@@ -133,4 +133,26 @@ public class TestResultEntryPanelTests : BunitContext
         Assert.Empty(held.FindAll("[data-expired-specimen-reason]"));
         Assert.Contains("Specimen ACC-1 has expired.", held.Markup);
     }
+
+    // TEST-BB-1476 (OCD-095): a specimen type the test does not accept shows the mismatch with a reason and an Authorized by
+    // field on the entry form; an accepted type shows neither.
+    [Fact]
+    public void SpecimenTypeMismatch_AsksForReasonAndAuthorizer()
+    {
+        var definition = new TestDefinitionForEntryDto(
+            "ABORH", "ABO/Rh type", ResultValueType.AboRh, null,
+            [new ResolvedPanelSubtestDto("ANTI-D", "Anti-D", SubtestResultType.GradedReaction, Grades, true, 1)],
+            [], [], null, false);
+        CannedApi.Register(this, new Dictionary<string, object> { ["/api/reference/test-definitions/ABORH"] = definition });
+        var mismatch = WorkItem() with { SpecimenTypeMismatch = "Test ABORH requires specimen type EDTA but specimen is 'SERUM'." };
+        var panel = Render<TestResultEntryPanel>(p => p.Add(x => x.WorkItem, mismatch));
+        panel.WaitForAssertion(() => Assert.Contains("Anti-D", panel.Markup));
+
+        Assert.Contains("requires specimen type EDTA", panel.Find("[data-specimen-type-override]").TextContent);
+        Assert.NotNull(panel.Find("[data-specimen-type-reason]"));
+        Assert.Contains("Authorized by", panel.Find("[data-specimen-type-authorized-by]").TextContent);
+
+        var accepted = Render<TestResultEntryPanel>(p => p.Add(x => x.WorkItem, WorkItem()));
+        Assert.Empty(accepted.FindAll("[data-specimen-type-override]"));
+    }
 }

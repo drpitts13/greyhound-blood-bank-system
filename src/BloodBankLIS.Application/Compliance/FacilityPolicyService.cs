@@ -299,6 +299,10 @@ public sealed class FacilityPolicyService
             ? GetIntAsync(FacilityPolicyKeys.CrossmatchOnExpiredSpecimen, 1, ct)
             : GetIntAsync(FacilityPolicyKeys.PatientTestOnExpiredSpecimen, 2, ct);
 
+    /// <summary>OCD-095 (default on): a result on a specimen type the test does not accept may be saved with a reason and who authorized it.</summary>
+    public Task<bool> GetSpecimenTypeOverrideAsync(CancellationToken ct = default) =>
+        GetBoolAsync(FacilityPolicyKeys.SpecimenTypeOverride, true, ct);
+
     public Task<bool> GetCorrectAfterSpecimenExpiryAsync(CancellationToken ct = default) =>
         GetBoolAsync(FacilityPolicyKeys.CorrectAfterSpecimenExpiry, true, ct);
 

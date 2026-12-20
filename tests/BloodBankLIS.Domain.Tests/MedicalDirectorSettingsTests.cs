@@ -26,6 +26,7 @@ public class MedicalDirectorSettingsTests
     [InlineData(FacilityPolicyKeys.ReactionUnderInvestigationIssue, "1")]
     [InlineData(FacilityPolicyKeys.BackEntryOutsideOutage, "1")]
     [InlineData(FacilityPolicyKeys.VerifyAfterSpecimenExpiry, "true")]
+    [InlineData(FacilityPolicyKeys.SpecimenTypeOverride, "true")]
     [InlineData(FacilityPolicyKeys.CorrectAfterSpecimenExpiry, "true")]
     [InlineData(FacilityPolicyKeys.AntibodyIdRequireExclusionRationale, "true")]
     [InlineData(FacilityPolicyKeys.InboundResultStatuses, "F,C,P,R")]

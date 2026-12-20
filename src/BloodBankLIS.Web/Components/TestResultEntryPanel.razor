@@ -436,6 +436,24 @@
                 </div>
             }
 
+            @if (WorkItem.SpecimenTypeMismatch is { } typeMismatch)
+            {
+                @* OCD-095: a specimen type the test does not accept is entered with an override, kept with the result. *@
+                <div class="alert alert-warning" style="margin-top:.5rem;" data-specimen-type-override>
+                    <div>@typeMismatch Saving needs an override.</div>
+                    <div class="flex gap" style="flex-wrap:wrap;margin-top:.4rem;">
+                        <div class="field" style="flex:2;min-width:16rem;">
+                            <label>Reason</label>
+                            <input @bind="_specimenTypeReason" maxlength="@SpecimenTypeCompatibilityRule.MaxReasonLength" placeholder="e.g. Only specimen available; pathologist agreed" data-specimen-type-reason />
+                        </div>
+                        <div style="flex:1;min-width:14rem;" data-specimen-type-authorized-by>
+                            <AuthorizerField @bind-Value="_specimenTypeAuthorizedBy" />
+                        </div>
+                    </div>
+                    <span class="sub">Not needed again for a result on this specimen that was already saved with an override.</span>
+                </div>
+            }
+
             @* Pass 85: results read on paper (an outage) keep when they were tested, not only when they were entered. *@
             <details style="margin-top:.5rem;" data-result-tested-at open="@(_testedLocal is not null || WorkItem.SpecimenExpiredOnly)">
                 <summary class="muted">Tested earlier (paper or downtime result)?</summary>
@@ -549,6 +567,8 @@
     private string _correctionReason = string.Empty;
     private DateTime? _testedLocal;
     private string? _expiredSpecimenReason;
+    private string? _specimenTypeReason;
+    private string? _specimenTypeAuthorizedBy;
     private bool _showSavePrompt;
     private bool _showDeltaOverride;
     private bool _postedVerifyDelta;
@@ -1078,7 +1098,9 @@
             signatureId,
             TiterReadings: _definition?.ResultValueType == ResultValueType.Titer ? TiterReadings() : null,
             TestedUtc: _testedLocal is DateTime testedLocal ? LocalEntry.ToUtc(testedLocal) : null,
-            ExpiredSpecimenReason: WorkItem.SpecimenExpiredOnly ? _expiredSpecimenReason : null);
+            ExpiredSpecimenReason: WorkItem.SpecimenExpiredOnly ? _expiredSpecimenReason : null,
+            SpecimenTypeOverrideReason: WorkItem.SpecimenTypeMismatch is null || string.IsNullOrWhiteSpace(_specimenTypeReason) ? null : _specimenTypeReason.Trim(),
+            SpecimenTypeAuthorizedBy: WorkItem.SpecimenTypeMismatch is null || string.IsNullOrWhiteSpace(_specimenTypeAuthorizedBy) ? null : _specimenTypeAuthorizedBy.Trim());
 
         var r = await Api.SaveTestResultAsync(req, signatureId);
         _busy = false;
@@ -1110,6 +1132,8 @@
             _overrideReason = string.Empty;
             _testedLocal = null;
             _expiredSpecimenReason = null;
+            _specimenTypeReason = null;
+            _specimenTypeAuthorizedBy = null;
             await OnSaved.InvokeAsync();
         }
     }

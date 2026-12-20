@@ -30,7 +30,7 @@ Choose the value type that matches how the bench records the test:
 
 ## Specimen types
 
-**Preferred specimen type** prefills the specimen type when the test is accessioned. **Also accepted** lists the other types the test may be performed on (for example EDTA preferred, clotted also accepted). Result entry is blocked only when the specimen is none of these; order entry warns before that. When you order with **Accession now**, the chart names the types the selected tests accept, marks the types that suit them all, prefills one of those, and says when no single tube does (collect a tube for each). Leave the preferred type empty to accept any type. A specimen type's own **excluded tests** still apply. Which types each test accepts is your laboratory's decision.
+**Preferred specimen type** prefills the specimen type when the test is accessioned. **Also accepted** lists the other types the test may be performed on (for example EDTA preferred, clotted also accepted). When the specimen is none of these, order entry warns, and result entry needs an override: a reason and who authorized it, kept with the result (Facility Policies › Result, OCD-095; with that setting off, it is refused). When you order with **Accession now**, the chart names the types the selected tests accept, marks the types that suit them all, prefills one of those, and says when no single tube does (collect a tube for each). Leave the preferred type empty to accept any type. A specimen type's own **excluded tests** still apply. Which types each test accepts is your laboratory's decision.
 
 ## Numeric results
 

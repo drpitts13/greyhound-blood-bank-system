@@ -64,7 +64,10 @@ public sealed record SaveTestResultRequest(
     // Pass 85: when a hand-entered result was tested, if earlier than now (paper results after an outage).
     DateTime? TestedUtc = null,
     // OCD-091: why a result tested while its specimen was acceptable is entered after the specimen expired.
-    string? ExpiredSpecimenReason = null);
+    string? ExpiredSpecimenReason = null,
+    // OCD-095: why a result is entered on a specimen type the test does not accept, and who authorized it.
+    string? SpecimenTypeOverrideReason = null,
+    string? SpecimenTypeAuthorizedBy = null);
 
 public sealed record TestResultDto(
     long Id,

@@ -195,13 +195,15 @@ public sealed class ResultService
         }
 
         // OCD-058: a reaction workup order may be resulted on an expired (pre-transfusion) specimen.
+        // OCD-095: the specimen type is checked after the other specimen checks, so a mismatch can be overridden.
         var gate = await ValidateSpecimenForEntryAsync(
-            request.SpecimenId, request.TestCode, ct, allowExpired: await IsReactionWorkupOrderAsync(request.OrderId, ct));
+            request.SpecimenId, request.TestCode, ct, allowExpired: await IsReactionWorkupOrderAsync(request.OrderId, ct),
+            checkSpecimenType: false);
         string? expiredError = null;
         if (!gate.Succeeded && !string.IsNullOrWhiteSpace(request.CorrectionReason) && await CorrectAfterExpiryAllowedAsync(ct))
         {
             // Only a correction may go ahead on an expired specimen; decided below once the current result is known.
-            var correctionGate = await ValidateSpecimenForEntryAsync(request.SpecimenId, request.TestCode, ct, allowExpired: true);
+            var correctionGate = await ValidateSpecimenForEntryAsync(request.SpecimenId, request.TestCode, ct, allowExpired: true, checkSpecimenType: false);
             if (correctionGate.Succeeded)
             {
                 expiredError = gate.Error;
@@ -213,7 +215,7 @@ public sealed class ResultService
         string? expiredSpecimenReason = null;
         if (!gate.Succeeded && expiredError is null && request.TestedUtc is DateTime paperTested && request.Source == ResultSource.Manual)
         {
-            var expiredGate = await ValidateSpecimenForEntryAsync(request.SpecimenId, request.TestCode, ct, allowExpired: true);
+            var expiredGate = await ValidateSpecimenForEntryAsync(request.SpecimenId, request.TestCode, ct, allowExpired: true, checkSpecimenType: false);
             if (expiredGate.Succeeded)
             {
                 var kind = await BackEntryKindAsync(request.TestCode, ct);
@@ -236,6 +238,24 @@ public sealed class ResultService
         }
 
         var specimen = gate.Value!;
+
+        // OCD-095 (a facility setting, default on): a hand-entered result on a specimen type the test does not accept is
+        // saved with a reason and who authorized it, kept as an override on the result. One already overridden for this
+        // specimen and test (a correction) needs no new reason.
+        RuleEvaluation? specimenTypeOverride = null;
+        var typeMismatch = await SpecimenTypeMismatchAsync(specimen, request.TestCode, ct);
+        if (typeMismatch.IsHardStopped && !await HasSpecimenTypeOverrideAsync(request.SpecimenId, request.TestCode, ct))
+        {
+            var overrideAllowed = request.Source == ResultSource.Manual
+                && (_policy is null || await _policy.GetSpecimenTypeOverrideAsync(ct));
+            specimenTypeOverride = SpecimenTypeCompatibilityRule.EvaluateOverride(
+                typeMismatch, overrideAllowed, request.SpecimenTypeOverrideReason, request.SpecimenTypeAuthorizedBy);
+            if (specimenTypeOverride.IsHardStopped)
+            {
+                return EvaluationResult<TestResult>.Blocked(specimenTypeOverride);
+            }
+        }
+
         var linkError = await OrderSpecimenLinkErrorAsync(request.OrderId, request.SpecimenId, ct);
         if (linkError is not null)
         {
@@ -330,6 +350,27 @@ public sealed class ResultService
         if (saveResult.Warnings is { Count: > 0 })
         {
             allWarnings.AddRange(saveResult.Warnings);
+        }
+
+        if (specimenTypeOverride is not null)
+        {
+            if (_overrides is not null)
+            {
+                await _overrides.AddAsync(new Override
+                {
+                    Action = OverrideAction.WarningOverride,
+                    ContextType = nameof(TestResult),
+                    ContextId = saveResult.Value.Id,
+                    RuleCode = specimenTypeOverride.Warnings.First().Code,
+                    Reason = request.SpecimenTypeOverrideReason!.Trim(),
+                    AuthorizedBy = request.SpecimenTypeAuthorizedBy!.Trim(),
+                    SignatureId = request.SignatureId,
+                    OverriddenUtc = _clock.UtcNow
+                }, ct);
+                await _unitOfWork.SaveChangesAsync(ct);
+            }
+
+            allWarnings.AddRange(specimenTypeOverride.Warnings);
         }
 
         if (request.TestedUtc is DateTime keptTested && request.Source == ResultSource.Manual && saveResult.Value is { } savedResult)
@@ -834,11 +875,12 @@ public sealed class ResultService
             result.TestCode,
             ct,
             allowExpired: (result.Status == ResultStatus.Corrected && await CorrectAfterExpiryAllowedAsync(ct))
-                || await IsReactionWorkupOrderAsync(result.OrderId, ct));
+                || await IsReactionWorkupOrderAsync(result.OrderId, ct),
+            checkSpecimenType: false);
         if (!specimenGate.Succeeded && result.TestedUtc is DateTime verifyTested)
         {
             // OCD-091: a result entered on paper's word on a since-expired specimen is verified on the same terms.
-            var expiredGate = await ValidateSpecimenForEntryAsync(result.SpecimenId, result.TestCode, ct, allowExpired: true);
+            var expiredGate = await ValidateSpecimenForEntryAsync(result.SpecimenId, result.TestCode, ct, allowExpired: true, checkSpecimenType: false);
             if (expiredGate.Succeeded
                 && ExpiredSpecimenBackEntryRule.EvaluateTime(
                     await BackEntryKindAsync(result.TestCode, ct), verifyTested, expiredGate.Value!.ExpiresUtc, await OutagesAsync(ct),
@@ -851,7 +893,7 @@ public sealed class ResultService
         if (!specimenGate.Succeeded && (_policy is null || await _policy.GetVerifyAfterSpecimenExpiryAsync(ct)))
         {
             // OCD-093 (a facility setting, default on): a result entered while the specimen was in date is verified after it expires.
-            var expiredGate = await ValidateSpecimenForEntryAsync(result.SpecimenId, result.TestCode, ct, allowExpired: true);
+            var expiredGate = await ValidateSpecimenForEntryAsync(result.SpecimenId, result.TestCode, ct, allowExpired: true, checkSpecimenType: false);
             if (expiredGate.Succeeded
                 && ExpiredSpecimenVerificationRule.EnteredWhileInDate(
                     result.EnteredUtc ?? (result.CreatedUtc == default ? null : result.CreatedUtc), result.TestedUtc, expiredGate.Value!.ExpiresUtc))
@@ -863,6 +905,13 @@ public sealed class ResultService
         if (!specimenGate.Succeeded)
         {
             return EvaluationResult<TestResult>.Fail(specimenGate.Error!);
+        }
+
+        // OCD-095: a result on a specimen type the test does not accept is verified only when it was saved with an override.
+        var verifyTypeMismatch = await SpecimenTypeMismatchAsync(specimenGate.Value!, result.TestCode, ct);
+        if (verifyTypeMismatch.IsHardStopped && !await HasSpecimenTypeOverrideAsync(result.SpecimenId, result.TestCode, ct))
+        {
+            return EvaluationResult<TestResult>.Fail(verifyTypeMismatch.HardStops.First().Message);
         }
 
         if (result.OrderId is long resultOrderId)
@@ -1890,7 +1939,7 @@ public sealed class ResultService
     }
 
     private async Task<OperationResult<Specimen>> ValidateSpecimenForEntryAsync(
-        long specimenId, string testCode, CancellationToken ct, bool allowExpired = false)
+        long specimenId, string testCode, CancellationToken ct, bool allowExpired = false, bool checkSpecimenType = true)
     {
         var specimen = await _specimens.GetByIdAsync(specimenId, ct);
         if (specimen is null)
@@ -1922,27 +1971,9 @@ public sealed class ResultService
             return OperationResult<Specimen>.Fail($"Specimen {specimen.AccessionNumber} has expired.");
         }
 
-        if (_testDefinitions is not null)
+        if (checkSpecimenType)
         {
-            var normalized = testCode.Trim().ToUpperInvariant();
-            var def = await _testDefinitions.FirstOrDefaultAsync(d => d.IsActive && d.Code == normalized, ct);
-            var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (_specimenTypes is not null)
-            {
-                var typeDef = await _specimenTypes.FirstOrDefaultAsync(
-                    t => t.IsActive && !t.IsDraft && t.Code == specimen.SpecimenType, ct);
-                if (typeDef is not null)
-                {
-                    excluded = SpecimenTypeExcludedTests.Parse(typeDef.ExcludedTestCodesJson)
-                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
-                }
-            }
-
-            var compatibility = SpecimenTypeCompatibilityRule.Evaluate(
-                specimen.SpecimenType,
-                normalized,
-                def?.RequiredSpecimenType,
-                excluded);
+            var compatibility = await SpecimenTypeMismatchAsync(specimen, testCode, ct);
             if (compatibility.IsHardStopped)
             {
                 return OperationResult<Specimen>.Fail(compatibility.HardStops.First().Message);
@@ -1950,6 +1981,55 @@ public sealed class ResultService
         }
 
         return OperationResult<Specimen>.Ok(specimen);
+    }
+
+    /// <summary>Whether the test accepts the specimen's type (Admin › Tests) and the type does not exclude the test (Admin › Specimen Types).</summary>
+    private async Task<RuleEvaluation> SpecimenTypeMismatchAsync(Specimen specimen, string testCode, CancellationToken ct)
+    {
+        if (_testDefinitions is null)
+        {
+            return new RuleEvaluation([]);
+        }
+
+        var normalized = testCode.Trim().ToUpperInvariant();
+        var def = await _testDefinitions.FirstOrDefaultAsync(d => d.IsActive && d.Code == normalized, ct);
+        var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (_specimenTypes is not null)
+        {
+            var typeDef = await _specimenTypes.FirstOrDefaultAsync(
+                t => t.IsActive && !t.IsDraft && t.Code == specimen.SpecimenType, ct);
+            if (typeDef is not null)
+            {
+                excluded = SpecimenTypeExcludedTests.Parse(typeDef.ExcludedTestCodesJson)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            }
+        }
+
+        return SpecimenTypeCompatibilityRule.Evaluate(specimen.SpecimenType, normalized, def?.RequiredSpecimenType, excluded);
+    }
+
+    /// <summary>OCD-095: a result for this specimen and test was saved with a specimen-type override.</summary>
+    private async Task<bool> HasSpecimenTypeOverrideAsync(long specimenId, string testCode, CancellationToken ct)
+    {
+        if (_overrides is null)
+        {
+            return false;
+        }
+
+        var normalized = testCode.Trim().ToUpperInvariant();
+        var resultIds = (await _results.ListAsync(r => r.SpecimenId == specimenId && r.TestCode == normalized, ct))
+            .Select(r => r.Id)
+            .ToList();
+        if (resultIds.Count == 0)
+        {
+            return false;
+        }
+
+        return await _overrides.AnyAsync(
+            o => o.ContextType == nameof(TestResult)
+                && resultIds.Contains(o.ContextId)
+                && (o.RuleCode == SpecimenTypeCompatibilityRule.RequiredCode || o.RuleCode == SpecimenTypeCompatibilityRule.ExcludedCode),
+            ct);
     }
 
     private async Task<OperationResult<(string Value, string? Units, string? Interpretation)>> BuildValueFromRequestAsync(

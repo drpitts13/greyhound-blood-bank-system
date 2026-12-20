@@ -183,6 +183,9 @@ public static class FacilityPolicyKeys
     /// <summary>OCD-093: a result entered while its specimen was in date may be verified after the specimen expires.</summary>
     public const string VerifyAfterSpecimenExpiry = "Result.VerifyAfterSpecimenExpiry";
 
+    /// <summary>OCD-095: a result on a specimen type the test does not accept may be saved with a reason and who authorized it.</summary>
+    public const string SpecimenTypeOverride = "Result.SpecimenTypeOverride";
+
     /// <summary>OCD-051: a correction of a verified result may be verified after the specimen expires.</summary>
     public const string CorrectAfterSpecimenExpiry = "Result.CorrectAfterSpecimenExpiry";
 

@@ -217,6 +217,8 @@ public sealed class TestWorklistService
             : (Corrections: await _policy.GetCorrectAfterSpecimenExpiryAsync(ct),
                 Entered: await _policy.GetVerifyAfterSpecimenExpiryAsync(ct),
                 ReactionWorkup: await _policy.GetReactionWorkupOnExpiredSpecimenAsync(ct));
+        // OCD-095 (default on): a specimen type the test does not accept is entered with an override, not refused.
+        var specimenTypeOverride = _policy is null || await _policy.GetSpecimenTypeOverrideAsync(ct);
         foreach (var line in lines.OrderByDescending(l => orderById[l.OrderId].OrderedUtc).ThenBy(l => l.LineNumber))
         {
             if (string.IsNullOrWhiteSpace(line.TestCode))
@@ -279,20 +281,23 @@ public sealed class TestWorklistService
                 }
             }
 
-            var (canEnter, blockReason) = EvaluateEntryGate(
+            var (canEnter, blockReason, specimenTypeMismatch) = EvaluateEntryGate(
                 specimen,
                 line.TestCode!,
                 testDefs.GetValueOrDefault(line.TestCode!)?.RequiredSpecimenType,
                 specimenTypeDefs,
                 VerificationDeadlineRule.AllowsExpiredSpecimen(current?.Status, current?.EnteredUtc, current?.TestedUtc, specimen?.ExpiresUtc,
                         expirySettings.Corrections, expirySettings.Entered)
-                    || ReactionWorkupSpecimenRule.AllowsExpiredSpecimen(order.OrderType, expirySettings.ReactionWorkup));
+                    || ReactionWorkupSpecimenRule.AllowsExpiredSpecimen(order.OrderType, expirySettings.ReactionWorkup),
+                specimenTypeOverride);
             var expiredOnly = !canEnter && specimen is not null && EvaluateEntryGate(
-                specimen, line.TestCode!, testDefs.GetValueOrDefault(line.TestCode!)?.RequiredSpecimenType, specimenTypeDefs, allowExpired: true).CanEnter;
+                specimen, line.TestCode!, testDefs.GetValueOrDefault(line.TestCode!)?.RequiredSpecimenType, specimenTypeDefs, allowExpired: true,
+                specimenTypeOverride: specimenTypeOverride).CanEnter;
             if (OrderControlRule.BlocksResultEntry(order.Status))
             {
                 canEnter = false;
                 expiredOnly = false;
+                specimenTypeMismatch = null;
                 blockReason = OrderControlRule.ResultEntryHoldMessage(order.OrderNumber);
             }
             currentTypes.TryGetValue(order.PatientId, out var currentType);
@@ -351,7 +356,7 @@ public sealed class TestWorklistService
                 ReflexFrom: TestWorklistView.ReflexLabel(line.ReflexFromTestCode, line.ReflexFromValue),
                 ReflexTriggerNotice: line.ReflexFromResultId is long triggerId
                     ? ReflexTriggerChangeRule.Notice(triggerId, line.ReflexFromTestCode, line.ReflexFromValue, line.TestCode, resultVersions)
-                    : null) { SpecimenExpiredOnly = expiredOnly, PatientTyping = patientTyping });
+                    : null) { SpecimenExpiredOnly = expiredOnly, PatientTyping = patientTyping, SpecimenTypeMismatch = specimenTypeMismatch });
         }
 
         // The verifier sees the reagent lots a hand-entered result was tested with.
@@ -434,34 +439,35 @@ public sealed class TestWorklistService
             : (false, null);
     }
 
-    private (bool CanEnter, string? BlockReason) EvaluateEntryGate(
+    private (bool CanEnter, string? BlockReason, string? SpecimenTypeMismatch) EvaluateEntryGate(
         Specimen? specimen,
         string testCode,
         string? requiredSpecimenType,
         IReadOnlyDictionary<string, SpecimenTypeDefinition> specimenTypeDefs,
-        bool allowExpired = false)
+        bool allowExpired = false,
+        bool specimenTypeOverride = false)
     {
         if (specimen is null)
         {
-            return (false, "No specimen is linked to this order. Accession a specimen and link it before entering results.");
+            return (false, "No specimen is linked to this order. Accession a specimen and link it before entering results.", null);
         }
 
         // A rejected or cancelled tube: say why, and that a new specimen is needed (the row offers Accession).
         if (SpecimenRecollectionRule.NeedsRecollection(specimen.Status))
         {
-            return (false, SpecimenRecollectionRule.BlockReason(specimen.AccessionNumber, specimen.Status, specimen.RejectionReason));
+            return (false, SpecimenRecollectionRule.BlockReason(specimen.AccessionNumber, specimen.Status, specimen.RejectionReason), null);
         }
 
         // Same rule as ResultService: a pending correction is not stopped by expiration (OCD-051).
         if (specimen.Status != SpecimenStatus.Accepted
             && !(allowExpired && specimen.Status == SpecimenStatus.Expired))
         {
-            return (false, $"Specimen {specimen.AccessionNumber} is {specimen.Status}; only Accepted specimens allow result entry.");
+            return (false, $"Specimen {specimen.AccessionNumber} is {specimen.Status}; only Accepted specimens allow result entry.", null);
         }
 
         if (!allowExpired && specimen.ExpiresUtc.HasValue && specimen.ExpiresUtc.Value <= _clock.UtcNow)
         {
-            return (false, $"Specimen {specimen.AccessionNumber} has expired.");
+            return (false, $"Specimen {specimen.AccessionNumber} has expired.", null);
         }
 
         var excluded = specimenTypeDefs.TryGetValue(specimen.SpecimenType, out var typeDef)
@@ -476,10 +482,11 @@ public sealed class TestWorklistService
 
         if (compatibility.IsHardStopped)
         {
-            return (false, compatibility.HardStops.First().Message);
+            var mismatch = string.Join(" ", compatibility.HardStops.Select(h => h.Message));
+            return specimenTypeOverride ? (true, null, mismatch) : (false, mismatch, null);
         }
 
-        return (true, null);
+        return (true, null, null);
     }
 
     private static string? FormatAntibodySummary(IReadOnlyList<AntibodyHistory>? history)

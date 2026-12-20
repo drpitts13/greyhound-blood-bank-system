@@ -30907,3 +30907,19 @@ The page opened with a dense four-sentence paragraph, the same pattern fixed on 
 The intro is one line. The sort order, the row content, the specimen rule and the reserve step move into a collapsed How it works.
 
 URS-BB-1205, FRS-BB-1324, TEST-BB-1472. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1195 — OCD-095 decided: specimen type override on result entry (2026-12-19)
+
+### Decision
+
+The product owner chose "allow an override" (2026-12-19). It is built as the facility setting `Result.SpecimenTypeOverride`, Facility Policies › Result, default on, as the decision. Off restores the hard stop.
+
+### Change
+
+- **Saving:** a hand-entered result on a specimen type the test does not accept (not its preferred or an accepted type, or excluded for that type) is saved only with a reason and who authorized it. Without them it is blocked, saying what is needed.
+- **Recording:** the override is kept on the result as `SPECIMEN.TYPE.REQUIRED` or `SPECIMEN.TYPE.EXCLUDED`, and the result can then be verified. A correction of it needs no new reason.
+- **Worklist:** the line stays enterable and carries the mismatch. The entry panel shows it above the form with Reason and Authorized by (the shared authorizer field).
+- **Not changed:** instrument and interface results on a mismatched type are still refused, because no one is there to give a reason.
+- **Docs:** the help for Facility Policies, Tests and Test Worklist is updated. OCD-095 is moved to decided and added to the settings table.
+
+URS-BB-1206, FRS-BB-1325, TEST-BB-1473 to 1476.
