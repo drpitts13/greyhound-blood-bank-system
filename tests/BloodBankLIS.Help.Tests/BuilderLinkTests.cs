@@ -45,4 +45,38 @@ public partial class BuilderLinkTests
         line = line[..line.IndexOf("</p>", StringComparison.Ordinal)];
         Assert.Equal(7, HeaderLink().Matches(line).Count);
     }
+
+    // TEST-BB-1500 (end-user testing loop 3 tick 150): no admin page header holds three or more "Open ..." buttons; related
+    // setup screens go in one "Related setup" line of links under the intro.
+    [Fact]
+    public void AdminHeaders_HoldNoRowOfOpenButtons()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "BloodBankLIS.slnx")))
+        {
+            dir = dir.Parent;
+        }
+
+        var admin = Path.Combine(dir!.FullName, "src", "BloodBankLIS.Web", "Components", "Pages", "Admin");
+        var crowded = Directory.GetFiles(admin, "*.razor")
+            .Where(f =>
+            {
+                var text = File.ReadAllText(f);
+                var h1 = text.IndexOf("<h1", StringComparison.Ordinal);
+                if (h1 < 0)
+                {
+                    return false;
+                }
+
+                var end = text.IndexOf("\n</div>", h1, StringComparison.Ordinal);
+                var header = end < 0 ? text[h1..] : text[h1..end];
+                return OpenButton().Matches(header).Count >= 3;
+            })
+            .Select(Path.GetFileName)
+            .ToList();
+        Assert.Empty(crowded);
+    }
+
+    [GeneratedRegex("class=\"btn btn-ghost\" href=\"[^\"]+\">Open ")]
+    private static partial Regex OpenButton();
 }

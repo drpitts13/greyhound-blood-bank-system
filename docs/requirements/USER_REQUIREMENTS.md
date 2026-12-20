@@ -1235,3 +1235,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1227 | The test builder header holds its one action, with related setup a line of links. | P3 | FRS-BB-1346 |
 | URS-BB-1228 | The product builder header holds its one action, and the product list shows retype tests only when one needs setting. | P3 | FRS-BB-1347 |
 | URS-BB-1229 | A crossmatch read on paper is not entered on a specimen that has expired since until the specimen's expiration is extended (OCD-091, revised 2026-12-20). | P1 | FRS-BB-1348 |
+| URS-BB-1230 | Admin page headers hold their own actions. Related setup screens are one line of links. | P3 | FRS-BB-1349 |

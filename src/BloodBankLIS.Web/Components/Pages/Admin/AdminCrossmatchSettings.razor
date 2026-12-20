@@ -10,12 +10,15 @@
 <div class="flex-between">
     <h1>Crossmatch Settings</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/compatibility-rules">Open Compatibility Tables</a>
-        <a class="btn btn-ghost" href="/admin/facility-policies">Open Facility Policy</a>
-        <a class="btn btn-ghost" href="/admin/tests">Open Tests</a>
     </div>
 </div>
 <p class="muted">Default serologic crossmatch tests by antibody history, plus electronic XM candidate minimums. Settings are versioned and audited. The facility allow-electronic-XM switch remains on Facility Policy.</p>
+@* Loop 3 tick 150: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/compatibility-rules">Compatibility tables</a> ·
+    <a href="/admin/facility-policies">Facility policy</a> ·
+    <a href="/admin/tests">Tests</a>
+</p>
 
 <Outcome Value="_feedback" />
 

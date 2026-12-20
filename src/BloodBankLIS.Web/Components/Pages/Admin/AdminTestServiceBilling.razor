@@ -7,9 +7,6 @@
 <div class="flex-between">
     <h1>Test/Service Billing</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/charge-codes">Open Charge Codes</a>
-        <a class="btn btn-ghost" href="/admin/tests">Open Tests</a>
-        <a class="btn btn-ghost" href="/billing">Open Billing</a>
         @if (CanEdit)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New row</button>
@@ -17,6 +14,12 @@
     </div>
 </div>
 <p class="muted">When a test is verified and the test code matches, a charge drops and a DFT is queued. Amount comes from the selected charge code.</p>
+@* Loop 3 tick 150: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/charge-codes">Charge codes</a> ·
+    <a href="/admin/tests">Tests</a> ·
+    <a href="/billing">Billing</a>
+</p>
 
 <Outcome Value="_feedback" />
 

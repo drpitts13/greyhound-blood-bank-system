@@ -8,9 +8,6 @@
 <div class="flex-between">
     <h1>ISBT Product Description Codes</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/products">Open Products</a>
-        <a class="btn btn-ghost" href="/admin/product-billing">Open Product Billing</a>
-        <a class="btn btn-ghost" href="/inventory/isbt-receive">Open ISBT Receive</a>
         @if (CanImport)
         {
             <button class="btn btn-primary" type="button" @onclick="OpenImport">Import licensed extract…</button>
@@ -18,6 +15,12 @@
     </div>
 </div>
 <p class="muted">Supplier product codes permitted for inventory intake. Units must match one of these codes.</p>
+@* Loop 3 tick 150: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/products">Products</a> ·
+    <a href="/admin/product-billing">Product billing</a> ·
+    <a href="/inventory/isbt-receive">ISBT receive</a>
+</p>
 <details class="bb-help">
     <summary>How it works</summary>
     <ul>

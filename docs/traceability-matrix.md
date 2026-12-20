@@ -1344,6 +1344,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1227 / FRS-BB-1346 | Test builder related setup line | `AdminTests.razor` | TEST-BB-1497 | U | |
 | URS-BB-1228 / FRS-BB-1347 | Product builder header and retype column | `AdminProducts.razor` | TEST-BB-1498 | U | |
 | URS-BB-1229 / FRS-BB-1348 | Paper crossmatch on an expired specimen: extend first | `ExpiredSpecimenBackEntryRule.cs`, `TestWorklistService.cs` | TEST-BB-1499 | U | |
+| URS-BB-1230 / FRS-BB-1349 | Admin related setup lines | `Admin*.razor` | TEST-BB-1500 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |

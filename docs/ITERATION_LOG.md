@@ -31518,3 +31518,25 @@ The loop's count of clean ticks stays at 0 of 5.
 ## Iteration 1225 — OCD-091: back-entry issuing stays linked (2026-12-20)
 
 The product owner confirmed that a downtime back-entry issue keeps following `Result.PaperCrossmatchOnExpiredSpecimen`, with no separate setting. A specimen that has expired since does not count at a back-entry issue until its expiration is extended. No code change was needed. The decision is recorded on OCD-091.
+
+## Iteration 1226 — End-user testing loop 3, tick 150: Admin related setup lines (2026-12-20)
+
+### Check of tick 149
+
+Products was checked live. The header holds only New product, the Related setup line has 3 links, and RBC-LR retype reads "Yes" with no codes beneath.
+
+### Review
+
+Administration › Modification Rules was reviewed live. It has 5 rules (divide, irradiate, thaw, wash), each mapping source product, type, target product and expiration code.
+
+### Finding
+
+The header held three "Open …" buttons beside New rule, the pattern fixed on Tests and Products. A sweep found it on eight more admin pages, with three or four buttons each: Charge Rules, Charge Codes, Test/Service Billing, Product Billing, Action Billing, ISBT Product Codes, Crossmatch Settings and Blood Attributes.
+
+### Change
+
+- On all nine pages, the buttons became one "Related setup:" line of links under the intro.
+- A guard test fails if any admin header again holds three or more "Open …" buttons. It was checked against the old Charge Rules, where it counts 4.
+- Pages with two such buttons were left as they are.
+
+URS-BB-1230, FRS-BB-1349, TEST-BB-1500. This tick found an issue, so the count of clean ticks stays at 0 of 5.

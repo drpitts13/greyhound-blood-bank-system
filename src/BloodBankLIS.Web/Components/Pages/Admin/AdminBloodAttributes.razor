@@ -8,9 +8,6 @@
 <div class="flex-between">
     <h1>Blood Attributes</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/special-requirements">Open Special Requirements</a>
-        <a class="btn btn-ghost" href="/admin/compatibility-rules">Open Compatibility Tables</a>
-        <a class="btn btn-ghost" href="/admin/antibody-panel-lots">Open Antibody Panel Lots</a>
         @if (CanEdit)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New attribute</button>
@@ -18,6 +15,12 @@
     </div>
 </div>
 <p class="muted">Antigen catalog with paired antibody names.</p>
+@* Loop 3 tick 150: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/special-requirements">Special requirements</a> ·
+    <a href="/admin/compatibility-rules">Compatibility tables</a> ·
+    <a href="/admin/antibody-panel-lots">Antibody panel lots</a>
+</p>
 <details class="bb-help">
     <summary>How it works</summary>
     <ul>

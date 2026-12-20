@@ -7,9 +7,6 @@
 <div class="flex-between">
     <h1>Modification Rules</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/expiration-codes">Open Expiration Codes</a>
-        <a class="btn btn-ghost" href="/admin/products">Open Products</a>
-        <a class="btn btn-ghost" href="/inventory/modify">Open Modify</a>
         @if (CanManage)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New rule</button>
@@ -18,6 +15,12 @@
 </div>
 
 <p class="muted">Each rule maps a modification code, source product and modification type to a target product and an expiration code.</p>
+@* Loop 3 tick 150: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/expiration-codes">Expiration codes</a> ·
+    <a href="/admin/products">Products</a> ·
+    <a href="/inventory/modify">Modify products</a>
+</p>
 <details class="bb-help">
     <summary>How it works</summary>
     <ul>
