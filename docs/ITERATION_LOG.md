@@ -31826,3 +31826,25 @@ Transfusion › Issue & Transfuse was reviewed live (items 1 and 5). Nothing was
 - The "Demo cooler (not validated)" pack is seeded demo history, not a path that packing now allows.
 
 No issue was found. The count of clean ticks is 3 of 5.
+
+## Iteration 1242 — End-user testing loop 3, tick 166: Plain words on admin screens (2026-12-20)
+
+### Review
+
+Administration › Admin Home was reviewed live (item 1). Its descriptions were checked against what each builder does. For example, "Result units start in Quarantine" matches modifying: Quarantine, or Assigned when the unit is tied to an order.
+
+### Finding
+
+The Antibody Panel Lots card read "Deactivation HardStops Accept and complete on open workups. Does not identify antibodies." The lot's workup list read "Deactivating the lot HardStops Accept and complete on these workups. This list does not identify antibodies."
+
+- "HardStops" is the rule engine's severity name, not words a user would use.
+- The card also left out that new lots can be added there.
+
+### Change
+
+- The card now reads "Add, withdraw or restore antibody-identification panel lots. Open workups on a withdrawn lot cannot be completed or accepted."
+- The workup list now reads "Once the lot is withdrawn, these workups cannot be completed or accepted."
+- A guard test fails if any admin page's visible text says "HardStops". It was checked against the old Admin Home.
+- Checked live.
+
+URS-BB-1240, FRS-BB-1359, TEST-BB-1510. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
