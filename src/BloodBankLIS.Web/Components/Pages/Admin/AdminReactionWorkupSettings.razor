@@ -7,16 +7,17 @@
 
 <div class="flex-between">
     <h1>Reaction Workup</h1>
-    <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/test-groupers">Open Test Groupers</a>
-        <a class="btn btn-ghost" href="/reactions">Open Reaction investigations</a>
-    </div>
 </div>
 <p class="muted">
     A transfusion reaction workup tests two specimens: the pre-transfusion specimen, collected before the unit was issued,
     and a post-transfusion specimen, drawn after the reaction. Choose the Test Grouper ordered on each. The investigator adds
     each specimen on the investigation, its group is ordered Stat, and the tests are resulted and verified on the bench.
     Changes are versioned and audited; they apply to specimens added afterwards.
+</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/test-groupers">Test groupers</a> ·
+    <a href="/reactions">Reaction investigations</a>
 </p>
 
 <Outcome Value="_feedback" />

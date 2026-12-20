@@ -9,7 +9,6 @@
 <div class="flex-between">
     <h1>Ordering Providers</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/locations">Open Ordering Locations</a>
         @if (CanEdit)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New provider</button>
@@ -17,6 +16,10 @@
     </div>
 </div>
 <p class="muted">Provider id and name are required. Specialty and location are optional. Location picks from the Ordering Locations catalog. Used on visits and orders; HL7 ADT/ORM can also add providers.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/locations">Ordering locations</a>
+</p>
 
 <Outcome Value="_feedback" />
 

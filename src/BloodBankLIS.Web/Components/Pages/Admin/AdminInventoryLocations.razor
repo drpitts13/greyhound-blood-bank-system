@@ -9,8 +9,6 @@
 <div class="flex-between">
     <h1>Inventory Locations</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/inventory">Open Inventory</a>
-        <a class="btn btn-ghost" href="/admin/facility-policies">Open Facility Policy</a>
         @if (CanEdit)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New storage location</button>
@@ -18,6 +16,11 @@
     </div>
 </div>
 <p class="muted">Storage sites: refrigerator, freezer, platelet incubator, satellite fridge, and issue window.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/inventory">Inventory</a> ·
+    <a href="/admin/facility-policies">Facility policy</a>
+</p>
 <details class="bb-help">
     <summary>How it works</summary>
     <ul>

@@ -9,8 +9,6 @@
 <div class="flex-between">
     <h1>Antibody panel lots</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/antibody-id">Open Antibody ID</a>
-        <a class="btn btn-ghost" href="/admin/blood-attributes">Open Blood Attributes</a>
         @if (CanEdit)
         {
             <button class="btn btn-secondary" type="button" @onclick="BeginCreateManufacturer">New manufacturer</button>
@@ -19,6 +17,11 @@
     </div>
 </div>
 <p class="muted">Create, withdraw, or restore reagent manufacturers and lots used for antibody identification.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/antibody-id">Antibody ID</a> ·
+    <a href="/admin/blood-attributes">Blood attributes</a>
+</p>
 <details class="bb-help">
     <summary>How it works</summary>
     <ul>

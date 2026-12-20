@@ -9,8 +9,6 @@
 <div class="flex-between">
     <h1>Expiration Modification Codes</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/modification-rules">Open Modification Rules</a>
-        <a class="btn btn-ghost" href="/inventory/modify">Open Modify</a>
         @if (CanManage)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New code</button>
@@ -23,6 +21,11 @@
     collection date/time. Modification rules select one of these codes; the result unit is still
     capped at the source unit's original expiration, except a freeze, which takes the code's dating (for example
     3650 days for glycerolized red cells).
+</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/modification-rules">Modification rules</a> ·
+    <a href="/inventory/modify">Modify products</a>
 </p>
 
 <Outcome Value="_feedback" />

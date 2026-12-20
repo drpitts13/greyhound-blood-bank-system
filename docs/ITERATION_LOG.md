@@ -31587,3 +31587,21 @@ Inventory › Modify Products was reviewed live (item 7). A seeded plasma unit w
 - TEST-BB-1412 now reads the types from How it works.
 
 URS-BB-1232, FRS-BB-1351, TEST-BB-1502. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1229 — End-user testing loop 3, tick 153: Related setup on every admin page (2026-12-20)
+
+### Review
+
+Administration › Phases was reviewed live (item 6). It has four phases: IS, 37°C, AHG and Check cells, with check cells reading after AHG.
+
+### Finding
+
+The header held "Open Subtests" and "Open Tests" beside New phase. Tick 150 moved such buttons into a Related setup line only on pages with three or more, which left 19 admin pages with one or two. Admin pages then mixed two ways of linking related setup.
+
+### Change
+
+- All 19 pages now use the Related setup line, placed under the intro or, on Order & Test Rules (no intro), under the header.
+- The guard test fails on any "Open …" button in an admin header. It was renamed `AdminHeaders_HoldNoOpenButtons`.
+- The HL7 pages' "Open HL7" sits in their tab row, not the header, and was left as it is.
+
+URS-BB-1233, FRS-BB-1352, TEST-BB-1500. This tick found an issue, so the count of clean ticks stays at 0 of 5.

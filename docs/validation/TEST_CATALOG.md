@@ -1507,7 +1507,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1497 | U | `BuilderLinkTests.AdminTests_RelatedSetupIsOneLine_NotHeaderButtons` | URS-BB-1227 / FRS-BB-1346 |
 | TEST-BB-1498 | U | `AdminProductsRetypeTestsTests.RetypeTests_ShownBeneathOnlyWhenOneIsNotSet` | URS-BB-1228 / FRS-BB-1347 |
 | TEST-BB-1499 | U | `ExpiredSpecimenBackEntryRuleTests.Crossmatch_DefaultRefused_SaysExtendFirst` | URS-BB-1229 / FRS-BB-1348 |
-| TEST-BB-1500 | U | `BuilderLinkTests.AdminHeaders_HoldNoRowOfOpenButtons` | URS-BB-1230 / FRS-BB-1349 |
+| TEST-BB-1500 | U | `BuilderLinkTests.AdminHeaders_HoldNoOpenButtons` | URS-BB-1230 / FRS-BB-1349 |
 | TEST-BB-1501 | U | `IsbtSharedColumnsTests.SharedStatusAndVersion_SaidOnce` | URS-BB-1231 / FRS-BB-1350 |
 | TEST-BB-1502 | U | `ModifyIntroTests.Intro_IsOneLine_TypesUnderHowItWorks` | URS-BB-1232 / FRS-BB-1351 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |

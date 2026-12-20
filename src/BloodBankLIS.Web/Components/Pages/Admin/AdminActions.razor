@@ -7,8 +7,6 @@
 <div class="flex-between">
     <h1>Actions</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/action-billing">Open Action Billing</a>
-        <a class="btn btn-ghost" href="/admin/modification-rules">Open Modification Rules</a>
         @if (CanEdit)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New action</button>
@@ -16,6 +14,11 @@
     </div>
 </div>
 <p class="muted">Catalog of clinical actions that can be attached to a product order. Modification actions must be a 1:1 type (irradiate, wash, thaw, volume reduce, leukoreduce, deglycerolize, or plasma reduce). Unit antigen typing opens the unit antigen test on an assigned unit.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/action-billing">Action billing</a> ·
+    <a href="/admin/modification-rules">Modification rules</a>
+</p>
 
 <Outcome Value="_feedback" />
 

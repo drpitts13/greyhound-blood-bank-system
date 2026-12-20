@@ -9,8 +9,6 @@
 <div class="flex-between">
     <h1>Reflex Rules</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/tests">Open Tests</a>
-        <a class="btn btn-ghost" href="/admin/test-groupers">Open Test Groupers</a>
         @if (CanManage)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New reflex rule</button>
@@ -18,6 +16,11 @@
     </div>
 </div>
 <p class="muted">When a verified result matches a trigger value, add the reflex test onto the same order and specimen.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/tests">Tests</a> ·
+    <a href="/admin/test-groupers">Test groupers</a>
+</p>
 <details class="bb-help">
     <summary>How it works</summary>
     <ul>

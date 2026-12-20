@@ -9,8 +9,6 @@
 <div class="flex-between">
     <h1>Subtest Definitions</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/phases">Open Phases</a>
-        <a class="btn btn-ghost" href="/admin/tests">Open Tests</a>
         @if (CanManage)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New subtest</button>
@@ -18,6 +16,11 @@
     </div>
 </div>
 <p class="muted">Reusable panel subtests: graded reactions, pick lists, and free text with polarity for logic tables.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/phases">Phases</a> ·
+    <a href="/admin/tests">Tests</a>
+</p>
 <details class="bb-help">
     <summary>How it works</summary>
     <ul>

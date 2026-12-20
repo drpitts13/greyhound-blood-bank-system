@@ -8,8 +8,6 @@
 <div class="flex-between">
     <h1>Compatibility Tables</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/crossmatch-settings">Open Crossmatch Settings</a>
-        <a class="btn btn-ghost" href="/admin/facility-policies">Open Facility Policy</a>
         @if (CanEdit)
         {
             <button class="btn btn-primary" @onclick="NewVersion">New version</button>
@@ -17,6 +15,11 @@
     </div>
 </div>
 <p class="muted">Versioned ABO, Rh, antigen, and electronic XM rules by component class. Activate one table at a time.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/crossmatch-settings">Crossmatch settings</a> ·
+    <a href="/admin/facility-policies">Facility policy</a>
+</p>
 <details class="bb-help">
     <summary>How it works</summary>
     <ul>

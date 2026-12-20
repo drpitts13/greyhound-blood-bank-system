@@ -9,7 +9,6 @@
 <div class="flex-between">
     <h1>Order &amp; Test Rules</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/exceptions">Open Exceptions</a>
         <button class="btn btn-secondary" @onclick="() => _showHelp = !_showHelp">
             @(_showHelp ? "Hide rule reference" : "Rule reference")
         </button>
@@ -19,6 +18,10 @@
         }
     </div>
 </div>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/exceptions">Exceptions</a>
+</p>
 
 @if (_showHelp)
 {

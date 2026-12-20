@@ -46,10 +46,10 @@ public partial class BuilderLinkTests
         Assert.Equal(7, HeaderLink().Matches(line).Count);
     }
 
-    // TEST-BB-1500 (end-user testing loop 3 tick 150): no admin page header holds three or more "Open ..." buttons; related
+    // TEST-BB-1500 (end-user testing loop 3 ticks 150 and 153): no admin page header holds an "Open ..." button; related
     // setup screens go in one "Related setup" line of links under the intro.
     [Fact]
-    public void AdminHeaders_HoldNoRowOfOpenButtons()
+    public void AdminHeaders_HoldNoOpenButtons()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "BloodBankLIS.slnx")))
@@ -70,7 +70,7 @@ public partial class BuilderLinkTests
 
                 var end = text.IndexOf("\n</div>", h1, StringComparison.Ordinal);
                 var header = end < 0 ? text[h1..] : text[h1..end];
-                return OpenButton().Matches(header).Count >= 3;
+                return OpenButton().IsMatch(header);
             })
             .Select(Path.GetFileName)
             .ToList();

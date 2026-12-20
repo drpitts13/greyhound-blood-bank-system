@@ -8,7 +8,6 @@
 <div class="flex-between">
     <h1>Exception Definitions</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/rules">Open Order &amp; Test Rules</a>
         @if (CanEdit)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New exception</button>
@@ -16,6 +15,10 @@
     </div>
 </div>
 <p class="muted">Catalog of clinical exceptions and the minimum security level required to override them. Override + e-sign still uses this catalog on the chart. Only the stops marked <strong>Can be overridden</strong> in the Used for column look up their definition here; the others are listed for reference and are always hard stops, so they have no level or override setting.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/rules">Order &amp; test rules</a>
+</p>
 
 <Outcome Value="_feedback" />
 
