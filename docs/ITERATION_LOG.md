@@ -31081,3 +31081,19 @@ Reports & Billing › Utilization was reviewed live.
 - Orders outside transfusion criteria. It says these are checked only when the facility turns that policy on.
 
 Every empty section says why it is empty. Nothing needed changing: clean tick 1 of 5.
+
+## Iteration 1204 — End-user testing loop 3, tick 131: Billing waiting reason shown once (2026-12-20)
+
+### Review
+
+Reports & Billing › Billing was reviewed live. The queue has 13 pending charges, each with Review and Cancel. Patient, test or unit, and DFT link to their records.
+
+### Finding
+
+Every row repeated the same sentence under its DFT: "Not sent, queued N d: No enabled outbound interface is set up to send it. It sends once one is." That was thirteen copies of one message.
+
+### Change
+
+When two or more unsent DFTs share one reason, a warning above the table gives it once ("Every unsent DFT below: …"). Each row shows only "Not sent, queued N d", with the full note as a tooltip. Rows with different reasons keep their full notes. This was checked live: the banner shows and the rows read "Not sent, queued 46 d", "… 43 d", and so on.
+
+URS-BB-1212, FRS-BB-1331, TEST-BB-1482. This tick found an issue, so the count of clean ticks goes back to 0 of 5.

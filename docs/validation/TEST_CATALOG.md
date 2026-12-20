@@ -1489,6 +1489,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1479 | U | `DeviationDescriptionPreviewTests.DescriptionPreview_CutsLongDescriptionsAtAWord` | URS-BB-1209 / FRS-BB-1328 |
 | TEST-BB-1480 | U | `CodeNameAcronymTests.CodeNameText_KeepsBloodBankSpelling` | URS-BB-1210 / FRS-BB-1329 |
 | TEST-BB-1481 | U | `DowntimeAuditChainWordingTests.Snapshot_SaysWhetherTheAuditTrailIsIntact` | URS-BB-1211 / FRS-BB-1330 |
+| TEST-BB-1482 | U | `BillingSharedDftReasonTests.SharedWaitingReason_OnlyWhenEveryUnsentDftWaitsForTheSameReason` | URS-BB-1212 / FRS-BB-1331 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

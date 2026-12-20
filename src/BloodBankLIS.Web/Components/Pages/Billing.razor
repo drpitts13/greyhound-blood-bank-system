@@ -65,6 +65,12 @@
         }
         else
         {
+            @* Loop 3 tick 131: when every unsent DFT waits for the same reason, say it once above the table. *@
+            var sharedWaiting = SharedWaitingReason(Filtered);
+            if (sharedWaiting is not null)
+            {
+                <div class="alert alert-warning" data-billing-dft-shared-reason>Every unsent DFT below: @sharedWaiting</div>
+            }
             <div class="table-scroll">
             <table class="bb">
                     <thead><tr><th>Patient</th><th>MRN</th><th>Charge</th><th>Test / unit</th><th>Trigger</th><th>DFT</th><th>Service date</th><th class="right">Amount</th><th>Status</th><th></th></tr></thead>
@@ -106,7 +112,7 @@
                                 }
                                 @if (!string.IsNullOrWhiteSpace(c.DftWaitingNote) && c.Status != BillingEventStatus.Cancelled)
                                 {
-                                    <div class="sub text-danger" data-billing-dft-waiting>@c.DftWaitingNote</div>
+                                    <div class="sub text-danger" data-billing-dft-waiting title="@c.DftWaitingNote">@(sharedWaiting is null ? c.DftWaitingNote : WaitingNoteHead(c.DftWaitingNote))</div>
                                 }
                             </td>
                             <td class="nowrap">@c.ServiceDateUtc.ToString("yyyy-MM-dd")</td>
@@ -164,6 +170,31 @@
     private string _filter = string.Empty;
 
     // Narrows the table only; the batch buttons still act on the whole queue, as their labels say.
+    private static bool IsWaiting(BillingEventDto c) =>
+        !string.IsNullOrWhiteSpace(c.DftWaitingNote) && c.Status != BillingEventStatus.Cancelled;
+
+    /// <summary>"Not sent, queued 13 d" from "Not sent, queued 13 d: reason".</summary>
+    public static string WaitingNoteHead(string? note)
+    {
+        if (string.IsNullOrEmpty(note)) return string.Empty;
+        var i = note.IndexOf(": ", StringComparison.Ordinal);
+        return i < 0 ? note : note[..i];
+    }
+
+    private static string? WaitingNoteReason(string? note)
+    {
+        if (string.IsNullOrEmpty(note)) return null;
+        var i = note.IndexOf(": ", StringComparison.Ordinal);
+        return i < 0 ? null : note[(i + 2)..];
+    }
+
+    /// <summary>The reason every unsent DFT shares, when two or more wait and all for the same reason; otherwise null.</summary>
+    public static string? SharedWaitingReason(IEnumerable<BillingEventDto> charges)
+    {
+        var reasons = charges.Where(IsWaiting).Select(c => WaitingNoteReason(c.DftWaitingNote)).ToList();
+        return reasons.Count >= 2 && reasons[0] is string first && reasons.All(x => x == first) ? first : null;
+    }
+
     private IEnumerable<BillingEventDto> Filtered =>
         string.IsNullOrWhiteSpace(_filter)
             ? _charges
