@@ -1225,3 +1225,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1217 | An open antibody workup can be opened from its row without scrolling sideways. | P3 | FRS-BB-1336 |
 | URS-BB-1218 | The RhIG queue opens with a short intro, with the details a click away. | P3 | FRS-BB-1337 |
 | URS-BB-1219 | The Reagent card keeps its field notes a click away, not as a paragraph above the form. | P3 | FRS-BB-1338 |
+| URS-BB-1220 | Store tubes opens with a short intro, with the details a click away. | P3 | FRS-BB-1339 |

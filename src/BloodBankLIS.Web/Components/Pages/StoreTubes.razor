@@ -7,11 +7,17 @@
 <PageTitle>Store tubes &middot; HemoCore</PageTitle>
 
 <h1>Store tubes</h1>
-<p class="muted">
-    Scan the rack or shelf once, then scan each tube you put there (its accession or label barcode). The chart shows where
-    each tube is; a tube moved to a new place keeps its earlier place on its timeline. When a tube is no longer needed,
-    scan it under Discard tubes. How long tubes are kept is your facility's policy (Tube storage days after expiration, OCD-070).
-</p>
+<p class="muted">Scan the rack or shelf once, then each tube you put there. Scan tubes you throw away under Discard tubes.</p>
+@* Loop 3 tick 140: the details moved under How it works. *@
+<details class="bb-help" data-store-tubes-help>
+    <summary>How it works</summary>
+    <ul>
+        <li>A tube scans by its accession or label barcode. The chart shows where each tube is; a tube moved to a new place keeps its earlier place on its timeline.</li>
+        <li>A tube on an unfinished order or an open reaction investigation is kept, not discarded.</li>
+        <li>How long tubes are kept is your facility's policy (Tube storage days after expiration, OCD-070). Discarding before the keep-until date, or when no retention period is set, needs a reason.</li>
+        <li><strong>Received, not yet stored</strong> lists tubes with no storage place, oldest first. <strong>Store</strong> puts the tube in the Tube field; <strong>Discard</strong> puts it in Tube to discard.</li>
+    </ul>
+</details>
 
 @if (!Session.Has(PermissionCodes.SpecimenAccession))
 {
@@ -47,10 +53,7 @@ else
 
     <div class="bb-card" data-discard-tubes>
         <div class="bb-card-title"><h3>Discard tubes</h3></div>
-        <p class="muted">
-            Scan each tube as you throw it away. A tube on an unfinished order or an open reaction investigation is kept.
-            Before its keep-until date, or when your facility has not set a retention period, give a reason first.
-        </p>
+        <p class="muted">Scan each tube as you throw it away. Tubes still in use are kept; an early discard needs a reason.</p>
         <div class="form-row">
             <div class="field">
                 <label>Tube to discard</label>
@@ -89,7 +92,7 @@ else
     {
         <div class="bb-card" data-tubes-not-stored>
             <div class="bb-card-title"><h3>Received, not yet stored (@_notStored.Count)</h3></div>
-            <p class="muted">Tubes received in the laboratory with no storage place recorded, oldest first. Put each away (scan its place, then the tube) or, when it is no longer needed, discard it; the list shortens as you go. <strong>Store</strong> puts the tube in the Tube field; <strong>Discard</strong> puts it in Tube to discard.</p>
+            <p class="muted">Oldest first. Store or discard each; the list shortens as you go.</p>
             <div class="table-scroll">
             <table class="bb">
                 <thead><tr><th>Tube</th><th>Patient</th><th>Collected</th><th>Received</th><th>Status</th><th></th></tr></thead>

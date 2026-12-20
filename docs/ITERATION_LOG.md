@@ -31300,3 +31300,21 @@ Patients & Testing › Equipment was reviewed live.
 - Retired equipment is hidden until asked for.
 
 Nothing needed changing: clean tick 1 of 5.
+
+## Iteration 1214 — End-user testing loop 3, tick 140: Store tubes short intro (2026-12-20)
+
+### Review
+
+Patients & Testing › Store tubes was reviewed live. It has scan-to-store, Discard tubes, and Received, not yet stored (20), oldest first with Store and Discard. A tube kept for an open antibody identification says why and offers Store only.
+
+### Finding
+
+There were three multi-sentence paragraphs: the intro (four sentences), Discard tubes (three) and the not-yet-stored list (three).
+
+### Change
+
+- A one-line intro: "Scan the rack or shelf once, then each tube you put there. Scan tubes you throw away under Discard tubes."
+- The details are in a collapsed How it works: barcodes and the chart timeline, what is kept, retention (OCD-070), and the Store and Discard buttons.
+- The Discard and list notes are one line each.
+
+URS-BB-1220, FRS-BB-1339, TEST-BB-1490. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
