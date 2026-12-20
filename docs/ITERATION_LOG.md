@@ -31471,3 +31471,26 @@ The header held seven "Open …" buttons (Subtests, Phases, Specimen Types, Test
 - The builder-link test (TEST-BB-1399) now accepts plain links.
 
 URS-BB-1227, FRS-BB-1346, TEST-BB-1497. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1223 — End-user testing loop 3, tick 149: Product builder header (2026-12-20)
+
+### Check of tick 148
+
+The Tests header was checked live. It holds only New test, with the Related setup line of seven links under the intro.
+
+### Review
+
+Administration › Products was reviewed live. It has 18 products with ISBT code, class, crossmatch, retype, attributes, version and status, and Edit, Copy and History.
+
+### Finding
+
+- The header held three "Open …" buttons beside New product.
+- Nine rows repeated "ABORH-RETYPE-POS · ABORH-RETYPE-NEG" under Retype "Yes".
+
+### Change
+
+- The header holds New product alone.
+- ISBT product codes, Modification rules and Product billing are one Related setup line.
+- Retype reads "Yes", with the tests on hover. They show beneath only when one is not set, so TEST-BB-1387 still holds.
+
+URS-BB-1228, FRS-BB-1347, TEST-BB-1498. This tick found an issue, so the count of clean ticks stays at 0 of 5.

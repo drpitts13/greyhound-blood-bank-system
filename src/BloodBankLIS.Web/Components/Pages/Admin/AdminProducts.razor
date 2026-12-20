@@ -7,10 +7,6 @@
 <div class="flex-between">
     <h1>Product Definitions</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/isbt-product-codes">Open ISBT Product Codes</a>
-        <a class="btn btn-ghost" href="/admin/product-billing">Open Product Billing</a>
-        @* Loop 2 tick 17: modification rules turn one product into another. *@
-        <a class="btn btn-ghost" href="/admin/modification-rules">Open Modification Rules</a>
         @if (CanManage)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New product</button>
@@ -18,6 +14,13 @@
     </div>
 </div>
 <p class="muted">Product types, attributes, and issue/return rules.</p>
+@* Loop 3 tick 149: related setup is one line of links, not header buttons (loop 2 tick 17: modification rules turn one
+   product into another). *@
+<p class="muted" data-product-related-setup>Related setup:
+    <a href="/admin/isbt-product-codes">ISBT product codes</a> ·
+    <a href="/admin/modification-rules">Modification rules</a> ·
+    <a href="/admin/product-billing">Product billing</a>
+</p>
 <details class="bb-help">
     <summary>How it works</summary>
     <ul>
@@ -62,10 +65,13 @@
                         <td data-product-retype="@p.ProductCode">
                             @if (p.RequiresRetype)
                             {
-                                <span>Yes</span>
-                                <div class="sub muted mono" title="Retype tests for Rh-positive and Rh-negative units">
-                                    @(p.RhPositiveRetypeTestCode ?? "not set") · @(p.RhNegativeRetypeTestCode ?? "not set")
-                                </div>
+                                @* Loop 3 tick 149: the retype tests are shown beneath only when one is not set; otherwise on hover. *@
+                                var retypeTests = $"{p.RhPositiveRetypeTestCode ?? "not set"} · {p.RhNegativeRetypeTestCode ?? "not set"}";
+                                <span title="Retype tests (Rh+ · Rh−): @retypeTests">Yes</span>
+                                @if (p.RhPositiveRetypeTestCode is null || p.RhNegativeRetypeTestCode is null)
+                                {
+                                    <div class="sub muted mono" data-product-retype-missing title="Retype tests for Rh-positive and Rh-negative units">@retypeTests</div>
+                                }
                             }
                             else
                             {

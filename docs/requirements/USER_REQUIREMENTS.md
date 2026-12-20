@@ -1233,3 +1233,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1225 | The report catalog shows a mark or column only when it tells reports apart. | P3 | FRS-BB-1344 |
 | URS-BB-1226 | The supervisor queue says once that the user performed QC waiting on another reviewer. | P3 | FRS-BB-1345 |
 | URS-BB-1227 | The test builder header holds its one action, with related setup a line of links. | P3 | FRS-BB-1346 |
+| URS-BB-1228 | The product builder header holds its one action, and the product list shows retype tests only when one needs setting. | P3 | FRS-BB-1347 |
