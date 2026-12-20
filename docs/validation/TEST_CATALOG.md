@@ -1510,6 +1510,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1500 | U | `BuilderLinkTests.AdminHeaders_HoldNoOpenButtons` | URS-BB-1230 / FRS-BB-1349 |
 | TEST-BB-1501 | U | `IsbtSharedColumnsTests.SharedStatusAndVersion_SaidOnce` | URS-BB-1231 / FRS-BB-1350 |
 | TEST-BB-1502 | U | `ModifyIntroTests.Intro_IsOneLine_TypesUnderHowItWorks` | URS-BB-1232 / FRS-BB-1351 |
+| TEST-BB-1503 | U | `SpecimenAccessionWaitingTests.MismatchWarning_SaysOverride_NotBlocked` | URS-BB-1234 / FRS-BB-1353 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

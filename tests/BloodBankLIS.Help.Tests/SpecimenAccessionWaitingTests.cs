@@ -58,6 +58,15 @@ public class SpecimenAccessionWaitingTests
         Assert.NotNull(SpecimenTypeOrderHint.MismatchWarning(Tests, SpecimenTypeOrderHint.Waiting(orders).TestCodes, "CLOT"));
     }
 
+    // TEST-BB-1503 (end-user testing loop 3 tick 155): a type mismatch warns of the OCD-095 override, not a flat block.
+    [Fact]
+    public void MismatchWarning_SaysOverride_NotBlocked()
+    {
+        var warning = SpecimenTypeOrderHint.MismatchWarning(Tests, ["ABORH"], "CLOT")!;
+        Assert.EndsWith("A result on it needs a specimen-type override with a reason, where Facility Policy allows one (OCD-095).", warning);
+        Assert.DoesNotContain("blocked", warning);
+    }
+
     // TEST-BB-562: the orders a tube accepted at accession is linked to.
     [Fact]
     public void LinkableOnAccession_IsTestOrdersOnTheVisitThatAcceptTheType()

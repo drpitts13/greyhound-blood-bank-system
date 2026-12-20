@@ -128,7 +128,7 @@ public static class SpecimenTypeOrderHint
             return null;
         }
 
-        return $"Specimen type '{specimenType}' does not match {string.Join("; ", mismatched)}. Result entry will be blocked unless the specimen type matches.";
+        return $"Specimen type '{specimenType}' does not match {string.Join("; ", mismatched)}. A result on it needs a specimen-type override with a reason, where Facility Policy allows one (OCD-095).";
     }
 
     /// <summary>

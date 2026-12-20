@@ -31628,3 +31628,21 @@ They were kept, which is not the shared-value pattern used for the ISBT list.
 - ISBT codes, by contrast, come from an import and are not edited in place.
 
 No issue was found. The count of clean ticks is 1 of 5.
+
+## Iteration 1231 — End-user testing loop 3, tick 155: Specimen-type wording follows OCD-095 (2026-12-20)
+
+### Review
+
+The Tests builder's New test form was opened live and cancelled without saving (item 6). It offers all 13 categories and all 9 result types (coded, numeric, free text, ABO/Rh, subtest, blood attribute, crossmatch, complex crossmatch, titer). It also offers specimen types, history contribution, billing and verification.
+
+### Finding
+
+The note under Preferred specimen type said "Result entry is blocked unless the specimen is the preferred type or one also accepted." The order and accession warning said the same: "Result entry will be blocked unless the specimen type matches."
+
+Since OCD-095, the default is a specimen-type override with a reason, so both overstated the block (item 5).
+
+### Change
+
+Both now say a result on another type needs a specimen-type override with a reason, where Facility Policy allows one (OCD-095). That holds whether the setting is on or off.
+
+URS-BB-1234, FRS-BB-1353, TEST-BB-1503. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
