@@ -30982,3 +30982,26 @@ Every row ended with "Report due —". The written report is due only after a fa
 "Report due" with its date shows only when one is due.
 
 URS-BB-1208, FRS-BB-1327, TEST-BB-1478. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1199 — End-user testing loop 3, tick 126: Deviation list long descriptions collapsed (2026-12-19)
+
+### Check of tick 125
+
+Reactions was checked live. Neither seeded row shows "Report due".
+
+### Review
+
+Quality › Deviations was reviewed live. Nothing was saved.
+
+- **Record deviation** takes a title, description and severity, and a related record by scan, or by type and id.
+- **Open items** lists the deviations with Show closed (1). Each shows its title, description, root cause, FDA reportability, severity, status, reporter and age, and the context with a link, plus Update.
+
+### Finding
+
+DEV-3, the FRIDGE-1 excursion, printed its whole description in the list. That includes 30 and then 29 quarantined unit numbers, so one row filled the screen and pushed DEV-4 out of view.
+
+### Change
+
+A description over 200 characters shows its start, cut at a word with "…". Clicking it opens the full text. Short descriptions are unchanged, and the Update form still shows the full description.
+
+URS-BB-1209, FRS-BB-1328, TEST-BB-1479. This tick found an issue, so the count of clean ticks stays at 0 of 5.

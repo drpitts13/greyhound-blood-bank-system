@@ -1323,6 +1323,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1206 / FRS-BB-1325 | Specimen type override on result entry (OCD-095) | `SpecimenTypeCompatibilityRule.cs`, `ResultService.cs`, `TestWorklistService.cs`, `TestResultEntryPanel.razor` | TEST-BB-1473, TEST-BB-1474, TEST-BB-1475, TEST-BB-1476 | U, I | |
 | URS-BB-1207 / FRS-BB-1326 | Recall button says what it needs | `Lookback.razor` | TEST-BB-1477 | U | |
 | URS-BB-1208 / FRS-BB-1327 | Reaction board report due only when due | `Reactions.razor` | TEST-BB-1478 | U | |
+| URS-BB-1209 / FRS-BB-1328 | Deviation list long descriptions collapsed | `Deviations.razor` | TEST-BB-1479 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |

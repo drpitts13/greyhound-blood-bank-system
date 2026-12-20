@@ -94,7 +94,19 @@ else
                                 <td>
                                     <strong>@d.Title</strong>
                                     @* Pass 302: saved UTC times shown in local time, as the Reported column is. *@
-                                    <span class="sub">@SavedTimeText.Local(d.Description)</span>
+                                    @{ var description = SavedTimeText.Local(d.Description); }
+                                    @if (DescriptionPreview(description) is { } preview)
+                                    {
+                                        @* Loop 3 tick 126: an excursion's description lists every unit quarantined; the list shows the start. *@
+                                        <details class="sub" data-deviation-description>
+                                            <summary>@preview</summary>
+                                            @description
+                                        </details>
+                                    }
+                                    else
+                                    {
+                                        <span class="sub">@description</span>
+                                    }
                                     @if (!string.IsNullOrWhiteSpace(d.RootCause))
                                     {
                                         <span class="sub" data-root-cause>Root cause: @SavedTimeText.Local(d.RootCause)</span>
@@ -447,5 +459,22 @@ else
             _statusId = null;
             await LoadAsync();
         }
+    }
+
+    public const int DescriptionPreviewLength = 200;
+
+    /// <summary>
+    /// The start of a long description, cut at a word and ended with "…", for the list; null when the description is short
+    /// enough to show whole (end-user testing loop 3 tick 126).
+    /// </summary>
+    public static string? DescriptionPreview(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description) || description.Length <= DescriptionPreviewLength)
+        {
+            return null;
+        }
+
+        var cut = description.LastIndexOf(' ', DescriptionPreviewLength);
+        return description[..(cut > DescriptionPreviewLength / 2 ? cut : DescriptionPreviewLength)].TrimEnd(' ', ',', '(', '.') + " …";
     }
 }
