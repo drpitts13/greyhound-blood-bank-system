@@ -100,6 +100,11 @@
                     </button>
                 }
             </div>
+            @* Loop 3 tick 160: draft tests are not offered as members; say which, and where to activate them. *@
+            @if (DraftNote(_draftTestCodes) is { } draftNote)
+            {
+                <p class="muted" style="margin:.4rem 0 0;font-size:.85rem;" data-grouper-drafts>@draftNote <a href="/admin/tests">Tests</a>.</p>
+            }
         </div>
 
         <div class="field"><label>Change reason @(EditingActive ? "(required)" : "(optional)")</label>
@@ -136,6 +141,15 @@
 @code {
     private List<TestGrouperDto> _items = new();
     private List<TestDefinitionListItemDto> _availableTests = new();
+    private List<string> _draftTestCodes = new();
+
+    /// <summary>Names the draft tests left out of the member list, or null when there are none.</summary>
+    public static string? DraftNote(IReadOnlyList<string> draftCodes) => draftCodes.Count switch
+    {
+        0 => null,
+        1 => $"{draftCodes[0]} is a draft, so it is not listed. Activate it on",
+        _ => $"{draftCodes.Count} draft tests are not listed ({string.Join(", ", draftCodes)}). Activate them on"
+    };
     private bool _loading = true;
     private bool _includeInactive = true;
     private string _filter = string.Empty;
@@ -164,6 +178,10 @@
     {
         var tests = await Api.GetTestDefinitionsListAsync();
         _availableTests = tests.Value ?? new();
+        var admin = await Api.GetAdminTestsAsync();
+        var offered = _availableTests.Select(t => t.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        _draftTestCodes = (admin.Value ?? new()).Where(t => t.IsDraft && !offered.Contains(t.Code))
+            .Select(t => t.Code).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
         await LoadAsync();
     }
 

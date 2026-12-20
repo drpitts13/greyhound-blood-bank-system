@@ -31727,3 +31727,21 @@ The Result type column read "Graded reaction" on all 20 rows. Unlike Version and
 - Checked live.
 
 URS-BB-1236, FRS-BB-1355, TEST-BB-1506. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1236 — End-user testing loop 3, tick 160: Grouper picker names drafts (2026-12-20)
+
+### Review
+
+Administration › Test Groupers was reviewed live (item 6). The list holds Type and Screen and the two reaction workups. The New grouper form was opened and cancelled without saving.
+
+### Finding
+
+The member picker offers active tests only. The seven draft tests (ABO and antibody titers, DAT with IgG and C3, elution, fetal bleed quantitation, Rh and Kell phenotype, weak D panel) were silently missing. An admin building, for example, a DAT workup grouper with an elution had no clue why it was absent or what to do.
+
+### Change
+
+- Under the picker a note reads "7 draft tests are not listed (ABOTITER, ABTITER, DATIGG, ELUTION, FMHQ, RHKPHENO, WEAKDP). Activate them on Tests.", with a link.
+- With no drafts there is no note.
+- Checked live.
+
+URS-BB-1237, FRS-BB-1356, TEST-BB-1507. This tick found an issue, so the count of clean ticks stays at 0 of 5.

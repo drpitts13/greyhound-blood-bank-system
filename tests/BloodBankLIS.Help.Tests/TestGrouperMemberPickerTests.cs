@@ -27,4 +27,23 @@ public class TestGrouperMemberPickerTests : BunitContext
         member.Click();
         Assert.Equal("true", page.Find("[data-grouper-member='ABSC']").GetAttribute("aria-pressed"));
     }
+
+    // TEST-BB-1507 (end-user testing loop 3 tick 160): draft tests are not offered as members, and the picker says which
+    // and where to activate them; with no drafts it says nothing.
+    [Fact]
+    public void DraftTests_NamedUnderPicker()
+    {
+        Assert.Null(AdminTestGroupers.DraftNote([]));
+        Assert.Equal("ELUTION is a draft, so it is not listed. Activate it on", AdminTestGroupers.DraftNote(["ELUTION"]));
+        Assert.Equal("2 draft tests are not listed (ABTITER, ELUTION). Activate them on", AdminTestGroupers.DraftNote(["ABTITER", "ELUTION"]));
+
+        CannedApi.Register(this, new Dictionary<string, object>
+        {
+            ["/api/reference/test-definitions"] = new List<TestDefinitionListItemDto> { new("ABSC", "Antibody Screen", TestCategory.AntibodyScreen, Id: 1) }
+        });
+        var page = Render<AdminTestGroupers>();
+        page.FindAll("button").First(b => b.TextContent.Trim() == "New grouper").Click();
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-grouper-member='ABSC']")));
+        Assert.Empty(page.FindAll("[data-grouper-drafts]"));
+    }
 }
