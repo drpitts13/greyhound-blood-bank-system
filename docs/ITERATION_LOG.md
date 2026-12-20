@@ -31258,3 +31258,30 @@ The page opened with a five-sentence paragraph explaining To give, Ready and Sug
 A one-line intro, "RhIG evaluations not yet completed, and candidates still to give, oldest event first. Open a chart to finish one." The details are in a collapsed How it works, as on the other pages.
 
 URS-BB-1218, FRS-BB-1337, TEST-BB-1488. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1212 — End-user testing loop 3, tick 138: Reagent field notes collapsed (2026-12-20)
+
+### Check of tick 137
+
+The RhIG queue was checked live. It has a one-line intro, and How it works is collapsed.
+
+### Review
+
+Patients & Testing › Reagent QC was reviewed live.
+
+- The worklist shows overdue QC, unreviewed QC ("You performed it: another person reviews it") and results to review after a failed QC.
+- The reagent register has Rename and Retire, and the test links are editable in the row.
+- Lots show an expiry badge (32 days left), Results, Correct and Close.
+- Daily QC can be entered by scanning a lot, with today's QC for all open lots.
+
+### Finding
+
+The Reagent card opened with a five-line paragraph on Used for tests and QC controls above the form.
+
+### Change
+
+The notes are in a collapsed About these fields, checked live.
+
+One apparent finding was not a problem. The Used for tests column read blank in the page text, but those cells are inputs holding the links, so the unlinked-reagent warning is correctly absent.
+
+URS-BB-1219, FRS-BB-1338, TEST-BB-1489. This tick found an issue, so the count of clean ticks stays at 0 of 5.

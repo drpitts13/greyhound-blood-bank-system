@@ -109,13 +109,14 @@
 {
     <div class="bb-card">
         <div class="bb-card-title"><h3>Reagent</h3></div>
-        <p class="muted" style="margin-top:0;">
-            <strong>Used for tests</strong> lists the tests a reagent is used for (for example ABORH, ABSC). A manual result
-            for one of them records the reagent's open lots, so a lot that fails QC can be traced to its results.
-            <strong>QC controls</strong> lists the controls the reagent's daily QC is run with, from its package insert
-            (for example <span class="mono">A1 cells (positive), B cells (negative)</span>); each then needs its reading every
-            day. Blank means one reading a day.
-        </p>
+        @* Loop 3 tick 138: the field notes are collapsed, as How it works is elsewhere. *@
+        <details class="bb-help" data-reagent-fields-help>
+            <summary>About these fields</summary>
+            <ul>
+                <li><strong>Used for tests</strong> lists the tests a reagent is used for (for example ABORH, ABSC). A manual result for one of them records the reagent's open lots, so a lot that fails QC can be traced to its results.</li>
+                <li><strong>QC controls</strong> lists the controls the reagent's daily QC is run with, from its package insert (for example <span class="mono">A1 cells (positive), B cells (negative)</span>). Each then needs its reading every day. Blank means one reading a day.</li>
+            </ul>
+        </details>
         <div class="form-row">
             <div class="field"><label>Code</label><input @bind="_code" @bind:event="oninput" /></div>
             <div class="field"><label>Name</label><input @bind="_name" @bind:event="oninput" /></div>
