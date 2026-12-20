@@ -24,6 +24,25 @@ public partial class BuilderLinkTests
         Assert.All(targets, t => Assert.Contains(t, links));
     }
 
-    [GeneratedRegex("class=\"btn btn-ghost\" href=\"/admin/([a-z-]+)\"")]
+    // Loop 3 tick 148: a plain link counts too (Tests lists its related setup as one line of links).
+    [GeneratedRegex("href=\"/admin/([a-z-]+)\"")]
     private static partial Regex HeaderLink();
+
+    // TEST-BB-1497 (end-user testing loop 3 tick 148): the Tests header holds only New test; the seven related setup
+    // screens are one line of plain links under the intro.
+    [Fact]
+    public void AdminTests_RelatedSetupIsOneLine_NotHeaderButtons()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "BloodBankLIS.slnx")))
+        {
+            dir = dir.Parent;
+        }
+
+        var text = File.ReadAllText(Path.Combine(dir!.FullName, "src", "BloodBankLIS.Web", "Components", "Pages", "Admin", "AdminTests.razor"));
+        Assert.DoesNotContain(">Open Subtests<", text);
+        var line = text[text.IndexOf("data-test-related-setup", StringComparison.Ordinal)..];
+        line = line[..line.IndexOf("</p>", StringComparison.Ordinal)];
+        Assert.Equal(7, HeaderLink().Matches(line).Count);
+    }
 }

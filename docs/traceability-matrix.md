@@ -1341,6 +1341,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1224 / FRS-BB-1343 | Start here not repeated as a tile | `DashboardHomeLayout.cs`, `Home.razor` | TEST-BB-1494 | U | |
 | URS-BB-1225 / FRS-BB-1344 | Uniform report marks hidden | `Reports.razor` | TEST-BB-1495 | U | |
 | URS-BB-1226 / FRS-BB-1345 | Own-QC note said once | `SupervisorQueue.razor` | TEST-BB-1496 | U | |
+| URS-BB-1227 / FRS-BB-1346 | Test builder related setup line | `AdminTests.razor` | TEST-BB-1497 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |

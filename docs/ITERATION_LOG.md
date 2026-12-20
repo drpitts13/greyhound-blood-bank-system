@@ -31453,3 +31453,21 @@ The Supervisor Queue was checked live. It shows "You performed 8 of these QC rea
 Interfaces › Instrument simulator was reviewed live. It has a one-line intro, a link back to Status & logs, and a single form: interface, assay (Group, Screen, Crossmatch, DAT, Weak D, Donor, GroupScreen), specimen and patient IDs, Preview and Send.
 
 Nothing needed changing: clean tick 1 of 5.
+
+## Iteration 1222 — End-user testing loop 3, tick 148: Test builder header (2026-12-20)
+
+### Review
+
+Administration › Tests was reviewed live. It has 21 tests across value types (ABO/Rh, Coded, Crossmatch, Complex crossmatch, Subtest, Titer, Blood attribute, Numeric, Free text), active and draft, with Edit and History.
+
+### Finding
+
+The header held seven "Open …" buttons (Subtests, Phases, Specimen Types, Test Groupers, Reflex Rules, Test/Service Billing, Charge Rules) beside New test, so the one action was lost in a row of eight.
+
+### Change
+
+- The header holds New test alone.
+- The seven screens are one "Related setup:" line of links under the intro.
+- The builder-link test (TEST-BB-1399) now accepts plain links.
+
+URS-BB-1227, FRS-BB-1346, TEST-BB-1497. This tick found an issue, so the count of clean ticks goes back to 0 of 5.

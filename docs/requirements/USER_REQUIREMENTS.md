@@ -1232,3 +1232,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1224 | The Dashboard does not repeat its Start here item as a tile below it. | P3 | FRS-BB-1343 |
 | URS-BB-1225 | The report catalog shows a mark or column only when it tells reports apart. | P3 | FRS-BB-1344 |
 | URS-BB-1226 | The supervisor queue says once that the user performed QC waiting on another reviewer. | P3 | FRS-BB-1345 |
+| URS-BB-1227 | The test builder header holds its one action, with related setup a line of links. | P3 | FRS-BB-1346 |

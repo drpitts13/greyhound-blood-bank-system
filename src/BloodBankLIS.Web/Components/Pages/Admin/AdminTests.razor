@@ -10,14 +10,6 @@
 <div class="flex-between">
     <h1>Test Definitions</h1>
     <div class="flex gap">
-        @* Loop 2 tick 17: a panel test is built from subtests and phases. *@
-        <a class="btn btn-ghost" href="/admin/subtests">Open Subtests</a>
-        <a class="btn btn-ghost" href="/admin/phases">Open Phases</a>
-        <a class="btn btn-ghost" href="/admin/specimen-types">Open Specimen Types</a>
-        <a class="btn btn-ghost" href="/admin/test-groupers">Open Test Groupers</a>
-        <a class="btn btn-ghost" href="/admin/reflex-rules">Open Reflex Rules</a>
-        <a class="btn btn-ghost" href="/admin/test-service-billing">Open Test/Service Billing</a>
-        <a class="btn btn-ghost" href="/admin/charge-rules">Open Charge Rules</a>
         @if (CanManage)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New test</button>
@@ -25,6 +17,17 @@
     </div>
 </div>
 <p class="muted">Test catalog: result types, panel assignments, interpretation logic, history contribution.</p>
+@* Loop 3 tick 148: the related setup screens are one line of links, not seven buttons in the header (loop 2 tick 17: a
+   panel test is built from subtests and phases). *@
+<p class="muted" data-test-related-setup>Related setup:
+    <a href="/admin/subtests">Subtests</a> ·
+    <a href="/admin/phases">Phases</a> ·
+    <a href="/admin/specimen-types">Specimen types</a> ·
+    <a href="/admin/test-groupers">Test groupers</a> ·
+    <a href="/admin/reflex-rules">Reflex rules</a> ·
+    <a href="/admin/test-service-billing">Test/service billing</a> ·
+    <a href="/admin/charge-rules">Charge rules</a>
+</p>
 <details class="bb-help">
     <summary>How it works</summary>
     <ul>
