@@ -39,7 +39,12 @@
                 }
             </div>
         }
-        <button class="btn btn-primary" disabled="@(_busy || !CanPrint)" @onclick="PrintSpecimenAsync">@(SpecDesignIsAliquot ? $"Print {_aliquotCount} aliquot label{(_aliquotCount == 1 ? "" : "s")}" : "Print")</button>
+        <button class="btn btn-primary" disabled="@(_busy || !CanPrint || string.IsNullOrWhiteSpace(_specimenAccession))" @onclick="PrintSpecimenAsync">@(SpecDesignIsAliquot ? $"Print {_aliquotCount} aliquot label{(_aliquotCount == 1 ? "" : "s")}" : "Print")</button>
+        @* Loop 3 tick 132: each Print waits for what it prints, and says so. *@
+        @if (string.IsNullOrWhiteSpace(_specimenAccession))
+        {
+            <span class="muted" data-print-needs="specimen">Enter an accession number to print.</span>
+        }
     </div>
 
     <div class="bb-card">
@@ -51,7 +56,11 @@
                 <select @bind="_tagFormat">@foreach (var f in Enum.GetValues<LabelFormat>()) { <option value="@f">@FormatLabel(f)</option> }</select>
             </div>
         </div>
-        <button class="btn btn-primary" disabled="@(_busy || !CanPrint)" @onclick="PrintTagAsync">Print</button>
+        <button class="btn btn-primary" disabled="@(_busy || !CanPrint || string.IsNullOrWhiteSpace(_tagUnitNumber))" @onclick="PrintTagAsync">Print</button>
+        @if (string.IsNullOrWhiteSpace(_tagUnitNumber))
+        {
+            <span class="muted" data-print-needs="tag">Enter an issued unit's number to print.</span>
+        }
     </div>
 
     <div class="bb-card">
@@ -66,6 +75,10 @@
             </div>
         </div>
         <button class="btn btn-primary" disabled="@(_busy || _unitId is null || !CanPrint)" @onclick="PrintComponentAsync">Print</button>
+        @if (_unitId is null)
+        {
+            <span class="muted" data-print-needs="component">Choose a unit to print.</span>
+        }
     </div>
 </div>
 
@@ -332,7 +345,7 @@
 
     private async Task OnSpecimenKey(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter" && !_busy && CanPrint) await PrintSpecimenAsync();
+        if (e.Key == "Enter" && !_busy && CanPrint && !string.IsNullOrWhiteSpace(_specimenAccession)) await PrintSpecimenAsync();
     }
 
     private async Task PrintSpecimenAsync()
@@ -369,7 +382,7 @@
 
     private async Task OnTagKey(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter" && !_busy && CanPrint) await PrintTagAsync();
+        if (e.Key == "Enter" && !_busy && CanPrint && !string.IsNullOrWhiteSpace(_tagUnitNumber)) await PrintTagAsync();
     }
 
     private async Task PrintTagAsync()

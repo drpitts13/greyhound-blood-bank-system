@@ -31097,3 +31097,23 @@ Every row repeated the same sentence under its DFT: "Not sent, queued N d: No en
 When two or more unsent DFTs share one reason, a warning above the table gives it once ("Every unsent DFT below: …"). Each row shows only "Not sent, queued N d", with the full note as a tooltip. Rows with different reasons keep their full notes. This was checked live: the banner shows and the rows read "Not sent, queued 46 d", "… 43 d", and so on.
 
 URS-BB-1212, FRS-BB-1331, TEST-BB-1482. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1205 — End-user testing loop 3, tick 132: Printing buttons wait for their field (2026-12-20)
+
+### Check of tick 131
+
+Billing was checked live. The banner reads "Every unsent DFT below: No enabled outbound interface is set up to send it. It sends once one is."
+
+### Review
+
+Reports & Billing › Printing was reviewed live. It has specimen labels with a label design and aliquot count, compatibility tags, component labels, and print jobs with View and audited Reprint. Nothing was printed.
+
+### Finding
+
+The specimen label and compatibility tag Print buttons were enabled with an empty field, and an error came only after the click. The component label's Print waited for a unit. The three behaved differently.
+
+### Change
+
+All three Print buttons, and Enter, wait for their field. Each shows a muted hint while its field is empty: "Enter an accession number to print.", "Enter an issued unit's number to print." and "Choose a unit to print."
+
+URS-BB-1213, FRS-BB-1332, TEST-BB-1483. This tick found an issue, so the count of clean ticks stays at 0 of 5.
