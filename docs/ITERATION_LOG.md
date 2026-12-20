@@ -31646,3 +31646,21 @@ Since OCD-095, the default is a specimen-type override with a reason, so both ov
 Both now say a result on another type needs a specimen-type override with a reason, where Facility Policy allows one (OCD-095). That holds whether the setting is on or off.
 
 URS-BB-1234, FRS-BB-1353, TEST-BB-1503. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1232 — End-user testing loop 3, tick 156: clean (2026-12-20)
+
+### Check of tick 155
+
+The Tests builder's New test form was opened live and cancelled. The note under Preferred specimen type now names the OCD-095 override.
+
+### Review
+
+- A sweep of screen texts saying something "is blocked" found only real safety stops. Examples are electronic crossmatch while an antibody workup is open, and antibody verify that would change history while a workup is open.
+- Transfusion › Compatibility was reviewed live (item 5).
+  - The intro is one line.
+  - The antibody-workup rules are collapsed.
+  - The record-crossmatch and allocate forms are short.
+  - Electronic crossmatch shows as off at this facility, not hidden.
+  - The only hard stop named is ABO/Rh incompatibility, an imminent patient-safety threat.
+
+No issue was found. The count of clean ticks is 1 of 5.
