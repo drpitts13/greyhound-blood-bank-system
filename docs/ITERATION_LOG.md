@@ -31064,3 +31064,20 @@ Quality › Downtime Snapshot was reviewed live.
 - The HL7 row reads "Outbound HL7 not yet accepted (waiting, errored, or rejected by the receiver)".
 
 URS-BB-1211, FRS-BB-1330, TEST-BB-1481. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1203 — End-user testing loop 3, tick 130: Utilization clean (1/5) (2026-12-19)
+
+### Check of tick 129
+
+Downtime Snapshot was checked live. It reads "Audit trail intact: Hashed audit rows form a contiguous chain.", and "nacked" no longer appears.
+
+### Review
+
+Reports & Billing › Utilization was reviewed live.
+
+- A date range with Last 30 days, This month, Last month and Last quarter.
+- The crossmatch-to-transfusion ratio by ordering location and provider. It says no line is marked because the C:T target is unset, and names the setting.
+- By product: issued, transfused, returned and discarded. It explains why emergency and massive transfusion issues are not in the C:T table.
+- Orders outside transfusion criteria. It says these are checked only when the facility turns that policy on.
+
+Every empty section says why it is empty. Nothing needed changing: clean tick 1 of 5.
