@@ -42,7 +42,7 @@ public class OrderActionWordingTests
 /// <summary>Modify products names every modification type (end-user testing loop 2 tick 36).</summary>
 public class ModifyProductsWordingTests
 {
-    // TEST-BB-1412: the Modify products introduction names each modification type (it listed eight of twelve after
+    // TEST-BB-1412: the Modify products How it works names each modification type (it listed eight of twelve after
     // freeze, deglycerolize, plasma reduction and rejuvenation were added); a new type fails here until it is named.
     [Fact]
     public void Introduction_NamesEveryModificationType()
@@ -64,7 +64,10 @@ public class ModifyProductsWordingTests
         }
 
         var page = File.ReadAllText(Path.Combine(dir!.FullName, "src", "BloodBankLIS.Web", "Components", "Pages", "Modifications.razor")).ToLowerInvariant();
-        var intro = page[page.IndexOf("<p class=\"muted\">", StringComparison.Ordinal)..page.IndexOf("</p>", StringComparison.Ordinal)];
+        // Loop 3 tick 152: the types are listed under the page's How it works, not in the one-line intro.
+        var start = page.IndexOf("<details class=\"bb-help\" data-modify-help>", StringComparison.Ordinal);
+        Assert.True(start >= 0, "Modify Products has a How it works section.");
+        var intro = page[start..page.IndexOf("</details>", start, StringComparison.Ordinal)];
         Assert.All(words.Values, w => Assert.Contains(w, intro));
     }
 }

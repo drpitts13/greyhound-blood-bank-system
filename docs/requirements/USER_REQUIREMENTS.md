@@ -1237,3 +1237,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1229 | A crossmatch read on paper is not entered on a specimen that has expired since until the specimen's expiration is extended (OCD-091, revised 2026-12-20). | P1 | FRS-BB-1348 |
 | URS-BB-1230 | Admin page headers hold their own actions. Related setup screens are one line of links. | P3 | FRS-BB-1349 |
 | URS-BB-1231 | The ISBT code list says a status and version that every listed code shares once, not on each row. | P3 | FRS-BB-1350 |
+| URS-BB-1232 | Modify Products opens with one short line, and says where to add a modification that is not offered for a unit. | P3 | FRS-BB-1351 |

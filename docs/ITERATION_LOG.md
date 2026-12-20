@@ -31564,3 +31564,26 @@ The Status ("Pending ICCBBA") and Version ("US-PUBLIC-SUBSET-PENDING-ICCBBA") co
 The count line reads "51 of 51 codes, all Pending ICCBBA (version US-PUBLIC-SUBSET-PENDING-ICCBBA)." and the two columns are left out. They come back as soon as the listed codes differ, for example once licensed rows are imported. "code(s)" now reads "codes".
 
 URS-BB-1231, FRS-BB-1350, TEST-BB-1501. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1228 — End-user testing loop 3, tick 152: Modify Products intro (2026-12-20)
+
+### Check of tick 151
+
+ISBT Product Codes was checked live. The count line reads "51 of 51 codes, all Pending ICCBBA (version US-PUBLIC-SUBSET-PENDING-ICCBBA)." and the table has no Status or Version column.
+
+### Review
+
+Inventory › Modify Products was reviewed live (item 7). A seeded plasma unit was looked up, and only its one configured modification (Thaw) was offered. Nothing was saved.
+
+### Finding
+
+- The intro was a three-line sentence listing all 13 modification types before the scan box.
+- When a type the user wanted was not offered, the page did not say that it needs a modification rule or where to add one.
+
+### Change
+
+- The intro is one line. The types, and what happens to the source, moved under a collapsed How it works.
+- A user who may manage modification rules sees "Not listed? Add a modification rule" under the picker, and an add-rule link when no rule applies.
+- TEST-BB-1412 now reads the types from How it works.
+
+URS-BB-1232, FRS-BB-1351, TEST-BB-1502. This tick found an issue, so the count of clean ticks stays at 0 of 5.

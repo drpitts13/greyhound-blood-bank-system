@@ -1346,6 +1346,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1229 / FRS-BB-1348 | Paper crossmatch on an expired specimen: extend first | `ExpiredSpecimenBackEntryRule.cs`, `TestWorklistService.cs` | TEST-BB-1499 | U | |
 | URS-BB-1230 / FRS-BB-1349 | Admin related setup lines | `Admin*.razor` | TEST-BB-1500 | U | |
 | URS-BB-1231 / FRS-BB-1350 | ISBT shared status and version said once | `AdminIsbtProductCodes.razor` | TEST-BB-1501 | U | |
+| URS-BB-1232 / FRS-BB-1351 | Modify Products short intro and add-rule link | `Modifications.razor` | TEST-BB-1502 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |

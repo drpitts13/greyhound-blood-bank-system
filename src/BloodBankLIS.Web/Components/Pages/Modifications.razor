@@ -8,11 +8,15 @@
 
 <InventoryDeskRibbon Current="InventoryDeskRibbon.Desk.Modify" />
 <h1>Modify Blood Products</h1>
-<p class="muted">
-    Divide, pool, aliquot, irradiate, thaw, wash, volume-reduce, leukoreduce, freeze, deglycerolize, plasma-reduce, rejuvenate or pathogen-reduce a unit under an
-    admin-configured modification rule. Divide, pool, and the other modifications retire the source.
-    An aliquot leaves the parent available and reduces its volume.
-</p>
+<p class="muted">Scan a unit, then pick one of the modifications set up for its product.</p>
+@* Loop 3 tick 152: the list of modification types and what happens to the source moved under How it works. *@
+<details class="bb-help" data-modify-help>
+    <summary>How it works</summary>
+    <ul>
+        <li>The types are divide, pool, aliquot, irradiate, thaw, wash, volume-reduce, leukoreduce, freeze, deglycerolize, plasma-reduce, rejuvenate and pathogen-reduce. Each needs a modification rule for the unit's product (Administration › Modification rules).</li>
+        <li>Every modification except an aliquot retires the source unit. An aliquot leaves the parent available and reduces its volume.</li>
+    </ul>
+</details>
 @if (OrderActionId is > 0)
 {
     <div class="alert alert-info">
@@ -61,6 +65,10 @@
         else if (_eligible.Count == 0)
         {
             <div class="empty">No active modification rules apply to this unit's current product.</div>
+            @if (Session.Has(PermissionCodes.AdminModificationRulesManage))
+            {
+                <p class="muted" data-modify-add-rule><a href="/admin/modification-rules">Add a modification rule</a> for this product.</p>
+            }
         }
         else
         {
@@ -74,6 +82,11 @@
                         </option>
                     }
                 </select>
+                @if (Session.Has(PermissionCodes.AdminModificationRulesManage))
+                {
+                    @* Loop 3 tick 152: a modification not listed is one with no rule for this product yet. *@
+                    <span class="sub" data-modify-add-rule>Not listed? <a href="/admin/modification-rules">Add a modification rule</a> for this product.</span>
+                }
             </div>
         }
     </div>
