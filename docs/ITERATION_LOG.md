@@ -31285,3 +31285,18 @@ The notes are in a collapsed About these fields, checked live.
 One apparent finding was not a problem. The Used for tests column read blank in the page text, but those cells are inputs holding the links, so the unlinked-reagent warning is correctly absent.
 
 URS-BB-1219, FRS-BB-1338, TEST-BB-1489. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1213 — End-user testing loop 3, tick 139: Equipment clean (1/5) (2026-12-20)
+
+### Review
+
+Patients & Testing › Equipment was reviewed live.
+
+- A short intro points refrigerators and freezers to Storage temps.
+- Checks to do come first, with how overdue each is and Record.
+- Coming up has a 7, 30 or 90 day window, and says when nothing falls due.
+- Each register entry shows its location, serial number and the tests it is used for. Its checks show the interval, status and last result.
+- Out-of-service equipment says since when, by whom and why, and offers Return to service.
+- Retired equipment is hidden until asked for.
+
+Nothing needed changing: clean tick 1 of 5.
