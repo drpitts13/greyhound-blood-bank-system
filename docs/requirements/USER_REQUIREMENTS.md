@@ -1219,3 +1219,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1211 | The downtime snapshot says in plain words whether the audit trail is intact and what outbound HL7 is still pending. | P3 | FRS-BB-1330 |
 | URS-BB-1212 | The billing queue says once why charges are not sent when they all wait for the same reason. | P3 | FRS-BB-1331 |
 | URS-BB-1213 | Each Print on the Printing page waits for what it prints and says what is missing. | P3 | FRS-BB-1332 |
+| URS-BB-1214 | The HL7 page says once why outbound messages are waiting when they all wait for the same reason. | P3 | FRS-BB-1333 |

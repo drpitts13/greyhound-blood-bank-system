@@ -150,9 +150,21 @@
     <div class="bb-card" data-outbound-waiting>
         <div class="bb-card-title"><h3>Waiting to send (@_waiting.Count)</h3></div>
         <p class="muted">Outbound messages not yet acknowledged. Those waiting longer than @((int)OutboundMessageWaitRule.StuckAfter.TotalMinutes) minutes will not go by themselves.</p>
+        @* Loop 3 tick 133: when every message waits for the same reason, say it once (with one setup link), not on each row. *@
+        @{ var sharedWhy = SharedWaitingReason(_waiting.Select(x => x.Reason)); }
+        @if (sharedWhy is not null)
+        {
+            <div class="alert alert-warning" data-waiting-shared-reason>
+                All @_waiting.Count: @sharedWhy
+                @if (sharedWhy == OutboundMessageWaitRule.NoInterface && Session.Has(PermissionCodes.AdminHl7Manage))
+                {
+                    <a class="btn btn-ghost btn-sm" href="/admin/hl7" data-waiting-setup>Set up an interface</a>
+                }
+            </div>
+        }
         <div class="table-scroll">
         <table class="bb">
-            <thead><tr><th>Message</th><th>Control id</th><th>Waiting</th><th>Why</th><th></th></tr></thead>
+            <thead><tr><th>Message</th><th>Control id</th><th>Waiting</th>@if (sharedWhy is null) {<th>Why</th>}<th></th></tr></thead>
             <tbody>
                 @foreach (var w in _waiting)
                 {
@@ -169,12 +181,15 @@
                                 @AlertInboxView.OpenFor(w.QueuedUtc, DateTime.UtcNow)
                             }
                         </td>
-                        <td>@w.Reason</td>
+                        @if (sharedWhy is null)
+                        {
+                            <td>@w.Reason</td>
+                        }
                         <td class="right">
                             @if (w.Reason == OutboundMessageWaitRule.NoInterface)
                             {
                                 @* Pass 219: with no interface to take it, Send cannot go; point to where one is set up. *@
-                                @if (Session.Has(PermissionCodes.AdminHl7Manage))
+                                @if (sharedWhy is null && Session.Has(PermissionCodes.AdminHl7Manage))
                                 {
                                     <a class="btn btn-ghost btn-sm" href="/admin/hl7" data-waiting-setup>Set up an interface</a>
                                 }
@@ -395,6 +410,13 @@
 
     [SupplyParameterFromQuery]
     public long? MessageId { get; set; }
+
+    /// <summary>The reason every waiting message shares, when two or more wait and all for the same reason; otherwise null.</summary>
+    public static string? SharedWaitingReason(IEnumerable<string?> reasons)
+    {
+        var list = reasons.ToList();
+        return list.Count >= 2 && list[0] is string first && list.All(x => x == first) ? first : null;
+    }
 
     /// <summary>Pass 276: a control ID (or MRN, order, unit) to search the message log for, from the Unmapped values list.</summary>
     [SupplyParameterFromQuery(Name = "search")]

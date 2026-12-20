@@ -31117,3 +31117,23 @@ The specimen label and compatibility tag Print buttons were enabled with an empt
 All three Print buttons, and Enter, wait for their field. Each shows a muted hint while its field is empty: "Enter an accession number to print.", "Enter an issued unit's number to print." and "Choose a unit to print."
 
 URS-BB-1213, FRS-BB-1332, TEST-BB-1483. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1206 — End-user testing loop 3, tick 133: HL7 waiting reason shown once (2026-12-20)
+
+### Check of tick 132
+
+Printing was checked live. All three Print buttons are disabled with an empty field, and each shows its hint.
+
+### Review
+
+Interfaces › HL7 Interface was reviewed live. It has the error queue with View, Replay and Resolve, waiting to send, manual inbound submit, and the message log with filters.
+
+### Finding
+
+Waiting to send listed 13 DFTs. Each repeated "No enabled outbound interface is set up to send it. It sends once one is." with its own "Set up an interface" button. This is the clutter fixed on Billing in tick 131.
+
+### Change
+
+When two or more messages wait for the same reason, a warning gives it once ("All 13: …"). For no interface, one Set up an interface link goes with it. The Why column and the per-row links drop. Mixed reasons keep them per row. This was checked live: the warning shows with one link, and a row reads "DFT · CTRL-DFT-BPAM-BB-RBC-ISSUE-4 · 46 d · View".
+
+URS-BB-1214, FRS-BB-1333, TEST-BB-1484. This tick found an issue, so the count of clean ticks stays at 0 of 5.
