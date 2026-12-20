@@ -31514,3 +31514,7 @@ The product owner answered the open question: "Yes, extend first." A crossmatch 
 URS-BB-1229, FRS-BB-1348, TEST-BB-1499.
 
 The loop's count of clean ticks stays at 0 of 5.
+
+## Iteration 1225 — OCD-091: back-entry issuing stays linked (2026-12-20)
+
+The product owner confirmed that a downtime back-entry issue keeps following `Result.PaperCrossmatchOnExpiredSpecimen`, with no separate setting. A specimen that has expired since does not count at a back-entry issue until its expiration is extended. No code change was needed. The decision is recorded on OCD-091.
