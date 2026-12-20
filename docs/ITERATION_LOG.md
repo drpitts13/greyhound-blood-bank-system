@@ -31781,3 +31781,21 @@ Specimen Types' "Tests that cannot be run on this specimen type" list silently l
 - Checked live.
 
 URS-BB-1239, FRS-BB-1358, TEST-BB-1509. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1239 — End-user testing loop 3, tick 163: clean (2026-12-20)
+
+### Check of tick 162
+
+Specimen Types was checked live. Its editor names the seven draft tests left out of the excluded-tests list.
+
+### Review
+
+Inventory › ISBT Receive was reviewed live (item 8). Nothing was received.
+
+- The intro is one line, and it says placeholder codes need the licensed extract.
+- The flow is open delivery and product, then scan or manual entry.
+- Each field has a short hint.
+- Out-of-range receipt temperatures are not received, which is the regulatory block the user decided on.
+- Release to Available notes when a unit stays Received for retype.
+
+No issue was found. The count of clean ticks is 1 of 5.
