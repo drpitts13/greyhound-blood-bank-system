@@ -168,7 +168,11 @@
     }
     else
     {
-        <p class="muted" style="margin-bottom:.5rem;">@Filtered.Count() of @_items.Count code(s)</p>
+        @* Loop 3 tick 151: a status or version every listed code shares is said once above the table, not in a column. *@
+        var shown = Filtered.ToList();
+        var oneStatus = SharedValue(shown, StatusText);
+        var oneVersion = SharedValue(shown, c => c.StandardVersion);
+        <p class="muted" style="margin-bottom:.5rem;" data-isbt-count>@shown.Count of @_items.Count @(_items.Count == 1 ? "code" : "codes")@if (oneStatus is not null) { <span data-isbt-shared-status>, all @oneStatus</span> }@if (oneVersion is not null) { <span data-isbt-shared-version> (version <span class="mono">@oneVersion</span>)</span> }.</p>
         <div class="table-scroll">
         <table class="bb">
             <thead>
@@ -177,18 +181,20 @@
                     <th>Product description</th>
                     <th>Class</th>
                     <th>Ext. div.</th>
-                    <th>Status</th>
-                    <th>Version</th>
+                    @if (oneStatus is null) { <th>Status</th> }
+                    @if (oneVersion is null) { <th>Version</th> }
                 </tr>
             </thead>
             <tbody>
-                @foreach (var c in Filtered)
+                @foreach (var c in shown)
                 {
                     <tr>
                         <td class="mono">@c.ProductDescriptionCode</td>
                         <td>@c.Description</td>
                         <td data-isbt-class>@Ui.ComponentClassText(c.ComponentClass)</td>
                         <td>@(c.RequiresExtendedDivision ? "Yes" : "No")</td>
+                        @if (oneStatus is null)
+                        {
                         <td>
                             @if (c.IsRetired)
                             {
@@ -203,7 +209,11 @@
                                 <span class="badge badge-green">Active</span>
                             }
                         </td>
-                        <td class="mono muted">@c.StandardVersion</td>
+                        }
+                        @if (oneVersion is null)
+                        {
+                            <td class="mono muted">@c.StandardVersion</td>
+                        }
                     </tr>
                 }
             </tbody>
@@ -230,6 +240,20 @@
     private string _importJson = """{"productCodes":[],"aboRhdCodes":[]}""";
 
     private bool CanImport => Session.Has(PermissionCodes.AdminConfigEdit);
+
+    public static string StatusText(IsbtProductCodeDto c) => c.IsRetired ? "Retired" : c.IsPlaceholder ? "Pending ICCBBA" : "Active";
+
+    /// <summary>The value every listed code shares, when there are two or more; otherwise null (the column stays).</summary>
+    public static string? SharedValue(IReadOnlyList<IsbtProductCodeDto> codes, Func<IsbtProductCodeDto, string?> value)
+    {
+        if (codes.Count < 2)
+        {
+            return null;
+        }
+
+        var first = value(codes[0]);
+        return !string.IsNullOrWhiteSpace(first) && codes.All(c => value(c) == first) ? first : null;
+    }
 
     private IEnumerable<IsbtProductCodeDto> Filtered
     {

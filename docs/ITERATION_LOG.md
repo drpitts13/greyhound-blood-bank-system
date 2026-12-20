@@ -31540,3 +31540,27 @@ The header held three "Open …" buttons beside New rule, the pattern fixed on T
 - Pages with two such buttons were left as they are.
 
 URS-BB-1230, FRS-BB-1349, TEST-BB-1500. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1227 — End-user testing loop 3, tick 151: ISBT shared columns said once (2026-12-20)
+
+### Check of tick 150
+
+Charge Rules was checked live. The header holds only New charge rule, and the Related setup line has four links.
+
+### Review
+
+Administration › ISBT Product Codes was reviewed live (item 8, known product codes).
+
+- 51 product description codes, 10 ABO/RhD codes and 1 collection type are loaded.
+- The licensed-code readiness card says Not ready: 20 codes in use rely on placeholder rows (OCD-004, ICCBBA licence).
+- Import licensed extract and add-one-code are available.
+
+### Finding
+
+The Status ("Pending ICCBBA") and Version ("US-PUBLIC-SUBSET-PENDING-ICCBBA") columns read the same on all 51 rows, repeating what the readiness card already says.
+
+### Change
+
+The count line reads "51 of 51 codes, all Pending ICCBBA (version US-PUBLIC-SUBSET-PENDING-ICCBBA)." and the two columns are left out. They come back as soon as the listed codes differ, for example once licensed rows are imported. "code(s)" now reads "codes".
+
+URS-BB-1231, FRS-BB-1350, TEST-BB-1501. This tick found an issue, so the count of clean ticks stays at 0 of 5.
