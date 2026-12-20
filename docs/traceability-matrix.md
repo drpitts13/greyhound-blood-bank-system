@@ -1350,6 +1350,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1233 / FRS-BB-1352 | Related setup line on every admin page | `Admin*.razor` | TEST-BB-1500 | U | |
 | URS-BB-1234 / FRS-BB-1353 | Specimen-type warnings name the override | `AdminTests.razor`, `PatientChartForms.cs` | TEST-BB-1503 | U | |
 | URS-BB-1235 / FRS-BB-1354 | Common expiration offsets, in time order | `DatabaseSeeder.DemoScenarios.cs`, `AdminDtos.cs` | TEST-BB-1504, TEST-BB-1505 | I, U | |
+| URS-BB-1236 / FRS-BB-1355 | Subtest shared result type said once | `AdminSubtests.razor` | TEST-BB-1506 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |

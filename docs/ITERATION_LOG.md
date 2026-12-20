@@ -31705,3 +31705,25 @@ Administration › Modification Rules was reviewed live (item 7). The New rule f
 Every modification can be set up from this one form.
 
 No issue was found. The count of clean ticks is 1 of 5.
+
+## Iteration 1235 — End-user testing loop 3, tick 159: Subtest shared result type (2026-12-20)
+
+### Review
+
+Administration › Subtests was reviewed live (item 6).
+
+- It lists 20 subtests.
+- A summary already offers to add the missing standard grade mf to all of them.
+- Graded reaction, pick list and free text can all be built.
+
+### Finding
+
+The Result type column read "Graded reaction" on all 20 rows. Unlike Version and Status (tick 154), it carries no change-control meaning.
+
+### Change
+
+- A line above the table says "All 20 are graded reactions." and the column is left out.
+- The column comes back as soon as a pick-list or free-text subtest is listed.
+- Checked live.
+
+URS-BB-1236, FRS-BB-1355, TEST-BB-1506. This tick found an issue, so the count of clean ticks goes back to 0 of 5.

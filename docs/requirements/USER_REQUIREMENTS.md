@@ -1241,3 +1241,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1233 | Every admin page lists related setup screens the same way: one line of links, with no "Open ..." buttons in the header. | P3 | FRS-BB-1352 |
 | URS-BB-1234 | Screens that warn about a specimen type the test does not accept describe the OCD-095 override, not a flat block. | P2 | FRS-BB-1353 |
 | URS-BB-1235 | The common expiration offsets are ready to pick when building a modification rule, listed by length of time. | P2 | FRS-BB-1354 |
+| URS-BB-1236 | The subtest list says a result type every listed subtest shares once, not on each row. | P3 | FRS-BB-1355 |

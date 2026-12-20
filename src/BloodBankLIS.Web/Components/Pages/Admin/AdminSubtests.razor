@@ -62,16 +62,22 @@
     }
     else
     {
+        @* Loop 3 tick 159: a result type every listed subtest shares is said once, not in a column. *@
+        var oneType = SharedResultType(Filtered);
+        @if (oneType is { } shared)
+        {
+            <p class="muted" style="margin-bottom:.5rem;" data-subtest-shared-type>All @Filtered.Count are @SharedTypeWords(shared).</p>
+        }
         <div class="table-scroll">
         <table class="bb">
-            <thead><tr><th>Code</th><th>Name</th><th>Result type</th><th>Choices</th><th>Ver</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Code</th><th>Name</th>@if (oneType is null) { <th>Result type</th> }<th>Choices</th><th>Ver</th><th>Status</th><th></th></tr></thead>
             <tbody>
                 @foreach (var s in Filtered)
                 {
                     <tr>
                         <td class="mono">@s.Code</td>
                         <td>@s.NameLabel</td>
-                        <td>@Ui.EnumText(s.ResultType)</td>
+                        @if (oneType is null) { <td>@Ui.EnumText(s.ResultType)</td> }
                         <td>@s.Choices.Count
                             @if (MissingGrades(s) is { Count: > 0 } missing)
                             {
@@ -236,6 +242,17 @@
     private bool CanManage => Session.Has(PermissionCodes.AdminTestsManage);
     private bool CanActivate => Session.Has(PermissionCodes.AdminConfigActivate);
     private bool EditingActive => _currentIsActive;
+
+    /// <summary>The result type every listed subtest shares, when there are two or more; otherwise null (the column stays).</summary>
+    public static SubtestResultType? SharedResultType(IReadOnlyList<SubtestDefinitionDto> subtests) =>
+        subtests.Count >= 2 && subtests.All(x => x.ResultType == subtests[0].ResultType) ? subtests[0].ResultType : null;
+
+    public static string SharedTypeWords(SubtestResultType type) => type switch
+    {
+        SubtestResultType.GradedReaction => "graded reactions",
+        SubtestResultType.PickList => "pick lists",
+        _ => "free-text subtests"
+    };
 
     private List<SubtestDefinitionDto> Filtered => string.IsNullOrWhiteSpace(_filter)
         ? _items
