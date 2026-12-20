@@ -30940,3 +30940,22 @@ Transfusion › Compatibility was reviewed live. Nothing was recorded.
 - The only hard stop the page names is ABO/Rh incompatibility, an imminent patient-safety threat, so it stays a block.
 
 Nothing needed changing: clean tick 1 of 5. The OCD-095 build was the product owner's decision, not a finding of this loop, so it does not reset the count.
+
+## Iteration 1197 — End-user testing loop 3, tick 124: Lookback recall button says what it needs (2026-12-19)
+
+### Review
+
+Transfusion › Lookback / Trace was reviewed live. Nothing was recalled.
+
+- **Notifications still due** lists the open recipient notification: DIN, why, unit, patient, status, physician, opened, notify-by date and attempts, with Open chart, Open DIN and Record attempt.
+- **DIN lookback** and **Recipient traceback** are tabs.
+
+### Finding
+
+The red Recall all components button showed disabled beside Search, without saying why. Other pages name what a disabled action is waiting for, for example Compatibility's "Choose a patient, a specimen and a unit first."
+
+### Change
+
+While the button is disabled, it says what is missing: the DIN, a recall reason, or both. The confirmation step is unchanged.
+
+URS-BB-1207, FRS-BB-1326, TEST-BB-1477. This tick found an issue, so the count of clean ticks goes back to 0 of 5.

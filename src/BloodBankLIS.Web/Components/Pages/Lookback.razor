@@ -125,7 +125,11 @@ else
                 }
                 else
                 {
-                    <button class="btn btn-danger" disabled="@(_busy || string.IsNullOrWhiteSpace(_din) || string.IsNullOrWhiteSpace(_reason))" @onclick="() => _confirmRecall = true">Recall all components</button>
+                    <button class="btn btn-danger" disabled="@(_busy || RecallNeeds(_din, _reason) is not null)" @onclick="() => _confirmRecall = true">Recall all components</button>
+                    @if (!_busy && RecallNeeds(_din, _reason) is { } needs)
+                    {
+                        <span class="muted" data-recall-needs>@needs</span>
+                    }
                 }
             </div>
         </div>
@@ -705,4 +709,14 @@ else
             }
         }
     }
+
+    /// <summary>What Recall all components still needs, or null when it can go ahead (end-user testing loop 3 tick 124).</summary>
+    public static string? RecallNeeds(string? din, string? reason) =>
+        (string.IsNullOrWhiteSpace(din), string.IsNullOrWhiteSpace(reason)) switch
+        {
+            (true, true) => "Enter the DIN and a recall reason to recall.",
+            (true, false) => "Enter the DIN to recall.",
+            (false, true) => "Enter a recall reason to recall.",
+            _ => null
+        };
 }
