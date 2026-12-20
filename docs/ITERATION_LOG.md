@@ -31605,3 +31605,26 @@ The header held "Open Subtests" and "Open Tests" beside New phase. Tick 150 move
 - The HL7 pages' "Open HL7" sits in their tab row, not the header, and was left as it is.
 
 URS-BB-1233, FRS-BB-1352, TEST-BB-1500. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1230 — End-user testing loop 3, tick 154: clean (2026-12-20)
+
+### Check of tick 153
+
+Phases, Order & Test Rules, Facility Policy and Users were checked live.
+
+- Each header holds only the page's own actions (New phase; Rule reference and New rule; none; New user).
+- Each Related setup line lists the links that used to be header buttons.
+
+### Review
+
+The Version and Status columns on the 14 builder lists (Phases, Subtests, Tests, Test Groupers, Reflex Rules, Order & Test Rules, Specimen Types, Products, Modification Rules and others) were assessed. On seeded data they read "1" and "Active" on every row.
+
+### Assessment
+
+They were kept, which is not the shared-value pattern used for the ISBT list.
+
+- A draft row appears in these lists as soon as anyone starts an edit, so Status varies in normal use.
+- The version number is how a reviewer tells a changed definition apart for change control.
+- ISBT codes, by contrast, come from an import and are not edited in place.
+
+No issue was found. The count of clean ticks is 1 of 5.
