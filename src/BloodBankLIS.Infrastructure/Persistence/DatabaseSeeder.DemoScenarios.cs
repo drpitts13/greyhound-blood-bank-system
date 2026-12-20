@@ -911,8 +911,9 @@ public static partial class DatabaseSeeder
     }
 
     /// <summary>
-    /// Catalog of expiration offsets used by modification rules. 24H / 5D / 28D are
-    /// relative to modification time; 42D is relative to collection.
+    /// Catalog of expiration offsets used by modification rules. 4H / 6H / 24H / 5D / 14D / 28D are
+    /// relative to modification time; 42D / 365D / 3650D are relative to collection (loop 3 tick 157:
+    /// the common offsets are ready to pick; a code dates nothing until a modification rule selects it).
     /// </summary>
     private static async Task SeedExpirationModificationCodesAsync(BloodBankDbContext context, CancellationToken ct)
     {
@@ -948,6 +949,56 @@ public static partial class DatabaseSeeder
                     OffsetUnit = ExpirationOffsetUnit.Days,
                     RelativeTo = ExpirationRelativeTo.ModificationDateTime,
                     Description = "28 days from modification",
+                    IsActive = true,
+                    Version = 1
+                },
+                new ExpirationModificationCode
+                {
+                    Code = "4H",
+                    OffsetAmount = 4,
+                    OffsetUnit = ExpirationOffsetUnit.Hours,
+                    RelativeTo = ExpirationRelativeTo.ModificationDateTime,
+                    Description = "4 hours from modification",
+                    IsActive = true,
+                    Version = 1
+                },
+                new ExpirationModificationCode
+                {
+                    Code = "6H",
+                    OffsetAmount = 6,
+                    OffsetUnit = ExpirationOffsetUnit.Hours,
+                    RelativeTo = ExpirationRelativeTo.ModificationDateTime,
+                    Description = "6 hours from modification",
+                    IsActive = true,
+                    Version = 1
+                },
+                new ExpirationModificationCode
+                {
+                    Code = "14D",
+                    OffsetAmount = 14,
+                    OffsetUnit = ExpirationOffsetUnit.Days,
+                    RelativeTo = ExpirationRelativeTo.ModificationDateTime,
+                    Description = "14 days from modification",
+                    IsActive = true,
+                    Version = 1
+                },
+                new ExpirationModificationCode
+                {
+                    Code = "365D",
+                    OffsetAmount = 365,
+                    OffsetUnit = ExpirationOffsetUnit.Days,
+                    RelativeTo = ExpirationRelativeTo.CollectionDateTime,
+                    Description = "365 days from collection",
+                    IsActive = true,
+                    Version = 1
+                },
+                new ExpirationModificationCode
+                {
+                    Code = "3650D",
+                    OffsetAmount = 3650,
+                    OffsetUnit = ExpirationOffsetUnit.Days,
+                    RelativeTo = ExpirationRelativeTo.CollectionDateTime,
+                    Description = "3650 days from collection",
                     IsActive = true,
                     Version = 1
                 },

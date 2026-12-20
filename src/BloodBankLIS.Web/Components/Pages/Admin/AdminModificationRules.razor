@@ -170,7 +170,7 @@
     private bool CanActivate => Session.Has(PermissionCodes.AdminConfigActivate);
 
     private IEnumerable<ExpirationModificationCodeDto> ExpirationChoices =>
-        _expirationCodes.Where(c => c.IsActive || c.Id == _editing?.ExpirationModificationCodeId);
+        ExpirationModificationCodeDto.InTimeOrder(_expirationCodes.Where(c => c.IsActive || c.Id == _editing?.ExpirationModificationCodeId));
 
     // End-user testing loop 2 tick 48: the list named products by code only (E0336 → E0332), while the form's pickers
     // name them; the list now shows the product name under each code.

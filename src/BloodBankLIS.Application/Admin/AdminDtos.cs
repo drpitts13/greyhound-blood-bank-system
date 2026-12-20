@@ -419,6 +419,16 @@ public sealed record ExpirationModificationCodeDto(
 {
     public string DisplayLabel => FormatLabel(Code, OffsetAmount, OffsetUnit, RelativeTo);
 
+    /// <summary>Loop 3 tick 157: the offset in hours, so codes list shortest first (4H, 6H, 24H, 5D ...), not as text (14D, 24H, 28D, 3650D ...).</summary>
+    public int OffsetHours => OffsetUnit == ExpirationOffsetUnit.Hours ? OffsetAmount : OffsetAmount * 24;
+
+    /// <summary>Codes from modification first, then from collection, each shortest first.</summary>
+    public static List<ExpirationModificationCodeDto> InTimeOrder(IEnumerable<ExpirationModificationCodeDto> codes) =>
+        codes.OrderBy(c => c.RelativeTo == ExpirationRelativeTo.CollectionDateTime)
+            .ThenBy(c => c.OffsetHours)
+            .ThenBy(c => c.Code, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
     public static string FormatLabel(
         string code, int amount, ExpirationOffsetUnit unit, ExpirationRelativeTo relativeTo)
     {

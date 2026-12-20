@@ -31664,3 +31664,25 @@ The Tests builder's New test form was opened live and cancelled. The note under 
   - The only hard stop named is ABO/Rh incompatibility, an imminent patient-safety threat.
 
 No issue was found. The count of clean ticks is 1 of 5.
+
+## Iteration 1233 — End-user testing loop 3, tick 157: Common expiration offsets (2026-12-20)
+
+### Review
+
+Administration › Expiration codes was reviewed live (item 7, product modification setup).
+
+### Finding
+
+- Only four codes were loaded: 24H, 5D, 28D and 42D.
+- The page's own intro gives a 3650-day freeze dating as its example, yet no such code existed. A freeze, an open-system pool or thaw, or a deglycerolize rule therefore meant first building its code.
+- Codes were listed as text, so 14D came first and 4H came after 42D.
+
+### Change
+
+- Five common offsets are added once at startup: 4H, 6H and 14D from modification, and 365D and 3650D from collection.
+- Each is only a choice. It dates nothing until a modification rule selects it, so no dating decision is made here.
+- Expiration codes and the modification rule picker list codes from modification first, then from collection, each shortest first.
+- Checked live: all nine codes show on the page. The time ordering is not yet seen live.
+- Integration 1723/1723, Application 309/309 and Help 577/577 passed.
+
+URS-BB-1235, FRS-BB-1354, TEST-BB-1504, TEST-BB-1505. This tick found an issue, so the count of clean ticks goes back to 0 of 5.

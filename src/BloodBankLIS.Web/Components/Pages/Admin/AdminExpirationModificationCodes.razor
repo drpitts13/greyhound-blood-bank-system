@@ -146,7 +146,7 @@
     {
         _loading = true;
         var r = await Api.GetAdminExpirationCodesAsync();
-        _items = r.Value ?? new();
+        _items = ExpirationModificationCodeDto.InTimeOrder(r.Value ?? new());
         if (!r.Succeeded) _feedback = r.ToFeedback();
         _loading = false;
     }
