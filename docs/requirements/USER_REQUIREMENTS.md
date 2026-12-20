@@ -1221,3 +1221,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1213 | Each Print on the Printing page waits for what it prints and says what is missing. | P3 | FRS-BB-1332 |
 | URS-BB-1214 | The HL7 page says once why outbound messages are waiting when they all wait for the same reason. | P3 | FRS-BB-1333 |
 | URS-BB-1215 | An expired specimen does not offer crossmatch recording; to use it, the user extends its expiration first (medical director, 2026-12-20). | P1 | FRS-BB-1334 |
+| URS-BB-1216 | A disabled Issue unit button says what it waits for. | P3 | FRS-BB-1335 |

@@ -31186,3 +31186,29 @@ Interfaces › Instrument status & logs was reviewed live.
 - Admin setup and the simulator are a tab away.
 
 Nothing needed changing: clean tick 1 of 5. The medical director's crossmatch decision (iteration 1207) came in during this tick. It was a requested change, not a review finding, so it does not reset the count.
+
+## Iteration 1209 — End-user testing loop 3, tick 135: Issue unit says what it waits for (2026-12-20)
+
+### Review
+
+Transfusion › Issue & Transfuse was reviewed live.
+
+- The worklists have counts: Ready to issue, Second ABO/Rh, Retrospective 2, In transit 5, Issued units 6, Final disposition 6.
+- The forms are Issue, Ward receipt, Return and Transfusion.
+- The open massive transfusion protocol card says it has been idle 43 d 17 h and suggests closing it.
+- The Issue form was opened. Nothing was issued.
+
+### Finding
+
+**Issue unit** was disabled with no word on why. Other forms (Compatibility, Printing) name what is missing.
+
+### Change
+
+A muted note beside the button says what Issue waits for:
+
+- "Choose a unit and a patient first.", "Choose a unit first." or "Choose a patient first."
+- "Print the P-tag and scan its ID first.", when the facility requires the P-tag scan.
+
+It shows for Sign & issue (override) as well.
+
+URS-BB-1216, FRS-BB-1335, TEST-BB-1486. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
