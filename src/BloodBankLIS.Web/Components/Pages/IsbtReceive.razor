@@ -13,8 +13,8 @@
     <InventoryDeskRibbon Current="InventoryDeskRibbon.Desk.Isbt" />
     <h1>ISBT 128 component receive</h1>
     <p class="muted">
-        Manual structured entry and scanner session intake normalize to one canonical component.
-        Placeholder ABO/product codes require ICCBBA validation before clinical use.
+        Receive units from a delivery by scanning their labels or typing the label fields.
+        Codes still marked placeholder need your ICCBBA licensed extract before clinical use.
     </p>
 
     <Outcome Value="_feedback" />
@@ -49,7 +49,7 @@
                     <option value="0">— select —</option>
                     @foreach (var delivery in _openDeliveries)
                     {
-                        <option value="@delivery.Id">@delivery.Id — @delivery.SupplierNameLabel@(string.IsNullOrWhiteSpace(delivery.PackingListNumber) ? "" : $" ({delivery.PackingListNumber})")</option>
+                        <option value="@delivery.Id">@DeliveryOptionText(delivery)</option>
                     }
                 </select>
             </div>
@@ -440,5 +440,18 @@ Valid: @_session.Validation?.Valid</pre>
         {
             _busy = false;
         }
+    }
+
+    /// <summary>
+    /// An open delivery as a receiver knows it: supplier, packing list, arrival date and how many units are in
+    /// (end-user testing loop 3 tick 121: the option began with the delivery's database id).
+    /// </summary>
+    public static string DeliveryOptionText(OpenDeliveryDto delivery)
+    {
+        var parts = new List<string> { delivery.SupplierNameLabel };
+        if (!string.IsNullOrWhiteSpace(delivery.PackingListNumber)) parts.Add($"packing list {delivery.PackingListNumber}");
+        parts.Add($"arrived {delivery.ReceivedUtc.ToLocalTime():yyyy-MM-dd}");
+        parts.Add(delivery.ExpectedQuantity > 0 ? $"{delivery.ReceivedQuantity} of {delivery.ExpectedQuantity} received" : $"{delivery.ReceivedQuantity} received");
+        return string.Join(" · ", parts);
     }
 }

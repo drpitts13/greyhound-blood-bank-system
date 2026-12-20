@@ -30861,3 +30861,25 @@ Storage temperatures (`/storage-temps`) was reviewed live with the seeded readin
 - **Record a reading** takes the location, the reading in °C and a comment. The header links to the temperature history report and to managing refrigerators and freezers.
 
 Nothing needed changing: clean tick 1 of 5.
+
+## Iteration 1193 — End-user testing loop 3, tick 121: ISBT Receive intro and delivery names (2026-12-19)
+
+### Review
+
+Inventory › ISBT Receive was reviewed live. Nothing was received.
+
+- The desk ribbon links Inventory, ISBT Receive, Modify and Retype.
+- **Manual entry** takes the DIN, ABO/RhD code, product code, collection type, division, expiry, appearance, receipt temperature (1–10 °C; out-of-range units are not received), count and donation type, with Release to Available.
+- **Scanner session** is offered alongside.
+
+### Findings
+
+- The intro was jargon: "Manual structured entry and scanner session intake normalize to one canonical component."
+- Each open delivery began with its database id, for example "3 — American Red Cross (PL-UAT-2)".
+
+### Change
+
+- The intro now says what the page does and that placeholder codes need the licensed extract.
+- A delivery reads as supplier · packing list · arrival date · units received of expected.
+
+URS-BB-1204, FRS-BB-1323, TEST-BB-1471. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
