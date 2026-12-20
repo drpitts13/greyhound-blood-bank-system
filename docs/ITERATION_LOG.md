@@ -31799,3 +31799,16 @@ Inventory › ISBT Receive was reviewed live (item 8). Nothing was received.
 - Release to Available notes when a unit stays Received for retype.
 
 No issue was found. The count of clean ticks is 1 of 5.
+
+## Iteration 1240 — End-user testing loop 3, tick 164: clean (2026-12-20)
+
+### Review
+
+Administration › Products' New product form was opened live and cancelled without saving (items 7 and 8). It offers:
+
+- all component classes, shelf life, and the crossmatch, ABO, Rh and retype requirements;
+- the ABO and Rh compatibility grids, which load the standard for the chosen class and can be reset to it;
+- product attributes;
+- an ISBT 128 code box that suggests all 51 loaded codes with their descriptions as the admin types.
+
+No issue was found. The count of clean ticks is 2 of 5.
