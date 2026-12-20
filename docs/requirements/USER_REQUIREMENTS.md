@@ -1223,3 +1223,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1215 | An expired specimen does not offer crossmatch recording; to use it, the user extends its expiration first (medical director, 2026-12-20). | P1 | FRS-BB-1334 |
 | URS-BB-1216 | A disabled Issue unit button says what it waits for. | P3 | FRS-BB-1335 |
 | URS-BB-1217 | An open antibody workup can be opened from its row without scrolling sideways. | P3 | FRS-BB-1336 |
+| URS-BB-1218 | The RhIG queue opens with a short intro, with the details a click away. | P3 | FRS-BB-1337 |

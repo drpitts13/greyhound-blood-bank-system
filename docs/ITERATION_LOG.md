@@ -31234,3 +31234,27 @@ The row had three buttons: Open Chart, Open Specimens and Open workup. At the pa
 - The row keeps the single Open workup button.
 
 URS-BB-1217, FRS-BB-1336, TEST-BB-1487. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1211 — End-user testing loop 3, tick 137: RhIG queue short intro (2026-12-20)
+
+### Check of tick 136
+
+The Antibody ID worklist was checked live. The row has the single Open workup button, and "Interpret" links to /patients/4/antibody-id/1. The table is still slightly wider than the pane, but the workup opens from the visible Next link.
+
+### Review
+
+Patients & Testing › RhIG was reviewed live.
+
+- RhIG lots show received, given and left, with Retire.
+- A lot recall lookup.
+- Open evaluations show the give-by time (with a note when the facility window is unset), the decision, the suggestion and what each still needs.
+
+### Finding
+
+The page opened with a five-sentence paragraph explaining To give, Ready and Suggested.
+
+### Change
+
+A one-line intro, "RhIG evaluations not yet completed, and candidates still to give, oldest event first. Open a chart to finish one." The details are in a collapsed How it works, as on the other pages.
+
+URS-BB-1218, FRS-BB-1337, TEST-BB-1488. This tick found an issue, so the count of clean ticks stays at 0 of 5.
