@@ -30923,3 +30923,20 @@ The product owner chose "allow an override" (2026-12-19). It is built as the fac
 - **Docs:** the help for Facility Policies, Tests and Test Worklist is updated. OCD-095 is moved to decided and added to the settings table.
 
 URS-BB-1206, FRS-BB-1325, TEST-BB-1473 to 1476.
+
+## Iteration 1196 — End-user testing loop 3, tick 123: Compatibility clean (1/5) (2026-12-19)
+
+### Checks of earlier changes
+
+- **Tick 122:** Blood orders to prepare opens with its one-line intro, and How it works is collapsed.
+- **OCD-095 (iteration 1195):** Facility Policies › Result lists *Override a specimen type the test does not accept* (`Result.SpecimenTypeOverride`, true, Medical director / OCD-095) with its description.
+
+### Review
+
+Transfusion › Compatibility was reviewed live. Nothing was recorded.
+
+- **Record crossmatch** takes the unit, patient, specimen, method, test, result and a comment. Electronic is marked off at this facility, and the button says what is missing.
+- **Allocate unit** reserves a unit for a patient, with the specimen optional.
+- The only hard stop the page names is ABO/Rh incompatibility, an imminent patient-safety threat, so it stays a block.
+
+Nothing needed changing: clean tick 1 of 5. The OCD-095 build was the product owner's decision, not a finding of this loop, so it does not reset the count.
