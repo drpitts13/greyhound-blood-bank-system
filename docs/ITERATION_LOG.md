@@ -31441,3 +31441,15 @@ Eight QC rows each ended "You performed it: another person reviews it."
 A note above the table gives it once: "You performed 8 of these QC readings: another person reviews them." The rows drop the sentence. A single such row keeps it. The API text is unchanged.
 
 URS-BB-1226, FRS-BB-1345, TEST-BB-1496. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1221 — End-user testing loop 3, tick 147: Instrument simulator clean (1/5) (2026-12-20)
+
+### Check of tick 146
+
+The Supervisor Queue was checked live. It shows "You performed 8 of these QC readings: another person reviews them." once, and no row repeats it.
+
+### Review
+
+Interfaces › Instrument simulator was reviewed live. It has a one-line intro, a link back to Status & logs, and a single form: interface, assay (Group, Screen, Crossmatch, DAT, Weak D, Donor, GroupScreen), specimen and patient IDs, Preview and Send.
+
+Nothing needed changing: clean tick 1 of 5.
