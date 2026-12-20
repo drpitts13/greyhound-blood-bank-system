@@ -1500,6 +1500,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1490 | U | `StoreTubesIntroTests.StoreTubes_ShortIntro_DetailsCollapsed` | URS-BB-1220 / FRS-BB-1339 |
 | TEST-BB-1491 | U | `WorklistSharedBlockReasonTests.SharedBlockReason_ShownOnce` | URS-BB-1221 / FRS-BB-1340 |
 | TEST-BB-1492 | U | `PatientListRowTests.PatientList_OnlyNonActiveStatusShown_NoPerRowLookback` | URS-BB-1222 / FRS-BB-1341 |
+| TEST-BB-1493 | U | `UnitsExpiredAlertTests.ExpiredAlert_CountedWords_NotUnitParens` | URS-BB-1223 / FRS-BB-1342 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

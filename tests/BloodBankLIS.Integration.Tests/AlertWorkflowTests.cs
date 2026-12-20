@@ -470,7 +470,7 @@ public class AlertWorkflowTests : IDisposable
         Assert.False(await scanner.RaiseUnitsExpiredAsync(0, _factory.Clock.UtcNow));
         Assert.True(await scanner.RaiseUnitsExpiredAsync(3, _factory.Clock.UtcNow));
         var expired = await c.Alerts.SingleAsync(a => a.Source == AlertRule.UnitsExpired);
-        Assert.Equal("3 unit(s) expired", expired.Title);
+        Assert.Equal("3 units expired", expired.Title);
         Assert.DoesNotContain("reserved for patients", expired.Message);
 
         // TEST-BB-359: the alert says when expired units were reserved for patients.

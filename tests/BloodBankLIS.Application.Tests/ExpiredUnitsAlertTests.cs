@@ -25,10 +25,10 @@ public class ExpiredUnitsAlertTests
     {
         Assert.Equal("8 unit(s) expired", ExpiredUnitsAlert.Now(Raised(), new Dictionary<string, int> { ["20261110150814"] = 8 })!.Title);
         var partly = ExpiredUnitsAlert.Now(Raised(), new Dictionary<string, int> { ["20261110150814"] = 2 })!;
-        Assert.Equal("2 of 8 expired unit(s) still to remove", partly.Title);
+        Assert.Equal("2 of 8 expired units still to remove", partly.Title);
         var later = Raised();
         later.Title = partly.Title;
-        Assert.Equal("1 of 8 expired unit(s) still to remove", ExpiredUnitsAlert.Now(later, new Dictionary<string, int> { ["20261110150814"] = 1 })!.Title);
+        Assert.Equal("1 of 8 expired units still to remove", ExpiredUnitsAlert.Now(later, new Dictionary<string, int> { ["20261110150814"] = 1 })!.Title);
         Assert.Null(ExpiredUnitsAlert.Now(Raised(), new Dictionary<string, int> { ["20261110150814"] = 0 }));
         Assert.Null(ExpiredUnitsAlert.Now(Raised(), new Dictionary<string, int> { ["20261111150000"] = 3 }));
     }

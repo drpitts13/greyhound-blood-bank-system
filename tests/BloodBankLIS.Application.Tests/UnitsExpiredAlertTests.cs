@@ -14,7 +14,7 @@ public class UnitsExpiredAlertTests
     {
         var alert = AlertScanner.UnitsExpiredAlert(2, Swept, 2, ["W0001 for MRN0001", "W0002 for MRN0007"]);
         Assert.Equal(AlertSeverity.Critical, alert.Severity);
-        Assert.Equal("2 unit(s) expired, 2 reserved for patients", alert.Title);
+        Assert.Equal("2 units expired, 2 reserved for patients", alert.Title);
         Assert.Contains("reserved for patients (W0001 for MRN0001, W0002 for MRN0007); those reservations have ended", alert.Message);
         Assert.Equal("/blood-orders", alert.Link);
 
@@ -24,8 +24,23 @@ public class UnitsExpiredAlertTests
 
         var plain = AlertScanner.UnitsExpiredAlert(3, Swept, 0, []);
         Assert.Equal(AlertSeverity.Warning, plain.Severity);
-        Assert.Equal("3 unit(s) expired", plain.Title);
+        Assert.Equal("3 units expired", plain.Title);
         Assert.DoesNotContain("reserved", plain.Message);
         Assert.Equal("/inventory/discard-expired", plain.Link);
+    }
+
+    // TEST-BB-1493 (end-user testing loop 3 tick 143): counts read as words: "1 unit expired", "It was reserved for a
+    // patient", and "1 of them was reserved", never "unit(s)" or "1 of them were".
+    [Fact]
+    public void ExpiredAlert_CountedWords_NotUnitParens()
+    {
+        var one = AlertScanner.UnitsExpiredAlert(1, Swept, 1, ["W0001 for MRN0001"]);
+        Assert.Equal("1 unit expired, 1 reserved for patients", one.Title);
+        Assert.Contains("moved 1 unit to Expired", one.Message);
+        Assert.Contains("Remove it from storage. It was reserved for a patient (W0001 for MRN0001); that reservation has ended.", one.Message);
+
+        var some = AlertScanner.UnitsExpiredAlert(4, Swept, 1, ["W0002 for MRN0002"]);
+        Assert.Contains("1 of them was reserved for a patient (W0002 for MRN0002)", some.Message);
+        Assert.DoesNotContain("unit(s)", some.Title + some.Message);
     }
 }

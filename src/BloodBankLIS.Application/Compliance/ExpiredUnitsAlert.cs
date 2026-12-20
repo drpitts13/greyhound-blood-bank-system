@@ -52,6 +52,6 @@ public static class ExpiredUnitsAlert
             return same;
         }
 
-        return same with { Title = $"{left} of {swept} expired unit(s) still to remove" + (alert.Title.Contains("reserved for patients", StringComparison.Ordinal) ? " (some were reserved for patients)" : string.Empty) };
+        return same with { Title = $"{left} of {swept} expired units still to remove" + (alert.Title.Contains("reserved for patients", StringComparison.Ordinal) ? " (some were reserved for patients)" : string.Empty) };
     }
 }

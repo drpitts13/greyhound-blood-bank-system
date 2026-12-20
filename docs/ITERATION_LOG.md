@@ -31366,3 +31366,25 @@ Patients & Testing › Patients was reviewed live. It has the unidentified-patie
 - Merged or Inactive, and Deceased, show as badges beside the name.
 
 URS-BB-1222, FRS-BB-1341, TEST-BB-1492. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1217 — End-user testing loop 3, tick 143: Expired-unit alert wording (2026-12-20)
+
+### Check of tick 142
+
+The Patients list was checked live. The columns are MRN, Name, DOB, Sex, Location, ABO/Rh and Alerts. Only MRN0024 shows a Merged badge, and there is no Open Lookback.
+
+### Review
+
+Alerts was reviewed live. It is sorted most severe first, with category filters and counts. Each title links to where it is acted on: Blood orders, Storage temps, Discard expired, Minimum stock, the chart or Reagent QC. Reagent QC alerts are grouped with Show each and Acknowledge all.
+
+### Finding
+
+Expired-unit alerts read "1 unit(s) expired, 1 reserved for patients … 1 of them were reserved for patients; those reservations have ended".
+
+"MRN MRN0022" in other titles comes from the demo MRNs starting with "MRN", so it was left alone.
+
+### Change
+
+The sweep alert counts in words: "1 unit expired", "Remove it from storage. It was reserved for a patient …; that reservation has ended", "1 of them was reserved", and "N units". A partly cleared alert reads "N of M expired units still to remove". Alerts already raised keep their stored text. The existing tests were updated to the new wording.
+
+URS-BB-1223, FRS-BB-1342, TEST-BB-1493. This tick found an issue, so the count of clean ticks stays at 0 of 5.

@@ -263,11 +263,18 @@ public sealed class AlertScanner
             AlertRule.UnitsExpired,
             $"EXPIRED:{sweptUtc:yyyyMMddHHmmss}",
             reservationsEnded > 0 ? AlertSeverity.Critical : AlertSeverity.Warning,
-            reservationsEnded > 0 ? $"{count} unit(s) expired, {reservationsEnded} reserved for patients" : $"{count} unit(s) expired",
-            $"The scheduled sweep moved {count} unit(s) to Expired at {ClinicalTimeText.Local(sweptUtc)}. Remove them from storage." +
+            // Loop 3 tick 143: counted words, not "unit(s)" and "1 of them were".
+            reservationsEnded > 0 ? $"{Units(count)} expired, {reservationsEnded} reserved for patients" : $"{Units(count)} expired",
+            $"The scheduled sweep moved {Units(count)} to Expired at {ClinicalTimeText.Local(sweptUtc)}. Remove {(count == 1 ? "it" : "them")} from storage." +
             (reservationsEnded > 0
-                ? $" {reservationsEnded} of them were reserved for patients{who}; those reservations have ended. Reserve replacement units."
+                ? (count == 1
+                    ? $" It was reserved for a patient{who}; that reservation has ended. Reserve a replacement unit."
+                    : reservationsEnded == 1
+                        ? $" 1 of them was reserved for a patient{who}; that reservation has ended. Reserve a replacement unit."
+                        : $" {reservationsEnded} of them were reserved for patients{who}; those reservations have ended. Reserve replacement units.")
                 : string.Empty),
             reservationsEnded > 0 ? "/blood-orders" : ExpiredUnitsAlert.DiscardLink);
     }
+
+    private static string Units(int n) => n == 1 ? "1 unit" : $"{n} units";
 }
