@@ -31812,3 +31812,17 @@ Administration › Products' New product form was opened live and cancelled with
 - an ISBT 128 code box that suggests all 51 loaded codes with their descriptions as the admin types.
 
 No issue was found. The count of clean ticks is 2 of 5.
+
+## Iteration 1241 — End-user testing loop 3, tick 165: clean (2026-12-20)
+
+### Review
+
+Transfusion › Issue & Transfuse was reviewed live (items 1 and 5). Nothing was issued.
+
+- The intro is one line, with How it works collapsed.
+- The worklist tabs (Ready to issue, Second ABO/Rh, Retrospective, In transit, Issued units, Final disposition) show counts only where something waits.
+- The forms (Issue, Ward receipt, Return, Transfusion) are one click away.
+- The massive transfusion banner is short and says when to close it.
+- The "Demo cooler (not validated)" pack is seeded demo history, not a path that packing now allows.
+
+No issue was found. The count of clean ticks is 3 of 5.
