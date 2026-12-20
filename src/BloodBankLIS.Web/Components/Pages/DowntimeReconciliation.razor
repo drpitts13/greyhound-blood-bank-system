@@ -153,7 +153,7 @@ else
                     <td><a href="/instruments">Open Instruments</a></td>
                 </tr>
                 <tr>
-                    <td>Pending outbound HL7 (received, errored, or nacked)</td>
+                    <td>Outbound HL7 not yet accepted (waiting, errored, or rejected by the receiver)</td>
                     <td class="mono">@Work(_snap.PendingOutboundHl7)</td>
                     <td><a href="/hl7">Open HL7</a></td>
                 </tr>
@@ -201,9 +201,15 @@ else
             </tbody>
         </table>
         </div>
-        <p class="muted" style="margin-top:.75rem;">
-            Audit chain <span class="mono">@_snap.AuditChainCode</span>: @_snap.AuditChainMessage
-        </p>
+        @* Loop 3 tick 129: the check's result in words; its rule code stays as a tooltip for IT. *@
+        @if (_snap.AuditChainCode == AuditHashChainRule.OkCode)
+        {
+            <p class="muted" style="margin-top:.75rem;" title="@_snap.AuditChainCode" data-audit-chain>Audit trail intact: @_snap.AuditChainMessage</p>
+        }
+        else
+        {
+            <div class="alert alert-error" style="margin-top:.75rem;" title="@_snap.AuditChainCode" data-audit-chain>Audit trail check failed: @_snap.AuditChainMessage Tell IT before relying on the audit trail.</div>
+        }
         <p class="muted">Enter paper downtime records by hand, following the facility's downtime procedure.</p>
     </div>
 }

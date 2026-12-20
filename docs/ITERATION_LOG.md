@@ -31038,3 +31038,29 @@ The entity type filter read "Reagent daily qc", "Rhig evaluation", "Rhig lot", "
 QC, RhIG, Rh and RhD join the shared acronym list. The rule that reads "ABO Rh" as ABO/Rh is kept. This applies wherever code names are shown in words, not only the Audit Trail.
 
 URS-BB-1210, FRS-BB-1329, TEST-BB-1480. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1202 — End-user testing loop 3, tick 129: Downtime snapshot wording (2026-12-19)
+
+### Check of tick 128
+
+The Audit Trail entity filter was checked live. It reads "ISBT ABO RhD code", "Product Rh compatibility", "Reagent daily QC", "RhIG evaluation" and "RhIG lot".
+
+### Review
+
+Quality › Downtime Snapshot was reviewed live.
+
+- The page prints the downtime patient summary and records outages, with the paper issues and results back-entered in each.
+- Each queue count links to where to work it.
+
+### Findings
+
+- The audit check read "Audit chain AUDIT-CHAIN-OK: …", showing the rule code. A failed check would have looked the same, in grey.
+- One queue read "Pending outbound HL7 (received, errored, or nacked)".
+
+### Change
+
+- An intact chain reads "Audit trail intact: …".
+- A failed check is a red alert, "Audit trail check failed: … Tell IT before relying on the audit trail." In both cases the code is only a tooltip.
+- The HL7 row reads "Outbound HL7 not yet accepted (waiting, errored, or rejected by the receiver)".
+
+URS-BB-1211, FRS-BB-1330, TEST-BB-1481. This tick found an issue, so the count of clean ticks stays at 0 of 5.

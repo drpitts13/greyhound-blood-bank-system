@@ -1216,3 +1216,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1208 | The reaction board shows a report due date only when a written report is due. | P3 | FRS-BB-1327 |
 | URS-BB-1209 | The deviation list shows the start of a long description, with the full text a click away. | P3 | FRS-BB-1328 |
 | URS-BB-1210 | Names shown from code use the blood bank spelling of QC, RhIG, Rh and RhD. | P3 | FRS-BB-1329 |
+| URS-BB-1211 | The downtime snapshot says in plain words whether the audit trail is intact and what outbound HL7 is still pending. | P3 | FRS-BB-1330 |
