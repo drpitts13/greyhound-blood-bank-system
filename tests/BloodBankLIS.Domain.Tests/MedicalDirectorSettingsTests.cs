@@ -18,7 +18,7 @@ public class MedicalDirectorSettingsTests
     [Theory]
     [InlineData(FacilityPolicyKeys.DeviationFdaReportabilityToClose, "2")]
     [InlineData(FacilityPolicyKeys.RetrospectiveIncompatibleOpensDeviation, "true")]
-    [InlineData(FacilityPolicyKeys.RetrospectiveCrossmatchOnExpiredSpecimen, "true")]
+    [InlineData(FacilityPolicyKeys.RetrospectiveCrossmatchOnExpiredSpecimen, "false")]
     [InlineData(FacilityPolicyKeys.EmergencyReleaseBeforeSpecimen, "true")]
     [InlineData(FacilityPolicyKeys.ReactionWorkupOnExpiredSpecimen, "true")]
     [InlineData(FacilityPolicyKeys.ReactionCloseRequiresConclusion, "true")]

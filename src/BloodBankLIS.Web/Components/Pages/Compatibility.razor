@@ -68,8 +68,9 @@
                         Placeholder="Search MRN or name" />
                 </div>
                 <div class="field"><label>Specimen</label>
+                    @* Medical director, 2026-12-20: an expired specimen is not offered for a crossmatch; extend its expiration on the chart. *@
                     <FilterableComboBox TItem="SpecimenDto" TValue="long?"
-                        Items="_xmSpecimens"
+                        Items="XmSpecimensOffered"
                         @bind-Value="XmSpecimenId"
                         DisplayText="@FormatSpecimen"
                         ItemValue="@(s => s.Id)"
@@ -115,7 +116,7 @@
                 <span class="muted" style="margin-left:.5rem;" data-xm-missing>@xmMissing</span>
                 @if (_xm.PatientId != 0 && _xm.SpecimenId == 0 && CrossmatchMissingText.NoCurrentSpecimen(_xmSpecimens, DateTime.UtcNow))
                 {
-                    <a class="btn btn-ghost btn-sm" href="@($"/patients/{_xm.PatientId}?tab=specimens")" data-xm-open-specimens>Open chart · Specimens</a>
+                    <a class="btn btn-ghost btn-sm" href="@($"/patients/{_xm.PatientId}?tab=specimens")" data-xm-open-specimens>@(_xmSpecimens.Any(s => IsExpired(s)) ? "Extend on chart · Specimens" : "Open chart · Specimens")</a>
                 }
             }
             @if (_lastCrossmatch is not null)
@@ -298,6 +299,8 @@
 
     protected override async Task OnInitializedAsync()
     {
+        var retroPolicy = await Api.GetFacilityPolicyFlagAsync(FacilityPolicyKeys.RetrospectiveCrossmatchOnExpiredSpecimen);
+        _retroOnExpiredAllowed = retroPolicy.Succeeded && retroPolicy.Value?.Enabled == true;
         var exmPolicy = await Api.GetFacilityPolicyFlagAsync(FacilityPolicyKeys.AllowElectronicCrossmatch);
         _facilityAllowsExm = exmPolicy.Succeeded ? exmPolicy.Value?.Enabled == true : null;
         var patients = await Api.GetPatientsAsync();
@@ -356,12 +359,22 @@
         }
     }
 
+    private static bool IsExpired(SpecimenDto s) =>
+        s.Status == SpecimenStatus.Expired || s.ExpiresUtc is DateTime e && e <= DateTime.UtcNow;
+
+    // OCD-050 (default off): the retrospective crossmatch may use the expired pre-transfusion specimen only when the facility allows it.
+    private bool _retroOnExpiredAllowed;
+
+    /// <summary>The specimens offered for a crossmatch: expired ones only on the retrospective path when OCD-050 is on.</summary>
+    public static IReadOnlyList<SpecimenDto> CrossmatchSpecimenChoices(IEnumerable<SpecimenDto> specimens, bool retrospectiveOnExpiredAllowed) =>
+        retrospectiveOnExpiredAllowed ? specimens.ToList() : specimens.Where(s => !IsExpired(s)).ToList();
+
+    private IReadOnlyList<SpecimenDto> XmSpecimensOffered => CrossmatchSpecimenChoices(_xmSpecimens, _fromRetro && _retroOnExpiredAllowed);
+
     private void PreferCurrentSpecimen()
     {
-        var preferred = _xmSpecimens.FirstOrDefault(s =>
-            s.Status == SpecimenStatus.Accepted
-            && (s.ExpiresUtc is null || s.ExpiresUtc > DateTime.UtcNow))
-            ?? _xmSpecimens.FirstOrDefault();
+        var preferred = XmSpecimensOffered.FirstOrDefault(s => s.Status == SpecimenStatus.Accepted && !IsExpired(s))
+            ?? XmSpecimensOffered.FirstOrDefault();
         if (preferred is null) return;
         if (_xm.SpecimenId == 0) _xm.SpecimenId = preferred.Id;
         if (_alloc.SpecimenId == 0) _alloc.SpecimenId = preferred.Id;

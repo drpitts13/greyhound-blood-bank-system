@@ -238,7 +238,7 @@ public sealed class FacilityPolicyService
         GetBoolAsync(FacilityPolicyKeys.RetrospectiveIncompatibleOpensDeviation, true, ct);
 
     public Task<bool> GetRetrospectiveCrossmatchOnExpiredSpecimenAsync(CancellationToken ct = default) =>
-        GetBoolAsync(FacilityPolicyKeys.RetrospectiveCrossmatchOnExpiredSpecimen, true, ct);
+        GetBoolAsync(FacilityPolicyKeys.RetrospectiveCrossmatchOnExpiredSpecimen, false, ct);
 
     public Task<bool> GetEmergencyReleaseBeforeSpecimenAsync(CancellationToken ct = default) =>
         GetBoolAsync(FacilityPolicyKeys.EmergencyReleaseBeforeSpecimen, true, ct);

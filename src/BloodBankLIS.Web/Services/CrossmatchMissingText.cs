@@ -54,7 +54,7 @@ public static class CrossmatchMissingText
             .FirstOrDefault();
         return latestExpired is null
             ? "a specimen (this patient has no accepted specimen: collect a new one and accession it on the chart)"
-            : $"a specimen (this patient has no current one: the latest, {latestExpired.AccessionNumber}, expired {ClinicalTimeText.Local(latestExpired.ExpiresUtc!.Value)}; collect a new one and accession it on the chart)";
+            : $"a specimen (this patient has no current one: the latest, {latestExpired.AccessionNumber}, expired {ClinicalTimeText.Local(latestExpired.ExpiresUtc!.Value)}; extend its expiration on the chart to use it, or collect a new one)";
     }
 
     private static bool IsCurrent(SpecimenDto s, DateTime nowUtc) =>

@@ -27,6 +27,8 @@ public static class ReferenceEndpoints
         FacilityPolicyKeys.SpecimenRetentionDays,
         // The chart offers Extend on an expired tube only while the medical director may extend expiration.
         FacilityPolicyKeys.SpecimenAllowExpirationExtension,
+        // Compatibility offers an expired pre-transfusion specimen for a retrospective crossmatch only while OCD-050 is on.
+        FacilityPolicyKeys.RetrospectiveCrossmatchOnExpiredSpecimen,
         FacilityPolicyKeys.SpecimenAutoDiscard,
         // The deviation form checks closing against the facility's FDA reportability setting (OCD-090).
         FacilityPolicyKeys.DeviationFdaReportabilityToClose,

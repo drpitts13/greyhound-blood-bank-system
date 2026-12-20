@@ -25,7 +25,7 @@ public class CrossmatchMissingTextTests
         var expired = Now.AddDays(-7);
         var tubes = new[] { Tube("ACC0022", Now.AddDays(-10)), Tube("ACC-DEMO-RCV1", expired) };
         Assert.Equal(
-            $"Choose a specimen (this patient has no current one: the latest, ACC-DEMO-RCV1, expired {ClinicalTimeText.Local(expired)}; collect a new one and accession it on the chart) and a unit first.",
+            $"Choose a specimen (this patient has no current one: the latest, ACC-DEMO-RCV1, expired {ClinicalTimeText.Local(expired)}; extend its expiration on the chart to use it, or collect a new one) and a unit first.",
             CrossmatchMissingText.For(true, false, false, tubes, Now));
         Assert.True(CrossmatchMissingText.NoCurrentSpecimen(tubes, Now));
 

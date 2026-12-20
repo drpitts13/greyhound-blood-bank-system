@@ -31137,3 +31137,34 @@ Waiting to send listed 13 DFTs. Each repeated "No enabled outbound interface is 
 When two or more messages wait for the same reason, a warning gives it once ("All 13: …"). For no interface, one Set up an interface link goes with it. The Why column and the per-row links drop. Mixed reasons keep them per row. This was checked live: the warning shows with one link, and a row reads "DFT · CTRL-DFT-BPAM-BB-RBC-ISSUE-4 · 46 d · View".
 
 URS-BB-1214, FRS-BB-1333, TEST-BB-1484. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1207 — Expired specimens do not offer crossmatch recording (medical director, 2026-12-20)
+
+### Decision
+
+The medical director decided: "Expired samples should not give the option for recording crossmatches. If a specimen that is expired is to be used, the user needs to extend the expiration of the specimen."
+
+### What was there
+
+- The server already refused a crossmatch on an expired specimen (`XM-SPEC-EXPIRED`), telling the user to collect a new one.
+- Compatibility's specimen picker still listed expired tubes, as "(Expired …)".
+- When no current specimen existed, the picker preselected the first tube, which could be an expired one.
+- OCD-050 (on by default) let the retrospective crossmatch after emergency release use the expired pre-transfusion specimen as an exception.
+
+### Change
+
+- The crossmatch specimen picker leaves out expired specimens and never preselects one (`Compatibility.CrossmatchSpecimenChoices`).
+- OCD-050 now defaults off, per this decision. A facility that turns it on gets the expired pre-transfusion specimen offered on the retrospective path only. The policy key is readable by the page for this.
+- `XM-SPEC-EXPIRED` now says: "To crossmatch on it, extend its expiration on the patient's chart (Specimens tab) first; otherwise collect a new specimen."
+- The missing-specimen hint says to extend the latest expired specimen or collect a new one. Its link reads **Extend on chart · Specimens**. Extension is allowed by default (*Medical director may extend tube expiration*).
+- Updated OPEN_CLINICAL_DECISIONS (OCD-050 revised), facility-policies.md and compatibility.md.
+
+### Not changed
+
+OCD-091's *Paper crossmatch on a specimen expired since* (default 1) is unchanged. The same setting decides whether such a specimen counts for a downtime back-entry issue, so changing it would also change issuing. In the screen it is moot now, because the picker offers no expired specimen. Its server path stays until the medical director says whether it should go too.
+
+### Checks
+
+This was checked live on MRN0022, whose specimens are all expired. No specimen is preselected, the hint names ACC-DEMO-RCV1 and says to extend it or collect a new one, and the link reads Extend on chart · Specimens. Domain 2549, Application 306, Help 558 and Integration 1722 all passed.
+
+URS-BB-1215, FRS-BB-1334, TEST-BB-1485.

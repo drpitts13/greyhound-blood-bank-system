@@ -17,7 +17,8 @@ public class CrossmatchSpecimenRuleTests
         Assert.Equal(CrossmatchSpecimenRule.Code, result.Code);
         // Pass 128: on-screen messages give the local time, as the pages do.
         Assert.Contains($"Specimen ACC-1 expired at {ClinicalTimeText.Local(Now.AddMinutes(-1))}.", result.Message);
-        Assert.Contains("Collect a new specimen", result.Message);
+        // Medical director, 2026-12-20: the next step is to extend the specimen's expiration on the chart.
+        Assert.Contains("extend its expiration on the patient's chart (Specimens tab)", result.Message);
     }
 
     [Fact]

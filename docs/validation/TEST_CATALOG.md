@@ -1492,6 +1492,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1482 | U | `BillingSharedDftReasonTests.SharedWaitingReason_OnlyWhenEveryUnsentDftWaitsForTheSameReason` | URS-BB-1212 / FRS-BB-1331 |
 | TEST-BB-1483 | U | `PrintingNeedsHintTests.PrintButtons_WaitForTheirField` | URS-BB-1213 / FRS-BB-1332 |
 | TEST-BB-1484 | U | `Hl7SharedWaitingReasonTests.WaitingMessages_SharedReasonShownOnce` | URS-BB-1214 / FRS-BB-1333 |
+| TEST-BB-1485 | U | `CrossmatchExpiredSpecimenChoiceTests.ExpiredSpecimens_AreNotOffered_UnlessTheRetrospectiveExceptionIsOn` | URS-BB-1215 / FRS-BB-1334 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).
