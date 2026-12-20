@@ -1503,6 +1503,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1493 | U | `UnitsExpiredAlertTests.ExpiredAlert_CountedWords_NotUnitParens` | URS-BB-1223 / FRS-BB-1342 |
 | TEST-BB-1494 | U | `DashboardHomeTests.StartHereCard_NotRepeatedBelow` | URS-BB-1224 / FRS-BB-1343 |
 | TEST-BB-1495 | U | `ReportCatalogMarksTests.Catalog_UniformMarksHidden_MixedShown` | URS-BB-1225 / FRS-BB-1344 |
+| TEST-BB-1496 | U | `SupervisorOwnQcNoteTests.OwnQcNote_SaidOnce` | URS-BB-1226 / FRS-BB-1345 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

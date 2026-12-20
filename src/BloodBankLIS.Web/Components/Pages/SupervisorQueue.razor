@@ -52,6 +52,15 @@ else
                 }
             </div>
         }
+        @* Loop 3 tick 146: "You performed it: another person reviews it" is said once when several rows share it. *@
+        @{
+            var ownCount = Visible.Count(r => r.Detail.EndsWith(OwnQcNote, StringComparison.Ordinal));
+            var sayOwnOnce = ownCount >= 2;
+        }
+        @if (sayOwnOnce)
+        {
+            <div class="alert alert-info" data-own-qc-shared>You performed @ownCount of these QC readings: another person reviews them.</div>
+        }
         <div class="table-scroll">
         <table class="bb">
             <thead>
@@ -84,7 +93,7 @@ else
                                 @row.Title
                             }
                         </td>
-                        <td class="muted">@row.Detail</td>
+                        <td class="muted">@(sayOwnOnce ? WithoutOwnNote(row.Detail) : row.Detail)</td>
                         <td class="right nowrap">
                             @if (row.Kind == SupervisorQueueRule.KindOverrideReview && row.ContextId is long overrideId)
                             {
@@ -140,6 +149,12 @@ else
 }
 
 @code {
+    /// <summary>The note the queue adds to QC the signed-in user performed (SupervisorQueueService).</summary>
+    public const string OwnQcNote = " You performed it: another person reviews it.";
+
+    public static string WithoutOwnNote(string detail) =>
+        detail.EndsWith(OwnQcNote, StringComparison.Ordinal) ? detail[..^OwnQcNote.Length] : detail;
+
     private bool _loading = true;
     private Feedback? _fb;
     private List<SupervisorQueueItemDto> _items = new();

@@ -31421,3 +31421,23 @@ All 21 rows said "· ready to run", and the Kind column read "Visual" on every r
 - The Kind column shows only when both visual and SQL reports exist.
 
 URS-BB-1225, FRS-BB-1344, TEST-BB-1495. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1220 — End-user testing loop 3, tick 146: Own-QC note said once (2026-12-20)
+
+### Check of tick 145
+
+Reports was checked live. The headings are Name and Code, and no row says "ready to run".
+
+### Review
+
+Quality & Review › Supervisor Queue was reviewed live. It has kind filters (Reagent QC 9, Missing or damaged 1, Override review 1), the failed QC first, Locate for the missing unit, and Review in place for the emergency release.
+
+### Finding
+
+Eight QC rows each ended "You performed it: another person reviews it."
+
+### Change
+
+A note above the table gives it once: "You performed 8 of these QC readings: another person reviews them." The rows drop the sentence. A single such row keeps it. The API text is unchanged.
+
+URS-BB-1226, FRS-BB-1345, TEST-BB-1496. This tick found an issue, so the count of clean ticks stays at 0 of 5.
