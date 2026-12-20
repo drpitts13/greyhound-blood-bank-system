@@ -31686,3 +31686,22 @@ Administration › Expiration codes was reviewed live (item 7, product modificat
 - Integration 1723/1723, Application 309/309 and Help 577/577 passed.
 
 URS-BB-1235, FRS-BB-1354, TEST-BB-1504, TEST-BB-1505. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1234 — End-user testing loop 3, tick 158: clean (2026-12-20)
+
+### Check of tick 157
+
+Expiration codes was checked live. It lists 4H, 6H, 24H, 5D, 14D, 28D, 42D, 365D and 3650D, in that order.
+
+### Review
+
+Administration › Modification Rules was reviewed live (item 7). The New rule form was opened and cancelled without saving. It offers:
+
+- all 13 modification types;
+- all 18 products as source and as target;
+- the nine expiration codes, in time order, each labeled with its offset and what it is counted from;
+- a description and a change reason.
+
+Every modification can be set up from this one form.
+
+No issue was found. The count of clean ticks is 1 of 5.
