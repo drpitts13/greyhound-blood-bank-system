@@ -31745,3 +31745,21 @@ The member picker offers active tests only. The seven draft tests (ABO and antib
 - Checked live.
 
 URS-BB-1237, FRS-BB-1356, TEST-BB-1507. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1237 — End-user testing loop 3, tick 161: Reflex pickers name drafts (2026-12-20)
+
+### Review
+
+Administration › Reflex Rules was reviewed live (item 6). The New reflex rule form was opened and cancelled without saving.
+
+### Finding
+
+The Trigger test and Reflex test lists offer active tests only, so the same seven draft tests found in tick 160 were silently missing. A common reflex such as a positive DAT adding an elution could not be found.
+
+### Change
+
+- The reflex editor shows the same note as the grouper editor: "7 draft tests are not listed (…). Activate them on Tests.", with a link.
+- Both pages now use one shared helper, `DraftTestNote`.
+- Checked live.
+
+URS-BB-1238, FRS-BB-1357, TEST-BB-1508. This tick found an issue, so the count of clean ticks stays at 0 of 5.

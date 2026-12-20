@@ -119,6 +119,11 @@
                 </select>
             </div>
         </div>
+        @* Loop 3 tick 161: draft tests are not offered as trigger or reflex; say which, and where to activate them. *@
+        @if (DraftTestNote.Text(_draftTestCodes) is { } draftNote)
+        {
+            <p class="muted" style="margin:.4rem 0 0;font-size:.85rem;" data-reflex-drafts>@draftNote <a href="/admin/tests">Tests</a>.</p>
+        }
 
         <div class="field"><label>Change reason @(EditingActive ? "(required)" : "(optional)")</label>
             <input @bind="_changeReason" placeholder="Why is this change being made?" />
@@ -154,6 +159,7 @@
 @code {
     private List<ReflexRuleDto> _items = new();
     private List<TestDefinitionListItemDto> _availableTests = new();
+    private List<string> _draftTestCodes = new();
     private IReadOnlyList<string> _triggerValues = [];
 
     /// <summary>The results the chosen trigger test can produce (its allowed values and interpretations).</summary>
@@ -203,6 +209,7 @@
     {
         var tests = await Api.GetTestDefinitionsListAsync();
         _availableTests = tests.Value ?? new();
+        _draftTestCodes = DraftTestNote.LeftOut(_availableTests, (await Api.GetAdminTestsAsync()).Value ?? new());
         await LoadAsync();
     }
 

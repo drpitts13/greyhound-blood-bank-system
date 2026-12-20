@@ -1,6 +1,7 @@
 using BloodBankLIS.Application.Reference;
 using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Web.Components.Pages.Admin;
+using BloodBankLIS.Web.Components.Shared;
 using Bunit;
 
 namespace BloodBankLIS.Help.Tests;
@@ -33,9 +34,9 @@ public class TestGrouperMemberPickerTests : BunitContext
     [Fact]
     public void DraftTests_NamedUnderPicker()
     {
-        Assert.Null(AdminTestGroupers.DraftNote([]));
-        Assert.Equal("ELUTION is a draft, so it is not listed. Activate it on", AdminTestGroupers.DraftNote(["ELUTION"]));
-        Assert.Equal("2 draft tests are not listed (ABTITER, ELUTION). Activate them on", AdminTestGroupers.DraftNote(["ABTITER", "ELUTION"]));
+        Assert.Null(DraftTestNote.Text([]));
+        Assert.Equal("ELUTION is a draft, so it is not listed. Activate it on", DraftTestNote.Text(["ELUTION"]));
+        Assert.Equal("2 draft tests are not listed (ABTITER, ELUTION). Activate them on", DraftTestNote.Text(["ABTITER", "ELUTION"]));
 
         CannedApi.Register(this, new Dictionary<string, object>
         {

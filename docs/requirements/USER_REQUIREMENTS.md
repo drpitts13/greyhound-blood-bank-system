@@ -1243,3 +1243,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1235 | The common expiration offsets are ready to pick when building a modification rule, listed by length of time. | P2 | FRS-BB-1354 |
 | URS-BB-1236 | The subtest list says a result type every listed subtest shares once, not on each row. | P3 | FRS-BB-1355 |
 | URS-BB-1237 | When building a test grouper, the user sees which draft tests are left out of the member list and where to activate them. | P3 | FRS-BB-1356 |
+| URS-BB-1238 | When building a reflex rule, the user sees which draft tests are left out of the trigger and reflex lists and where to activate them. | P3 | FRS-BB-1357 |
