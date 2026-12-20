@@ -31168,3 +31168,21 @@ OCD-091's *Paper crossmatch on a specimen expired since* (default 1) is unchange
 This was checked live on MRN0022, whose specimens are all expired. No specimen is preselected, the hint names ACC-DEMO-RCV1 and says to extend it or collect a new one, and the link reads Extend on chart · Specimens. Domain 2549, Application 306, Help 558 and Integration 1722 all passed.
 
 URS-BB-1215, FRS-BB-1334, TEST-BB-1485.
+
+## Iteration 1208 — End-user testing loop 3, tick 134: Instrument status clean (1/5) (2026-12-20)
+
+### Check of tick 133
+
+The HL7 change was checked live in tick 133.
+
+### Review
+
+Interfaces › Instrument status & logs was reviewed live.
+
+- Connection status shows the mode, endpoint, state and last message (ImmuLINK Echo, listening on 2576, last message 32 d ago).
+- Session logs show warnings and errors only, with listener starts behind a toggle (486).
+- Messages can be filtered to All, Open failures and Held.
+- Each failure says why in words, with how long it has waited. Repeats are marked "Repeats message N (same specimen and reason)".
+- Admin setup and the simulator are a tab away.
+
+Nothing needed changing: clean tick 1 of 5. The medical director's crossmatch decision (iteration 1207) came in during this tick. It was a requested change, not a review finding, so it does not reset the count.
