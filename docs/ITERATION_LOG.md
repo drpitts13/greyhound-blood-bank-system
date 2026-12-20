@@ -31022,3 +31022,19 @@ Quality › Shift Handoff was reviewed live. Nothing was recorded.
 - Recent handoffs are listed below.
 
 Nothing needed changing: clean tick 1 of 5.
+
+## Iteration 1201 — End-user testing loop 3, tick 128: QC, RhIG, Rh and RhD spelled as written (2026-12-19)
+
+### Review
+
+Quality › Audit Trail was reviewed live. It is append-only, paginated, and filters by event type, user and entity type.
+
+### Finding
+
+The entity type filter read "Reagent daily qc", "Rhig evaluation", "Rhig lot", "Product rh compatibility" and "ISBT ABO rhd code". The shared code-name helper lower-cased words it did not know as acronyms.
+
+### Change
+
+QC, RhIG, Rh and RhD join the shared acronym list. The rule that reads "ABO Rh" as ABO/Rh is kept. This applies wherever code names are shown in words, not only the Audit Trail.
+
+URS-BB-1210, FRS-BB-1329, TEST-BB-1480. This tick found an issue, so the count of clean ticks goes back to 0 of 5.

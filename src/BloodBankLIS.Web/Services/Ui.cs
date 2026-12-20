@@ -70,7 +70,8 @@ public static class Ui
         ["Abo"] = "ABO", ["Adt"] = "ADT", ["Ahg"] = "AHG", ["Bpam"] = "BPAM", ["Astm"] = "ASTM", ["Cmv"] = "CMV", ["Csv"] = "CSV", ["Dat"] = "DAT", ["Ehr"] = "EHR",
         ["Ffp"] = "FFP", ["Fhir"] = "FHIR", ["Hl7"] = "HL7", ["Hla"] = "HLA", ["Http"] = "HTTP", ["Iat"] = "IAT",
         ["Id"] = "ID", ["Isbt"] = "ISBT", ["Lis"] = "LIS", ["Mfa"] = "MFA", ["Mllp"] = "MLLP", ["Mtp"] = "MTP",
-        ["Pdf"] = "PDF", ["Plt"] = "PLT", ["Rbc"] = "RBC", ["Tcp"] = "TCP", ["Url"] = "URL", ["Xm"] = "XM"
+        ["Pdf"] = "PDF", ["Plt"] = "PLT", ["Qc"] = "QC", ["Rbc"] = "RBC", ["Rh"] = "Rh", ["Rhd"] = "RhD", ["Rhig"] = "RhIG",
+        ["Tcp"] = "TCP", ["Url"] = "URL", ["Xm"] = "XM"
     };
 
     private static readonly HashSet<string> AntigenSystemsWithAb = new(StringComparer.Ordinal) { "FY", "JK", "LE", "LU", "KP", "JS" };
@@ -116,7 +117,7 @@ public static class Ui
         }
 
         // Loop 2 tick 2: "AboRh" reads as ABO/Rh, not "ABO rh" (test categories and value types read "ABO rh retype").
-        return System.Text.RegularExpressions.Regex.Replace(string.Join(' ', tokens), @"\bABO rh\b", "ABO/Rh");
+        return System.Text.RegularExpressions.Regex.Replace(string.Join(' ', tokens), @"\bABO Rh\b", "ABO/Rh");
     }
 
     public static string Badge(SpecimenStatus status) => status switch

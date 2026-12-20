@@ -1324,6 +1324,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1207 / FRS-BB-1326 | Recall button says what it needs | `Lookback.razor` | TEST-BB-1477 | U | |
 | URS-BB-1208 / FRS-BB-1327 | Reaction board report due only when due | `Reactions.razor` | TEST-BB-1478 | U | |
 | URS-BB-1209 / FRS-BB-1328 | Deviation list long descriptions collapsed | `Deviations.razor` | TEST-BB-1479 | U | |
+| URS-BB-1210 / FRS-BB-1329 | QC, RhIG, Rh, RhD spelled as written | `Ui.cs` | TEST-BB-1480 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |
