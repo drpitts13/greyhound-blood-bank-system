@@ -49,7 +49,7 @@ else
                         }
                         else if (string.Equals(SpecimenFilter, AntibodyIdentificationWorklistRule.NotReadySpecimenFilter, StringComparison.OrdinalIgnoreCase))
                         {
-                            <span>Showing open workups with a collected, not-yet-received specimen. They remain the identification of record until received, voided, or re-linked. Complete HardStops.</span>
+                            <span>Showing open workups with a collected, not-yet-received specimen. They remain the identification of record until received, voided, or re-linked, and cannot be completed until then.</span>
                         }
                         else
                         {
@@ -70,7 +70,7 @@ else
                     }
                     @if (HasPendingTypeFilter)
                     {
-                        <span> Showing workups with an unverified ABO/Rh or antigen correction. Complete and Accept HardStop until it is verified or invalidated.</span>
+                        <span> Showing workups with an unverified ABO/Rh or antigen correction. They cannot be completed or accepted until it is verified or invalidated.</span>
                     }
                     @if (HasProductsFilter)
                     {

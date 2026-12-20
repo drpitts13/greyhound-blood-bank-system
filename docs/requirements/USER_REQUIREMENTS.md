@@ -1246,3 +1246,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1238 | When building a reflex rule, the user sees which draft tests are left out of the trigger and reflex lists and where to activate them. | P3 | FRS-BB-1357 |
 | URS-BB-1239 | No admin builder leaves a draft test out of a test list without saying so. | P3 | FRS-BB-1358 |
 | URS-BB-1240 | Admin screens describe what a setting stops the user doing in plain words, not rule-engine terms. | P3 | FRS-BB-1359 |
+| URS-BB-1241 | Every screen says what the user cannot do in plain words, not "HardStop". | P3 | FRS-BB-1360 |

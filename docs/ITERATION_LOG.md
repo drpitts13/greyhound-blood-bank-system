@@ -31848,3 +31848,29 @@ The Antibody Panel Lots card read "Deactivation HardStops Accept and complete on
 - Checked live.
 
 URS-BB-1240, FRS-BB-1359, TEST-BB-1510. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1243 — End-user testing loop 3, tick 167: Plain words on every screen (2026-12-20)
+
+### Review
+
+The tick 166 guard covered admin pages only, so the other screens were swept for the same rule-engine term.
+
+### Finding
+
+Four more texts said "HardStop" for what a user cannot do:
+
+- the Antibody ID workup alert for a collected, not-received specimen ("Complete and Accept HardStop");
+- two Antibody ID worklist filter notes ("Complete HardStops", "Complete and Accept HardStop until…");
+- the Antibody Panel Lots help ("Accept and complete HardStop on a deactivated attached lot").
+
+The two specimen alerts on the workup also ended "This does not identify antibodies.", which says nothing about the specimen.
+
+### Change
+
+- Each text now says the workup "cannot be completed or accepted" until the condition clears.
+- The two trailing sentences were removed.
+- TEST-BB-1510 now scans every screen. A severity picker's "Hard stop" option, the setting's own name on Compatibility Tables, is allowed.
+- Help 582/582 passed.
+- These alerts and filter notes appear only in particular workup states, so they were not checked live.
+
+URS-BB-1241, FRS-BB-1360, TEST-BB-1510. This tick found an issue, so the count of clean ticks stays at 0 of 5.

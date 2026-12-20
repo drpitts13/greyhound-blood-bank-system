@@ -1355,6 +1355,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1238 / FRS-BB-1357 | Reflex pickers name left-out drafts | `AdminReflexRules.razor`, `DraftTestNote.cs` | TEST-BB-1508 | U | |
 | URS-BB-1239 / FRS-BB-1358 | Every admin test picker names left-out drafts | `AdminSpecimenTypes.razor`, `DraftTestNote.cs` | TEST-BB-1509 | U | |
 | URS-BB-1240 / FRS-BB-1359 | Plain words on admin screens | `AdminHome.razor`, `AdminAntibodyPanelLots.razor` | TEST-BB-1510 | U | |
+| URS-BB-1241 / FRS-BB-1360 | Plain words on every screen | `AntibodyIdentification.razor`, `AntibodyIdWorklist.razor` | TEST-BB-1510 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |

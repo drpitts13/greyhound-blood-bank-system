@@ -213,11 +213,11 @@ else
             }
             @if (LinkedSpecimenUnusable)
             {
-                <div class="alert alert-danger">The linked specimen is rejected or cancelled. This open workup remains the identification of record for the patient until it is voided or linked to a usable specimen. Free-text ABID and blood-attribute antibody verify that would change history are blocked. This does not identify antibodies.</div>
+                <div class="alert alert-danger">The linked specimen is rejected or cancelled. This open workup remains the identification of record for the patient until it is voided or linked to a usable specimen. Free-text ABID and blood-attribute antibody verify that would change history are blocked.</div>
             }
             else if (LinkedSpecimenNotReady)
             {
-                <div class="alert alert-danger">The linked specimen is collected and has not been received. This open workup remains the identification of record for the patient until the specimen is received, this workup is voided, or it is re-linked. Complete and Accept HardStop. This does not identify antibodies.</div>
+                <div class="alert alert-danger">The linked specimen is collected and has not been received. This open workup remains the identification of record for the patient until the specimen is received, this workup is voided, or it is re-linked. It cannot be completed or accepted until then.</div>
             }
             else if (LinkedSpecimenUnaccepted)
             {
