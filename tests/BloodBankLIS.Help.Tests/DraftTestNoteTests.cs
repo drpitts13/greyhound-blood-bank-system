@@ -22,4 +22,21 @@ public class DraftTestNoteTests
         Assert.Equal(["ABTITER", "ELUTION"], DraftTestNote.LeftOut(offered, admin));
         Assert.Equal("2 draft tests are not listed (ABTITER, ELUTION). Activate them on", DraftTestNote.Text(DraftTestNote.LeftOut(offered, admin)));
     }
+
+    // TEST-BB-1509 (loop 3 tick 162): every admin builder that lists active tests only (GetTestDefinitionsListAsync) also
+    // names the drafts it leaves out (DraftTestNote), so a draft is never silently missing from a picker.
+    [Fact]
+    public void AdminPickersOfActiveTests_NameLeftOutDrafts()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "BloodBankLIS.slnx")))
+        {
+            dir = dir.Parent;
+        }
+
+        var admin = Path.Combine(dir!.FullName, "src", "BloodBankLIS.Web", "Components", "Pages", "Admin");
+        var pickers = Directory.GetFiles(admin, "*.razor").Where(f => File.ReadAllText(f).Contains("GetTestDefinitionsListAsync")).ToList();
+        Assert.NotEmpty(pickers);
+        Assert.Empty(pickers.Where(f => !File.ReadAllText(f).Contains("DraftTestNote.Text(")).Select(Path.GetFileName));
+    }
 }

@@ -1516,6 +1516,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1506 | U | `SubtestSharedTypeTests.SharedResultType_SaidOnce` | URS-BB-1236 / FRS-BB-1355 |
 | TEST-BB-1507 | U | `TestGrouperMemberPickerTests.DraftTests_NamedUnderPicker` | URS-BB-1237 / FRS-BB-1356 |
 | TEST-BB-1508 | U | `DraftTestNoteTests.LeftOut_IsDraftsNotOffered` | URS-BB-1238 / FRS-BB-1357 |
+| TEST-BB-1509 | U | `DraftTestNoteTests.AdminPickersOfActiveTests_NameLeftOutDrafts` | URS-BB-1239 / FRS-BB-1358 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

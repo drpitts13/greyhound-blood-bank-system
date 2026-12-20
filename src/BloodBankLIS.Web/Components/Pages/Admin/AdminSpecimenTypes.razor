@@ -111,6 +111,11 @@
                     </label>
                 }
             </div>
+            @* Loop 3 tick 162: draft tests are not listed; say which, and where to activate them. *@
+            @if (DraftTestNote.Text(_draftTestCodes) is { } draftNote)
+            {
+                <p class="muted" style="margin:.4rem 0 0;font-size:.85rem;" data-specimen-type-drafts>@draftNote <a href="/admin/tests">Tests</a>.</p>
+            }
         </div>
         <div class="field" style="margin-top:.6rem;"><label>Change reason @(EditingActive ? "(required)" : "(optional)")</label>
             <input @bind="_changeReason" placeholder="Why is this change being made?" />
@@ -144,6 +149,7 @@
 
     private List<SpecimenTypeDefinitionDto> _items = new();
     private List<TestDefinitionListItemDto> _catalogTests = new();
+    private List<string> _draftTestCodes = new();
     private bool _loading = true;
     private bool _includeInactive = true;
     private string _filter = string.Empty;
@@ -166,6 +172,7 @@
     protected override async Task OnInitializedAsync()
     {
         _catalogTests = (await Api.GetTestDefinitionsListAsync()).Value ?? new();
+        _draftTestCodes = DraftTestNote.LeftOut(_catalogTests, (await Api.GetAdminTestsAsync()).Value ?? new());
         await LoadAsync();
     }
 

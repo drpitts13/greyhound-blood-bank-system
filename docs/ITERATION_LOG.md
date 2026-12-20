@@ -31763,3 +31763,21 @@ The Trigger test and Reflex test lists offer active tests only, so the same seve
 - Checked live.
 
 URS-BB-1238, FRS-BB-1357, TEST-BB-1508. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1238 — End-user testing loop 3, tick 162: Every test picker names drafts (2026-12-20)
+
+### Review
+
+A sweep found the admin pages that list active tests only, after ticks 160 and 161. They are Test Groupers, Reflex Rules and Specimen Types.
+
+### Finding
+
+Specimen Types' "Tests that cannot be run on this specimen type" list silently left out the same seven draft tests.
+
+### Change
+
+- The specimen type editor shows the shared draft note, with a link to Tests.
+- A guard test fails if any admin page lists active tests without that note.
+- Checked live.
+
+URS-BB-1239, FRS-BB-1358, TEST-BB-1509. This tick found an issue, so the count of clean ticks stays at 0 of 5.
