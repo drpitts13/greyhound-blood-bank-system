@@ -1528,6 +1528,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1518 | U | `AdminProductsNewAttributeTests.NewAttribute_OpensBox_AddNeedsCodeAndName` | URS-BB-1248 / FRS-BB-1367 |
 | TEST-BB-1519 | D | `ProductAttributeRuleTests.Validate_ChecksCodeNameAndDuplicates` | URS-BB-1248 / FRS-BB-1367 |
 | TEST-BB-1520 | U | `SpecialRequirementAttributeLinkTests.AttributePicker_LinksToWhereAttributesAreAdded` | URS-BB-1249 / FRS-BB-1368 |
+| TEST-BB-1521 | U | `AdminHeadingMatchesMenuTests.AdminHeadings_MatchMenuCapitalisation` | URS-BB-1250 / FRS-BB-1369 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

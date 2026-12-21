@@ -32269,3 +32269,26 @@ Administration › Coded Comments was read live, and New coded comment was opene
 ### Result
 
 No change. This is clean tick 2 of 5.
+
+## Iteration 1265 — End-user testing loop 3, tick 189: Admin headings match the menu (2026-12-21)
+
+### Review
+
+Administration › Specimen Rejection Reasons was read live, and New reason was opened and cancelled without saving (items 1 and 3).
+
+- The page has one intro line and the nine seeded reasons, with Edit and Deactivate buttons.
+- Inactive reasons stay listed with an Activate button.
+- The form asks only for the code, text, sort order and whether a comment is required.
+
+### Finding
+
+The menu entry "Specimen Rejection Reasons" opened a page headed "Specimen rejection reasons". A scan found ten admin pages whose heading differed from their menu entry only in capitalisation (item 1).
+
+### Change
+
+- The ten headings now match the menu: Antibody Panel Lots, Database Backups, Discard Reasons, MTP Packs, Order Cancellation Reasons, Reactions and Treatments, Specimen Labels, Specimen Rejection Reasons, Transfusion Criteria and Transport Containers.
+- A new guard compares every admin heading with the menu labels. It was checked by briefly undoing one heading: the guard failed, then passed once the heading was restored.
+- Checked live: the heading and the menu entry both read "Specimen Rejection Reasons".
+- Help 591/591 passed.
+
+Adds URS-BB-1250, FRS-BB-1369 and TEST-BB-1521. This tick found an issue, so the count of clean ticks goes back to 0 of 5.

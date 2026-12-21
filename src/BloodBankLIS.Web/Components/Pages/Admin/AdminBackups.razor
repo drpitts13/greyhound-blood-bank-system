@@ -5,7 +5,7 @@
 <PageTitle>Database Backups &middot; Admin</PageTitle>
 
 <div class="flex-between">
-    <h1>Database backups</h1>
+    <h1>Database Backups</h1>
     @if (Session.Has(PermissionCodes.AdminConfigEdit))
     {
         <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="BackUpNowAsync">@(_busy ? "Backing up…" : "Back up now")</button>

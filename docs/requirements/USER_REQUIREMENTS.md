@@ -1255,3 +1255,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1247 | Every builder page says in one line what it is for. | P3 | FRS-BB-1366 |
 | URS-BB-1248 | A product administrator can add a product attribute the facility uses (for example HbS negative) from the product form, without a code change. | P2 | FRS-BB-1367 |
 | URS-BB-1249 | A builder that picks a product attribute says where a missing one is added. | P3 | FRS-BB-1368 |
+| URS-BB-1250 | A page opened from the menu is headed with the same words, written the same way, as its menu entry. | P3 | FRS-BB-1369 |
