@@ -1252,3 +1252,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1244 | The test builder offers presets only for the kind of test being built. | P3 | FRS-BB-1363 |
 | URS-BB-1245 | Changing a new subtest's result type does not leave choices from the old type to delete by hand. | P3 | FRS-BB-1364 |
 | URS-BB-1246 | Rule and policy messages users read say what cannot be done in plain words, not "HardStop". | P3 | FRS-BB-1365 |
+| URS-BB-1247 | Every builder page says in one line what it is for. | P3 | FRS-BB-1366 |

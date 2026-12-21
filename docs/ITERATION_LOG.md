@@ -32066,3 +32066,25 @@ Tick 170's "Facility Policy" result had measured a 404 page (/admin/policy). The
 - Help 587/587, Domain 2550/2550 and Application 309/309 passed. No Integration test checks these strings, so Integration was not rerun.
 
 URS-BB-1246, FRS-BB-1365, TEST-BB-1515. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1254 — End-user testing loop 3, tick 178: Intro line on every builder (2026-12-21)
+
+### Review
+
+- Integration passed 1723/1723 with tick 177's message changes.
+- Administration › Order & Test Rules was read live, and New rule was opened and cancelled (items 3 and 5).
+- The form has Code, Name, Level (Order: when an order is placed. Test: when a result is verified), Priority, "Stop evaluating later rules on match", Description, Condition and Action. There is a Rule reference and a Validate button.
+- The draft neonatal rule's 'TNS' is the Type and Screen order code, so it is consistent.
+
+### Finding
+
+Order & Test Rules was the only builder with no intro line. It went straight from the header to Related setup (noted in tick 153), so it never said what the rules do.
+
+### Change
+
+- The page now opens with "Rules that add, cancel or check tests when an order is placed or a result is verified."
+- A guard fails if any admin page with a Related setup line has no intro paragraph above it. It flags the old page and passes every page now.
+- Checked live.
+- Help 588/588 passed.
+
+URS-BB-1247, FRS-BB-1366, TEST-BB-1516. This tick found an issue, so the count of clean ticks stays at 0 of 5.
