@@ -109,7 +109,7 @@
                         <option value="@productCode.ProductDescriptionCode">@productCode.ProductDescriptionCode — @productCode.Description</option>
                     }
                 </select>
-                <div class="muted small" data-frozen-only>Frozen plasma codes only: a thawed or liquid code is not listed.</div>
+                <div class="muted small" data-frozen-only>Frozen plasma and cryoprecipitate codes only: a thawed or liquid code is not listed.</div>
             </div>
             <div class="field">
                 <label>Thawed shelf life (hours)</label>
@@ -149,10 +149,18 @@
     private IEnumerable<IsbtProductCodeDto> AvailableCodes =>
         _catalog.Where(code =>
                 !code.IsRetired
-                && string.Equals(code.ComponentClass, "Plasma", StringComparison.OrdinalIgnoreCase)
+                && IsThawableClass(code.ComponentClass)
                 && BloodBankLIS.Domain.Rules.IsbtFrozenStorageRule.MayBeFrozen(code.Description)
                 && _list.All(row => !string.Equals(row.ProductCode, code.ProductDescriptionCode, StringComparison.OrdinalIgnoreCase)))
             .OrderBy(code => code.ProductDescriptionCode);
+
+    /// <summary>
+    /// Loop 3 tick 195: cryoprecipitate is also stored frozen and thawed in place (often pooled, which OCD-068's pooled
+    /// shelf life covers), so its codes are offered beside frozen plasma. Which codes to add stays the facility's choice.
+    /// </summary>
+    public static bool IsThawableClass(string? componentClass) =>
+        string.Equals(componentClass, nameof(ComponentClass.Plasma), StringComparison.OrdinalIgnoreCase)
+        || string.Equals(componentClass, nameof(ComponentClass.Cryoprecipitate), StringComparison.OrdinalIgnoreCase);
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 

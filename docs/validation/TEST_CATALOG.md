@@ -1531,6 +1531,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1521 | U | `AdminHeadingMatchesMenuTests.AdminHeadings_MatchMenuCapitalisation` | URS-BB-1250 / FRS-BB-1369 |
 | TEST-BB-1522 | I | `OrderServiceAuthorizationTests.Cancel_ReasonRequiringComment_NeedsAndKeepsTheComment` | URS-BB-1251 / FRS-BB-1370 |
 | TEST-BB-1523 | U | `OrderCancellationSystemReasonTests.Reasons_ShowAndEditCommentRequired` | URS-BB-1251 / FRS-BB-1370 |
+| TEST-BB-1524 | U | `AutoThawCryoCodesTests.ThawableClasses_ArePlasmaAndCryo` | URS-BB-1252 / FRS-BB-1371 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

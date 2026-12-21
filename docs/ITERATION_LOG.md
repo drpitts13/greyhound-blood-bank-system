@@ -32382,3 +32382,25 @@ Administration › ISBT Product Codes was read live (item 8).
 Every product class has known codes loaded. More codes come from the licensed extract (OCD-004, the user's licence decision), not from codes made up here.
 
 No change. This is clean tick 2 of 5.
+
+## Iteration 1271 — End-user testing loop 3, tick 195: Auto thaw offers cryoprecipitate codes (2026-12-21)
+
+### Review
+
+Administration › Auto thaw products was read live (item 7). Nothing was added.
+
+- One intro line explains that the code stays the same and the expiration becomes the code's thawed shelf life. Shelf lives come from the facility SOP (OCD-068).
+- The list is empty, followed by an add form: an ISBT product code picker and the thawed shelf life.
+
+### Finding
+
+The picker offered only the six frozen plasma codes. Cryoprecipitate (E5165 single, E5166 pooled) is also stored frozen and thawed in place. OCD-068 already plans a separate pooled shelf life, which mostly applies to cryo. The server accepted any code in the catalog, so only the picker shut cryo out (item 7: all options available).
+
+### Change
+
+- The picker now offers frozen plasma and cryoprecipitate codes. The note under it says so.
+- Which codes to add and their hours stay the facility's choice. Nothing clinical is preset.
+- Checked live: E5165 and E5166 are now listed after the six plasma codes.
+- Help 598 and Integration 1725 passed.
+
+Adds URS-BB-1252, FRS-BB-1371 and TEST-BB-1524. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
