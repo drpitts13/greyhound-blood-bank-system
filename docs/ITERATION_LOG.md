@@ -32254,3 +32254,18 @@ Administration › Blood Attributes was read live, and New attribute was opened 
 Other antigens (for example e, k, Fyb, S and s) are not seeded. Each can be added here, so the builder is not missing anything. Choosing whether a seeded antigen is clinically significant would decide which units can be given, which is a medical director's decision, so none were added.
 
 No change. This is clean tick 1 of 5.
+
+## Iteration 1264 — End-user testing loop 3, tick 188: clean (2026-12-21)
+
+### Review
+
+Administration › Coded Comments was read live, and New coded comment was opened and cancelled without saving (item 3).
+
+- The page has one line saying which pages the shortcuts insert text on, and that codes are unique per page.
+- A page filter offers All, Patient, Order, Specimen and Test.
+- Eight seeded comments are listed, two per page, with Edit and Deactivate buttons (spaced).
+- The form asks only for the code, page, sort order and comment.
+
+### Result
+
+No change. This is clean tick 2 of 5.
