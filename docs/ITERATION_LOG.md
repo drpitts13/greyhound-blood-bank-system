@@ -32494,3 +32494,22 @@ Administration › Crossmatch Settings was read live without saving (items 5 and
 ### Result
 
 No change. This is clean tick 3 of 5.
+
+## Iteration 1277 — End-user testing loop 3, tick 201: clean (2026-12-21)
+
+### Review
+
+Administration › Exceptions was read live, and New exception was opened and cancelled without saving (item 5).
+
+- The catalog lists 9 stops.
+- Five can be overridden, each with a minimum security level: crossmatch with antibody history, antigen-negative requirement, ABO/Rh historical discrepancy, specimen expiration, and retrospective crossmatch on an expired specimen.
+- Four are always hard stops, listed for reference: ABO incompatibility, ABO/Rh unknown, Rh(D) incompatibility, and compatible crossmatch required.
+- The form has the rule code, name, minimum security level, description and an overridable switch.
+
+### Result
+
+- The four hard stops each guard against giving an incompatible or untyped unit, an imminent patient-safety threat (item 5).
+- Which Rh pairs count as incompatible is set per sex on each product's Rh grid, so the Rh stop applies only to pairs the facility has excluded.
+- Emergency release is a separate path for crossmatch-not-yet-done.
+
+No change. This is clean tick 4 of 5.
