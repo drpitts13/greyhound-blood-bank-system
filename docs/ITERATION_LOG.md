@@ -32349,3 +32349,18 @@ Discard Reasons and Specimen Rejection Reasons can mark a catch-all code such as
 - **Tests:** Domain 2555, Application 309, Help 592 and Integration 1725 passed.
 
 Adds URS-BB-1251, FRS-BB-1370, TEST-BB-1522 and TEST-BB-1523. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1269 — End-user testing loop 3, tick 193: clean (2026-12-21)
+
+### Review
+
+Administration › Expiration Codes was read live, and New code was opened and cancelled without saving (item 7).
+
+- One intro line explains the offset, where it is measured from, and the cap at the source unit's expiration (freezing being the exception).
+- Related setup links go to Modification rules and Modify products.
+- Nine seeded codes run from 4H to 3650D, measured from either modification or collection.
+- The form has the code, offset amount, unit (hours or days), what it is measured from, a description and a reason.
+
+### Result
+
+Hours and days cover every product dating. No change. This is clean tick 1 of 5.
