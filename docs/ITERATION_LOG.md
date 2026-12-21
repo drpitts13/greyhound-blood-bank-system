@@ -32404,3 +32404,18 @@ The picker offered only the six frozen plasma codes. Cryoprecipitate (E5165 sing
 - Help 598 and Integration 1725 passed.
 
 Adds URS-BB-1252, FRS-BB-1371 and TEST-BB-1524. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1272 — End-user testing loop 3, tick 196: clean (2026-12-21)
+
+### Review
+
+Administration › MTP Packs was read live, and New pack was opened and cancelled without saving (items 3, 4 and 5).
+
+- One intro line explains what a pack is, and that the software ships none (OCD-012).
+- A pack only guides the issue desk. It never blocks or adds a unit, which fits item 5.
+- With no pack, the issue desk still shows units issued per component.
+- The form has the code, name and sort order, plus units per round for red cells, plasma, platelets, cryo and whole blood. Each is 0 when the pack leaves that component out.
+
+### Result
+
+No change. This is clean tick 1 of 5.
