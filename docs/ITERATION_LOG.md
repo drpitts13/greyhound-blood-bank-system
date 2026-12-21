@@ -31992,3 +31992,17 @@ A new subtest starts as a graded reaction with the 10 standard grades (0 to 4+, 
 - Help 586/586 passed.
 
 URS-BB-1245, FRS-BB-1364, TEST-BB-1514. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1250 — End-user testing loop 3, tick 174: clean (2026-12-20)
+
+### Review
+
+Following tick 173, Administration › Tests › New test was checked live for values left behind when the result value type changes (item 6). The form was cancelled without saving.
+
+- No result type pre-fills values. Allowed values and overall values start empty.
+- On save, the server drops panel subtests and interpretation logic unless the type uses panels, and antigen scope unless the type is Blood attribute (`TestDefinitionAdminService`).
+- Allowed values are kept for every type on purpose. The field stays on screen whenever it holds text (`ShowsAllowedValues`), so nothing is hidden, and result entry offers the list as suggestions.
+
+### Result
+
+No change. This is clean tick 1 of 5.
