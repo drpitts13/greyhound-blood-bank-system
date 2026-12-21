@@ -32444,3 +32444,19 @@ Administration › Transfusion Criteria was read live, and New criterion was ope
 - Help 599/599 passed.
 
 Adds URS-BB-1253, FRS-BB-1372 and TEST-BB-1525. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1274 — End-user testing loop 3, tick 198: clean (2026-12-21)
+
+### Review
+
+Administration › Reactions and Treatments was read live. New reaction and New treatment were opened and cancelled without saving (item 3).
+
+- One intro line explains the two lists a provider picks from when closing a reaction investigation.
+- No reaction and No treatment are always offered.
+- The Reactions tab holds the CDC NHSN hemovigilance categories, from AHTR to TTI plus Other, as an example to edit.
+- The Treatments tab holds only No treatment, because the medical director defines treatments.
+- Each form asks only for the code, the text shown to the provider, and the sort order.
+
+### Result
+
+No change. This is clean tick 1 of 5.
