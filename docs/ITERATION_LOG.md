@@ -32513,3 +32513,22 @@ Administration › Exceptions was read live, and New exception was opened and ca
 - Emergency release is a separate path for crossmatch-not-yet-done.
 
 No change. This is clean tick 4 of 5.
+
+## Iteration 1278 — End-user testing loop 3, tick 202: clean; loop 3 complete (2026-12-21)
+
+### Review
+
+Administration › Compatibility Tables was read live without saving (items 3 and 5).
+
+- One intro line, with Related setup links to Crossmatch settings and Facility policy.
+- The active table is PLACEHOLDER-1, with 16 rules by component and spaced row buttons.
+- Each rule shows its severity and its effect at issue. Hard stops guard ABO, Rh, a known type, two determinations, antigen-negative units and electronic crossmatch eligibility. Platelet and cryo ABO mismatch and emergency group O / RhD-negative are warnings.
+- The example row RBC-ABO-BASE says it has no effect at issue. Earlier ticks worded that on purpose. It is seeded demo data, left unchanged, and can be deactivated on the row.
+
+### Result
+
+No change. This is clean tick 5 of 5.
+
+### Loop 3 complete
+
+Ticks 198 to 202 were five clean ticks in a row, so end-user testing loop 3 is complete. The recurring job was deleted and both previews were stopped.
