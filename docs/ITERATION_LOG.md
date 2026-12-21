@@ -31892,3 +31892,21 @@ The count links above the table touched edge to edge, 0 px apart. With two count
 - Help 583/583 passed.
 
 URS-BB-1242, FRS-BB-1361, TEST-BB-1511. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1245 — End-user testing loop 3, tick 169: Spaced table-row buttons (2026-12-20)
+
+### Review
+
+After tick 168, 13 screens were measured live for buttons that touch: Dashboard, Supervisor Queue, Inventory, Blood orders, Test Worklist, Alerts, Issue & Transfuse, Modify Products, Reagent QC, Deviations, and the Tests, Products and Modification Rules builders (item 2).
+
+### Finding
+
+On Reagent QC, every open lot row's "Results" and "Correct" buttons touched (0 px apart). Razor left no whitespace between a button and the `@if` block that follows it. The other 12 screens had none.
+
+### Change
+
+- One stylesheet rule now spaces neighbouring buttons in any table cell, so the same cause cannot recur on another screen.
+- Checked live: Results and Correct are now 5.6 px apart, and Correct and Close 9.5 px.
+- Help 584/584 passed.
+
+URS-BB-1243, FRS-BB-1362, TEST-BB-1512. This tick found an issue, so the count of clean ticks stays at 0 of 5.

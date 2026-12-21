@@ -1519,6 +1519,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1509 | U | `DraftTestNoteTests.AdminPickersOfActiveTests_NameLeftOutDrafts` | URS-BB-1239 / FRS-BB-1358 |
 | TEST-BB-1510 | U | `AdminPlainWordsTests.Screens_DoNotSayHardStops` | URS-BB-1240 / FRS-BB-1359 |
 | TEST-BB-1511 | U | `AntibodyWorklistRowLinksTests.CountLinks_AreSpaced` | URS-BB-1242 / FRS-BB-1361 |
+| TEST-BB-1512 | U | `TableButtonSpacingTests.Stylesheet_SpacesNeighbouringRowButtons` | URS-BB-1243 / FRS-BB-1362 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

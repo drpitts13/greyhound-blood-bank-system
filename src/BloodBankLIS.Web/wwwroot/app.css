@@ -225,6 +225,8 @@ table.bb td .btn { white-space: nowrap; margin: .1rem 0; }
 table.bb tbody.record { border-bottom: 1px solid var(--bb-border); }
 table.bb tbody.record td { border-bottom: 0; }
 table.bb tr.row-actions > td { padding-top: 0; }
+/* Loop 3 tick 169: buttons side by side in a table cell keep a gap even when Razor drops the space between them (Reagent QC "Results" + "Correct"). */
+table.bb td > .btn + .btn { margin-left: .35rem; }
 .row-actions-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .35rem; }
 table.bb tr.row-actions:not(:has(.btn, .badge, .muted)) { display: none; }
 /* A wide board scrolls sideways inside its card, with a visible scrollbar, instead of running past the card edge.
