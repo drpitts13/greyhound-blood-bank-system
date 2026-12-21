@@ -32310,3 +32310,18 @@ Administration › Transport Containers was read live, and New container was ope
 The page-level "Reason for the change" box above the table looked out of place, but it is the shared pattern on eight validated-setup pages (containers, storage devices, inventory locations, auto thaw, MTP packs, exceptions, panel lots and HL7 translations). Row Activate and Deactivate stay disabled until a reason is typed, with a tooltip saying so. The edit form repeats the box beside Save. This is by design, not clutter.
 
 No change. This is clean tick 1 of 5.
+
+## Iteration 1267 — End-user testing loop 3, tick 191: clean (2026-12-21)
+
+### Review
+
+Administration › Discard Reasons was read live, and New reason was opened and cancelled without saving (items 3 and 4).
+
+- The heading matches the menu, after tick 189.
+- One intro line says a discard needs a reason and the wastage report groups by its code.
+- Seven seeded reasons are listed, with OTHER needing a comment. Edit and Deactivate are spaced.
+- The form asks only for the code, text, sort order and whether a comment is required, the same as Specimen Rejection Reasons.
+
+### Result
+
+No change. This is clean tick 2 of 5.
