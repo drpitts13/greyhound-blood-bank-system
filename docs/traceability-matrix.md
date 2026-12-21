@@ -1363,6 +1363,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1246 / FRS-BB-1365 | Plain words in rule messages | `AntibodyIdentificationHistoryPostRule`, `FacilityPolicyCatalog` | TEST-BB-1515 | U | |
 | URS-BB-1247 / FRS-BB-1366 | Intro line on every builder | `AdminRules.razor` | TEST-BB-1516 | U | |
 | URS-BB-1248 / FRS-BB-1367 | Add a product attribute from the product form | `AdminProducts.razor`, `ProductAdminService.cs`, `ProductAttributeRule.cs` | TEST-BB-1517, TEST-BB-1518, TEST-BB-1519 | I, U, D | |
+| URS-BB-1249 / FRS-BB-1368 | Special Requirements points to where attributes are added | `AdminSpecialRequirements.razor` | TEST-BB-1520 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |

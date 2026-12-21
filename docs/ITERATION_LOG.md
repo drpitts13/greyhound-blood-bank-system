@@ -32216,3 +32216,25 @@ The attribute list held only the five seeded attributes: CMV negative, irradiate
 - Domain 2555, Help 589 and Integration 1724 passed.
 
 Adds URS-BB-1248, FRS-BB-1367 and TEST-BB-1517 to 1519. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1262 — End-user testing loop 3, tick 186: Special Requirements points to product attributes (2026-12-21)
+
+### Review
+
+Administration › Special Requirements was read live, and New requirement was opened and cancelled without saving (items 1 and 3).
+
+- The page lists unit typings (5), unit modifications (5), informational (1) and issue procedures (4).
+- The "Unit test negative" kind offers "Or product attribute", picked from the attribute catalog.
+
+### Finding
+
+Tick 185 made product attributes addable on the product form. Special Requirements, the main place attributes are used, gave no route there: its Related setup line named only Blood attributes and Compatibility tables, and the picker said nothing when an attribute was missing (item 1).
+
+### Change
+
+- Related setup now links to Product attributes.
+- The picker is followed by "Not listed? Add a product attribute on a product's form", as Modify Products does for its rules.
+- Checked live: both show, and the form was cancelled.
+- Help 590/590 passed.
+
+Adds URS-BB-1249, FRS-BB-1368 and TEST-BB-1520. This tick found an issue, so the count of clean ticks stays at 0 of 5.

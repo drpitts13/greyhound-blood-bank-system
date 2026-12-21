@@ -19,6 +19,7 @@
 @* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
 <p class="muted" data-related-setup>Related setup:
     <a href="/admin/blood-attributes">Blood attributes</a> ·
+    <a href="/admin/products">Product attributes</a> ·
     <a href="/admin/compatibility-rules">Compatibility tables</a>
 </p>
 <details class="bb-help">
@@ -281,6 +282,8 @@ else
                 @foreach (var a in _attributes) { <option value="@a.Code">@a.Name (@a.Code)</option> }
             </select>
         }
+        @* Loop 3 tick 186: attributes are added on the product form (tick 185); say where. *@
+        <span class="muted" style="font-size:.8rem;" data-attr-not-listed>Not listed? <a href="/admin/products">Add a product attribute</a> on a product's form.</span>
     };
 
     private async Task LoadAsync()
