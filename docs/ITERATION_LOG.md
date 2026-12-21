@@ -32102,3 +32102,17 @@ Administration › Phases was read live, and New phase was opened and cancelled 
 ### Result
 
 No change. This is clean tick 1 of 5.
+
+## Iteration 1256 — End-user testing loop 3, tick 180: clean (2026-12-21)
+
+### Review
+
+Administration › Test Groupers was read live, and New grouper was opened and cancelled without saving (item 6).
+
+- The page has one intro line, a Related setup line, and three groupers: TNS (ABORH, ABSC), TRX-PRE (ABORH, DAT) and TRX-POST (ABORH, DAT, ABSC).
+- The form has Code, Name and a member picker of the 14 active tests.
+- The 7 drafts are named under the picker with a link to Tests (tick 160).
+
+### Result
+
+No change. This is clean tick 2 of 5.
