@@ -32154,3 +32154,25 @@ Inventory › Modify Products was walked live with seeded FFP W0001230001008 (it
 - Help 588/588 passed.
 
 FRS-BB-1362 and TEST-BB-1512 were updated. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1259 — End-user testing loop 3, tick 183: Spaced sidebar account buttons (2026-12-21)
+
+### Review
+
+Touching buttons were found three times (ticks 168, 169 and 182), each only in a screen state reached deep in a workflow. So the Razor source was scanned for the cause: a button or link-button followed by another `.btn`, separated only by `@if`, `@foreach` or `else` block syntax (item 2). There were 125 hits.
+
+- Hits in table cells and cards are covered by the stylesheet rule.
+- Most others are if/else branches, so only one of the buttons shows at a time.
+- Card titles and desk groups are spaced flex rows, and form rows are grids.
+
+### Finding
+
+One real case was left: the sidebar user block (MainLayout). "Authenticator", "Sign out" and "Exit" follow one another with only `@if` between them. Dev mode shows Authenticator alone. Signed in normally, the buttons would touch and read "AuthenticatorSign out".
+
+### Change
+
+- The spacing rule now also covers `.bb-user`.
+- Checked live by adding a temporary copy of the button next to Authenticator in the browser only: it sat 5.6 px away, and the copy was then removed. A normal sign-in was not used.
+- Help 588/588 passed.
+
+FRS-BB-1362 and TEST-BB-1512 were updated. This tick found an issue, so the count of clean ticks stays at 0 of 5.
