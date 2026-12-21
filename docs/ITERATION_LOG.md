@@ -32176,3 +32176,17 @@ One real case was left: the sidebar user block (MainLayout). "Authenticator", "S
 - Help 588/588 passed.
 
 FRS-BB-1362 and TEST-BB-1512 were updated. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1260 — End-user testing loop 3, tick 184: clean (2026-12-21)
+
+### Review
+
+Administration › Specimen Types was read live, and New specimen type was opened and cancelled without saving (item 6).
+
+- The page lists EDTA (7D exact) and SERUM (3D exact, with XM excluded).
+- The form has Code, Description and Sort order. Expiration has an amount, a unit (hours, days, weeks or months) and timing (exact clock time or end of day), with a worked example.
+- It also has a picker of tests that cannot be run on the specimen type, with the 7 drafts named under it (tick 162).
+
+### Result
+
+No change. This is clean tick 1 of 5.
