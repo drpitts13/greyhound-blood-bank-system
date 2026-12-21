@@ -32006,3 +32006,18 @@ Following tick 173, Administration › Tests › New test was checked live for v
 ### Result
 
 No change. This is clean tick 1 of 5.
+
+## Iteration 1251 — End-user testing loop 3, tick 175: clean (2026-12-20)
+
+### Review
+
+Administration › Modification Rules › New rule was opened live and cancelled without saving (item 7).
+
+- All 13 modification types are offered: Divide, Pool, Irradiate, Thaw, Volume reduction, Leukoreduction, Wash, Aliquot, Freeze, Deglycerolize, Plasma reduction, Rejuvenate and Pathogen reduction.
+- Each uses the same short form: modification code, source product, type, target product, expiration code and description.
+- The expiration codes are in time order (tick 157).
+- Fresh Frozen Plasma and Thawed Plasma both show E0701. Iterations 1118 and earlier recorded this as deliberate seed data: no workflow looks a product up by ISBT code alone, and no ISBT code is invented (OCD-004).
+
+### Result
+
+No change. This is clean tick 2 of 5.
