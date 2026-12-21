@@ -32116,3 +32116,18 @@ Administration › Test Groupers was read live, and New grouper was opened and c
 ### Result
 
 No change. This is clean tick 2 of 5.
+
+## Iteration 1257 — End-user testing loop 3, tick 181: clean (2026-12-21)
+
+### Review
+
+Administration › Reflex Rules was read live, and New reflex rule was opened and cancelled without saving (item 6).
+
+- The page has one intro line and one seeded rule (ABSC Positive → ABID).
+- The form has Code, Name, a Trigger test picker of active tests, "Trigger result value" and a Reflex test picker.
+- The 7 drafts are named under the pickers (tick 161).
+- Choosing ABSC as the trigger suggests its own results, Negative and Positive, in a box that still accepts any typed value (`ReflexTriggerValues.Known`).
+
+### Result
+
+No change. This is clean tick 3 of 5.
