@@ -32460,3 +32460,22 @@ Administration › Reactions and Treatments was read live. New reaction and New 
 ### Result
 
 No change. This is clean tick 1 of 5.
+
+## Iteration 1275 — End-user testing loop 3, tick 199: clean (2026-12-21)
+
+### Review
+
+Administration › Reaction Workup was read live without saving (items 3, 5 and 6).
+
+- One intro line explains the pre- and post-transfusion specimens and that each orders a Test Grouper Stat.
+- Related setup links go to Test groupers and Reaction investigations.
+- Each specimen has a picker of active, released groupers, showing the chosen group's tests.
+- The pickers offer TNS, TRX-PRE (ABORH, DAT) and TRX-POST (ABORH, DAT, ABSC).
+
+### Result
+
+- The page notes that an investigation cannot be closed while no group is chosen.
+- That is the reaction workup completeness gate (RXN-WORKUP-INCOMPLETE): clerical check, post-transfusion specimen, visual inspection, pre-transfusion specimen, verified tests, and an elution when the DAT is positive.
+- It only keeps the investigation open and never stops a transfusion or an issue, so it is a necessary block, not one to override (item 5).
+
+No change. This is clean tick 2 of 5.
