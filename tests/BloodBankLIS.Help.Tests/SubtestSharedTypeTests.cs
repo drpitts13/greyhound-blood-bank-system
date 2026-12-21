@@ -32,4 +32,17 @@ public class SubtestSharedTypeTests : BunitContext
         Assert.Null(AdminSubtests.SharedResultType([Subtest(1, "IS", SubtestResultType.GradedReaction), Subtest(3, "P", SubtestResultType.PickList)]));
         Assert.Equal("free-text subtests", AdminSubtests.SharedTypeWords(SubtestResultType.FreeText));
     }
+
+    // TEST-BB-1514 (loop 3 tick 173): switching a new subtest to Pick list clears the untouched reaction-grade preset;
+    // a list the user edited is kept.
+    [Fact]
+    public void PickList_ClearsUntouchedGradePreset()
+    {
+        var preset = Domain.ValueObjects.SubtestChoiceDefinitions.DefaultGradedReaction().Select(c => ((string?)c.Code, (string?)c.Label)).ToList();
+        Assert.True(AdminSubtests.IsUntouchedStandardGrades(preset));
+
+        var edited = preset.Take(4).Append(("NEG", "Negative")).ToList();
+        Assert.False(AdminSubtests.IsUntouchedStandardGrades(edited));
+        Assert.False(AdminSubtests.IsUntouchedStandardGrades([]));
+    }
 }

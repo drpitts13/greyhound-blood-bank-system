@@ -31973,3 +31973,22 @@ The ABO/Rh logic presets show for the ABO/Rh result type only. Tick 171's subtes
 - Help 585/585 passed.
 
 FRS-BB-1363 was updated. TEST-BB-1513. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1249 — End-user testing loop 3, tick 173: Pick list starts blank (2026-12-20)
+
+### Review
+
+Administration › Subtests › New subtest was opened live and cancelled without saving (item 6). "Load standard grades" already shows for graded reactions only.
+
+### Finding
+
+A new subtest starts as a graded reaction with the 10 standard grades (0 to 4+, H, w+, +/-, mf, NT). Switching it to Pick list kept all 10 as pick-list choices, so the user had to remove them one by one before adding the real choices.
+
+### Change
+
+- Switching to Pick list clears the untouched standard grades to one blank row. A list the user has edited is kept.
+- Switching back to Graded reaction reloads the grades when the rows are blank.
+- Checked live: 10 grades, then one blank row on Pick list, then 10 grades again on Graded reaction.
+- Help 586/586 passed.
+
+URS-BB-1245, FRS-BB-1364, TEST-BB-1514. This tick found an issue, so the count of clean ticks stays at 0 of 5.

@@ -356,11 +356,23 @@
     private void OnResultTypeChanged()
     {
         if (_editing is null) return;
-        if (_editing.ResultType == SubtestResultType.GradedReaction && _editing.Choices.Count == 0)
+        if (_editing.ResultType == SubtestResultType.GradedReaction
+            && _editing.Choices.All(c => string.IsNullOrWhiteSpace(c.Code) && string.IsNullOrWhiteSpace(c.Label)))
         {
             LoadDefaultGradedChoices();
         }
+        else if (_editing.ResultType == SubtestResultType.PickList
+                 && IsUntouchedStandardGrades(_editing.Choices.Select(c => (c.Code, c.Label))))
+        {
+            // Loop 3 tick 173: a new subtest starts with the 10 reaction grades; switching it to Pick list kept them as
+            // pick-list choices to delete one by one. Untouched grades are cleared to one blank row; edited choices stay.
+            _editing.Choices = [new ChoiceRow()];
+        }
     }
+
+    /// <summary>True when the rows are exactly the standard graded-reaction preset, in order, with nothing edited.</summary>
+    public static bool IsUntouchedStandardGrades(IEnumerable<(string? Code, string? Label)> rows) =>
+        rows.SequenceEqual(SubtestChoiceDefinitions.DefaultGradedReaction().Select(c => ((string?)c.Code, (string?)c.Label)));
 
     private void AddChoice()
     {
