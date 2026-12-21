@@ -1358,6 +1358,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1241 / FRS-BB-1360 | Plain words on every screen | `AntibodyIdentification.razor`, `AntibodyIdWorklist.razor` | TEST-BB-1510 | U | |
 | URS-BB-1242 / FRS-BB-1361 | Spaced Antibody ID count links | `AntibodyIdWorklist.razor` | TEST-BB-1511 | U | |
 | URS-BB-1243 / FRS-BB-1362 | Spaced table-row buttons | `app.css` | TEST-BB-1512 | U | |
+| URS-BB-1244 / FRS-BB-1363 | ABO/Rh presets only on ABO/Rh tests | `AdminTests.razor` | TEST-BB-1513 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |

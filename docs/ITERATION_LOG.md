@@ -31926,3 +31926,31 @@ Button gaps were measured live on 21 more screens (item 2):
 No two buttons touch on any of them. Together with tick 169, 34 screens have been checked.
 
 No change. This is clean tick 1 of 5.
+
+## Iteration 1247 — End-user testing loop 3, tick 171: ABO/Rh presets only on ABO/Rh tests (2026-12-20)
+
+### Review
+
+Administration › Tests › New test was opened live and cancelled without saving (item 6). The fields were checked for each result value type:
+
+- Coded shows allowed values.
+- Numeric shows units, decimals, and reportable, reference and critical limits.
+- Free text shows no extra fields.
+- Subtest shows panel subtests and interpretation logic.
+- Blood attribute shows antigen or antibody scope.
+- Crossmatch shows overall values and cell reaction subtests.
+- Titer shows dilutions, phase, endpoint and score.
+
+Every listed type of blood bank test can be built. The seeded fetal bleed test sits under "Other". RhIG dosing takes the fetal bleed percent as entered and does not read a category, so this is a label only and was left as is.
+
+### Finding
+
+With Crossmatch, Complex crossmatch or a DAT subtest panel chosen, the subtest section still offered "Load ABORH defaults" and "Load ABORH retype defaults". Loading them would fill a crossmatch with ABO/Rh subtests.
+
+### Change
+
+- The two presets now show only when the value type is ABO/Rh or the category is ABO/Rh or ABO/Rh retype.
+- Checked live: they show for an ABO/Rh category panel and for the ABO/Rh value type, and not for a crossmatch or a DAT panel.
+- Help 585/585 passed.
+
+URS-BB-1244, FRS-BB-1363, TEST-BB-1513. This tick found an issue, so the count of clean ticks goes back to 0 of 5.

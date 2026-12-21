@@ -192,8 +192,12 @@
                     <div class="flex-between" style="margin-bottom:.4rem;">
                         <label style="margin:0;"><strong>@( _editing.ResultValueType is ResultValueType.Crossmatch or ResultValueType.ComplexCrossmatch ? "Cell reaction subtests" : "Panel subtests" )</strong> (from subtest catalog)</label>
                         <div class="flex gap">
-                            <button type="button" class="btn btn-ghost btn-sm" @onclick="LoadDefaultAboRhSubtests">Load ABORH defaults</button>
-                            <button type="button" class="btn btn-ghost btn-sm" @onclick="LoadDefaultAboRhRetypeSubtests">Load ABORH retype defaults</button>
+                            @* Loop 3 tick 171: the ABO/Rh presets showed on crossmatch and other panels; offered only for ABO/Rh tests. *@
+                            @if (_editing.ResultValueType == ResultValueType.AboRh || _editing.Category is TestCategory.AboRh or TestCategory.AboRhRetype)
+                            {
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="LoadDefaultAboRhSubtests" data-aborh-presets>Load ABORH defaults</button>
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="LoadDefaultAboRhRetypeSubtests">Load ABORH retype defaults</button>
+                            }
                             <button type="button" class="btn btn-ghost btn-sm" @onclick="ApplyPhasesToAll">Apply first-row phases to all</button>
                             <button type="button" class="btn btn-ghost btn-sm" @onclick="AddSubtest">Add subtest</button>
                         </div>

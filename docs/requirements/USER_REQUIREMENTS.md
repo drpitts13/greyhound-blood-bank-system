@@ -1249,3 +1249,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1241 | Every screen says what the user cannot do in plain words, not "HardStop". | P3 | FRS-BB-1360 |
 | URS-BB-1242 | Count links above a worklist read as separate items, not one run-on line. | P3 | FRS-BB-1361 |
 | URS-BB-1243 | Buttons side by side in a table row never touch. | P3 | FRS-BB-1362 |
+| URS-BB-1244 | The test builder offers presets only for the kind of test being built. | P3 | FRS-BB-1363 |
