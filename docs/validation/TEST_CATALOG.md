@@ -1522,6 +1522,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1512 | U | `TableButtonSpacingTests.Stylesheet_SpacesNeighbouringRowButtons` | URS-BB-1243 / FRS-BB-1362 |
 | TEST-BB-1513 | U | `TestBuilderPresetTests.AboRhSubtestPresets_OnlyForAboRhTests` | URS-BB-1244 / FRS-BB-1363 |
 | TEST-BB-1514 | U | `SubtestSharedTypeTests.PickList_ClearsUntouchedGradePreset` | URS-BB-1245 / FRS-BB-1364 |
+| TEST-BB-1515 | U | `AdminPlainWordsTests.RuleMessages_DoNotSayHardStops` | URS-BB-1246 / FRS-BB-1365 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

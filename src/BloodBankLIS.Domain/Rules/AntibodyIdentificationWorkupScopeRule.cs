@@ -24,7 +24,7 @@ public static class AntibodyIdentificationWorkupScopeRule
             ? RuleResult.Pass(UnscopedCode)
             : RuleResult.Warning(
                 UnscopedCode,
-                "This antibody-identification workup is not linked to a specimen. It is the identification of record for the whole patient and will HardStop free-text ABID verify until completed or voided. Link a specimen on this workup to narrow the identification of record.");
+                "This antibody-identification workup is not linked to a specimen. It is the identification of record for the whole patient and free-text ABID results cannot be verified until it is completed or voided. Link a specimen on this workup to narrow the identification of record.");
 
     public static RuleResult EvaluateOverlappingOpen(
         bool creatingUnscoped,

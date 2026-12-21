@@ -71,7 +71,7 @@ public static class FacilityPolicyCatalog
             "Minutes after issue when a unit may still be returned to Available. After this window only quarantine or discard (disposed) are allowed.",
             FacilityPolicyValueKind.Integer, "30", "AABB 5.1.8 / 21 CFR 606.160", 1, 240),
         new(FacilityPolicyKeys.AllowElectronicCrossmatch, "Issue", "Allow electronic crossmatch",
-            "Off by default. Enable in Facility Policy after the facility validates AABB 5.16 computer XM. Disabled policy is a HardStop (XM-EC-POLICY).",
+            "Off by default. Enable in Facility Policy after the facility validates AABB 5.16 computer XM. While it is off, electronic crossmatch cannot be recorded (XM-EC-POLICY).",
             FacilityPolicyValueKind.Boolean, "false", "AABB 5.16 / CAP TRM.40650 / OCD-006"),
         new(FacilityPolicyKeys.RequireSecondAboForCellularIssue, "Issue", "Require second ABO/Rh for RBC issue",
             "Require a current ABO/Rh plus a concordant historical or second-sample type before non-emergency red cell or whole-blood issue. Emergency and MTP remain overridable.",

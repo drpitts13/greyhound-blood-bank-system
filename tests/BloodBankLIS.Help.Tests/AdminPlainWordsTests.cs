@@ -24,4 +24,25 @@ public class AdminPlainWordsTests
             .ToList();
         Assert.Empty(offenders);
     }
+
+    // TEST-BB-1515 (loop 3 tick 177): rule and policy messages users read say what cannot be done, not "HardStop"; only the
+    // severity value "HardStop" itself and the "Hard stop" severity label remain.
+    [Fact]
+    public void RuleMessages_DoNotSayHardStops()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "BloodBankLIS.slnx")))
+        {
+            dir = dir.Parent;
+        }
+
+        var offenders = new[] { "BloodBankLIS.Domain", "BloodBankLIS.Application" }
+            .SelectMany(p => Directory.GetFiles(Path.Combine(dir!.FullName, "src", p), "*.cs", SearchOption.AllDirectories))
+            .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), "\"([^\"\n]*)\"")
+                .Select(m => m.Groups[1].Value)
+                .Where(text => text != "HardStop" && System.Text.RegularExpressions.Regex.IsMatch(text, @"\bHardStops?\b"))
+                .Select(text => $"{Path.GetFileName(f)}: {text}"))
+            .ToList();
+        Assert.Empty(offenders);
+    }
 }

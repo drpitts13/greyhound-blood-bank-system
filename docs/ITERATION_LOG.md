@@ -32036,3 +32036,33 @@ Administration › ISBT Product Codes and its "Import licensed extract…" dialo
 ### Result
 
 No change. This is clean tick 3 of 5.
+
+## Iteration 1253 — End-user testing loop 3, tick 177: Plain words in rule messages (2026-12-20)
+
+### Review
+
+Administration › Exceptions was read live (item 5). Five stops can be overridden. Four are listed as reference only and are always hard stops: ABO incompatibility, unknown ABO/Rh, Rh(D) incompatibility, and a compatible crossmatch required.
+
+- The ABO and crossmatch stops guard against an imminent transfusion hazard.
+- Rh(D) is a versioned Compatibility Tables rule (`CompatibilityRuleCatalog`), so the facility can set its severity there under medical-director review. It is not a fixed block.
+
+### Finding
+
+The tick 167 guard covers screens only. Rule and policy messages that users read still said "HardStop":
+
+- the antibody-ID type-correction warning ("Complete and supervisor Accept HardStop until…");
+- the unscoped-workup warning ("will HardStop free-text ABID verify");
+- the electronic crossmatch Facility Policy description ("Disabled policy is a HardStop");
+- the compatibility-rule validator ("Severity must be HardStop…").
+
+Tick 170's "Facility Policy" result had measured a 404 page (/admin/policy). The real page is /admin/facility-policies.
+
+### Change
+
+- The three messages now say the workup "cannot be completed or accepted", free-text ABID results "cannot be verified", and electronic crossmatch "cannot be recorded".
+- The validator now says "Hard stop", as the severity picker does.
+- A new guard scans Domain and Application strings. Only the severity value "HardStop" itself is allowed.
+- Checked live on /admin/facility-policies: the new text shows, "HardStop" does not appear, and none of its 96 buttons touch.
+- Help 587/587, Domain 2550/2550 and Application 309/309 passed. No Integration test checks these strings, so Integration was not rerun.
+
+URS-BB-1246, FRS-BB-1365, TEST-BB-1515. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
