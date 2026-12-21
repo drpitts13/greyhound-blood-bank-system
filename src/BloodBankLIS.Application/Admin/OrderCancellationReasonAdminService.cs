@@ -61,6 +61,7 @@ public sealed class OrderCancellationReasonAdminService : ConfigAdminServiceBase
             Code = Normalize(request.Code),
             Text = request.Text?.Trim() ?? string.Empty,
             SortOrder = request.SortOrder,
+            RequiresComment = request.RequiresComment,
             IsActive = true
         };
         var duplicate = await _reasons.AnyAsync(r => r.Code == entity.Code, ct);
@@ -99,6 +100,7 @@ public sealed class OrderCancellationReasonAdminService : ConfigAdminServiceBase
         entity.Code = Normalize(request.Code);
         entity.Text = request.Text?.Trim() ?? string.Empty;
         entity.SortOrder = request.SortOrder;
+        entity.RequiresComment = request.RequiresComment;
         var duplicate = await _reasons.AnyAsync(r => r.Id != id && r.Code == entity.Code, ct);
         var validation = OrderCancellationReasonValidator.Validate(entity, duplicate);
         if (validation.IsHardStopped)

@@ -14,6 +14,9 @@ namespace BloodBankLIS.Application.PatientWorkspace;
 
 public sealed class OrderService
 {
+    /// <summary>Order.CancellationReason column length; the reason text plus any comment must fit.</summary>
+    public const int MaxCancellationReasonLength = 500;
+
     private readonly IRepository<Order> _orders;
     private readonly IRepository<OrderLine> _orderLines;
     private readonly IRepository<OrderSpecimen> _orderSpecimens;
@@ -715,6 +718,20 @@ public sealed class OrderService
 
             reasonCode = reason.Code;
             reasonText = reason.Text;
+            var comment = request.Comment?.Trim();
+            if (reason.RequiresComment && string.IsNullOrEmpty(comment))
+            {
+                return OperationResult<Order>.Fail($"{reason.Text} needs a comment saying why the order is cancelled.");
+            }
+
+            if (!string.IsNullOrEmpty(comment))
+            {
+                reasonText = $"{reason.Text}: {comment}";
+                if (reasonText.Length > MaxCancellationReasonLength)
+                {
+                    return OperationResult<Order>.Fail($"Shorten the comment: the reason and comment together must fit in {MaxCancellationReasonLength} characters.");
+                }
+            }
         }
         else
         {

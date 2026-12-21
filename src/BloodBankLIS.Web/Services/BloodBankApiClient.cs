@@ -279,11 +279,11 @@ public sealed class BloodBankApiClient
         SendAsync<object>(HttpMethod.Put, $"api/patients/{patientId}/orders/{orderId}", req, ct);
 
     public Task<ApiResult<object>> CancelPatientOrderAsync(
-        long patientId, long orderId, string reasonCode, CancellationToken ct = default) =>
+        long patientId, long orderId, string reasonCode, string? comment = null, CancellationToken ct = default) =>
         SendAsync<object>(
             HttpMethod.Post,
             $"api/patients/{patientId}/orders/{orderId}/cancel",
-            new CancelOrderRequest(reasonCode),
+            new CancelOrderRequest(reasonCode, comment),
             ct);
 
     public Task<ApiResult<List<OrderCancellationReasonRefDto>>> GetOrderCancellationReasonsAsync(CancellationToken ct = default) =>

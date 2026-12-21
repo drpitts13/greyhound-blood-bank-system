@@ -108,7 +108,8 @@ public sealed record CreateOrderRequest(
     // When it is needed (surgery start, scheduled transfusion); optional.
     DateTime? NeededByUtc = null);
 
-public sealed record CancelOrderRequest(string ReasonCode);
+/// <summary>Comment: loop 3 tick 192, required when the reason says so and appended to the stored reason text.</summary>
+public sealed record CancelOrderRequest(string ReasonCode, string? Comment = null);
 
 /// <summary>A new needed-by time for an open order (surgery moved); null clears it.</summary>
 public sealed record SetOrderNeededByRequest(DateTime? NeededByUtc);

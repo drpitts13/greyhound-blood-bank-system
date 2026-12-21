@@ -304,6 +304,8 @@ public static class DevelopmentSqliteBootstrap
         ("BloodProducts", "PoolComponentsJson", """ALTER TABLE "BloodProducts" ADD COLUMN "PoolComponentsJson" TEXT NULL"""),
         // Mixed-ABO pooling phase 3: a cryoprecipitate product may allow mixed-ABO pools.
         ("ProductTypes", "AllowMixedAboPool", """ALTER TABLE "ProductTypes" ADD COLUMN "AllowMixedAboPool" INTEGER NOT NULL DEFAULT 0"""),
+        // Loop 3 tick 192: an order cancellation reason may require a comment.
+        ("OrderCancellationReasons", "RequiresComment", """ALTER TABLE "OrderCancellationReasons" ADD COLUMN "RequiresComment" INTEGER NOT NULL DEFAULT 0"""),
         ("OrderLines", "RequestedVolumeMl", """ALTER TABLE "OrderLines" ADD COLUMN "RequestedVolumeMl" INTEGER NULL"""),
         ("Issues", "UrgencyStatementSignedBy", """ALTER TABLE "Issues" ADD COLUMN "UrgencyStatementSignedBy" TEXT NULL"""),
         ("Issues", "UrgencyStatementReceivedUtc", """ALTER TABLE "Issues" ADD COLUMN "UrgencyStatementReceivedUtc" TEXT NULL"""),
@@ -481,6 +483,7 @@ public static class DevelopmentSqliteBootstrap
                 "Id" INTEGER NOT NULL CONSTRAINT "PK_OrderCancellationReasons" PRIMARY KEY AUTOINCREMENT,
                 "Code" TEXT NOT NULL,
                 "Text" TEXT NOT NULL,
+                "RequiresComment" INTEGER NOT NULL DEFAULT 0,
                 "SortOrder" INTEGER NOT NULL,
                 "IsActive" INTEGER NOT NULL,
                 "CreatedUtc" TEXT NOT NULL,

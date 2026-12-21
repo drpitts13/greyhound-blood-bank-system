@@ -188,7 +188,7 @@ public static class ReferenceEndpoints
                 .OrderBy(r => r.SortOrder)
                 .ThenBy(r => r.Code)
                 .ToListAsync(ct);
-            return Results.Ok(items.Select(r => new OrderCancellationReasonRefDto(r.Code, r.Text, r.SortOrder)));
+            return Results.Ok(items.Select(r => new OrderCancellationReasonRefDto(r.Code, r.Text, r.SortOrder, r.RequiresComment)));
         });
 
         // OCD-057: the active reaction and treatment lists the provider chooses from when concluding an investigation.

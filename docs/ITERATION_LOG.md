@@ -32325,3 +32325,27 @@ Administration › Discard Reasons was read live, and New reason was opened and 
 ### Result
 
 No change. This is clean tick 2 of 5.
+
+## Iteration 1268 — End-user testing loop 3, tick 192: Order cancellation reasons can require a comment (2026-12-21)
+
+### Review
+
+Administration › Order Cancellation Reasons was read live, and New reason was opened and cancelled without saving (items 3 and 4).
+
+- The page has one intro line and five seeded reasons. SPEC-EXPIRED is marked as used by the system.
+- The form had only code, text and sort order.
+
+### Finding
+
+Discard Reasons and Specimen Rejection Reasons can mark a catch-all code such as Other as needing a comment. Order cancellation reasons could not, and the chart's Cancel order dialog had no comment field. So "Other" could not be set up for cancellations with an explanation recorded (item 3).
+
+### Change
+
+- **Data:** order cancellation reasons now have "Comment required". A migration adds the column, and the dev database adds it on startup.
+- **Admin page:** a Comment column shows Required or Optional, and the form has a Comment required box.
+- **Cancel order dialog:** a Comment field, marked required when the chosen reason needs one. Cancel order stays disabled until it is typed.
+- **Saving:** the order service refuses a missing comment for such a reason, stores "reason text: comment", and refuses a total over the 500-character column.
+- **Checked live:** the admin page shows the Comment column and the Edit form shows the box (cancelled). The cancel dialog on ORD-PREP-DEMO shows "Comment (optional)" and was closed with Keep order, so nothing was cancelled. No seeded reason requires a comment, so the required state is covered by the tests only.
+- **Tests:** Domain 2555, Application 309, Help 592 and Integration 1725 passed.
+
+Adds URS-BB-1251, FRS-BB-1370, TEST-BB-1522 and TEST-BB-1523. This tick found an issue, so the count of clean ticks goes back to 0 of 5.

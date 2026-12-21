@@ -493,9 +493,14 @@ else
                             }
                         </select>
                     </div>
+                    @* Loop 3 tick 192: an optional comment, required when the chosen reason says so (e.g. Other). *@
+                    <div class="field" data-cancel-order-comment>
+                        <label>Comment @(CancelCommentRequired ? "(required)" : "(optional)")</label>
+                        <input @bind="_cancelComment" @bind:event="oninput" maxlength="300" placeholder="Why is the order being cancelled?" />
+                    </div>
                 }
                 <div class="flex gap" style="margin-top:.75rem;">
-                    <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_cancelReasonCode))" @onclick="ConfirmCancelOrderAsync">Cancel order</button>
+                    <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_cancelReasonCode) || (CancelCommentRequired && string.IsNullOrWhiteSpace(_cancelComment)))" @onclick="ConfirmCancelOrderAsync">Cancel order</button>
                     <button type="button" class="btn btn-ghost" disabled="@_busy" @onclick="CloseCancelOrder">Keep order</button>
                 </div>
             </div>
@@ -662,6 +667,8 @@ else
     private PatientOrderDto? _cancellingOrder;
     private List<OrderCancellationReasonRefDto> _cancelReasons = [];
     private string _cancelReasonCode = string.Empty;
+    private string _cancelComment = string.Empty;
+    private bool CancelCommentRequired => _cancelReasons.Any(r => r.Code == _cancelReasonCode && r.RequiresComment);
     private Feedback? _cancelOrderFb;
     private long _editOrderEncounterId;
     private HashSet<string> _editOrderTestCodes = new(StringComparer.OrdinalIgnoreCase);
@@ -2262,6 +2269,7 @@ else
         _editingOrderId = null;
         _cancellingOrder = order;
         _cancelReasonCode = string.Empty;
+        _cancelComment = string.Empty;
         _cancelOrderFb = null;
         if (_cancelReasons.Count == 0)
         {
@@ -2285,7 +2293,7 @@ else
         }
 
         _busy = true;
-        var result = await Api.CancelPatientOrderAsync(Id, _cancellingOrder.Id, _cancelReasonCode);
+        var result = await Api.CancelPatientOrderAsync(Id, _cancellingOrder.Id, _cancelReasonCode, string.IsNullOrWhiteSpace(_cancelComment) ? null : _cancelComment.Trim());
         _busy = false;
         if (!result.Succeeded)
         {

@@ -230,4 +230,39 @@ public class OrderServiceAuthorizationTests : IClassFixture<SqliteContextFactory
         Assert.Equal("ERR", saved.CancellationReasonCode);
         Assert.Equal("Entered in error", saved.CancellationReason);
     }
+
+    // TEST-BB-1522: a cancellation reason marked "comment required" refuses a cancel with no comment, and saves the reason
+    // text with the comment appended. A comment on an ordinary reason is kept too. Too long a comment is refused.
+    [Fact]
+    public async Task Cancel_ReasonRequiringComment_NeedsAndKeepsTheComment()
+    {
+        await using var c = _factory.Create();
+        var (patient, _, _, order) = await SeedOrderAsync(c);
+        var code = $"O{Guid.NewGuid():N}"[..8].ToUpperInvariant();
+        c.OrderCancellationReasons.Add(new OrderCancellationReason { Code = code, Text = "Other", SortOrder = 99, IsActive = true, RequiresComment = true });
+        await c.SaveChangesAsync();
+
+        var orders = new OrderService(
+            new EfRepository<Order>(c), new EfRepository<OrderLine>(c), new EfRepository<OrderSpecimen>(c),
+            new EfRepository<Encounter>(c), new EfRepository<OrderingLocation>(c), new EfRepository<Patient>(c),
+            new EfRepository<Specimen>(c), new EfRepository<OrderingProvider>(c), new EfRepository<ProductType>(c),
+            new EfRepository<TestDefinition>(c), new EfRepository<TestGrouper>(c),
+            new FixedClock(DateTime.UtcNow), c,
+            cancellationReasons: new EfRepository<OrderCancellationReason>(c),
+            allocations: new EfRepository<Allocation>(c));
+
+        var none = await orders.CancelAsync(patient.Id, order.Id, new CancelOrderRequest(code, "  "));
+        Assert.False(none.Succeeded);
+        Assert.Contains("needs a comment", none.Error!);
+
+        var tooLong = await orders.CancelAsync(patient.Id, order.Id, new CancelOrderRequest(code, new string('x', OrderService.MaxCancellationReasonLength)));
+        Assert.False(tooLong.Succeeded);
+        Assert.Contains("Shorten the comment", tooLong.Error!);
+
+        var cancelled = await orders.CancelAsync(patient.Id, order.Id, new CancelOrderRequest(code, " Physician changed plan "));
+        Assert.True(cancelled.Succeeded, cancelled.Error);
+        var saved = await c.Orders.AsNoTracking().SingleAsync(o => o.Id == order.Id);
+        Assert.Equal(code, saved.CancellationReasonCode);
+        Assert.Equal("Other: Physician changed plan", saved.CancellationReason);
+    }
 }
