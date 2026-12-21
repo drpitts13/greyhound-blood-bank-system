@@ -32364,3 +32364,21 @@ Administration › Expiration Codes was read live, and New code was opened and c
 ### Result
 
 Hours and days cover every product dating. No change. This is clean tick 1 of 5.
+
+## Iteration 1270 — End-user testing loop 3, tick 194: clean (2026-12-21)
+
+### Review
+
+Administration › ISBT Product Codes was read live (item 8).
+
+- The page has one intro line and Related setup links to Products, Product billing and ISBT receive.
+- A readiness panel reads "Not ready": no licensed ICCBBA extract has been imported, and 18 codes in use rely on placeholder rows (OCD-004).
+- 51 product description codes are loaded, each marked as pending ICCBBA. By class: RBC 23, Platelets 14, FFP and plasma 7, Whole Blood 4, Cryoprecipitate 2 (single and pooled), Granulocytes 1. They include thawed, cryo-reduced and 24-hour plasma, and irradiated, leukoreduced and split apheresis products.
+- "Import licensed extract…" loads the full licensed catalog once the facility holds the licence.
+- The Retry and Resume buttons in the page are Blazor's hidden reconnect controls, not page clutter.
+
+### Result
+
+Every product class has known codes loaded. More codes come from the licensed extract (OCD-004, the user's licence decision), not from codes made up here.
+
+No change. This is clean tick 2 of 5.
