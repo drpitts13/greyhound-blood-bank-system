@@ -32088,3 +32088,17 @@ Order & Test Rules was the only builder with no intro line. It went straight fro
 - Help 588/588 passed.
 
 URS-BB-1247, FRS-BB-1366, TEST-BB-1516. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1255 — End-user testing loop 3, tick 179: clean (2026-12-21)
+
+### Review
+
+Administration › Phases was read live, and New phase was opened and cancelled without saving (item 6).
+
+- The page has one intro line, a Related setup line, and the four seeded phases: IS, 37°C, AHG, and check cells validating AHG.
+- The form has Code, Name, Sort order, "Include in interpretation" and "Check cell".
+- Ticking Check cell shows a "Validates phase" picker of the other phases, so any facility phase (room temperature, prewarm, and so on) can be added.
+
+### Result
+
+No change. This is clean tick 1 of 5.
