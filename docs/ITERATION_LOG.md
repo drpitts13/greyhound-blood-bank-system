@@ -32021,3 +32021,18 @@ Administration › Modification Rules › New rule was opened live and cancelled
 ### Result
 
 No change. This is clean tick 2 of 5.
+
+## Iteration 1252 — End-user testing loop 3, tick 176: clean (2026-12-20)
+
+### Review
+
+Administration › ISBT Product Codes and its "Import licensed extract…" dialog were opened live and closed without importing (item 8).
+
+- The page has one header button, and the readiness panel says "Not ready": 18 codes in use rely on placeholder rows (OCD-004).
+- The counts are 51 product codes, 10 ABO/RhD codes and 1 collection type, all placeholders.
+- The dialog offers four ways to load codes: add one licensed code, the drop folder, uploaded CSV/TSV/JSON files, and pasted licensee JSON. Each serves a different case, and all share one license acknowledgment, standard version and reason. Placeholder versions are refused.
+- The list says the shared version once (tick 151).
+
+### Result
+
+No change. This is clean tick 3 of 5.
