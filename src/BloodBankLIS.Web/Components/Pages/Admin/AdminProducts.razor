@@ -278,6 +278,20 @@
                         }
                     </span>
                 }
+                @* Loop 3 tick 185: the attribute list was fixed at the seeded five; a facility can add its own (e.g. HBSNEG). *@
+                @if (_addingAttr)
+                {
+                    <span class="flex gap" style="align-items:center;" data-product-attr-new>
+                        <input style="width:8rem;" @bind="_newAttrCode" @bind:event="oninput" placeholder="Code, e.g. HBSNEG" aria-label="New attribute code" />
+                        <input style="width:12rem;" @bind="_newAttrName" @bind:event="oninput" placeholder="Name, e.g. HbS Negative" aria-label="New attribute name" />
+                        <button type="button" class="btn btn-secondary btn-sm" disabled="@(_busy || !CanManage || string.IsNullOrWhiteSpace(_newAttrCode) || string.IsNullOrWhiteSpace(_newAttrName))" @onclick="AddAttributeAsync">Add</button>
+                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _addingAttr = false">Cancel</button>
+                    </span>
+                }
+                else if (CanManage)
+                {
+                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => { _addingAttr = true; _newAttrCode = null; _newAttrName = null; }" data-product-attr-add>+ New attribute</button>
+                }
             </div>
         </div>
 
@@ -334,6 +348,9 @@
     private bool _currentIsActive;
     private string? _changeReason;
     private bool _aboRhDirty;
+    private bool _addingAttr;
+    private string? _newAttrCode;
+    private string? _newAttrName;
     private string? _copiedFrom;
 
     private static readonly (RhType Patient, RhType Unit, string Label)[] RhRows =
@@ -485,6 +502,20 @@
         if (_editing is null) return;
         var idx = _editing.Attributes.FindIndex(a => a.AttributeId == attrId);
         if (idx >= 0) _editing.Attributes[idx] = new ProductAttributeSelection(attrId, required);
+    }
+
+    /// <summary>Adds the typed attribute to the catalog and selects it on the product being edited (loop 3 tick 185).</summary>
+    private async Task AddAttributeAsync()
+    {
+        if (_editing is null) return;
+        _busy = true;
+        var r = await Api.CreateProductAttributeAsync(new CreateProductAttributeRequest(_newAttrCode ?? "", _newAttrName ?? "", null, _changeReason));
+        _busy = false;
+        _feedback = r.ToFeedback($"Attribute {r.Value?.Code} added.");
+        if (!r.Succeeded) return;
+        _attributes = ((await Api.GetProductAttributesAsync()).Value ?? _attributes);
+        if (_editing.Attributes.All(a => a.AttributeId != r.Value!.Id)) _editing.Attributes.Add(new ProductAttributeSelection(r.Value!.Id, false));
+        _addingAttr = false;
     }
 
     private async Task SaveAsync()

@@ -169,4 +169,29 @@ public class ProductCatalogAuthorizationTests : IClassFixture<SqliteContextFacto
         Assert.Contains(retired.Warnings, w => w.Message.Contains("1 unit of") && w.Message.Contains("still in inventory"));
         Assert.Contains(retired.Warnings, w => w.Message.Contains("1 minimum stock level"));
     }
+
+    // TEST-BB-1517: a new product attribute (e.g. HbS negative) can be added to the catalog. The code is upper-cased,
+    // a duplicate code or a blank name is refused, and the permission to manage products is needed.
+    [Fact]
+    public async Task CreateAttribute_AddsToCatalog_RefusesDuplicatesAndNeedsPermission()
+    {
+        await using var c = _factory.Create();
+        var code = $"A{Guid.NewGuid():N}"[..8];
+
+        var denied = await Products(c, new FixedPermissionEvaluator(1, PermissionCodes.AdminConfigView))
+            .CreateAttributeAsync(new CreateProductAttributeRequest(code, "Test attribute", null, null));
+        Assert.False(denied.Succeeded);
+
+        var svc = Products(c, new FixedPermissionEvaluator(1, PermissionCodes.AdminProductsManage));
+        var added = await svc.CreateAttributeAsync(new CreateProductAttributeRequest(code.ToLowerInvariant(), " Test attribute ", null, "Facility attribute."));
+        Assert.True(added.Succeeded, added.Error);
+        Assert.Equal(code.ToUpperInvariant(), added.Value!.Code);
+        Assert.Equal("Test attribute", added.Value.Name);
+        Assert.Contains(await svc.ListAttributesAsync(), a => a.Code == code.ToUpperInvariant() && a.IsActive);
+
+        var dup = await svc.CreateAttributeAsync(new CreateProductAttributeRequest(code, "Again", null, null));
+        Assert.Contains(dup.Evaluation!.HardStops, r => r.Code == ProductAttributeRule.Duplicate);
+        var noName = await svc.CreateAttributeAsync(new CreateProductAttributeRequest(code + "X", " ", null, null));
+        Assert.Contains(noName.Evaluation!.HardStops, r => r.Code == ProductAttributeRule.NameRequired);
+    }
 }

@@ -1858,6 +1858,9 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<List<ProductAttributeDto>>> GetProductAttributesAsync(CancellationToken ct = default) =>
         SendAsync<List<ProductAttributeDto>>(HttpMethod.Get, "api/admin/products/attributes", ct: ct);
 
+    public Task<ApiResult<ProductAttributeDto>> CreateProductAttributeAsync(CreateProductAttributeRequest req, CancellationToken ct = default) =>
+        SendAsync<ProductAttributeDto>(HttpMethod.Post, "api/admin/products/attributes", req, ct);
+
     public Task<ApiResult<List<ProductDefinitionDto>>> GetAdminProductsAsync(bool includeInactive = true, CancellationToken ct = default) =>
         SendAsync<List<ProductDefinitionDto>>(HttpMethod.Get, $"api/admin/products?includeInactive={includeInactive.ToString().ToLowerInvariant()}", ct: ct);
 

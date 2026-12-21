@@ -1253,3 +1253,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1245 | Changing a new subtest's result type does not leave choices from the old type to delete by hand. | P3 | FRS-BB-1364 |
 | URS-BB-1246 | Rule and policy messages users read say what cannot be done in plain words, not "HardStop". | P3 | FRS-BB-1365 |
 | URS-BB-1247 | Every builder page says in one line what it is for. | P3 | FRS-BB-1366 |
+| URS-BB-1248 | A product administrator can add a product attribute the facility uses (for example HbS negative) from the product form, without a code change. | P2 | FRS-BB-1367 |

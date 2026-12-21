@@ -1524,6 +1524,9 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1514 | U | `SubtestSharedTypeTests.PickList_ClearsUntouchedGradePreset` | URS-BB-1245 / FRS-BB-1364 |
 | TEST-BB-1515 | U | `AdminPlainWordsTests.RuleMessages_DoNotSayHardStops` | URS-BB-1246 / FRS-BB-1365 |
 | TEST-BB-1516 | U | `AdminIntroTests.AdminPages_HaveIntroLine` | URS-BB-1247 / FRS-BB-1366 |
+| TEST-BB-1517 | I | `ProductCatalogAuthorizationTests.CreateAttribute_AddsToCatalog_RefusesDuplicatesAndNeedsPermission` | URS-BB-1248 / FRS-BB-1367 |
+| TEST-BB-1518 | U | `AdminProductsNewAttributeTests.NewAttribute_OpensBox_AddNeedsCodeAndName` | URS-BB-1248 / FRS-BB-1367 |
+| TEST-BB-1519 | D | `ProductAttributeRuleTests.Validate_ChecksCodeNameAndDuplicates` | URS-BB-1248 / FRS-BB-1367 |
 | TEST-BB-1424 | U | `AllowedValuesFieldSourceTests.AllowedValues_ShownOnlyWhereUsed` | URS-BB-1164 / FRS-BB-1282 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

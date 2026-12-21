@@ -65,6 +65,50 @@ public sealed class ProductAdminService : ConfigAdminServiceBase
         return items.OrderBy(a => a.Code).Select(a => new ProductAttributeDto(a.Id, a.Code, a.Name, a.Description, a.IsActive)).ToList();
     }
 
+    /// <summary>
+    /// Adds a product attribute to the catalog. Loop 3 tick 185: the catalog could only be listed, so a facility was held to
+    /// the five seeded attributes. Code is upper-cased and must be unique; the change is audited like a product create.
+    /// </summary>
+    public async Task<EvaluationResult<ProductAttributeDto>> CreateAttributeAsync(CreateProductAttributeRequest req, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(req);
+
+        if (_permissionEvaluator is not null)
+        {
+            var allowed = await _permissionEvaluator.HasPermissionAsync(CurrentUser.UserName, PermissionCodes.AdminProductsManage, ct);
+            var auth = ProductCatalogAuthorizationRule.EvaluateCreate(allowed);
+            if (auth.Severity == RuleSeverity.HardStop)
+            {
+                return EvaluationResult<ProductAttributeDto>.Blocked(new RuleEvaluation([auth]));
+            }
+        }
+
+        var code = (req.Code ?? string.Empty).Trim().ToUpperInvariant();
+        var name = (req.Name ?? string.Empty).Trim();
+        var existing = await _attributes.ListAsync(ct);
+        var problem = ProductAttributeRule.Validate(code, name, existing.Select(a => a.Code));
+        if (problem is not null)
+        {
+            return EvaluationResult<ProductAttributeDto>.Blocked(new RuleEvaluation([problem]));
+        }
+
+        var entity = new ProductAttribute
+        {
+            Code = code,
+            Name = name,
+            Description = string.IsNullOrWhiteSpace(req.Description) ? null : req.Description.Trim(),
+            IsActive = true
+        };
+        await _attributes.AddAsync(entity, ct);
+        await UnitOfWork.SaveChangesAsync(ct);
+
+        var dto = new ProductAttributeDto(entity.Id, entity.Code, entity.Name, entity.Description, entity.IsActive);
+        RecordChange(nameof(ProductAttribute), entity.Id, 1, ConfigChangeAction.Create, AuditEventType.Configure,
+            oldValue: null, newValue: dto, reason: req.ChangeReason);
+        await UnitOfWork.SaveChangesAsync(ct);
+        return EvaluationResult<ProductAttributeDto>.Ok(dto);
+    }
+
     public async Task<IReadOnlyList<ProductDefinitionDto>> ListAsync(bool includeInactive, CancellationToken ct = default)
     {
         var products = includeInactive ? await _products.ListAsync(ct) : await _products.ListAsync(p => p.IsActive, ct);

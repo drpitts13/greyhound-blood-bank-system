@@ -431,6 +431,10 @@ public static class AdminEndpoints
             Results.Ok(await svc.ListAttributesAsync(ct)))
             .RequirePermission(PermissionCodes.AdminConfigView);
 
+        group.MapPost("/attributes", async (CreateProductAttributeRequest req, ProductAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.CreateAttributeAsync(req, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminProductsManage);
+
         group.MapGet("", async (ProductAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
             .RequirePermission(PermissionCodes.AdminConfigView);

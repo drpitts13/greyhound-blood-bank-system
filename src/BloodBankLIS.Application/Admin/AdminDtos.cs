@@ -405,6 +405,9 @@ public sealed record ProductAttributeSelection(long AttributeId, bool IsRequired
 
 public sealed record ProductAttributeDto(long Id, string Code, string Name, string? Description, bool IsActive);
 
+/// <summary>Adds a product attribute (for example HbS negative) to the catalog the product form offers (loop 3 tick 185).</summary>
+public sealed record CreateProductAttributeRequest(string Code, string Name, string? Description, string? ChangeReason);
+
 // ---- Expiration modification codes ----
 
 public sealed record ExpirationModificationCodeDto(

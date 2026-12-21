@@ -32190,3 +32190,29 @@ Administration › Specimen Types was read live, and New specimen type was opene
 ### Result
 
 No change. This is clean tick 1 of 5.
+
+## Iteration 1261 — End-user testing loop 3, tick 185: Add product attributes from the product form (2026-12-21)
+
+### Review
+
+Administration › Products › New product was opened live and cancelled without saving (items 7 and 8).
+
+- The form has the product code, name, class, shelf life and ISBT code.
+- It has crossmatch, ABO, Rh and retype switches, and the ABO and Rh grids.
+- It has attribute toggles, each with a "required" box.
+
+### Finding
+
+The attribute list held only the five seeded attributes: CMV negative, irradiated, leukoreduced, volume reduced and washed. There was no way to add one. The API could only list them, and there was no builder page. Special Requirements also asks for a product attribute, so a facility could not set up one it uses, such as HbS negative, without a code change (item 3).
+
+### Change
+
+- The Attributes row now has "+ New attribute", which opens a code and name box.
+- Add stays disabled until both are filled in. Cancel closes the box.
+- The new POST api/admin/products/attributes endpoint needs admin.products.manage.
+- The code is upper-cased and must have no spaces, and the name is required. A duplicate code is refused.
+- The new attribute is audited, joins the list and is selected on the product being edited.
+- Checked live: the box opens, Add is disabled while it is empty, the Add and Cancel buttons are 12 px apart, and Cancel closes the box. Nothing was added to the dev data. The browser could not reach the API directly, so the endpoint is covered by the integration test.
+- Domain 2555, Help 589 and Integration 1724 passed.
+
+Adds URS-BB-1248, FRS-BB-1367 and TEST-BB-1517 to 1519. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
