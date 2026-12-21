@@ -32292,3 +32292,21 @@ The menu entry "Specimen Rejection Reasons" opened a page headed "Specimen rejec
 - Help 591/591 passed.
 
 Adds URS-BB-1250, FRS-BB-1369 and TEST-BB-1521. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1266 — End-user testing loop 3, tick 190: clean (2026-12-21)
+
+### Review
+
+Administration › Transport Containers was read live, and New container was opened and cancelled without saving (items 3 and 5).
+
+- The page has one intro line, and a note that the temperature range and validated hours are the facility's own validation results.
+- The note also says packing is refused without a range, and that an out-of-range packing temperature quarantines the units. Both follow the user's earlier regulatory decision.
+- The page lists the demo cooler (no range) and an inactive test container.
+- The form has the code, name, type (cooler, insulated bag, box or other), sort order and description, plus the validated lowest and highest °C and the validated hours.
+- No buttons touch.
+
+### Result
+
+The page-level "Reason for the change" box above the table looked out of place, but it is the shared pattern on eight validated-setup pages (containers, storage devices, inventory locations, auto thaw, MTP packs, exceptions, panel lots and HL7 translations). Row Activate and Deactivate stay disabled until a reason is typed, with a tooltip saying so. The edit form repeats the box beside Save. This is by design, not clutter.
+
+No change. This is clean tick 1 of 5.
