@@ -32419,3 +32419,28 @@ Administration › MTP Packs was read live, and New pack was opened and cancelle
 ### Result
 
 No change. This is clean tick 1 of 5.
+
+## Iteration 1273 — End-user testing loop 3, tick 197: Transfusion Criteria in plain words (2026-12-21)
+
+### Review
+
+Administration › Transfusion Criteria was read live, and New criterion was opened and cancelled without saving (items 1, 2 and 5).
+
+- The page has one intro line and a note that the software ships no criteria (OCD-038).
+- Product orders are checked only when a Facility Policies setting is on.
+- The form has the component, code, name, sort order, hospital lab test code (blank means the orderer selects), comparison, threshold, unit and look-back hours.
+
+### Finding
+
+- The Comparison choices showed code names: "< (LessThan)", "≥ (GreaterOrEqual)".
+- The note named Facility Policies without linking to it (item 1).
+
+### Change
+
+- The choices now read "< (less than)", "≤ (less or equal)", "> (greater than)" and "≥ (greater or equal)".
+- Facility Policies in the note is now a link.
+- A scan of other dropdowns for an enum name in brackets found only codes and single-word statuses, which read correctly.
+- Checked live: the four choices and the link.
+- Help 599/599 passed.
+
+Adds URS-BB-1253, FRS-BB-1372 and TEST-BB-1525. This tick found an issue, so the count of clean ticks goes back to 0 of 5.

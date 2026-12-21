@@ -16,7 +16,7 @@
     }
 </div>
 <p class="muted">Facility-approved indications for ordering each component (patient blood management). The software ships none: enter only criteria your medical director has approved.</p>
-<div class="alert alert-danger">Thresholds are clinical decisions. <strong>REQUIRES SME VERIFICATION</strong> (OCD-038). Product orders are checked only when "Evaluate product orders against transfusion criteria" is on in Facility Policies.</div>
+<div class="alert alert-danger">Thresholds are clinical decisions. <strong>REQUIRES SME VERIFICATION</strong> (OCD-038). Product orders are checked only when "Evaluate product orders against transfusion criteria" is on in <a href="/admin/facility-policies">Facility Policies</a>.</div>
 <Outcome Value="_feedback" />
 
 <div class="bb-card" style="margin-top:1rem;">
@@ -77,7 +77,8 @@
                 <select @bind="_comparison">
                     @foreach (var cmp in Enum.GetValues<IndicationComparison>())
                     {
-                        <option value="@cmp">@TransfusionIndicationRule.Symbol(cmp) (@cmp)</option>
+                        @* Loop 3 tick 197: plain words, not the code name (LessThan). *@
+                        <option value="@cmp">@TransfusionIndicationRule.Symbol(cmp) (@Ui.EnumText(cmp).ToLowerInvariant())</option>
                     }
                 </select>
             </div>
