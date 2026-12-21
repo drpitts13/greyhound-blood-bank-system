@@ -29,4 +29,26 @@ public class AntibodyWorklistRowLinksTests : BunitContext
         var buttons = page.Find("[data-workup-next]").Closest("tr")!.QuerySelectorAll("a.btn").Select(a => a.TextContent.Trim()).ToList();
         Assert.Equal(["Open workup"], buttons);
     }
+
+    // TEST-BB-1511 (loop 3 tick 168): the count links above the list sit in a spaced, wrapping row, so two of them do not
+    // read as one run-on line ("1 needs interpretation.1 has an expired specimen.").
+    [Fact]
+    public void CountLinks_AreSpaced()
+    {
+        CannedApi.Register(this, new Dictionary<string, object>
+        {
+            ["/api/antibody-id"] = new List<AntibodyIdWorkupListItemDto>
+            {
+                new(5, 4, 9, "ACC-1", 2, "GHP-1", "Teaching panel", AntibodyWorkupStatus.InProgress, DateTime.UtcNow.AddDays(-2), "tech",
+                    "MRN0004", "Kellerman, Diane")
+            }
+        });
+        var page = Render<AntibodyIdWorklist>();
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("[data-abid-counts]")));
+
+        var row = page.Find("[data-abid-counts]");
+        Assert.Contains("flex", row.ClassList);
+        Assert.Contains("gap", row.ClassList);
+        Assert.Contains("flex-wrap:wrap", row.GetAttribute("style"));
+    }
 }

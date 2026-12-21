@@ -31874,3 +31874,21 @@ The two specimen alerts on the workup also ended "This does not identify antibod
 - These alerts and filter notes appear only in particular workup states, so they were not checked live.
 
 URS-BB-1241, FRS-BB-1360, TEST-BB-1510. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1244 — End-user testing loop 3, tick 168: Spaced Antibody ID count links (2026-12-20)
+
+### Review
+
+Patients & Testing › Antibody ID was reviewed live (items 1 and 2). The page is short: one intro line, the open-workup table and outside reports.
+
+### Finding
+
+The count links above the table touched edge to edge, 0 px apart. With two counts showing, they read as one run-on line: "1 needs interpretation.1 has an expired specimen."
+
+### Change
+
+- The count line is now a spaced row that wraps on narrow screens.
+- Checked live: the links are now 12 px apart.
+- Help 583/583 passed.
+
+URS-BB-1242, FRS-BB-1361, TEST-BB-1511. This tick found an issue, so the count of clean ticks stays at 0 of 5.

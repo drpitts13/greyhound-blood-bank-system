@@ -79,8 +79,9 @@ else
                     <a class="btn btn-secondary btn-sm" href="/antibody-id">Show all open</a>
                 </div>
             }
-            <p class="muted">
-                @_items.Count open.
+            @* Loop 3 tick 168: the count links sat edge to edge ("1 needs interpretation.1 has an expired specimen."); spaced and wrapping. *@
+            <p class="muted flex gap" style="flex-wrap:wrap;align-items:center;" data-abid-counts>
+                <span>@_items.Count open.</span>
                 @if (RecordReactionsCount > 0)
                 {
                     <a class="btn btn-ghost btn-sm" href="/antibody-id?action=reactions">

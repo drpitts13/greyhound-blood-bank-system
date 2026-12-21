@@ -1247,3 +1247,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1239 | No admin builder leaves a draft test out of a test list without saying so. | P3 | FRS-BB-1358 |
 | URS-BB-1240 | Admin screens describe what a setting stops the user doing in plain words, not rule-engine terms. | P3 | FRS-BB-1359 |
 | URS-BB-1241 | Every screen says what the user cannot do in plain words, not "HardStop". | P3 | FRS-BB-1360 |
+| URS-BB-1242 | Count links above a worklist read as separate items, not one run-on line. | P3 | FRS-BB-1361 |
