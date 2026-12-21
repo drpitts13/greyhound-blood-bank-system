@@ -192,8 +192,9 @@
                     <div class="flex-between" style="margin-bottom:.4rem;">
                         <label style="margin:0;"><strong>@( _editing.ResultValueType is ResultValueType.Crossmatch or ResultValueType.ComplexCrossmatch ? "Cell reaction subtests" : "Panel subtests" )</strong> (from subtest catalog)</label>
                         <div class="flex gap">
-                            @* Loop 3 tick 171: the ABO/Rh presets showed on crossmatch and other panels; offered only for ABO/Rh tests. *@
-                            @if (_editing.ResultValueType == ResultValueType.AboRh || _editing.Category is TestCategory.AboRh or TestCategory.AboRhRetype)
+                            @* Loop 3 ticks 171-172: the ABO/Rh presets showed on crossmatch, DAT and Weak D panels; offered only for the
+                               ABO/Rh result type, the same rule as the ABO/Rh logic presets below. *@
+                            @if (_editing.ResultValueType == ResultValueType.AboRh)
                             {
                                 <button type="button" class="btn btn-ghost btn-sm" @onclick="LoadDefaultAboRhSubtests" data-aborh-presets>Load ABORH defaults</button>
                                 <button type="button" class="btn btn-ghost btn-sm" @onclick="LoadDefaultAboRhRetypeSubtests">Load ABORH retype defaults</button>

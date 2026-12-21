@@ -31954,3 +31954,22 @@ With Crossmatch, Complex crossmatch or a DAT subtest panel chosen, the subtest s
 - Help 585/585 passed.
 
 URS-BB-1244, FRS-BB-1363, TEST-BB-1513. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
+
+## Iteration 1248 — End-user testing loop 3, tick 172: ABO/Rh presets follow the result type (2026-12-20)
+
+### Review
+
+The test form's other presets were checked against tick 171's change (item 6). There are two in the builders: "Load standard grades" on Subtests, and the ABO/Rh logic presets on Tests.
+
+### Finding
+
+The ABO/Rh logic presets show for the ABO/Rh result type only. Tick 171's subtest presets also showed for any test in the ABO/Rh category. That category also holds Subtest-type panels such as the Weak D test panel (WEAKDP), which is not an ABO/Rh typing, so it was offered ABO/Rh subtests. The seeded ABO/Rh and retype tests all use the ABO/Rh result type.
+
+### Change
+
+- The subtest presets now use the same rule as the logic presets: the ABO/Rh result type only.
+- TEST-BB-1513 now checks the exact condition.
+- Checked live: the presets show for ABO/Rh and ABO/Rh retype tests, and not for a crossmatch or an ABO/Rh-category Subtest panel. The form was cancelled.
+- Help 585/585 passed.
+
+FRS-BB-1363 was updated. TEST-BB-1513. This tick found an issue, so the count of clean ticks stays at 0 of 5.
