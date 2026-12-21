@@ -32238,3 +32238,19 @@ Tick 185 made product attributes addable on the product form. Special Requiremen
 - Help 590/590 passed.
 
 Adds URS-BB-1249, FRS-BB-1368 and TEST-BB-1520. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1263 — End-user testing loop 3, tick 187: clean (2026-12-21)
+
+### Review
+
+Administration › Blood Attributes was read live, and New attribute was opened and cancelled without saving (items 3 and 4).
+
+- The page has one intro line and Related setup links: Special requirements, Compatibility tables and Antibody panel lots.
+- The catalog lists nine antigens with their paired antibody, whether each is clinically significant, the sort order and the status.
+- The form asks only for the antigen code, name, antibody name, sort order and a clinically significant switch.
+
+### Result
+
+Other antigens (for example e, k, Fyb, S and s) are not seeded. Each can be added here, so the builder is not missing anything. Choosing whether a seeded antigen is clinically significant would decide which units can be given, which is a medical director's decision, so none were added.
+
+No change. This is clean tick 1 of 5.
