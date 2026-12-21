@@ -3,8 +3,9 @@ namespace BloodBankLIS.Help.Tests;
 /// <summary>Row buttons never touch (end-user testing loop 3 tick 169).</summary>
 public class TableButtonSpacingTests
 {
-    // TEST-BB-1512: the stylesheet spaces neighbouring buttons in a table cell, so a row's "Results" and "Correct" stay apart
-    // when an @if block leaves no whitespace between them (Reagent QC).
+    // TEST-BB-1512: the stylesheet spaces neighbouring buttons in a table cell or directly in a card, so a row's "Results" and
+    // "Correct" (Reagent QC) and Modify Products' "Apply to batch" and "Perform thaw" stay apart when an @if block leaves no
+    // whitespace between them.
     [Fact]
     public void Stylesheet_SpacesNeighbouringRowButtons()
     {
@@ -15,6 +16,6 @@ public class TableButtonSpacingTests
         }
 
         var css = File.ReadAllText(Path.Combine(dir!.FullName, "src", "BloodBankLIS.Web", "wwwroot", "app.css"));
-        Assert.Contains("table.bb td > .btn + .btn { margin-left: .35rem; }", css);
+        Assert.Contains("table.bb td > .btn + .btn, .bb-card > .btn + .btn { margin-left: .35rem; }", css);
     }
 }

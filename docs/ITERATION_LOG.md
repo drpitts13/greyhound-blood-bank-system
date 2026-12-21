@@ -32131,3 +32131,26 @@ Administration › Reflex Rules was read live, and New reflex rule was opened an
 ### Result
 
 No change. This is clean tick 3 of 5.
+
+## Iteration 1258 — End-user testing loop 3, tick 182: Spaced Modify Products buttons (2026-12-21)
+
+### Review
+
+Inventory › Modify Products was walked live with seeded FFP W0001230001008 (item 7). Nothing was modified, and the page was left without saving.
+
+- The page has one line, then a unit picker that lists available units.
+- Picking the unit shows its details. The Modification list offers only that product's rules: THAW-FFP, to E0701 Thawed Plasma, 5D from modification. There is a "Not listed? Add a modification rule" link.
+- Choosing the rule shows the new product, and the new expiration capped at the source's.
+- The rest of the form: optional result volume, supply and lot; a result location that tells you a thawed unit cannot stay in a freezer; an optional device; a required reason; and a batch box.
+
+### Finding
+
+"Apply to batch" and "Perform thaw" touched (0 px apart), and the text read "Apply to batchPerform thaw". Both buttons sit directly in the card, with an @if block between them, so tick 169's table-cell rule did not cover them.
+
+### Change
+
+- The rule now also spaces neighbouring buttons directly inside a card.
+- Checked live: the buttons are now 5.6 px apart.
+- Help 588/588 passed.
+
+FRS-BB-1362 and TEST-BB-1512 were updated. This tick found an issue, so the count of clean ticks goes back to 0 of 5.
