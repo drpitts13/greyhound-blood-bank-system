@@ -31910,3 +31910,19 @@ On Reagent QC, every open lot row's "Results" and "Correct" buttons touched (0 p
 - Help 584/584 passed.
 
 URS-BB-1243, FRS-BB-1362, TEST-BB-1512. This tick found an issue, so the count of clean ticks stays at 0 of 5.
+
+## Iteration 1246 — End-user testing loop 3, tick 170: clean (2026-12-20)
+
+### Review
+
+Button gaps were measured live on 21 more screens (item 2):
+
+- the patient chart (Overview, Specimens and Products tabs);
+- Shift Handoff, RhIG, Lookback, Reactions, Storage temps, Supplier orders, Minimum stock, Equipment, Compatibility, Billing and HL7;
+- the Subtests, Test Groupers, ISBT Product Codes, Expiration Codes, Specimen Types, Reflex Rules and Facility Policy builders.
+
+### Result
+
+No two buttons touch on any of them. Together with tick 169, 34 screens have been checked.
+
+No change. This is clean tick 1 of 5.
