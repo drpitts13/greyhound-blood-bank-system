@@ -32479,3 +32479,18 @@ Administration › Reaction Workup was read live without saving (items 3, 5 and 
 - It only keeps the investigation open and never stops a transfusion or an issue, so it is a necessary block, not one to override (item 5).
 
 No change. This is clean tick 2 of 5.
+
+## Iteration 1276 — End-user testing loop 3, tick 200: clean (2026-12-21)
+
+### Review
+
+Administration › Crossmatch Settings was read live without saving (items 5 and 6).
+
+- One intro line, with Related setup links to Compatibility tables, Facility policy and Tests.
+- Serologic defaults: a default crossmatch test for a negative and for a positive antibody history (XM or CXM). They are attached after the current antibody screen is verified.
+- Electronic crossmatch: the EXM test, plus minimum visits, specimens and tests with negative screens.
+- A note says electronic crossmatch stays off in Facility Policy until it is validated (OCD-006, the user's decision).
+
+### Result
+
+No change. This is clean tick 3 of 5.
