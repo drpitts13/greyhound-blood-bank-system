@@ -32532,3 +32532,21 @@ No change. This is clean tick 5 of 5.
 ### Loop 3 complete
 
 Ticks 198 to 202 were five clean ticks in a row, so end-user testing loop 3 is complete. The recurring job was deleted and both previews were stopped.
+
+## Iteration 1279 — Correct a result from Test history (2026-12-21)
+
+### Request
+
+The user asked whether previously entered results can be brought up to view or correct, and to check the Test history page.
+
+### Finding
+
+- Viewing exists in two places. A patient's **Test history** tab lists every released result with its version, reason, accession, order, and who entered and verified it; **Corrected or invalidated only** groups every version of each changed result. **Specimens › Results** on a tube lists its current results.
+- Correcting existed only on **Specimens › Results** (Correct on a verified result: new value and reason). Test history, where a user reviews results, had no way to start a correction.
+
+### Change
+
+- Test history shows **Correct** on each current verified row for users with Result correct. It opens Specimens with that tube's results and the result's correction form open, and the form row is marked to scroll into view.
+- The user manual page Test history explains it.
+- Checked live on Demo, Patricia (MRN0001): 4 Correct buttons; the ABORH on ACC0001 opened its form prefilled with O Positive; cancelled without saving. The scroll could not be seen because the browser pane was hidden.
+- URS-BB-1254, FRS-BB-1373, TEST-BB-1526.

@@ -29,7 +29,7 @@
     {
         <div class="table-scroll">
         <table class="bb">
-            <thead><tr><th>Verified</th><th>Test</th><th>Ver.</th><th>Result</th><th>Status</th><th>Reason</th><th>Accession</th><th>Order</th><th>Entered / verified</th></tr></thead>
+            <thead><tr><th>Verified</th><th>Test</th><th>Ver.</th><th>Result</th><th>Status</th><th>Reason</th><th>Accession</th><th>Order</th><th>Entered / verified</th>@if (CanCorrect) { <th></th> }</tr></thead>
             <tbody>
                 @foreach (var h in Shown)
                 {
@@ -84,6 +84,16 @@
                                 <span class="sub">Invalidated by @h.InvalidatedBy</span>
                             }
                         </td>
+                        @if (CanCorrect)
+                        {
+                            <td class="right">
+                                @if (CanCorrectRow(h))
+                                {
+                                    @* A verified result is corrected where it was entered: the tube's results on Specimens, with this result's correction form open. *@
+                                    <button class="btn btn-ghost btn-sm" disabled="@Busy" title="Open this result's correction form on the tube's results" data-history-correct @onclick="() => OnCorrect.InvokeAsync(h)">Correct</button>
+                                }
+                            </td>
+                        }
                     </tr>
                 }
             </tbody>
@@ -113,6 +123,12 @@
     [Parameter] public EventCallback<string> SearchChanged { get; set; }
     [Parameter] public IReadOnlyList<PatientTestHistoryRowDto> Rows { get; set; } = [];
     [Parameter] public EventCallback OnRefresh { get; set; }
+    /// <summary>Whether the user may correct verified results (Result correct permission).</summary>
+    [Parameter] public bool CanCorrect { get; set; }
+    [Parameter] public EventCallback<PatientTestHistoryRowDto> OnCorrect { get; set; }
+
+    /// <summary>Only the current, verified version is corrected, as on the tube's results.</summary>
+    public static bool CanCorrectRow(PatientTestHistoryRowDto h) => h.IsCurrent && h.Status == ResultStatus.Verified;
 
     private bool _revisedOnly;
 

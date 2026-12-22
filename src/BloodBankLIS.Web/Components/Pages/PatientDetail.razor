@@ -374,7 +374,9 @@ else
             Loading="_testHistoryLoading"
             @bind-Search="_testHistorySearch"
             Rows="FilteredTestHistory"
-            OnRefresh="LoadTestHistoryAsync" />
+            OnRefresh="LoadTestHistoryAsync"
+            CanCorrect="Session.Has(PermissionCodes.ResultCorrect)"
+            OnCorrect="CorrectFromHistoryAsync" />
     }
 
     @if (_tab == "products")
@@ -3252,6 +3254,19 @@ else
         _deltaOverrideReason = string.Empty;
     }
 
+    /// <summary>
+    /// Correct from Test history: the tube's results on Specimens, with this result's correction form open.
+    /// </summary>
+    private async Task CorrectFromHistoryAsync(PatientTestHistoryRowDto h)
+    {
+        var specimen = _specimens.FirstOrDefault(x => x.Id == h.SpecimenId);
+        if (specimen is null) return;
+        await SelectTab("specimens");
+        if (_selectedSpecimen?.Id != specimen.Id) await SelectSpecimen(specimen);
+        var result = _results.FirstOrDefault(x => x.Id == h.ResultId);
+        if (result is not null) BeginCorrect(result);
+    }
+
     private void BeginCorrect(TestResultDto r) { _correctId = r.Id; _correctValue = r.Value ?? string.Empty; _correctReason = string.Empty; }
 
     private async Task CorrectAsync(long specimenId)
@@ -3428,7 +3443,7 @@ else
                             </tr>
                             @if (_correctId == r.Id)
                             {
-                                <tr><td colspan="7">
+                                <tr data-scroll-on-show data-correct-form><td colspan="7">
                                     @if (OpenAbidWorkups.Count > 0 && (r.TestCode == "ABORH" || r.TestCode == "AGTYPE"))
                                     {
                                         <div class="alert alert-warning">

@@ -1259,3 +1259,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1251 | An order cancellation reason can require a comment, as discard and rejection reasons can, so a catch-all reason such as Other records why. | P2 | FRS-BB-1370 |
 | URS-BB-1252 | Every product stored frozen and thawed in place, including cryoprecipitate, can be set up for auto thaw. | P2 | FRS-BB-1371 |
 | URS-BB-1253 | Transfusion Criteria reads in plain words and links to the setting that switches it on. | P3 | FRS-BB-1372 |
+| URS-BB-1254 | A user viewing a patient's Test history can open a verified result's correction form from there, without first finding the tube on Specimens. | P2 | FRS-BB-1373 |

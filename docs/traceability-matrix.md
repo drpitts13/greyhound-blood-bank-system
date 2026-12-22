@@ -1368,6 +1368,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-1251 / FRS-BB-1370 | Cancellation reason can require a comment | `OrderService.cs`, `AdminOrderCancellationReasons.razor`, `PatientDetail.razor` | TEST-BB-1522, TEST-BB-1523 | I, U | |
 | URS-BB-1252 / FRS-BB-1371 | Cryoprecipitate codes offered for auto thaw | `AdminAutoThawProducts.razor` | TEST-BB-1524 | U | |
 | URS-BB-1253 / FRS-BB-1372 | Transfusion Criteria in plain words | `AdminTransfusionCriteria.razor` | TEST-BB-1525 | U | |
+| URS-BB-1254 / FRS-BB-1373 | Correct from Test history | `PatientChartTestHistoryTab.razor`, `PatientDetail.razor` | TEST-BB-1526 | U | |
 | URS-BB-391 / FRS-BB-628 | Reagent QC on the home screen, failed and overdue named | `DashboardQueueCatalog.ReagentQcNote` | TEST-BB-494 | U | |
 | URS-BB-391 / FRS-BB-629 | Reagent QC result block shown on the worklist before entry | `ReagentQcResultBlock` | TEST-BB-495 | U | |
 | URS-BB-391 / FRS-BB-630 | Daily QC by lot scan, last expected offered, recent QC listed | `ReagentQcService.ListRecentQcAsync`; `ReagentQcHistory` | TEST-BB-496 | I | |
