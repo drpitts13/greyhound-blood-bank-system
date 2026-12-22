@@ -7,7 +7,6 @@
 <div class="flex-between">
     <h1>Roles &amp; Permissions</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/users">Open Users</a>
         @if (CanManage)
         {
             <button class="btn btn-primary" @onclick="NewRole">New role</button>
@@ -15,6 +14,10 @@
     </div>
 </div>
 <p class="muted">Roles are assigned on Users. A privilege change there still requires a reason.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/users">Users</a>
+</p>
 
 <Outcome Value="_feedback" />
 
@@ -29,8 +32,9 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
-            <thead><tr><th>Role</th><th>Description</th><th>Level</th><th>Permissions</th><th></th></tr></thead>
+            <thead><tr><th>Role</th><th>Description</th><th>Security level</th><th>Permissions</th><th></th></tr></thead>
             <tbody>
                 @foreach (var r in _roles)
                 {
@@ -49,6 +53,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 
@@ -59,7 +64,8 @@
         <div class="form-row">
             <div class="field"><label>Name</label><input @bind="_editing.Name" disabled="@(_editId is not null)" /></div>
             <div class="field"><label>Description</label><input @bind="_editing.Description" /></div>
-            <div class="field"><label>Security level</label><input type="number" min="0" @bind="_editing.SecurityLevel" /></div>
+            <div class="field"><label>Security level</label><input type="number" min="0" @bind="_editing.SecurityLevel" />
+                <span class="muted" style="font-size:.85rem;" data-security-level-hint>An override in <a href="/admin/exceptions">Exceptions</a> needs this level or higher as well as the permission.</span></div>
         </div>
 
         <div class="field">
@@ -72,7 +78,7 @@
             </div>
         </div>
 
-        <div class="field"><label>Change reason (optional)</label><input @bind="_changeReason" /></div>
+        <div class="field"><label>Change reason (required to change permissions or security level)</label><input @bind="_changeReason" /></div>
 
         <div class="flex gap" style="margin-top:.6rem;">
             <button class="btn btn-primary" disabled="@_busy" @onclick="SaveAsync">Save</button>

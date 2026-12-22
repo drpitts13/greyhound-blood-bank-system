@@ -5,7 +5,7 @@
 <PageTitle>Order Cancellation Reasons &middot; Admin</PageTitle>
 
 <div class="flex-between">
-    <h1>Order cancellation reasons</h1>
+    <h1>Order Cancellation Reasons</h1>
     @if (CanEdit)
     {
         <button type="button" class="btn btn-primary" @onclick="NewDraft">New reason</button>
@@ -25,14 +25,22 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
-            <thead><tr><th>Code</th><th>Text</th><th>Sort</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Code</th><th>Text</th><th>Comment</th><th>Sort</th><th>Status</th><th></th></tr></thead>
             <tbody>
                 @foreach (var reason in _items)
                 {
                     <tr>
                         <td class="mono">@reason.Code</td>
-                        <td>@reason.Text</td>
+                        <td>
+                            @reason.Text
+                            @if (string.Equals(reason.Code, BloodBankLIS.Domain.Rules.ExpiredSpecimenOrderDisposition.CancellationReasonCode, StringComparison.OrdinalIgnoreCase))
+                            {
+                                <div class="muted small" data-system-reason>Used by the system when it cancels the orders of an expired specimen. Keep the code; change the text if you like.</div>
+                            }
+                        </td>
+                        <td data-cancel-comment="@reason.Code">@(reason.RequiresComment ? "Required" : "Optional")</td>
                         <td>@reason.SortOrder</td>
                         <td>
                             @if (reason.IsActive) { <span class="badge badge-green">Active</span> }
@@ -52,6 +60,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 
@@ -64,6 +73,8 @@
             <div class="field"><label>Code</label><input class="mono" @bind="_code" maxlength="20" /></div>
             <div class="field" style="flex:2;"><label>Text</label><input @bind="_text" maxlength="500" /></div>
             <div class="field"><label>Sort</label><input type="number" @bind="_sortOrder" /></div>
+            @* Loop 3 tick 192: a catch-all reason such as Other can require the tech to say why. *@
+            <div class="field"><label>Comment required</label><input type="checkbox" @bind="_requiresComment" data-cancel-requires-comment /></div>
         </div>
         <div class="flex gap">
             <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="SaveAsync">Save</button>
@@ -82,6 +93,7 @@
     private string _code = string.Empty;
     private string _text = string.Empty;
     private int _sortOrder;
+    private bool _requiresComment;
 
     private bool CanEdit => Session.Has(PermissionCodes.AdminConfigEdit);
     private bool CanActivate => Session.Has(PermissionCodes.AdminConfigActivate);
@@ -103,6 +115,7 @@
         _code = string.Empty;
         _text = string.Empty;
         _sortOrder = (_items.Count + 1) * 10;
+        _requiresComment = false;
         _editing = true;
     }
 
@@ -112,6 +125,7 @@
         _code = reason.Code;
         _text = reason.Text;
         _sortOrder = reason.SortOrder;
+        _requiresComment = reason.RequiresComment;
         _editing = true;
     }
 
@@ -119,7 +133,7 @@
 
     private async Task SaveAsync()
     {
-        var request = new SaveOrderCancellationReasonRequest(_code, _text, _sortOrder);
+        var request = new SaveOrderCancellationReasonRequest(_code, _text, _sortOrder, _requiresComment);
         _busy = true;
         var result = _editId is long id
             ? await Api.UpdateAdminOrderCancellationReasonAsync(id, request)

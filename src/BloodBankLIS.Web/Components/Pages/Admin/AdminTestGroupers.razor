@@ -9,8 +9,6 @@
 <div class="flex-between">
     <h1>Test Groupers</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/tests">Open Tests</a>
-        <a class="btn btn-ghost" href="/admin/reflex-rules">Open Reflex Rules</a>
         @if (CanManage)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New grouper</button>
@@ -18,11 +16,16 @@
     </div>
 </div>
 <p class="muted">Bundle tests (for example Type and Screen) so an order expands into member test lines.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/tests">Tests</a> ·
+    <a href="/admin/reflex-rules">Reflex rules</a>
+</p>
 <details class="bb-help">
     <summary>How it works</summary>
     <ul>
-        <li>Members are Test Definitions.</li>
-        <li>The list keeps the grouper code. A blank name stays Grouper {id}. That label is not written onto the grouper, and the edit form keeps the stored name.</li>
+        <li data-groupers-help>Members are tests from Tests. Ordering the grouper adds a line for each member test, so Type and Screen orders ABO/Rh and the antibody screen together.</li>
+        <li>To change a grouper, edit its members and give a reason. Orders already placed keep the lines they were given.</li>
     </ul>
 </details>
 
@@ -44,6 +47,7 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Code</th><th>Name</th><th>Members</th><th>Ver</th><th>Status</th><th></th></tr></thead>
             <tbody>
@@ -66,6 +70,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 
@@ -84,15 +89,22 @@
                 @foreach (var test in _availableTests)
                 {
                     var member = _editing.Members.FirstOrDefault(m => string.Equals(m.TestCode, test.Code, StringComparison.OrdinalIgnoreCase));
-                    <span class="badge @(member is not null ? "badge-green" : "badge-gray")" style="cursor:pointer;" @onclick="() => ToggleMember(test.Code)">
-                        @test.Code
+                    @* Loop 2 tick 33: a button (reachable by keyboard) naming the test, and saying whether it is in the grouper. *@
+                    <button type="button" class="badge @(member is not null ? "badge-green" : "badge-gray")" style="cursor:pointer;border:none;"
+                            aria-pressed="@(member is not null ? "true" : "false")" @onclick="() => ToggleMember(test.Code)" data-grouper-member="@test.Code">
+                        <span class="mono">@test.Code</span>@(string.IsNullOrWhiteSpace(test.Name) ? "" : $" · {test.Name}")
                         @if (member is not null)
                         {
                             <span class="mono muted" style="margin-left:.3rem;">#@member.SortOrder</span>
                         }
-                    </span>
+                    </button>
                 }
             </div>
+            @* Loop 3 tick 160: draft tests are not offered as members; say which, and where to activate them. *@
+            @if (DraftTestNote.Text(_draftTestCodes) is { } draftNote)
+            {
+                <p class="muted" style="margin:.4rem 0 0;font-size:.85rem;" data-grouper-drafts>@draftNote <a href="/admin/tests">Tests</a>.</p>
+            }
         </div>
 
         <div class="field"><label>Change reason @(EditingActive ? "(required)" : "(optional)")</label>
@@ -129,6 +141,7 @@
 @code {
     private List<TestGrouperDto> _items = new();
     private List<TestDefinitionListItemDto> _availableTests = new();
+    private List<string> _draftTestCodes = new();
     private bool _loading = true;
     private bool _includeInactive = true;
     private string _filter = string.Empty;
@@ -157,6 +170,7 @@
     {
         var tests = await Api.GetTestDefinitionsListAsync();
         _availableTests = tests.Value ?? new();
+        _draftTestCodes = DraftTestNote.LeftOut(_availableTests, (await Api.GetAdminTestsAsync()).Value ?? new());
         await LoadAsync();
     }
 

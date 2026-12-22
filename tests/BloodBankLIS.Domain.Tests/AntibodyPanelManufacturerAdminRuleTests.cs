@@ -39,4 +39,14 @@ public class AntibodyPanelManufacturerAdminRuleTests
         Assert.Equal(RuleSeverity.HardStop, result.Severity);
         Assert.Equal(AntibodyPanelManufacturerAdminRule.DeactivateReasonCode, result.Code);
     }
+
+    // TEST-BB-1458: renaming a manufacturer needs a name and a reason.
+    [Fact]
+    public void Rename_NeedsNameAndReason()
+    {
+        Assert.Empty(AntibodyPanelManufacturerAdminRule.EvaluateRenameDraft("Panel Maker", "Misspelt"));
+        var stops = AntibodyPanelManufacturerAdminRule.EvaluateRenameDraft("", " ");
+        Assert.Contains(stops, r => r.Code == AntibodyPanelManufacturerAdminRule.RenameNameCode);
+        Assert.Contains(stops, r => r.Code == AntibodyPanelManufacturerAdminRule.RenameReasonCode);
+    }
 }

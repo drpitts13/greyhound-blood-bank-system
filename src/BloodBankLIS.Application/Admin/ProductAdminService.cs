@@ -25,6 +25,10 @@ public sealed class ProductAdminService : ConfigAdminServiceBase
     private readonly IRepository<ProductAboCompatibility>? _aboCompatibilities;
     private readonly IRepository<ProductRhCompatibility>? _rhCompatibilities;
 
+    private readonly IRepository<ModificationRule>? _modificationRules;
+    private readonly IRepository<BloodUnit>? _units;
+    private readonly IRepository<MinimumStockLevel>? _minimumStock;
+
     public ProductAdminService(
         IRepository<ProductType> products,
         IRepository<ProductAttribute> attributes,
@@ -37,9 +41,15 @@ public sealed class ProductAdminService : ConfigAdminServiceBase
         IRepository<TestDefinition>? tests = null,
         IPermissionEvaluator? permissionEvaluator = null,
         IRepository<ProductAboCompatibility>? aboCompatibilities = null,
-        IRepository<ProductRhCompatibility>? rhCompatibilities = null)
+        IRepository<ProductRhCompatibility>? rhCompatibilities = null,
+        IRepository<ModificationRule>? modificationRules = null,
+        IRepository<BloodUnit>? units = null,
+        IRepository<MinimumStockLevel>? minimumStock = null)
         : base(unitOfWork, clock, currentUser, audit, history)
     {
+        _modificationRules = modificationRules;
+        _units = units;
+        _minimumStock = minimumStock;
         _products = products;
         _attributes = attributes;
         _assignments = assignments;
@@ -53,6 +63,50 @@ public sealed class ProductAdminService : ConfigAdminServiceBase
     {
         var items = await _attributes.ListAsync(ct);
         return items.OrderBy(a => a.Code).Select(a => new ProductAttributeDto(a.Id, a.Code, a.Name, a.Description, a.IsActive)).ToList();
+    }
+
+    /// <summary>
+    /// Adds a product attribute to the catalog. Loop 3 tick 185: the catalog could only be listed, so a facility was held to
+    /// the five seeded attributes. Code is upper-cased and must be unique; the change is audited like a product create.
+    /// </summary>
+    public async Task<EvaluationResult<ProductAttributeDto>> CreateAttributeAsync(CreateProductAttributeRequest req, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(req);
+
+        if (_permissionEvaluator is not null)
+        {
+            var allowed = await _permissionEvaluator.HasPermissionAsync(CurrentUser.UserName, PermissionCodes.AdminProductsManage, ct);
+            var auth = ProductCatalogAuthorizationRule.EvaluateCreate(allowed);
+            if (auth.Severity == RuleSeverity.HardStop)
+            {
+                return EvaluationResult<ProductAttributeDto>.Blocked(new RuleEvaluation([auth]));
+            }
+        }
+
+        var code = (req.Code ?? string.Empty).Trim().ToUpperInvariant();
+        var name = (req.Name ?? string.Empty).Trim();
+        var existing = await _attributes.ListAsync(ct);
+        var problem = ProductAttributeRule.Validate(code, name, existing.Select(a => a.Code));
+        if (problem is not null)
+        {
+            return EvaluationResult<ProductAttributeDto>.Blocked(new RuleEvaluation([problem]));
+        }
+
+        var entity = new ProductAttribute
+        {
+            Code = code,
+            Name = name,
+            Description = string.IsNullOrWhiteSpace(req.Description) ? null : req.Description.Trim(),
+            IsActive = true
+        };
+        await _attributes.AddAsync(entity, ct);
+        await UnitOfWork.SaveChangesAsync(ct);
+
+        var dto = new ProductAttributeDto(entity.Id, entity.Code, entity.Name, entity.Description, entity.IsActive);
+        RecordChange(nameof(ProductAttribute), entity.Id, 1, ConfigChangeAction.Create, AuditEventType.Configure,
+            oldValue: null, newValue: dto, reason: req.ChangeReason);
+        await UnitOfWork.SaveChangesAsync(ct);
+        return EvaluationResult<ProductAttributeDto>.Ok(dto);
     }
 
     public async Task<IReadOnlyList<ProductDefinitionDto>> ListAsync(bool includeInactive, CancellationToken ct = default)
@@ -235,7 +289,24 @@ public sealed class ProductAdminService : ConfigAdminServiceBase
             oldValue: null, newValue: dto, reason: reason);
         await UnitOfWork.SaveChangesAsync(ct);
 
-        return OperationResult<ProductDefinitionDto>.Ok(dto!);
+        // Loop 2 tick 23: name what still uses the retired product (modification rules, stock, minimum levels).
+        return OperationResult<ProductDefinitionDto>.Ok(dto!, await RetirementWarningsAsync(entity, ct));
+    }
+
+    private async Task<IReadOnlyList<RuleResult>> RetirementWarningsAsync(ProductType product, CancellationToken ct)
+    {
+        var rules = _modificationRules is null
+            ? []
+            : await _modificationRules.ListAsync(r => r.IsActive && (r.SourceProductTypeId == product.Id || r.TargetProductTypeId == product.Id), ct);
+        var inInventory = ProductRetirementImpactRule.InInventory.ToList();
+        var units = _units is null ? 0 : (await _units.ListAsync(u => u.ProductTypeId == product.Id && inInventory.Contains(u.Status), ct)).Count;
+        var minimums = _minimumStock is null ? 0 : (await _minimumStock.ListAsync(m => m.ProductTypeId == product.Id, ct)).Count;
+        return ProductRetirementImpactRule.Warnings(
+            product.ProductCode,
+            rules.Where(r => r.SourceProductTypeId == product.Id).Select(r => r.ModificationCode).ToList(),
+            rules.Where(r => r.TargetProductTypeId == product.Id && r.SourceProductTypeId != product.Id).Select(r => r.ModificationCode).ToList(),
+            units,
+            minimums);
     }
 
     private async Task ApplyAttributesAsync(long productId, IReadOnlyList<ProductAttributeSelection>? selections, CancellationToken ct)
@@ -296,6 +367,8 @@ public sealed class ProductAdminService : ConfigAdminServiceBase
         e.RequiresAboMatch = req.RequiresAboMatch;
         e.RequiresRhMatch = req.RequiresRhMatch;
         e.RequiresRetype = req.RequiresRetype;
+        // OCD-094 (decided 2026-11-21): only cryoprecipitate may be pooled across ABO; the setting is ignored otherwise.
+        e.AllowMixedAboPool = req.AllowMixedAboPool && req.ComponentClass == ComponentClass.Cryoprecipitate;
         if (req.RequiresRetype)
         {
             e.RhPositiveRetypeTestId = req.RhPositiveRetypeTestId;
@@ -356,7 +429,10 @@ public sealed class ProductAdminService : ConfigAdminServiceBase
             p.StorageRequirements, p.IssueRules, p.ReturnRules, p.ModificationRules, p.Version, p.IsActive, assigned,
             p.RhPositiveRetypeTestId, pos?.Code, pos?.Name,
             p.RhNegativeRetypeTestId, neg?.Code, neg?.Name,
-            abo, rh);
+            abo, rh)
+        {
+            AllowMixedAboPool = p.AllowMixedAboPool
+        };
     }
 
     private async Task<IReadOnlyList<ProductAboCompatibility>> LoadAboAsync(CancellationToken ct) =>

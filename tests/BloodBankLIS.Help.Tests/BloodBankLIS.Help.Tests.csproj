@@ -8,10 +8,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="bunit" Version="2.14.0" />
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <!-- bunit 2.15.2 still brings Microsoft.Extensions.Validation 10.0.13 (GHSA-rqwp-67g9-2w53); pin the patched version until it moves. -->
+    <PackageReference Include="Microsoft.Extensions.Validation" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
@@ -20,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BloodBankLIS.Help\BloodBankLIS.Help.csproj" />
+    <ProjectReference Include="..\..\src\BloodBankLIS.Web\BloodBankLIS.Web.csproj" />
   </ItemGroup>
 
 </Project>

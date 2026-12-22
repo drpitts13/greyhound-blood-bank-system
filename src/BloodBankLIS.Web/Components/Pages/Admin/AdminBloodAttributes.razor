@@ -8,9 +8,6 @@
 <div class="flex-between">
     <h1>Blood Attributes</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/special-requirements">Open Special Requirements</a>
-        <a class="btn btn-ghost" href="/admin/compatibility-rules">Open Compatibility Tables</a>
-        <a class="btn btn-ghost" href="/admin/antibody-panel-lots">Open Antibody Panel Lots</a>
         @if (CanEdit)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New attribute</button>
@@ -18,11 +15,16 @@
     </div>
 </div>
 <p class="muted">Antigen catalog with paired antibody names.</p>
+@* Loop 3 tick 150: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/special-requirements">Special requirements</a> ·
+    <a href="/admin/compatibility-rules">Compatibility tables</a> ·
+    <a href="/admin/antibody-panel-lots">Antibody panel lots</a>
+</p>
 <details class="bb-help">
     <summary>How it works</summary>
     <ul>
         <li>Clinically significant attributes drive compatibility rules for patients and units.</li>
-        <li>The list keeps the attribute code. A blank antigen name stays Attribute {id}. A blank antibody name stays Antibody {id}. Those labels are not written onto the attribute, and the edit form keeps the stored names.</li>
     </ul>
 </details>
 
@@ -44,6 +46,7 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Code</th><th>Name</th><th>Antibody</th><th>Significant</th><th>Sort</th><th>Ver</th><th>Status</th><th></th></tr></thead>
             <tbody>
@@ -61,13 +64,14 @@
                             <button class="btn btn-ghost btn-sm" @onclick="() => EditAsync(d.Id)">Edit</button>
                             @if (Session.Has(PermissionCodes.AdminAuditReview))
                             {
-                                <button class="btn btn-ghost btn-sm" @onclick="() => ShowHistoryAsync(d.Id)">History</button>
+                                <button class="btn btn-ghost btn-sm" @onclick="() => ShowHistoryAsync(d.Id, d.Code)">History</button>
                             }
                         </td>
                     </tr>
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 
@@ -107,7 +111,7 @@
 
 @if (_historyEntityId is not null)
 {
-    <ConfigHistoryPanel EntityType="BloodAttributeDefinition" EntityId="_historyEntityId.Value" OnClose="() => _historyEntityId = null" />
+    <ConfigHistoryPanel Title="@($"History: {_historyCode}")" EntityType="BloodAttributeDefinition" EntityId="_historyEntityId.Value" OnClose="() => _historyEntityId = null" />
 }
 
 @code {
@@ -201,7 +205,13 @@
     }
 
     private void CancelEdit() { _editId = null; _editing = null; _changeReason = string.Empty; }
-    private void ShowHistoryAsync(long id) => _historyEntityId = id;
+    private string _historyCode = string.Empty;
+
+    private void ShowHistoryAsync(long id, string code)
+    {
+        _historyEntityId = id;
+        _historyCode = code;
+    }
 
     private static string StatusBadge(BloodAttributeDefinitionDto d) =>
         d.IsActive ? "Active" : d.IsDraft ? "Draft" : "Inactive";

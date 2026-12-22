@@ -7,15 +7,18 @@
 <div class="flex-between">
     <h1>Actions</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/action-billing">Open Action Billing</a>
-        <a class="btn btn-ghost" href="/admin/modification-rules">Open Modification Rules</a>
         @if (CanEdit)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New action</button>
         }
     </div>
 </div>
-<p class="muted">Catalog of clinical actions that can be attached to a product order. Modification actions must be a 1:1 type (irradiate, wash, thaw, volume reduce, or leukoreduce). Unit antigen typing opens the unit antigen test on an assigned unit.</p>
+<p class="muted">Catalog of clinical actions that can be attached to a product order. Modification actions must be a 1:1 type (irradiate, wash, thaw, volume reduce, leukoreduce, deglycerolize, or plasma reduce). Unit antigen typing opens the unit antigen test on an assigned unit.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/action-billing">Action billing</a> ·
+    <a href="/admin/modification-rules">Modification rules</a>
+</p>
 
 <Outcome Value="_feedback" />
 
@@ -35,6 +38,7 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Modification</th><th>Description</th><th>Status</th><th></th></tr></thead>
             <tbody>
@@ -43,8 +47,8 @@
                     <tr>
                         <td class="mono">@row.Code</td>
                         <td>@row.Name</td>
-                        <td>@row.Category</td>
-                        <td>@(row.ModificationType?.ToString() ?? "—")</td>
+                        <td>@Ui.EnumText(row.Category)</td>
+                        <td>@(row.ModificationType is { } actionType ? Ui.EnumText(actionType) : "—")</td>
                         <td>@(row.Description ?? "—")</td>
                         <td>@(row.IsActive ? "Active" : "Inactive")</td>
                         <td class="right nowrap">
@@ -68,6 +72,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 
@@ -93,6 +98,8 @@
                         <option value="@ModificationType.Thaw">Thaw</option>
                         <option value="@ModificationType.VolumeReduction">Volume reduce</option>
                         <option value="@ModificationType.Leukoreduction">Leukoreduce</option>
+                        <option value="@ModificationType.Deglycerolize">Deglycerolize</option>
+                        <option value="@ModificationType.PlasmaReduction">Plasma reduce</option>
                     </select>
                 </div>
             }

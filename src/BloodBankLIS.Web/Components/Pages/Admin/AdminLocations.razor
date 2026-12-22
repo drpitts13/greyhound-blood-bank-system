@@ -8,14 +8,17 @@
 <div class="flex-between">
     <h1>Ordering Locations</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/providers">Open Ordering Providers</a>
         @if (CanEdit)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New location</button>
         }
     </div>
 </div>
-<p class="muted">Location code is required. Name, department, and HL7 mapping code are optional descriptions. A blank name stays the location id. The code is not stored as the name. Providers pick these locations on visits and orders.</p>
+<p class="muted" data-locations-intro>Wards, clinics and other places orders come from. Only the code is required; fill in the name so people can read it. The HL7 mapping code is the value the interface sends for this place (it defaults to the code). Visits, orders and providers pick from this list.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/providers">Ordering providers</a>
+</p>
 
 <Outcome Value="_feedback" />
 
@@ -35,6 +38,7 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Code</th><th>Name</th><th>Department</th><th>HL7 map</th><th>Status</th><th></th></tr></thead>
             <tbody>
@@ -67,6 +71,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 

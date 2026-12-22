@@ -9,9 +9,8 @@
 <div class="flex-between">
     <h1>Order &amp; Test Rules</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/exceptions">Open Exceptions</a>
         <button class="btn btn-secondary" @onclick="() => _showHelp = !_showHelp">
-            @(_showHelp ? "Hide help" : "Help")
+            @(_showHelp ? "Hide rule reference" : "Rule reference")
         </button>
         @if (CanManage)
         {
@@ -19,6 +18,12 @@
         }
     </div>
 </div>
+@* Loop 3 tick 178: the page had no intro line, unlike the other builders. *@
+<p data-rules-intro>Rules that add, cancel or check tests when an order is placed or a result is verified.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/exceptions">Exceptions</a>
+</p>
 
 @if (_showHelp)
 {
@@ -48,6 +53,7 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Code</th><th>Name</th><th>Level</th><th>Pri</th><th>Condition</th><th>Action</th><th>Ver</th><th>Status</th><th></th></tr></thead>
             <tbody>
@@ -56,8 +62,8 @@
                     <tr>
                         <td class="mono">@r.Code</td>
                         <td>@r.Name</td>
-                        <td>@r.Level</td>
-                        <td>@r.Priority</td>
+                        <td>@Ui.EnumText(r.Level)</td>
+                        <td>@Ui.EnumText(r.Priority)</td>
                         <td class="mono">@r.ConditionExpression</td>
                         <td class="mono">@r.ActionExpression</td>
                         <td>@r.Version</td>
@@ -73,6 +79,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 

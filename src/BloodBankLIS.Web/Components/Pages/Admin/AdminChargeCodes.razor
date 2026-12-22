@@ -9,10 +9,6 @@
 <div class="flex-between">
     <h1>Charge Codes</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/charge-rules">Open Charge Rules</a>
-        <a class="btn btn-ghost" href="/admin/product-billing">Open Product Billing</a>
-        <a class="btn btn-ghost" href="/admin/action-billing">Open Action Billing</a>
-        <a class="btn btn-ghost" href="/admin/test-service-billing">Open Test/Service Billing</a>
         @if (CanEdit)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New charge code</button>
@@ -20,6 +16,13 @@
     </div>
 </div>
 <p class="muted">Charge master used by charge rules and outbound DFT^P03. CPT/HCPCS maps to FT1-25, revenue code to FT1-13, and modifier to FT1-26.</p>
+@* Loop 3 tick 150: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/charge-rules">Charge rules</a> ·
+    <a href="/admin/product-billing">Product billing</a> ·
+    <a href="/admin/action-billing">Action billing</a> ·
+    <a href="/admin/test-service-billing">Test/service billing</a>
+</p>
 
 <Outcome Value="_feedback" />
 
@@ -39,6 +42,7 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Code</th><th>Description</th><th>Amount</th><th>CPT/HCPCS</th><th>Rev</th><th>Mod</th><th>Status</th><th></th></tr></thead>
             <tbody>
@@ -73,6 +77,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 

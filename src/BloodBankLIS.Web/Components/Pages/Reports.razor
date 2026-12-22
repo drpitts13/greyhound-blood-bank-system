@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Reports · Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Reports · HemoCore</PageTitle>
 
 <h1>Reports</h1>
 <p class="muted">Facility operational reports for review and export. This starter set is not an FDA, AABB, or CAP compliance claim.</p>
@@ -34,9 +34,12 @@ else
         }
         else
         {
+            @* Loop 3 tick 145: a mark or column that reads the same on every row is left out. *@
+            var markBuiltIn = MarkBuiltIn(_rows);
+            var showKind = ShowKind(_rows);
             <table class="table">
                 <thead>
-                    <tr><th>Name</th><th>Code</th><th>Kind</th><th></th></tr>
+                    <tr><th>Name</th><th>Code</th>@if (showKind) { <th>Kind</th> }<th></th></tr>
                 </thead>
                 <tbody>
                     @foreach (var row in _rows)
@@ -44,7 +47,7 @@ else
                         <tr>
                             <td>
                                 <strong>@row.Name</strong>
-                                @if (row.IsSystemOwned)
+                                @if (markBuiltIn && row.IsSystemOwned)
                                 {
                                     <span class="muted"> · ready to run</span>
                                 }
@@ -54,7 +57,10 @@ else
                                 }
                             </td>
                             <td class="mono">@row.Code</td>
-                            <td>@(row.Kind == ReportKind.Sql ? "SQL" : "Visual")</td>
+                            @if (showKind)
+                            {
+                                <td data-report-kind>@(row.Kind == ReportKind.Sql ? "SQL" : "Visual")</td>
+                            }
                             <td>
                                 <a class="btn btn-primary btn-sm" href="@($"reports/{row.Id}")">Run</a>
                             </td>
@@ -68,6 +74,14 @@ else
 
 @code {
     private List<ReportSummaryDto> _rows = new();
+
+    /// <summary>"Ready to run" tells built-in reports from facility-built ones, so it is shown only when both are listed.</summary>
+    public static bool MarkBuiltIn(IReadOnlyCollection<ReportSummaryDto> rows) =>
+        rows.Any(r => r.IsSystemOwned) && rows.Any(r => !r.IsSystemOwned);
+
+    /// <summary>The Kind column is shown only when the list has both visual and SQL reports.</summary>
+    public static bool ShowKind(IReadOnlyCollection<ReportSummaryDto> rows) =>
+        rows.Select(r => r.Kind).Distinct().Count() > 1;
     private string? _error;
     private bool _busy;
 

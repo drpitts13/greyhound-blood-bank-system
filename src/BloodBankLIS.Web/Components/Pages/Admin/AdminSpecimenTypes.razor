@@ -10,7 +10,6 @@
 <div class="flex-between">
     <h1>Specimen Types</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/tests">Open Tests</a>
         @if (CanEdit)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New specimen type</button>
@@ -18,6 +17,10 @@
     </div>
 </div>
 <p class="muted">Catalog of specimen types for accessioning. Each type defines expiration relative to collection and tests that cannot be performed on that specimen.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/tests">Tests</a>
+</p>
 
 <Outcome Value="_feedback" />
 
@@ -37,6 +40,7 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Code</th><th>Description</th><th>Expiration</th><th>Excluded tests</th><th>Sort</th><th>Ver</th><th>Status</th><th></th></tr></thead>
             <tbody>
@@ -54,13 +58,14 @@
                             <button class="btn btn-ghost btn-sm" @onclick="() => EditAsync(d.Id)">Edit</button>
                             @if (Session.Has(PermissionCodes.AdminAuditReview))
                             {
-                                <button class="btn btn-ghost btn-sm" @onclick="() => ShowHistoryAsync(d.Id)">History</button>
+                                <button class="btn btn-ghost btn-sm" @onclick="() => ShowHistoryAsync(d.Id, d.Code)">History</button>
                             }
                         </td>
                     </tr>
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 
@@ -106,6 +111,11 @@
                     </label>
                 }
             </div>
+            @* Loop 3 tick 162: draft tests are not listed; say which, and where to activate them. *@
+            @if (DraftTestNote.Text(_draftTestCodes) is { } draftNote)
+            {
+                <p class="muted" style="margin:.4rem 0 0;font-size:.85rem;" data-specimen-type-drafts>@draftNote <a href="/admin/tests">Tests</a>.</p>
+            }
         </div>
         <div class="field" style="margin-top:.6rem;"><label>Change reason @(EditingActive ? "(required)" : "(optional)")</label>
             <input @bind="_changeReason" placeholder="Why is this change being made?" />
@@ -130,7 +140,7 @@
 
 @if (_historyEntityId is not null)
 {
-    <ConfigHistoryPanel EntityType="SpecimenTypeDefinition" EntityId="_historyEntityId.Value" OnClose="() => _historyEntityId = null" />
+    <ConfigHistoryPanel Title="@($"History: {_historyCode}")" EntityType="SpecimenTypeDefinition" EntityId="_historyEntityId.Value" OnClose="() => _historyEntityId = null" />
 }
 
 @code {
@@ -139,6 +149,7 @@
 
     private List<SpecimenTypeDefinitionDto> _items = new();
     private List<TestDefinitionListItemDto> _catalogTests = new();
+    private List<string> _draftTestCodes = new();
     private bool _loading = true;
     private bool _includeInactive = true;
     private string _filter = string.Empty;
@@ -161,6 +172,7 @@
     protected override async Task OnInitializedAsync()
     {
         _catalogTests = (await Api.GetTestDefinitionsListAsync()).Value ?? new();
+        _draftTestCodes = DraftTestNote.LeftOut(_catalogTests, (await Api.GetAdminTestsAsync()).Value ?? new());
         await LoadAsync();
     }
 
@@ -249,7 +261,13 @@
         if (r.Succeeded) { CancelEdit(); await LoadAsync(); }
     }
 
-    private void ShowHistoryAsync(long id) => _historyEntityId = id;
+    private string _historyCode = string.Empty;
+
+    private void ShowHistoryAsync(long id, string code)
+    {
+        _historyEntityId = id;
+        _historyCode = code;
+    }
 
     private static RenderFragment StatusBadge(SpecimenTypeDefinitionDto d) => builder =>
     {

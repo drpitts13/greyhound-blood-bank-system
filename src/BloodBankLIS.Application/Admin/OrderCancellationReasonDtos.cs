@@ -7,12 +7,13 @@ public sealed record OrderCancellationReasonDto(
     string Code,
     string Text,
     int SortOrder,
-    bool IsActive)
+    bool IsActive,
+    bool RequiresComment = false)
 {
     public static OrderCancellationReasonDto From(OrderCancellationReason entity) =>
-        new(entity.Id, entity.Code, entity.Text, entity.SortOrder, entity.IsActive);
+        new(entity.Id, entity.Code, entity.Text, entity.SortOrder, entity.IsActive, entity.RequiresComment);
 }
 
-public sealed record SaveOrderCancellationReasonRequest(string Code, string Text, int SortOrder);
+public sealed record SaveOrderCancellationReasonRequest(string Code, string Text, int SortOrder, bool RequiresComment = false);
 
-public sealed record OrderCancellationReasonRefDto(string Code, string Text, int SortOrder);
+public sealed record OrderCancellationReasonRefDto(string Code, string Text, int SortOrder, bool RequiresComment = false);
