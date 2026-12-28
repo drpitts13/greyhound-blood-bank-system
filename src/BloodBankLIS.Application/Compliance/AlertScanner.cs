@@ -42,11 +42,12 @@ public sealed class AlertScanner
     private readonly HoldService? _holds;
     private readonly SupplyService? _supplies;
     private readonly StandingOrderService? _standing;
+    private readonly QualityWatchService? _quality;
 
     public AlertScanner(AlertService alerts, StockParService par, InventoryService inventory, ReagentQcService reagents,
         TestWorklistService? worklist = null, CriticalResultService? critical = null, ReferenceSendOutService? sendOuts = null,
         CoolerService? coolers = null, PickupRequestService? pickups = null, DerivativeService? derivatives = null,
-        DeviationCapaService? capa = null, EquipmentService? equipment = null, CompetencyService? competency = null, ReportScheduleService? schedules = null, IInterfaceHealth? interfaces = null, AuditChainService? chain = null, StaffTaskService? staffTasks = null, SpecimenFollowUpService? specimens = null, HoldService? holds = null, SupplyService? supplies = null, StandingOrderService? standing = null)
+        DeviationCapaService? capa = null, EquipmentService? equipment = null, CompetencyService? competency = null, ReportScheduleService? schedules = null, IInterfaceHealth? interfaces = null, AuditChainService? chain = null, StaffTaskService? staffTasks = null, SpecimenFollowUpService? specimens = null, HoldService? holds = null, SupplyService? supplies = null, StandingOrderService? standing = null, QualityWatchService? quality = null)
     {
         _alerts = alerts;
         _par = par;
@@ -69,6 +70,7 @@ public sealed class AlertScanner
         _holds = holds;
         _supplies = supplies;
         _standing = standing;
+        _quality = quality;
     }
 
     public async Task<(int Raised, int Resolved)> ScanAsync(CancellationToken ct = default)
@@ -265,6 +267,11 @@ public sealed class AlertScanner
             Add(await _alerts.SyncAsync(AlertRule.StandingDraft, (await _standing.ListWaitingDraftsAsync(ct))
                 .Select(o => new AlertCandidate(AlertRule.StandingDraft, $"STANDING:{o.Id}", AlertSeverity.Info, $"Standing order to check: {o.OrderNumber}", "The draft is ready. Check it, then sign and submit, or cancel it.", $"/inventory/orders?id={o.Id}"))
                 .ToList(), ct));
+        }
+
+        if (_quality is not null)
+        {
+            foreach (var (source, candidates) in await _quality.ListAsync(ct)) Add(await _alerts.SyncAsync(source, candidates, ct));
         }
 
         return (raised, resolved);

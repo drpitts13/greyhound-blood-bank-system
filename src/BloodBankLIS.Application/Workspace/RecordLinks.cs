@@ -29,7 +29,7 @@ public sealed class RecordLinks(
         kind != RecordKind.Deviation || await HasAnyAsync([PermissionCodes.DeviationManage], ct);
 
     public Task<bool> MayWriteAsync(RecordKind kind, CancellationToken ct = default) =>
-        HasAnyAsync(kind == RecordKind.Deviation ? [PermissionCodes.DeviationManage] : kind == RecordKind.Equipment ? [.. Bench, PermissionCodes.AdminConfigEdit] : Bench, ct);
+        kind == RecordKind.Procedure ? Task.FromResult(false) : HasAnyAsync(kind == RecordKind.Deviation ? [PermissionCodes.DeviationManage] : kind == RecordKind.Equipment ? [.. Bench, PermissionCodes.AdminConfigEdit] : Bench, ct);
 
     private async Task<bool> HasAnyAsync(string[] codes, CancellationToken ct)
     {

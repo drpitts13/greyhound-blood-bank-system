@@ -486,3 +486,9 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-478 | Count supplies by lot with reorder alerts | P7 | FRS-BB-513 |
 | URS-BB-479 | Read temperature readings from a monitoring file | P7 | FRS-BB-514 |
 | URS-BB-480 | Record a load through an irradiator, thaw bath, or washer | P7 | FRS-BB-515 |
+| URS-BB-481 | Control procedures by version, with approval, review dates, and read-and-sign | P7 | FRS-BB-516 |
+| URS-BB-482 | Track proficiency surveys, results, and follow-up | P7 | FRS-BB-517 |
+| URS-BB-483 | Do self-inspections with facility checklists | P7 | FRS-BB-518 |
+| URS-BB-484 | Alert when a quality target is missed | P7 | FRS-BB-519 |
+| URS-BB-485 | Print transfusion use for each provider or location | P7 | FRS-BB-520 |
+| URS-BB-486 | Show workload by hour, shift, weekday, and test | P7 | FRS-BB-521 |

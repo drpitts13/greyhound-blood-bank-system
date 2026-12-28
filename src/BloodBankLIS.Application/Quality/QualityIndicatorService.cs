@@ -58,6 +58,8 @@ public sealed class QualityIndicatorService(
         return points.Select(p => new QualityIndicatorDto(p.Key, QualityIndicatorRule.Name(p.Key), QualityIndicatorRule.HigherIsBetter(p.Key), goals.GetValueOrDefault(p.Key), p.Value)).ToList();
     }
 
+    public Task<bool> HasTargetsAsync(CancellationToken ct = default) => targets.AnyAsync(t => t.Target != null, ct);
+
     /// <summary>Sets the target, or takes it away when the value is empty.</summary>
     public async Task<OperationResult<QualityIndicator>> SaveTargetAsync(QualityIndicator indicator, decimal? target, CancellationToken ct = default)
     {

@@ -517,6 +517,12 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-478 / FRS-BB-513 | Supplies: Count supplies by lot with reorder alerts | PR-004 | TEST-BB-368 | Integration |  |
 | URS-BB-479 / FRS-BB-514 | Storage temperatures: Read temperature readings from a monitoring file | PR-004 | TEST-BB-369 | Integration |  |
 | URS-BB-480 / FRS-BB-515 | Preparation: Record a load through an irradiator, thaw bath, or washer | PR-004 | TEST-BB-370 | Integration |  |
+| URS-BB-481 / FRS-BB-516 | Procedures: Control procedures by version, with approval, review dates, and read-and-sign | PR-004 | TEST-BB-371 | Integration |  |
+| URS-BB-482 / FRS-BB-517 | Proficiency testing: Track proficiency surveys, results, and follow-up | PR-004 | TEST-BB-372 | Integration |  |
+| URS-BB-483 / FRS-BB-518 | Inspections: Do self-inspections with facility checklists | PR-004 | TEST-BB-373 | Integration |  |
+| URS-BB-484 / FRS-BB-519 | Quality indicators: Alert when a quality target is missed | PR-004 | TEST-BB-374 | Integration |  |
+| URS-BB-485 / FRS-BB-520 | Reports: Print transfusion use for each provider or location | PR-004 | TEST-BB-375 | Integration |  |
+| URS-BB-486 / FRS-BB-521 | Reports: Show workload by hour, shift, weekday, and test | PR-004 | TEST-BB-376 | Integration |  |
 
 Citations support validation evidence. They are **not** a claim that this software is AABB-accredited or FDA-cleared.
 

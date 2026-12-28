@@ -275,6 +275,26 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
 
     public DbSet<ModificationRunUnit> ModificationRunUnits => Set<ModificationRunUnit>();
 
+    public DbSet<Procedure> Procedures => Set<Procedure>();
+
+    public DbSet<ProcedureVersion> ProcedureVersions => Set<ProcedureVersion>();
+
+    public DbSet<ProcedureReader> ProcedureReaders => Set<ProcedureReader>();
+
+    public DbSet<ProcedureReceipt> ProcedureReceipts => Set<ProcedureReceipt>();
+
+    public DbSet<ProficiencySurvey> ProficiencySurveys => Set<ProficiencySurvey>();
+
+    public DbSet<ProficiencyResult> ProficiencyResults => Set<ProficiencyResult>();
+
+    public DbSet<InspectionForm> InspectionForms => Set<InspectionForm>();
+
+    public DbSet<InspectionQuestion> InspectionQuestions => Set<InspectionQuestion>();
+
+    public DbSet<Inspection> Inspections => Set<Inspection>();
+
+    public DbSet<InspectionAnswer> InspectionAnswers => Set<InspectionAnswer>();
+
     public DbSet<AuditChainCheck> AuditChainChecks => Set<AuditChainCheck>();
 
     public DbSet<DerivativeDispense> DerivativeDispenses => Set<DerivativeDispense>();

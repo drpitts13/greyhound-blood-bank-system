@@ -97,6 +97,15 @@
     }
     <NavLink href="equipment" ActiveClass="active">Equipment</NavLink>
     <NavLink href="competency" ActiveClass="active">Competency</NavLink>
+    <NavLink href="procedures" ActiveClass="active">Procedures</NavLink>
+    @if (Session.HasAny(PermissionCodes.DeviationManage, PermissionCodes.ResultEnter, PermissionCodes.ResultVerify))
+    {
+        <NavLink href="proficiency" ActiveClass="active">Proficiency Testing</NavLink>
+    }
+    @if (Session.Has(PermissionCodes.DeviationManage))
+    {
+        <NavLink href="inspections" ActiveClass="active">Inspections</NavLink>
+    }
     @if (Session.HasAny(PermissionCodes.ReportRun, PermissionCodes.DeviationManage))
     {
         <NavLink href="quality" ActiveClass="active">Quality Indicators</NavLink>
@@ -116,6 +125,11 @@
         <NavLink href="reports/stored" ActiveClass="active">Scheduled Reports</NavLink>
         <NavLink href="utilization" ActiveClass="active">Utilization</NavLink>
         <NavLink href="turnaround" ActiveClass="active">Turnaround</NavLink>
+        @if (Session.Has(PermissionCodes.ReportRun))
+        {
+            <NavLink href="transfusion-use" ActiveClass="active">Transfusion Use</NavLink>
+            <NavLink href="workload" ActiveClass="active">Workload</NavLink>
+        }
     }
     @if (Session.Has(PermissionCodes.Hl7Manage))
     {

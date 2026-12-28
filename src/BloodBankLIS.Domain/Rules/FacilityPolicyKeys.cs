@@ -91,6 +91,7 @@ public static class FacilityPolicyKeys
     public const string PlateletEarlyMinutes = "Platelet.EarlyCountMinutes";
     public const string PlateletEarlyCutoff = "Platelet.EarlyCciCutoff";
     public const string PlateletLaterCutoff = "Platelet.LaterCciCutoff";
+    public const string ShiftStarts = "Workload.ShiftStarts";
     public const string LabValueCodes = "Interfaces.LabValueCodes";
     public const string SpecimenExpiringHours = "Specimen.ExpiringNoticeHours";
     public const string HoldHours = "Allocation.HoldHours";

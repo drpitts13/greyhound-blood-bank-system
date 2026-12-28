@@ -644,6 +644,51 @@ public sealed class BloodBankApiClient
 
     public Task<ApiResult<RunDto>> RecordRunAsync(RecordRunRequest request, CancellationToken ct = default) => SendAsync<RunDto>(HttpMethod.Post, "api/modification-runs", request, ct: ct);
 
+    public Task<ApiResult<List<ProcedureDto>>> GetProceduresAsync(bool manage, CancellationToken ct = default) => SendAsync<List<ProcedureDto>>(HttpMethod.Get, manage ? "api/procedures/all" : "api/procedures", ct: ct);
+
+    public Task<ApiResult<object>> SaveProcedureAsync(long? id, SaveProcedureRequest request, CancellationToken ct = default) => SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/procedures" : $"api/procedures/{id}", request, ct: ct);
+
+    public Task<ApiResult<object>> AddProcedureVersionAsync(long id, string label, string change, string fileName, byte[] content, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/procedures/{id}/versions?label={Uri.EscapeDataString(label)}&change={Uri.EscapeDataString(change)}&fileName={Uri.EscapeDataString(fileName)}", new ByteArrayContent(content), ct: ct);
+
+    public Task<ApiResult<object>> ApproveProcedureAsync(long id, ApproveProcedureRequest request, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/procedures/versions/{id}/approve", request, ct: ct);
+
+    public Task<ApiResult<object>> SignProcedureAsync(long id, SignProcedureRequest request, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/procedures/versions/{id}/sign", request, ct: ct);
+
+    public Task<ApiResult<object>> WithdrawProcedureAsync(long id, string reason, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/procedures/versions/{id}/withdraw", new ReasonRequestVm(reason), ct: ct);
+
+    public Task<ApiResult<object>> ReviewProcedureAsync(long id, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/procedures/versions/{id}/review", null, ct: ct);
+
+    public Task<ApiResult<List<SurveyDto>>> GetSurveysAsync(CancellationToken ct = default) => SendAsync<List<SurveyDto>>(HttpMethod.Get, "api/proficiency", ct: ct);
+
+    public Task<ApiResult<object>> SaveSurveyAsync(long? id, SaveSurveyRequest request, CancellationToken ct = default) => SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/proficiency" : $"api/proficiency/{id}", request, ct: ct);
+
+    public Task<ApiResult<object>> SaveProficiencyResultAsync(long surveyId, long? id, SaveProficiencyResultRequest request, CancellationToken ct = default) =>
+        SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? $"api/proficiency/{surveyId}/results" : $"api/proficiency/{surveyId}/results/{id}", request, ct: ct);
+
+    public Task<ApiResult<object>> SubmitSurveyAsync(long id, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/proficiency/{id}/submit", null, ct: ct);
+
+    public Task<ApiResult<object>> EvaluateSurveyAsync(long id, EvaluateSurveyRequest request, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/proficiency/{id}/evaluate", request, ct: ct);
+
+    public Task<ApiResult<InspectionBoardDto>> GetInspectionsAsync(CancellationToken ct = default) => SendAsync<InspectionBoardDto>(HttpMethod.Get, "api/inspections", ct: ct);
+
+    public Task<ApiResult<object>> SaveInspectionFormAsync(long? id, SaveInspectionFormRequest request, CancellationToken ct = default) => SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/inspections/forms" : $"api/inspections/forms/{id}", request, ct: ct);
+
+    public Task<ApiResult<object>> StartInspectionAsync(long formId, StartInspectionRequest request, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/inspections/forms/{formId}/start", request, ct: ct);
+
+    public Task<ApiResult<object>> AnswerInspectionAsync(long answerId, SaveInspectionAnswerRequest request, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Put, $"api/inspections/answers/{answerId}", request, ct: ct);
+
+    public Task<ApiResult<object>> FinishInspectionAsync(long id, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/inspections/{id}/finish", null, ct: ct);
+
+    public Task<ApiResult<object>> CancelInspectionAsync(long id, string reason, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/inspections/{id}/cancel", new ReasonRequestVm(reason), ct: ct);
+
+    public Task<ApiResult<List<TransfusionUseGroupDto>>> GetTransfusionUseAsync(DateOnly from, DateOnly to, TransfusionGrouping by, CancellationToken ct = default) => SendAsync<List<TransfusionUseGroupDto>>(HttpMethod.Get, $"api/transfusion-use?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&by={(int)by}", ct: ct);
+
+    public Task<ApiResult<byte[]>> PrintTransfusionUseAsync(DateOnly from, DateOnly to, TransfusionGrouping by, string name, CancellationToken ct = default) =>
+        SendForFileAsync(HttpMethod.Get, $"api/transfusion-use/pdf?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&by={(int)by}&name={Uri.EscapeDataString(name)}", ct);
+
+    public Task<ApiResult<WorkloadDto>> GetWorkloadAsync(DateOnly from, DateOnly to, CancellationToken ct = default) => SendAsync<WorkloadDto>(HttpMethod.Get, $"api/workload?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}", ct: ct);
+
     private async Task<ApiResult<byte[]>> SendForFileAsync(HttpMethod method, string path, CancellationToken ct, object? body = null)
     {
         try

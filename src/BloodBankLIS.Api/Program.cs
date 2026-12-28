@@ -211,6 +211,7 @@ app.MapTeamworkEndpoints();
 app.MapPatientCareEndpoints();
 app.MapDeskEndpoints();
 app.MapSupplyEndpoints();
+app.MapQualitySystemEndpoints();
 app.MapMfaEndpoints();
 app.MapPbmEndpoints();
 app.MapIsbtEndpoints();

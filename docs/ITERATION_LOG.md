@@ -7326,3 +7326,9 @@ Added batch entry and verification, titers, reference send-outs, specimen storag
 - Shelves with scan put-away, short-dated offers, delivery problems with claims and a supplier scorecard, standing orders, facility-entered costs, supplies by lot, temperature files, and a run log for loads.
 - Fixed: the SQLite to SQL Server copy listed some child tables before their parents, so a copy with those rows would fail. The list is now parent first and a test checks it.
 - Migration `SupplyWork`. OCD-056 to OCD-058 recorded.
+
+## Iteration 273 (2026-12-28) - Improvement backlog 83-88: quality system
+
+- Controlled procedures with approval and read-and-sign, proficiency surveys, facility inspection checklists, an alert for missed quality targets, a transfusion use report, and workload by hour and shift.
+- Section headings and right-aligned table columns now have proper sizes and alignment in every screen.
+- Migration `QualitySystem` (10 tables). OCD-059 to OCD-062 recorded.

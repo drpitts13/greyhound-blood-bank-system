@@ -173,6 +173,12 @@ public static class DependencyInjection
         services.AddScoped<SupplyService>();
         services.AddScoped<TemperatureImportService>();
         services.AddScoped<ModificationRunService>();
+        services.AddScoped<ProcedureService>();
+        services.AddScoped<ProficiencyService>();
+        services.AddScoped<InspectionService>();
+        services.AddScoped<QualityWatchService>();
+        services.AddScoped<TransfusionUseService>();
+        services.AddScoped<WorkloadService>();
         services.AddScoped<AuditChainService>();
         services.AddScoped<IDiscardReader, DiscardReader>();
         services.AddScoped<IStoredReportStore, StoredReportStore>();

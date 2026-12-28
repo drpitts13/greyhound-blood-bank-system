@@ -484,3 +484,9 @@
 | FRS-BB-513 | Receipts, use, discards, and counts are kept as moves; held and expired lots cannot be used | URS-BB-478 | PR-004 | TEST-BB-368 |
 | FRS-BB-514 | Preview first; a row that cannot be read is named; out of range opens a deviation | URS-BB-479 | PR-004 | TEST-BB-369 |
 | FRS-BB-515 | One entry changes every unit through the modification rules; a failed run changes none | URS-BB-480 | PR-004 | TEST-BB-370 |
+| FRS-BB-516 | Drafts are not shown to readers; approval is signed by someone else; each version is signed once by each reader | URS-BB-481 | PR-004 | TEST-BB-371 |
+| FRS-BB-517 | Results are fixed at submission; the program judges them; one not accepted opens a deviation | URS-BB-482 | PR-004 | TEST-BB-372 |
+| FRS-BB-518 | Questions are copied to the inspection; every question needs an answer; each finding opens a deviation | URS-BB-483 | PR-004 | TEST-BB-373 |
+| FRS-BB-519 | The last full month is compared with the facility target | URS-BB-484 | PR-004 | TEST-BB-374 |
+| FRS-BB-520 | Units given, by component, with the last laboratory values before each; wasted units left out | URS-BB-485 | PR-004 | TEST-BB-375 |
+| FRS-BB-521 | Counted on the facility clock; names no person | URS-BB-486 | PR-004 | TEST-BB-376 |

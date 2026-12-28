@@ -481,3 +481,9 @@
 | SRS-BB-475 | `SupplyItem`, `SupplyLot`, `SupplyMove`; `SupplyService`; alert `supply-low` | FRS-BB-513 |
 | SRS-BB-476 | `TemperatureImport`, `MonitorDevice`; `TemperatureImportService`; `MonitorFileRule` | FRS-BB-514 |
 | SRS-BB-477 | `ModificationRun`; `ModificationRunService`; `/inventory/runs` | FRS-BB-515 |
+| SRS-BB-478 | `Procedure`, `ProcedureVersion`, `ProcedureReader`, `ProcedureReceipt`; `ProcedureService`; `ProcedureRule`; alerts `procedure-review`, `procedure-unread` | FRS-BB-516 |
+| SRS-BB-479 | `ProficiencySurvey`, `ProficiencyResult`; `ProficiencyService`; alert `proficiency-due` | FRS-BB-517 |
+| SRS-BB-480 | `InspectionForm`, `InspectionQuestion`, `Inspection`, `InspectionAnswer`; `InspectionService`; alert `inspection-due` | FRS-BB-518 |
+| SRS-BB-481 | `QualityWatchService`; alert `quality-target` | FRS-BB-519 |
+| SRS-BB-482 | `TransfusionUseService`; `/transfusion-use` | FRS-BB-520 |
+| SRS-BB-483 | `WorkloadService`; `ShiftRule`; `Workload.ShiftStarts` | FRS-BB-521 |

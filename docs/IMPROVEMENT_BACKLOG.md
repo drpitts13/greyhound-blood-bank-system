@@ -108,12 +108,12 @@ The product owner picked all 50 on 2026-12-28. Status values and the "Decision" 
 | 80 | Inventory | Supplies inventory: reagents, bags, and filters, with lots and reorder points | M | Done |
 | 81 | Inventory | Import refrigerator and freezer readings from a monitoring system file | M | Done |
 | 82 | Inventory | Irradiation and thaw run log: device, load, units, and operator in one entry | M | Done |
-| 83 | Quality | Controlled procedures: versions, approval, review dates, and read-and-sign | L | Picked |
-| 84 | Quality | Proficiency testing: surveys, due dates, results, and follow-up | M | Picked |
-| 85 | Quality | Inspection checklists entered by the facility, with findings that open deviations | M | Picked |
-| 86 | Quality | Facility targets on quality indicators, with an alert when one is missed | S | Picked |
-| 87 | Quality | Transfusion report for each provider and service, ready to print | M | Picked |
-| 88 | Quality | Workload by hour, shift, and test, for staffing | M | Picked |
+| 83 | Quality | Controlled procedures: versions, approval, review dates, and read-and-sign | L | Done |
+| 84 | Quality | Proficiency testing: surveys, due dates, results, and follow-up | M | Done |
+| 85 | Quality | Inspection checklists entered by the facility, with findings that open deviations | M | Done |
+| 86 | Quality | Facility targets on quality indicators, with an alert when one is missed | S | Done |
+| 87 | Quality | Transfusion report for each provider and service, ready to print | M | Done |
+| 88 | Quality | Workload by hour, shift, and test, for staffing | M | Done |
 | 89 | Administration | Second-person approval before a clinical setting takes effect (Decision) | L | Picked |
 | 90 | Administration | Move configuration between test and production, with a comparison before import | L | Picked |
 | 91 | Administration | Setup checklist that shows what is missing before go-live | M | Picked |

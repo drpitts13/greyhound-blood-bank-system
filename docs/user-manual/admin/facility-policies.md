@@ -47,3 +47,7 @@ Three operational settings ship off or at a default that only warns. **Block res
 - **Hours a unit is held for a patient** starts at 72. After that the hold is listed for staff to keep or release. 0 means holds do not end.
 - **Hours ahead to list a hold that is about to end** starts at 12.
 - **Release held units when the hold ends** starts off. When it is on, the system releases them.
+
+## Shifts
+
+**Hours at which shifts start** is 7, 15, 23 until you change it. The [Workload](workload) report uses it.
