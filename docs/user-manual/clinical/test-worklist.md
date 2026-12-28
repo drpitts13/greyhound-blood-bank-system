@@ -46,7 +46,7 @@ When the test was read earlier than you are entering it (results read on paper d
 
 ## Discrepancies
 
-If the ABO or Rh does not match history, verification stops. A supervisor chooses **Retain** (keep the historical type and do not replace it with this result) or **Replace** (accept the new type), with an electronic signature. Do not verify around the delta by editing history.
+If the ABO or Rh does not match history, verification stops. A supervisor chooses **Retain** (keep the historical type and do not replace it with this result) or **Replace** (accept the new type), with an electronic signature. Each signature works once: if the override is refused, sign again. Do not verify around the delta by editing history.
 
 A manual ABO or Rh override, when policy allows one, is an immunohematology override. It also requires the override permission and a signature. It is not the same action as ordinary verification.
 

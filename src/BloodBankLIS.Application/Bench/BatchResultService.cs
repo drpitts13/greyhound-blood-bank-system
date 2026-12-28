@@ -31,7 +31,8 @@ public sealed class BatchResultService
         var test = (await _tests.ListAsync(t => t.IsActive && t.Code == code, ct)).OrderByDescending(t => t.Version).FirstOrDefault();
         if (test is null) return $"{code} is not an active test.";
         if (BatchResultRule.NotInBatchReason(test.ResultValueType, test.ContributesToUnitBloodAttributes, test.BloodAttributeScopeKind) is { } reason) return reason;
-        if (row.OverrideReason is not null || row.AuthorizedBy is not null || row.CorrectionReason is not null) return "Corrections and overrides are made one result at a time.";
+        if (row.OverrideReason is not null || row.AuthorizedBy is not null || row.CorrectionReason is not null
+            || row.HistoryResolution is not null || row.SignatureId is not null) return "Corrections and overrides are made one result at a time.";
         return await _results.AnyAsync(
             r => r.OrderId == row.OrderId && r.SpecimenId == row.SpecimenId && r.TestCode == code && r.SupersededByResultId == null && r.Status != ResultStatus.Invalidated, ct)
             ? "Someone already entered a result. Open it on the worklist."

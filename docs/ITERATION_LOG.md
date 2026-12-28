@@ -32705,3 +32705,15 @@ Work from October that lets many workstations share one server was combined with
 
 - On SQL Server LocalDB: all migrations on an empty database, the two new migrations on a database already at `main`, and 600 saves by 50 users at once. None failed and the chain was whole. LocalDB is not a production server; repeat on the facility's own server before go-live.
 - TEST-BB-1609 to TEST-BB-1612.
+
+## Iteration 1282 — A result override signature works once (2026-12-28)
+
+### Change
+
+- Overriding a result checked the electronic signature but never marked it used, so it could be sent again until it expired. It is now marked used in one conditional update before the result changes, as issuing does. A refused override needs a new signature; the screens already ask for one each time.
+- The override record keeps the signature that was checked, not the number in the request.
+- A signature sent with an incomplete result is checked too. Batch entry refuses a row that carries a signature or a history decision.
+
+### Checked
+
+- TEST-BB-1613 and TEST-BB-1614.

@@ -275,7 +275,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-200 / FRS-BB-235 | Interface replay stays off when Replay allowed is unchecked | `Hl7InboundProcessor` | TEST-BB-089 | I | Does not claim AABB compliance |
 | URS-BB-201 / FRS-BB-236 | ORU links a named accepted specimen and posts | `Hl7InboundProcessor` | TEST-BB-090 | I | Does not claim AABB compliance |
 | URS-BB-202 / FRS-BB-237 | Invalidation cancels open test charges and warns when one is already exported | `BillingService`; `ResultEndpoints` | TEST-BB-091 | I | Does not claim AABB compliance |
-| URS-BB-203 / FRS-BB-238 | Posted ABO/Rh discrepancy verify opens the existing override | `AboRhDeltaRule`; `TestResultEntryPanel` | TEST-BB-092 | D | Does not claim AABB compliance |
+| URS-BB-203 / FRS-BB-238 | Posted ABO/Rh discrepancy verify opens the existing override | `AboRhDeltaRule`; `TestResultEntryPanel`; `ResultEndpoints` | TEST-BB-092, TEST-BB-1613, TEST-BB-1614 | D, Api, I | Does not claim AABB compliance |
 | URS-BB-204 / FRS-BB-239 | Expected inbound can return a refused unit to the supplier | `ReceiveAppearanceRule`; `Inventory.razor` | TEST-BB-093 | D | Does not claim AABB compliance |
 | URS-BB-205 / FRS-BB-240 | Ready to issue marks red cells that still need a second ABO/Rh | `IssuingService`; `Issuing.razor` | TEST-BB-094 | I | Does not claim AABB compliance |
 | URS-BB-206 / FRS-BB-241 | Closed fatality stays on the reaction board until CBER and the written report are recorded | `ReactionFatalityFollowUpRule`; `Reactions.razor` | TEST-BB-095 | D | Does not claim AABB compliance |
