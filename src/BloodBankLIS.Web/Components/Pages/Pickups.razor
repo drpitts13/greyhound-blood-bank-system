@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Blood pickups &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Blood pickups &middot; HemoCore</PageTitle>
 
 <div class="flex-between" style="margin-bottom:1rem;">
     <h1>Blood pickups</h1>
@@ -44,6 +44,7 @@
     else if (_rows.Count == 0) { <p class="muted">@(_closed ? "Nothing closed yet." : "No one is waiting for blood.")</p> }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Patient</th><th>Wants</th><th>Deliver to</th><th>Asked</th><th>Needed by</th><th>Status</th><th></th></tr></thead>
             <tbody>
@@ -85,6 +86,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 

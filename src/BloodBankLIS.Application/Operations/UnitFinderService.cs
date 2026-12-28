@@ -60,7 +60,7 @@ public sealed class UnitFinderService(
             type = await types.FirstOrDefaultAsync(t => t.PatientId == patient.Id && t.IsCurrent, ct);
             if (type is null) return OperationResult<FindUnitsResult>.Fail("This patient has no current ABO/Rh type, so units cannot be matched. Clear the MRN to search stock only.");
             var byId = (await requirementDefinitions.ListAsync(ct)).ToDictionary(d => d.Id);
-            needs = (await requirements.ListAsync(r => r.PatientId == patient.Id && r.IsActive, ct)).Select(r => IssuingService.ToRequirementRef(r, byId)).ToList();
+            needs = (await requirements.ListAsync(r => r.PatientId == patient.Id && r.IsActive, ct)).Select(r => SpecialRequirementLoader.ToRef(r, byId)).ToList();
         }
 
         var now = clock.UtcNow;

@@ -24,7 +24,7 @@ public partial class Phase4IssuingTests
 
     private static EfRepository<T> Repo<T>(BloodBankDbContext c) where T : Domain.Common.BaseEntity => new(c);
 
-    private DowntimeEntryService Downtime(BloodBankDbContext c, string user = "tech-test") => new(Repo<DowntimeOutage>(c), Repo<DowntimeEntry>(c), Repo<BloodUnit>(c), Repo<Issue>(c), Repo<Patient>(c), Issuing(c), c, _factory.Clock, new TestCurrentUser(user, null));
+    private DowntimeEntryService Downtime(BloodBankDbContext c, string user = "tech-test") => new(Repo<DowntimeEpisode>(c), Repo<DowntimeEntry>(c), Repo<BloodUnit>(c), Repo<Issue>(c), Repo<Patient>(c), Issuing(c), c, _factory.Clock, new TestCurrentUser(user, null));
 
     private HoldService Holds(BloodBankDbContext c) => new(Repo<Allocation>(c), Repo<BloodUnit>(c), Repo<ProductType>(c), Repo<Patient>(c), new FacilityPolicyService(Repo<SystemSetting>(c)), Compatibility(c), c, _factory.Clock);
 
@@ -106,8 +106,12 @@ public partial class Phase4IssuingTests
     {
         using var own = Fresh();
         var s = await SeedAsync("DOWN-3");
+        // Tested and reserved before the outage: a paper issue is judged at the time on the paper.
+        var start = Now;
+        _factory.Clock.UtcNow = start.AddHours(-0.9);
         await RecordCompatibleCrossmatchAsync(s);
         await AllocateAsync(s);
+        _factory.Clock.UtcNow = start;
         await using var c = _factory.Create();
         var outage = await OutageAsync(c, 0.5);
         var service = Downtime(c);
@@ -128,17 +132,21 @@ public partial class Phase4IssuingTests
     {
         using var own = Fresh();
         var s = await SeedAsync("DOWN-4");
+        // Tested and reserved before the outage: a paper issue is judged at the time on the paper.
+        var start = Now;
+        _factory.Clock.UtcNow = start.AddHours(-0.9);
         await RecordCompatibleCrossmatchAsync(s);
         await AllocateAsync(s);
+        _factory.Clock.UtcNow = start;
         await using var c = _factory.Create();
         var outage = await OutageAsync(c, 1);
         var service = Downtime(c);
         Assert.Equal(DowntimeEntryStatus.Filed, (await service.SaveAsync(outage, null, Paper(s, DowntimeEntryKind.Issue, 0.5))).Value!.Status);
         _factory.Clock.UtcNow = Now.AddHours(8);
-        // Back after 15 minutes on paper, though it is entered hours later. The seal was broken, so it never goes back to stock.
+        // Back after 15 minutes on paper, though it is entered hours later. The seal was broken, so it goes to quarantine, never to stock; the discard step disposes of it.
         var back = (await service.SaveAsync(outage, null, Paper(s, DowntimeEntryKind.Return, 8.25) with { SealAcceptable = false })).Value!;
         Assert.True(back.Status == DowntimeEntryStatus.Filed, back.Problem);
-        Assert.Equal(UnitStatus.Discarded, (await c.BloodUnits.SingleAsync(u => u.Id == s.UnitId)).Status);
+        Assert.Equal(UnitStatus.Quarantine, (await c.BloodUnits.SingleAsync(u => u.Id == s.UnitId)).Status);
         Assert.Equal(Now.AddHours(-8.25), (await c.Returns.SingleAsync()).ReturnedUtc);
     }
 
@@ -239,12 +247,12 @@ public partial class Phase4IssuingTests
         var row = Assert.Single(await Reviews(c, "lead").ListAsync(false, Now.AddDays(-1), Now.AddDays(1)));
         Assert.Equal((OverrideAction.EmergencyRelease, "Issue of unit U-REVIEW-1"), (row.Action, row.What));
 
-        Assert.False((await Reviews(c, "dr-authorizer").ReviewAsync(new([row.Id], OverrideSignOffOutcome.Accepted, null))).Succeeded);
-        Assert.False((await Reviews(c, row.EnteredBy).ReviewAsync(new([row.Id], OverrideSignOffOutcome.Accepted, null))).Succeeded);
-        Assert.False((await Reviews(c, "lead").ReviewAsync(new([row.Id], OverrideSignOffOutcome.NeedsFollowUp, " "))).Succeeded);
+        Assert.False((await Reviews(c, "dr-authorizer").ReviewAsync(new([row.Id], OverrideReviewOutcome.Acceptable, null))).Succeeded);
+        Assert.False((await Reviews(c, row.EnteredBy).ReviewAsync(new([row.Id], OverrideReviewOutcome.Acceptable, null))).Succeeded);
+        Assert.False((await Reviews(c, "lead").ReviewAsync(new([row.Id], OverrideReviewOutcome.FollowUpRequired, " "))).Succeeded);
         Assert.Equal(1, await Reviews(c, "lead").CountWaitingAsync());
-        Assert.True((await Reviews(c, "lead").ReviewAsync(new([row.Id], OverrideSignOffOutcome.NeedsFollowUp, "No physician signature"))).Succeeded);
-        Assert.False((await Reviews(c, "lead").ReviewAsync(new([row.Id], OverrideSignOffOutcome.Accepted, null))).Succeeded);
+        Assert.True((await Reviews(c, "lead").ReviewAsync(new([row.Id], OverrideReviewOutcome.FollowUpRequired, "No physician signature"))).Succeeded);
+        Assert.False((await Reviews(c, "lead").ReviewAsync(new([row.Id], OverrideReviewOutcome.Acceptable, null))).Succeeded);
         var reviewed = Assert.Single(await Reviews(c, "lead").ListAsync(true, Now.AddDays(-1), Now.AddDays(1)));
         Assert.Equal(reviewed.DeviationId, (await c.Deviations.SingleAsync()).Id);
         Assert.Equal(0, await Reviews(c, "lead").CountWaitingAsync());

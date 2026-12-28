@@ -84,9 +84,9 @@ public class BenchRuleTests
     [Fact]
     public void Retention_CountsFromTheLaterOfExpiryAndLastIssue()
     {
-        Assert.Equal(Noon.AddDays(10), SpecimenRetentionRule.DiscardFrom(Noon, Noon.AddDays(3), null, 7));
-        Assert.Equal(Noon.AddDays(12), SpecimenRetentionRule.DiscardFrom(Noon, Noon.AddDays(3), Noon.AddDays(5), 7));
-        Assert.Equal(Noon.AddDays(7), SpecimenRetentionRule.DiscardFrom(Noon, null, Noon.AddDays(-5), 7));
+        Assert.Equal(Noon.AddDays(10), SpecimenDiscardRule.KeepUntil(Noon, Noon.AddDays(3), 7, null));
+        Assert.Equal(Noon.AddDays(12), SpecimenDiscardRule.KeepUntil(Noon, Noon.AddDays(3), 7, Noon.AddDays(5)));
+        Assert.Equal(Noon.AddDays(7), SpecimenDiscardRule.KeepUntil(Noon, null, 7, Noon.AddDays(-5)));
     }
 
     [Theory]

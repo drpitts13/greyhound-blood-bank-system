@@ -1,7 +1,7 @@
 @page "/hl7/test"
 @inject BloodBankApiClient Api
 
-<PageTitle>HL7 test bench &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>HL7 test bench &middot; HemoCore</PageTitle>
 
 <h1>HL7 test bench</h1>
 <p class="muted">Paste a message to see what this system would read from it and what it would do. Nothing is saved, and nothing is sent.</p>
@@ -24,9 +24,11 @@
         @foreach (var c in r.Changes)
         {
             <h3>@c.Action: @c.Record</h3>
-            <div style="overflow-x:auto;"><table class="bb" data-no-sort><thead><tr><th>Field</th>@if (c.Action != "Add") { <th>Now</th> }<th>After</th></tr></thead><tbody>
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb" data-no-sort><thead><tr><th>Field</th>@if (c.Action != "Add") { <th>Now</th> }<th>After</th></tr></thead><tbody>
                 @foreach (var d in c.Differences) { <tr><td>@d.Field</td>@if (c.Action != "Add") { <td>@(d.Before ?? "—")</td> }<td>@(d.After ?? "—")</td></tr> }
-            </tbody></table></div>
+            </tbody></table>
+            </div></div>
         }
         <details style="margin-top:1rem;"><summary>Answer that would be sent back</summary><div class="pre">@r.Ack.Replace('\r', '\n')</div></details>
     </div>
@@ -35,12 +37,14 @@
         <div class="bb-card">
             <h2>What was read</h2>
             <p class="muted">For messages with repeated segments, this shows the first of each.</p>
-            <div style="overflow-x:auto;"><table class="bb"><thead><tr><th>Item</th><th>Place</th><th>In the message</th><th>Used as</th></tr></thead><tbody>
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb"><thead><tr><th>Item</th><th>Place</th><th>In the message</th><th>Used as</th></tr></thead><tbody>
                 @foreach (var f in r.Fields)
                 {
                     <tr><td>@f.Name</td><td class="mono">@f.Path</td><td>@if (f.Sent != "") { @f.Sent } else if (f.Required) { <span class="badge badge-red">Missing</span> } else { <span class="muted">Empty</span> }</td><td>@(f.Value == f.Sent ? "" : f.Value)</td></tr>
                 }
-            </tbody></table></div>
+            </tbody></table>
+            </div></div>
             <p class="muted">Change places under <a href="/admin/hl7">Interface Setup</a>.</p>
         </div>
     }

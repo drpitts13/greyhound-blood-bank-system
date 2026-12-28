@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Override review &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Override review &middot; HemoCore</PageTitle>
 <h1>Override review</h1>
 @if (!Session.Has(PermissionCodes.OverrideApprove)) { <div class="muted">You do not have permission to review overrides.</div> }
 else
@@ -22,11 +22,12 @@ else
             {
                 <div class="flex gap" style="align-items:flex-end;flex-wrap:wrap;margin-bottom:.6rem;">
                     <div class="field" style="flex:1 1 16rem;margin:0;"><label>Comment (needed for follow-up)</label><input maxlength="1000" @bind="_comment" @bind:event="oninput" /></div>
-                    <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _chosen.Count == 0)" @onclick="() => ReviewAsync(OverrideSignOffOutcome.Accepted)">Sign off @_chosen.Count</button>
-                    <button type="button" class="btn btn-secondary btn-sm" disabled="@(_busy || _chosen.Count != 1 || string.IsNullOrWhiteSpace(_comment))" title="Choose one and say what is wrong" @onclick="() => ReviewAsync(OverrideSignOffOutcome.NeedsFollowUp)">Open a deviation</button>
+                    <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _chosen.Count == 0)" @onclick="() => ReviewAsync(OverrideReviewOutcome.Acceptable)">Sign off @_chosen.Count</button>
+                    <button type="button" class="btn btn-secondary btn-sm" disabled="@(_busy || _chosen.Count != 1 || string.IsNullOrWhiteSpace(_comment))" title="Choose one and say what is wrong" @onclick="() => ReviewAsync(OverrideReviewOutcome.FollowUpRequired)">Open a deviation</button>
                 </div>
             }
-            <div style="overflow-x:auto;"><table class="bb">
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb">
                 <thead><tr>@if (!_reviewed) { <th><input type="checkbox" aria-label="Choose all" checked="@(Mine.Count > 0 && _chosen.Count == Mine.Count)" @onchange="e => ChooseAll((bool)(e.Value ?? false))" /></th> }<th>When</th><th>What</th><th>Rules</th><th>Reason given</th><th>Authorized by</th>@if (_reviewed) { <th>Review</th> }</tr></thead>
                 <tbody>
                     @foreach (var r in _rows)
@@ -42,7 +43,8 @@ else
                         </tr>
                     }
                 </tbody>
-            </table></div>
+            </table>
+            </div></div>
         }
     </div>
 }
@@ -83,7 +85,7 @@ else
         if (on) _chosen.UnionWith(Mine.Take(200).Select(r => r.Id));
     }
 
-    private async Task ReviewAsync(OverrideSignOffOutcome outcome)
+    private async Task ReviewAsync(OverrideReviewOutcome outcome)
     {
         _busy = true;
         var r = await Api.ReviewOverridesAsync(new ReviewOverridesRequest(_chosen.ToList(), outcome, _comment));

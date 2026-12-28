@@ -40,8 +40,8 @@ public sealed class DeviationCapaService(
         var row = await deviations.GetByIdAsync(id, ct);
         if (row is null) return OperationResult<Deviation>.Fail("Deviation not found.");
         var owner = Optional.Text(request.Owner);
-        if (owner is not null && !await IsUserAsync(owner, ct)) return OperationResult<Deviation>.Fail("The owner must be an active user.");
-        (row.Owner, row.RootCause, row.DueOn, row.EffectivenessDueOn) = (owner, Optional.Text(request.RootCause), request.DueOn, request.EffectivenessDueOn);
+        if (owner is not null && owner != row.AssignedTo && !await IsUserAsync(owner, ct)) return OperationResult<Deviation>.Fail("The owner must be an active user.");
+        (row.AssignedTo, row.RootCause, row.DueOn, row.EffectivenessDueOn) = (owner, Optional.Text(request.RootCause), request.DueOn, request.EffectivenessDueOn);
         await unitOfWork.SaveChangesAsync(ct);
         return OperationResult<Deviation>.Ok(row);
     }
@@ -100,7 +100,7 @@ public sealed class DeviationCapaService(
     private DeviationPlanDto ToDto(Deviation d, IEnumerable<DeviationTask> rows)
     {
         var list = rows.OrderBy(t => t.DueOn).ThenBy(t => t.Id).ToList();
-        return new(d.Id, d.Title, d.Status, d.Owner, d.RootCause, d.DueOn, d.EffectivenessDueOn, d.Effectiveness, d.EffectivenessNotes, d.EffectivenessCheckedBy, d.EffectivenessCheckedUtc,
+        return new(d.Id, d.Title, d.Status, d.AssignedTo, d.RootCause, d.DueOn, d.EffectivenessDueOn, d.Effectiveness, d.EffectivenessNotes, d.EffectivenessCheckedBy, d.EffectivenessCheckedUtc,
             DeviationCapaRule.Overdue(d, list, Today),
             list.Select(t => new DeviationTaskDto(t.Id, t.Description, t.AssignedTo, t.DueOn, DeviationCapaRule.IsOpen(t), DeviationCapaRule.IsOpen(t) && t.DueOn < Today,
                 t.CompletedUtc, t.CompletedBy, t.CompletionNote ?? (t.CancelReason is null ? null : $"Cancelled: {t.CancelReason}"))).ToList());

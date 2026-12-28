@@ -79,29 +79,6 @@ public class ReferenceSendOut : BaseEntity, IPatientOwned
     public string? CancelReason { get; set; }
 }
 
-/// <summary>Where one specimen is kept, and when it was taken out or discarded.</summary>
-public class SpecimenStorage : BaseEntity
-{
-    public long SpecimenId { get; set; }
-
-    public string Rack { get; set; } = string.Empty;
-
-    public string Position { get; set; } = string.Empty;
-
-    public DateTime StoredUtc { get; set; }
-
-    public string StoredBy { get; set; } = string.Empty;
-
-    /// <summary>Set while the specimen is out of its rack. Cleared when it is put back.</summary>
-    public DateTime? RetrievedUtc { get; set; }
-
-    public string? RetrievedBy { get; set; }
-
-    public DateTime? DiscardedUtc { get; set; }
-
-    public string? DiscardedBy { get; set; }
-}
-
 /// <summary>A result the facility wants called to the care team.</summary>
 public class CriticalResultDefinition : BaseEntity
 {

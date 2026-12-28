@@ -7,6 +7,7 @@
     else if (_rows.Count == 0) { <div class="empty">No outgoing connections are set up.</div> }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Connection</th><th>Waiting</th><th>Stopped</th><th>Sent in 24 h</th><th>Last sent</th><th></th></tr></thead>
             <tbody>
@@ -23,6 +24,7 @@
                 }
             </tbody>
         </table>
+        </div>
         <p class="muted">A message that cannot get through is tried again after 30 seconds, then after longer and longer waits, up to an hour, until the connection's retry limit. A message the other system refused waits for you, because sending the same thing again is usually refused again.</p>
     }
 </div>

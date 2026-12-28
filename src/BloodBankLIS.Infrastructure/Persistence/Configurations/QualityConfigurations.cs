@@ -20,50 +20,6 @@ public sealed class DeviationTaskConfiguration : IEntityTypeConfiguration<Deviat
     }
 }
 
-public sealed class EquipmentItemConfiguration : IEntityTypeConfiguration<EquipmentItem>
-{
-    public void Configure(EntityTypeBuilder<EquipmentItem> b)
-    {
-        b.ToTable("EquipmentItems");
-        ActorColumns.Map(b);
-        b.Property(x => x.AssetTag).HasMaxLength(50).IsRequired();
-        b.Property(x => x.Name).HasMaxLength(200).IsRequired();
-        b.Property(x => x.SerialNumber).HasMaxLength(100);
-        b.Property(x => x.Location).HasMaxLength(200);
-        b.Property(x => x.StatusReason).HasMaxLength(1500);
-        b.HasIndex(x => x.AssetTag).IsUnique();
-    }
-}
-
-public sealed class EquipmentTaskConfiguration : IEntityTypeConfiguration<EquipmentTask>
-{
-    public void Configure(EntityTypeBuilder<EquipmentTask> b)
-    {
-        b.ToTable("EquipmentTasks");
-        ActorColumns.Map(b);
-        b.Property(x => x.Name).HasMaxLength(200).IsRequired();
-        b.HasOne<EquipmentItem>().WithMany().HasForeignKey(x => x.EquipmentId).OnDelete(DeleteBehavior.Restrict);
-        b.HasIndex(x => x.EquipmentId);
-    }
-}
-
-public sealed class EquipmentServiceRecordConfiguration : IEntityTypeConfiguration<EquipmentServiceRecord>
-{
-    public void Configure(EntityTypeBuilder<EquipmentServiceRecord> b)
-    {
-        b.ToTable("EquipmentServiceRecords");
-        ActorColumns.Map(b);
-        b.Property(x => x.Work).HasMaxLength(200).IsRequired();
-        b.Property(x => x.PerformedBy).HasMaxLength(200).IsRequired();
-        b.Property(x => x.Reference).HasMaxLength(200);
-        b.Property(x => x.Notes).HasMaxLength(1000);
-        b.Property(x => x.RecordedBy).HasMaxLength(100).IsRequired();
-        b.HasOne<EquipmentItem>().WithMany().HasForeignKey(x => x.EquipmentId).OnDelete(DeleteBehavior.Restrict);
-        b.HasOne<EquipmentTask>().WithMany().HasForeignKey(x => x.TaskId).OnDelete(DeleteBehavior.Restrict);
-        b.HasIndex(x => x.EquipmentId);
-    }
-}
-
 public sealed class CompetencyDefinitionConfiguration : IEntityTypeConfiguration<CompetencyDefinition>
 {
     public void Configure(EntityTypeBuilder<CompetencyDefinition> b)

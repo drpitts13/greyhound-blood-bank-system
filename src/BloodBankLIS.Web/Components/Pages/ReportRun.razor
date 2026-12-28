@@ -4,7 +4,7 @@
 @inject ReportDownloadCache Downloads
 @inject IJSRuntime Js
 
-<PageTitle>Run report · Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Run report · HemoCore</PageTitle>
 
 @if (_report is null)
 {
@@ -88,7 +88,7 @@ else
                     <table class="table">
                         <thead>
                             <tr>
-                                @foreach (var column in _result.Columns)
+                                @foreach (var column in _result.ColumnLabels.Count == _result.Columns.Count ? _result.ColumnLabels : _result.Columns)
                                 {
                                     <th>@column</th>
                                 }

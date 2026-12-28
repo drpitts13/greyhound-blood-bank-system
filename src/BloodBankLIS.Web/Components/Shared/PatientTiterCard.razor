@@ -29,6 +29,7 @@
     {
         var highest = Math.Max(1, group.Max(r => r.Step));
         <h4>@group.Key</h4>
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Tested</th><th>Titer</th><th style="width:30%;">Trend</th><th>Change</th><th>Method</th><th>By</th><th></th></tr></thead>
             <tbody>
@@ -54,6 +55,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
     @if (_rows.Count > 0) { <p class="muted">Each step of the bar is one doubling dilution. Titers done by different methods may not compare.</p> }
 </div>

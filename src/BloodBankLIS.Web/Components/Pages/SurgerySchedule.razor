@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Surgery schedule &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Surgery schedule &middot; HemoCore</PageTitle>
 
 <div class="flex-between" style="margin-bottom:1rem;">
     <h1>Surgery schedule</h1>
@@ -41,6 +41,7 @@
     else if (_rows.Count == 0) { <p class="muted">@(_closed ? "No closed cases." : "No cases are scheduled.")</p> }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Case time</th><th>Patient</th><th>Procedure</th><th>Blood</th><th>@(_closed ? "Outcome" : "Ready?")</th><th></th></tr></thead>
             <tbody>
@@ -78,6 +79,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 <p class="muted">Ready means an accepted specimen that is in date at the case time, a verified antibody screen on it, and the requested units allocated and in date. It does not replace the checks at issue.</p>

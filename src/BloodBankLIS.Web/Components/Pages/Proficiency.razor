@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Proficiency testing &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Proficiency testing &middot; HemoCore</PageTitle>
 
 <h1>Proficiency testing</h1>
 <p class="muted">Surveys from your outside program: what is due, who tested what, and what the program said.</p>
@@ -33,7 +33,8 @@
         <p class="muted">@s.Provider. Arrived @s.ReceivedOn.ToString("yyyy-MM-dd").@(s.SubmittedOn is { } sent ? $" Submitted {sent:yyyy-MM-dd} by {s.SubmittedBy}." : "")@(s.EvaluatedOn is { } on ? $" Evaluated {on:yyyy-MM-dd}." : "") @s.Notes @if (s.DeviationId is long dev) { <a href="@($"/deviations?id={dev}")">Open the deviation</a> }</p>
         @if (s.Results.Count > 0)
         {
-            <div style="overflow-x:auto;"><table class="bb" data-no-sort><thead><tr><th>Sample</th><th>Test</th><th>Tested by</th><th>Day</th><th>Our result</th>@if (s.EvaluatedOn is not null || _judging == s.Id) { <th>Expected</th><th>Accepted</th> }<th></th></tr></thead><tbody>
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb" data-no-sort><thead><tr><th>Sample</th><th>Test</th><th>Tested by</th><th>Day</th><th>Our result</th>@if (s.EvaluatedOn is not null || _judging == s.Id) { <th>Expected</th><th>Accepted</th> }<th></th></tr></thead><tbody>
                 @foreach (var r in s.Results)
                 {
                     <tr @key="r.Id"><td>@r.Sample</td><td>@r.TestName</td><td>@r.TestedBy</td><td class="nowrap">@(r.TestedOn?.ToString("yyyy-MM-dd") ?? "—")</td><td>@(r.Result ?? "—")</td>
@@ -46,7 +47,8 @@
                         else if (s.EvaluatedOn is not null) { <td>@(r.Expected ?? "—")</td><td><span class="badge @(r.Acceptable == true ? "badge-green" : "badge-red")">@(r.Acceptable == true ? "Yes" : "No")</span></td> }
                         <td class="right">@if (s.SubmittedOn is null && CanEnter) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => EditResult(s.Id, r)">Edit</button> }</td></tr>
                 }
-            </tbody></table></div>
+            </tbody></table>
+            </div></div>
         }
         @if (_survey == s.Id)
         {
@@ -87,9 +89,11 @@
     <div class="bb-card">
         <h2>Who tested what</h2>
         <p class="muted">Use this to share surveys among everyone who does the testing.</p>
+        <div class="table-scroll">
         <table class="bb"><thead><tr><th>Person</th><th class="right">Samples tested</th><th class="right">Evaluated</th><th class="right">Not accepted</th><th>Last tested</th></tr></thead><tbody>
             @foreach (var p in People) { <tr><td>@p.Name</td><td class="right">@p.Tested</td><td class="right">@p.Judged</td><td class="right">@p.Missed</td><td>@(p.Last?.ToString("yyyy-MM-dd") ?? "—")</td></tr> }
         </tbody></table>
+        </div>
     </div>
 }
 

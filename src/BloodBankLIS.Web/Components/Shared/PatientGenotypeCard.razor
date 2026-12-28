@@ -15,7 +15,8 @@
                 <div class="field"><label>Report number</label><input @bind="_number" @bind:event="oninput" maxlength="100" /></div>
                 <div class="field"><label>Report date</label><input type="date" @bind="_date" /></div>
             </div>
-            <div style="overflow-x:auto;"><table class="bb" data-no-sort>
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb" data-no-sort>
                 <thead><tr><th>Antigen</th><th>Predicted</th><th>Allele (optional)</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var line in _lines)
@@ -28,7 +29,8 @@
                         </tr>
                     }
                 </tbody>
-            </table></div>
+            </table>
+            </div></div>
             <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _lines.Add(new())">Add antigen</button>
             <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_lab) || string.IsNullOrWhiteSpace(_number))" @onclick="SaveAsync">Save for review</button>
             <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _open = false">Cancel</button>

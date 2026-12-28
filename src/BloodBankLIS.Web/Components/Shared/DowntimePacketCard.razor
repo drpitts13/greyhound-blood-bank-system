@@ -13,8 +13,10 @@
         @if (_status.Files.Count == 0) { <p class="muted">None built yet.</p> }
         else
         {
+            <div class="table-scroll">
             <table class="bb"><thead><tr><th>Built</th><th>Size</th><th></th></tr></thead>
                 <tbody>@foreach (var f in _status.Files) { <tr @key="f.Id"><td>@UtcForm.Text(f.RunUtc)<span class="sub">@f.RunBy</span></td><td>@Ui.Size(f.SizeBytes)</td><td class="right"><button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => OpenAsync(f)">Open</button></td></tr> }</tbody></table>
+            </div>
         }
     }
 </div>

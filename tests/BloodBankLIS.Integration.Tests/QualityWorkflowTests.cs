@@ -39,8 +39,6 @@ public sealed class QualityWorkflowTests : IDisposable
 
     private DeviationService Deviations(BloodBankDbContext c) => new(Repo<Deviation>(c), c, _factory.Clock, _factory.CurrentUser, Audit(c), tasks: Repo<DeviationTask>(c));
 
-    private AssetService Equipment(BloodBankDbContext c) => new(Repo<EquipmentItem>(c), Repo<EquipmentTask>(c), Repo<EquipmentServiceRecord>(c), Policy(c), c, _factory.Clock, _factory.CurrentUser);
-
     private CompetencyService Competency(BloodBankDbContext c) => new(
         Repo<CompetencyDefinition>(c), Repo<CompetencyAssignment>(c), Repo<CompetencyRecord>(c), Repo<User>(c), Policy(c), c, _factory.Clock, _factory.CurrentUser);
 
@@ -94,28 +92,6 @@ public sealed class QualityWorkflowTests : IDisposable
         Assert.True((await Deviations(c).UpdateStatusAsync(id, DeviationStatus.Closed, "Moved to a hard stop")).Succeeded);
         Assert.Equal(EffectivenessResult.NotChecked, (await Capa(c).ListAsync()).Single().Effectiveness);
         Assert.True((await Capa(c).RecordEffectivenessAsync(id, new(true, "No repeats"))).Succeeded);
-    }
-
-    [Fact]
-    public async Task Equipment_PassMovesTheDueDate_FailureTakesItOutOfService()
-    {
-        await using var c = _factory.Create();
-        var id = (await Equipment(c).SaveAsync(null, new("cent-1", "Centrifuge", null, "Bench"))).Value!.Id;
-        Assert.False((await Equipment(c).SaveAsync(null, new("CENT-1 ", "Other", null, null))).Succeeded);
-        var task = (await Equipment(c).SaveTaskAsync(id, null, new("Speed check", 90, Today.AddDays(-1), true))).Value!;
-        Assert.Equal(DueState.Overdue, (await Equipment(c).ListAsync()).Single().State);
-
-        Assert.False((await Equipment(c).RecordAsync(id, new(task.Id, null, Today.AddDays(1), "Tech", true, null, null))).Succeeded);
-        Assert.True((await Equipment(c).RecordAsync(id, new(task.Id, null, Today, "Tech", true, "CERT-1", null))).Succeeded);
-        var row = (await Equipment(c).ListAsync()).Single();
-        Assert.Equal((Today.AddDays(90), DueState.Current), (row.NextDueOn!.Value, row.State));
-
-        Assert.False((await Equipment(c).RecordAsync(id, new(task.Id, null, Today, "Tech", false, null, null))).Succeeded);
-        Assert.True((await Equipment(c).RecordAsync(id, new(task.Id, null, Today, "Tech", false, null, "Too slow"))).Succeeded);
-        row = (await Equipment(c).ListAsync()).Single();
-        Assert.Equal(EquipmentStatus.OutOfService, row.Status);
-        Assert.Contains("Too slow", row.StatusReason);
-        Assert.Equal(2, (await Equipment(c).HistoryAsync(id)).Count);
     }
 
     [Fact]

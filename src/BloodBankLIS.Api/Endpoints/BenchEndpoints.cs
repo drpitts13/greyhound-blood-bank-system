@@ -105,16 +105,6 @@ public static class BenchEndpoints
         sendOuts.MapPost("/{id:long}/cancel", async (long id, VoidRequest request, ReferenceSendOutService service, CancellationToken ct) =>
             EndpointResults.From(await service.CancelAsync(id, request.Reason, ct), s => new { s.Id })).RequirePermission(PermissionCodes.ResultEnter);
 
-        var storage = app.MapGroup("/api/specimen-storage").WithTags("Bench").RequireAuthenticatedUser().RequirePermission(PermissionCodes.SpecimenAccession);
-        storage.MapPost("/search", async (StorageSearchRequest request, SpecimenRackService service, CancellationToken ct) =>
-            Results.Ok(await service.ListAsync(request.Query, request.DiscardDueOnly, ct)));
-        storage.MapPost("/", async (RackSpecimenRequest request, SpecimenRackService service, CancellationToken ct) =>
-            EndpointResults.From(await service.StoreAsync(request, ct), s => new { s.SpecimenId }));
-        storage.MapPost("/{specimenId:long}/retrieve", async (long specimenId, SpecimenRackService service, CancellationToken ct) =>
-            EndpointResults.From(await service.RetrieveAsync(specimenId, ct), s => new { s.SpecimenId }));
-        storage.MapPost("/discard", async (IReadOnlyList<long> specimenIds, SpecimenRackService service, CancellationToken ct) =>
-            EndpointResults.From(await service.DiscardAsync(specimenIds, ct), o => o));
-
         var critical = app.MapGroup("/api/critical-results").WithTags("Bench").RequireAuthenticatedUser();
         critical.MapGet("/", async (CriticalResultService service, CancellationToken ct) =>
             Results.Ok(await service.ListOutstandingAsync(ct))).RequirePermission(PermissionCodes.ResultEnter);

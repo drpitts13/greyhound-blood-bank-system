@@ -12,7 +12,7 @@ routes:
 
 **Order and Test Rules** are conditions you write. When the condition is true, the action runs. Order rules see the patient and the order and run when an order is placed or changed. Test rules see those plus the result and run when a result is verified. An empty condition never fires.
 
-Use **Help** on this screen for the attribute list, the operators, and the functions. That panel is generated from the rule catalog, so it matches the engine. This topic does not duplicate that reference.
+Use **Rule reference** on this screen for the attribute list, the operators, and the functions. That panel is generated from the rule catalog, so it matches the engine. This topic does not duplicate that reference.
 
 Rules are versioned like the other catalogs. A rule that blocks an order will block it for every user, including an administrator, unless the action itself is a warning with an override. Test the rule on a training patient before you activate it. An active rule with a typo can stop all ordering of a test.
 

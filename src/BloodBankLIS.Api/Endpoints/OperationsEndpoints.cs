@@ -9,49 +9,17 @@ using BloodBankLIS.Domain.Rules;
 
 namespace BloodBankLIS.Api.Endpoints;
 
-/// <summary>Massive transfusion, pickups, coolers, vital signs, batch unit actions, counts, forecasts, recall lists, and derivatives.</summary>
+/// <summary>Pickups, vital signs, batch unit actions, counts, forecasts, recall lists, and derivatives.</summary>
 public static class OperationsEndpoints
 {
     public static void MapOperationsEndpoints(this WebApplication app)
     {
-        var mtp = app.MapGroup("/api/mtp").WithTags("Operations").RequireAuthenticatedUser();
-        mtp.MapGet("/events", async (bool? ended, MassiveTransfusionService service, CancellationToken ct) => Results.Ok(await service.ListAsync(ended ?? false, ct)));
-        mtp.MapPost("/events", async (StartMtpRequest request, MassiveTransfusionService service, CancellationToken ct) =>
-            EndpointResults.From(await service.StartAsync(request, ct), e => new { e.Id })).RequirePermission(PermissionCodes.IssueCreate);
-        mtp.MapPost("/events/{id:long}/packs/{packId:long}", async (long id, long packId, MassiveTransfusionService service, CancellationToken ct) =>
-            EndpointResults.From(await service.RequestPackAsync(id, packId, ct), r => new { r.Id })).RequirePermission(PermissionCodes.IssueCreate);
-        mtp.MapPost("/events/{id:long}/end", async (long id, VoidRequest request, MassiveTransfusionService service, CancellationToken ct) =>
-            EndpointResults.From(await service.EndAsync(id, request.Reason, ct), e => new { e.Id })).RequirePermission(PermissionCodes.IssueCreate);
-        mtp.MapPost("/rounds/{id:long}/ready", async (long id, MassiveTransfusionService service, CancellationToken ct) =>
-            EndpointResults.From(await service.AdvanceAsync(id, sent: false, ct), r => new { r.Id })).RequirePermission(PermissionCodes.IssueCreate);
-        mtp.MapPost("/rounds/{id:long}/sent", async (long id, MassiveTransfusionService service, CancellationToken ct) =>
-            EndpointResults.From(await service.AdvanceAsync(id, sent: true, ct), r => new { r.Id })).RequirePermission(PermissionCodes.IssueCreate);
-        mtp.MapPost("/rounds/{id:long}/cancel", async (long id, VoidRequest request, MassiveTransfusionService service, CancellationToken ct) =>
-            EndpointResults.From(await service.CancelPackAsync(id, request.Reason, ct), r => new { r.Id })).RequirePermission(PermissionCodes.IssueCreate);
-        mtp.MapGet("/packs", async (MassiveTransfusionService service, CancellationToken ct) => Results.Ok(await service.ListPacksAsync(ct)));
-        mtp.MapPost("/packs", async (SaveMtpRoundPackRequest request, MassiveTransfusionService service, CancellationToken ct) =>
-            EndpointResults.From(await service.SavePackAsync(null, request, ct), p => new { p.Id })).RequirePermission(PermissionCodes.AdminProductsManage);
-        mtp.MapPut("/packs/{id:long}", async (long id, SaveMtpRoundPackRequest request, MassiveTransfusionService service, CancellationToken ct) =>
-            EndpointResults.From(await service.SavePackAsync(id, request, ct), p => new { p.Id })).RequirePermission(PermissionCodes.AdminProductsManage);
-
         var pickups = app.MapGroup("/api/pickups").WithTags("Operations").RequireAuthenticatedUser();
         pickups.MapGet("/", async (bool? closed, PickupRequestService service, CancellationToken ct) => Results.Ok(await service.ListAsync(closed ?? false, ct)));
         pickups.MapPost("/", async (CreatePickupRequest request, PickupRequestService service, CancellationToken ct) =>
             EndpointResults.From(await service.CreateAsync(request, ct), r => new { r.Id })).RequireAnyPermission(PermissionCodes.IssueCreate, PermissionCodes.TransfusionDocument, PermissionCodes.PatientWrite);
         pickups.MapPost("/{id:long}/{status}", async (long id, PickupStatus status, VoidRequest request, PickupRequestService service, CancellationToken ct) =>
             EndpointResults.From(await service.MoveAsync(id, status, request.Reason, ct), r => new { r.Id })).RequirePermission(PermissionCodes.IssueCreate);
-
-        var coolers = app.MapGroup("/api/coolers").WithTags("Operations").RequireAuthenticatedUser();
-        coolers.MapGet("/", async (CoolerService service, CancellationToken ct) => Results.Ok(await service.ListAsync(ct)));
-        coolers.MapGet("/trips", async (CoolerService service, CancellationToken ct) => Results.Ok(await service.HistoryAsync(ct)));
-        coolers.MapPost("/", async (SaveCoolerRequest request, CoolerService service, CancellationToken ct) =>
-            EndpointResults.From(await service.SaveAsync(null, request, ct), c => new { c.Id })).RequirePermission(PermissionCodes.AdminConfigEdit);
-        coolers.MapPut("/{id:long}", async (long id, SaveCoolerRequest request, CoolerService service, CancellationToken ct) =>
-            EndpointResults.From(await service.SaveAsync(id, request, ct), c => new { c.Id })).RequirePermission(PermissionCodes.AdminConfigEdit);
-        coolers.MapPost("/{id:long}/send", async (long id, SendCoolerRequest request, CoolerService service, CancellationToken ct) =>
-            EndpointResults.From(await service.SendAsync(id, request, ct), t => new { t.Id })).RequirePermission(PermissionCodes.IssueCreate);
-        coolers.MapPost("/trips/{id:long}/return", async (long id, ReturnCoolerRequest request, CoolerService service, CancellationToken ct) =>
-            EndpointResults.From(await service.ReturnAsync(id, request, ct), t => new { t.Id })).RequireAnyPermission(PermissionCodes.IssueCreate, PermissionCodes.IssueReturn);
 
         var vitals = app.MapGroup("/api/issues/{issueId:long}/vitals").WithTags("Operations").RequireAuthenticatedUser();
         vitals.MapGet("/", async (long issueId, TransfusionVitalsService service, CancellationToken ct) => Results.Ok(await service.ListAsync(issueId, ct)));

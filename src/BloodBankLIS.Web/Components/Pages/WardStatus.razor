@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Ward status &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Ward status &middot; HemoCore</PageTitle>
 <h1>Ward status</h1>
 <p class="muted">Is the specimen good, is testing done, is blood ready? This page changes nothing.</p>
 <LiveRefresh OnRefresh="LoadAsync" Seconds="60" />
@@ -10,7 +10,7 @@
 
 <div class="bb-card">
     <div class="form-row">
-        <div class="field"><label>Location</label><select value="@Location" @onchange="@(e => Go(e.Value?.ToString(), null))"><option value="">Choose a location</option>@foreach (var l in _data?.Locations ?? []) { <option value="@l">@l</option> }</select></div>
+        <div class="field"><label>Location</label><select value="@Location" @onchange="@(e => Go(e.Value?.ToString(), null))"><option value="">Choose a location</option>@foreach (var l in _data?.Locations ?? []) { <option value="@l">@Ui.EnumText(l)</option> }</select></div>
         <div class="field"><label>Or one patient, by medical record number</label>
             <form class="flex" style="gap:.4rem;" @onsubmit="() => Go(null, _mrn)"><input class="mono" @bind="_mrn" @bind:event="oninput" /><button type="submit" class="btn btn-secondary" disabled="@string.IsNullOrWhiteSpace(_mrn)">Show</button></form>
         </div>
@@ -22,7 +22,8 @@
     @if (data.Patients.Count == 0) { <div class="empty">No patient found.</div> }
     else
     {
-        <div class="bb-card"><div style="overflow-x:auto;"><table class="bb">
+        <div class="bb-card"><div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb">
             <thead><tr><th>Patient</th><th>Location</th><th>Blood type on file</th><th>Specimen</th><th>Testing</th><th>Blood</th></tr></thead>
             <tbody>
                 @foreach (var p in data.Patients)
@@ -40,7 +41,8 @@
                     </tr>
                 }
             </tbody>
-        </table></div></div>
+        </table>
+        </div></div></div>
         <p class="muted">"@WardStatusService.Ready" means nothing is holding the unit back now. The blood bank checks again when it is handed over.</p>
     }
 }

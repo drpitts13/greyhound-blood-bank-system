@@ -8,7 +8,7 @@ namespace BloodBankLIS.Application.Workspace;
 /// <summary>Whether a record exists, and who may read or add notes and files on it.</summary>
 public sealed class RecordLinks(
     IRepository<Patient> patients, IRepository<BloodUnit> units, IRepository<Order> orders, IRepository<ReferenceSendOut> sendOuts, IRepository<Deviation> deviations,
-    IRepository<EquipmentItem> equipment, IPermissionEvaluator permissions, ICurrentUser currentUser)
+    IRepository<Equipment> equipment, IPermissionEvaluator permissions, ICurrentUser currentUser)
 {
     private static readonly string[] Bench =
         [PermissionCodes.PatientWrite, PermissionCodes.SpecimenAccession, PermissionCodes.ResultEnter, PermissionCodes.InventoryReceive, PermissionCodes.CompatibilityAllocate, PermissionCodes.IssueCreate, PermissionCodes.DeviationManage];

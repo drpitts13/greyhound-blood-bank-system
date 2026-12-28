@@ -58,7 +58,7 @@ public sealed class SupplyTests : IDisposable
     private DeliveryDiscrepancyService Discrepancies => new(Repo<DeliveryDiscrepancy>(), Repo<BloodDelivery>(), Repo<BloodDeliveryLine>(), Repo<BloodSupplier>(), Repo<BloodUnit>(), _db, _factory.Clock, _factory.CurrentUser);
 
     private StandingOrderService Standing => new(Repo<StandingOrder>(), Repo<StandingOrderLine>(), Repo<BloodSupplier>(), Repo<ProductType>(), Repo<SupplierOrder>(),
-        new SupplierOrderService(Repo<SupplierOrder>(), Repo<SupplierOrderLine>(), Repo<BloodSupplier>(), Repo<BloodDelivery>(), Repo<ProductType>(), new StockParService(Repo<StockParLevel>(), Repo<ProductType>(), new InventoryRepository(_db), _db), _db, _factory.Clock, _factory.CurrentUser, Audit),
+        new SupplierOrderService(Repo<SupplierOrder>(), Repo<SupplierOrderLine>(), Repo<BloodSupplier>(), Repo<BloodDelivery>(), Repo<ProductType>(), new MinimumStockService(Repo<MinimumStockLevel>(), Repo<ProductType>(), new InventoryRepository(_db), _db), _db, _factory.Clock, _factory.CurrentUser, Audit),
         _db, _factory.Clock);
 
     private ProductCostService Costs => new(Repo<ProductCost>(), Repo<ProductType>(), Repo<BloodSupplier>(), Repo<BloodUnit>(), Repo<BloodDelivery>(), new InventoryRepository(_db), _db, _factory.Clock, _factory.CurrentUser);
@@ -71,7 +71,7 @@ public sealed class SupplyTests : IDisposable
     private BloodProductModificationService Modify => new(new InventoryRepository(_db), Repo<ModificationRule>(), Repo<ProductType>(), Repo<ExpirationModificationCode>(), Repo<UnitModification>(), Repo<UnitModificationUnit>(), _db, _factory.Clock, _factory.CurrentUser, Audit,
         locations: Repo<InventoryLocation>());
 
-    private ModificationRunService Runs => new(Repo<ModificationRun>(), Repo<ModificationRunUnit>(), Repo<EquipmentItem>(), Repo<BloodUnit>(), Modify, _db, _factory.Clock, _factory.CurrentUser);
+    private ModificationRunService Runs => new(Repo<ModificationRun>(), Repo<ModificationRunUnit>(), Repo<Equipment>(), Repo<BloodUnit>(), Modify, _db, _factory.Clock, _factory.CurrentUser);
 
     private async Task<BloodUnit> UnitAsync(string number, int days = 20, UnitStatus status = UnitStatus.Available, Action<BloodUnit>? more = null)
     {
@@ -264,9 +264,9 @@ public sealed class SupplyTests : IDisposable
         Assert.Equal(_fridge.Id, (await Files.PreviewAsync(new("june.csv", Csv, null, null))).Value!.Devices[0].LocationId);
     }
 
-    private async Task<(EquipmentItem Device, long RuleCount)> IrradiatorAsync()
+    private async Task<(Equipment Device, long RuleCount)> IrradiatorAsync()
     {
-        var device = new EquipmentItem { AssetTag = "IRR", Name = "Irradiator" };
+        var device = new Equipment { Code = "IRR", Name = "Irradiator" };
         var code = new ExpirationModificationCode { Code = "28D", OffsetAmount = 28, OffsetUnit = ExpirationOffsetUnit.Days, IsActive = true };
         _db.AddRange(device, code);
         await _db.SaveChangesAsync();
@@ -309,7 +309,7 @@ public sealed class SupplyTests : IDisposable
         Assert.False(Assert.Single(failed.Value!.Units).Changed);
         Assert.Equal(UnitStatus.Available, (await FreshAsync(unit.Id)).Status);
         Assert.Empty(_db.UnitModifications);
-        device.Status = EquipmentStatus.OutOfService;
+        device.OutOfServiceUtc = Now;
         await _db.SaveChangesAsync();
         Assert.Contains("not in service", (await Runs.RecordAsync(Run(device.Id, "L10", true, "U-F1"))).Error);
     }

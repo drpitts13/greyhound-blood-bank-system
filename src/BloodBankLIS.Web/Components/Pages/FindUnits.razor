@@ -1,7 +1,7 @@
 @page "/inventory/find"
 @inject BloodBankApiClient Api
 
-<PageTitle>Find units &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Find units &middot; HemoCore</PageTitle>
 
 <h1>Find units</h1>
 <p class="muted">Search available units by antigen typing and product attribute. Add a patient to list compatible units in the order to use them, with the reasons.</p>
@@ -11,7 +11,7 @@
         <div class="field"><label>Patient MRN (optional)</label><input class="mono" @bind="_mrn" @bind:event="oninput" placeholder="Scan or type" /></div>
         <div class="field"><label>Component</label><select @bind="_component"><option value="">Any</option>@foreach (var c in Components) { <option value="@c.Value">@c.Name</option> }</select></div>
         <div class="field"><label>Product</label><select @bind="_productId"><option value="">Any</option>@foreach (var p in _products.Where(p => _component is null || p.ComponentClass == _component)) { <option value="@p.Id">@p.ChoiceLabel</option> }</select></div>
-        <div class="field"><label>ABO</label><select @bind="_abo"><option value="">Any</option>@foreach (var a in new[] { AboGroup.O, AboGroup.A, AboGroup.B, AboGroup.AB }) { <option value="@a">@a</option> }</select></div>
+        <div class="field"><label>ABO</label><select @bind="_abo"><option value="">Any</option>@foreach (var a in new[] { AboGroup.O, AboGroup.A, AboGroup.B, AboGroup.AB }) { <option value="@a">@(a)</option> }</select></div>
         <div class="field"><label>Rh(D)</label><select @bind="_rh"><option value="">Any</option><option value="@RhType.Positive">Positive</option><option value="@RhType.Negative">Negative</option></select></div>
     </div>
     <div class="field"><label>Negative for</label>
@@ -40,6 +40,7 @@
         else
         {
             <div style="overflow-x:auto;">
+            <div class="table-scroll">
             <table class="bb">
                 <thead><tr><th></th><th>Unit</th><th>ABO/Rh</th><th>Product</th><th>Location</th><th>Expires</th><th>Why</th><th></th></tr></thead>
                 <tbody>
@@ -54,6 +55,7 @@
                     }
                 </tbody>
             </table>
+            </div>
             </div>
         }
         @if (_result.More) { <p class="muted">Not every unit is shown. Add a filter to see the rest.</p> }

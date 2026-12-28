@@ -24,7 +24,7 @@ public static class HoldRule
 /// <summary>What a paper form must say before it can be entered.</summary>
 public static class DowntimeEntryRule
 {
-    public static string? Problem(DowntimeEntry e, DowntimeOutage outage, DateTime nowUtc)
+    public static string? Problem(DowntimeEntry e, DowntimeEpisode outage, DateTime nowUtc)
     {
         if (outage.ClosedUtc is not null) return "This outage is closed.";
         if (string.IsNullOrWhiteSpace(e.FormNumber)) return "Enter the number of the paper form.";
@@ -40,7 +40,7 @@ public static class DowntimeEntryRule
     }
 
     /// <summary>What still stands between an outage and closing it. Empty when it can close.</summary>
-    public static IReadOnlyList<string> OpenPoints(DowntimeOutage outage, IReadOnlyCollection<DowntimeEntry> entries)
+    public static IReadOnlyList<string> OpenPoints(DowntimeEpisode outage, IReadOnlyCollection<DowntimeEntry> entries)
     {
         var points = new List<string>();
         if (outage.EndedUtc is null) points.Add("Enter when the outage ended.");
@@ -52,15 +52,6 @@ public static class DowntimeEntryRule
     }
 
     public static int FormsEntered(IEnumerable<DowntimeEntry> entries) => entries.Select(e => e.FormNumber.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count();
-}
-
-/// <summary>Who may sign off an override.</summary>
-public static class OverrideSignOffRule
-{
-    public static string? Problem(Override row, OverrideSignOffOutcome outcome, string? comment, string reviewer) =>
-        string.Equals(row.AuthorizedBy, reviewer, StringComparison.OrdinalIgnoreCase) || string.Equals(row.CreatedBy, reviewer, StringComparison.OrdinalIgnoreCase)
-            ? "Someone who did not enter or authorize the override must review it."
-            : outcome == OverrideSignOffOutcome.NeedsFollowUp && string.IsNullOrWhiteSpace(comment) ? "Say what needs follow-up." : null;
 }
 
 /// <summary>Where a unit being prepared stands.</summary>

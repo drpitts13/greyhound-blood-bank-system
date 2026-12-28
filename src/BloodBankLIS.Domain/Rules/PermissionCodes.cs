@@ -61,6 +61,9 @@ public static class PermissionCodes
 
     public const string AuditRead = "audit.read";
 
+    /// <summary>Record and acknowledge shift handoffs (accepting responsibility for open bench work).</summary>
+    public const string ShiftHandoff = "shift.handoff";
+
     /// <summary>Run a saved report and export PDF or Excel.</summary>
     public const string ReportRun = "report.run";
 
@@ -70,6 +73,9 @@ public static class PermissionCodes
     public const string LookbackManage = "lookback.manage";
     public const string ReactionInvestigate = "reaction.investigate";
     public const string DeviationManage = "deviation.manage";
+
+    /// <summary>Add an override authorizer who is not in the directory as an outside provider (OCD-055).</summary>
+    public const string ProviderOutsideAdd = "provider.outside.add";
 
     // --- Administration / configuration ---
 
@@ -108,7 +114,8 @@ public static class PermissionCodes
         PrintLabel, PrintReprint,
         BillingReview, BillingCancel, BillingExport,
         Hl7Manage, InstrumentManage,
-        AuditRead, ReportRun, ReportDesign, LookbackManage, ReactionInvestigate, DeviationManage,
+        AuditRead, ShiftHandoff, ReportRun, ReportDesign, LookbackManage, ReactionInvestigate, DeviationManage,
+        ProviderOutsideAdd,
         AdminConfigView, AdminConfigEdit, AdminConfigActivate,
         AdminTestsManage, AdminProductsManage, AdminModificationRulesManage, AdminHl7Manage,
         AdminInstrumentsManage,

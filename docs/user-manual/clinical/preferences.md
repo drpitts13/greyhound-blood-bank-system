@@ -13,7 +13,7 @@ Open **Preferences** from your name at the bottom of the sidebar. Each choice sa
 ## Display
 
 - **Theme**: light, dark, or match this computer.
-- **Text size**: normal, large, or larger. The whole interface scales.
+- **Text size**: small, normal, large, larger, or largest. Text, fields, and buttons scale together. At the larger sizes, wide tables may need sideways scrolling.
 - **Touch layout**: larger buttons and fields, with the menu behind a **Menu** button. It comes on by itself on touch screens unless you choose otherwise.
 - **After a scan**: a high tone and green frame when a scan is accepted, two low tones and a red frame when it is not. Choose color only, or neither. The page always says the result in words too.
 - **Dashboard view**: which queues lead your dashboard. *Choose from my permissions* picks the view that fits your duties.
@@ -28,7 +28,7 @@ The receiving location fills in on delivery receipt. The PDF and label printers 
 
 ## Find any record
 
-The box in the top bar finds patients by name, MRN, prior name, or prior MRN; specimens by accession; units by unit or donation number; and orders by number. Scan or type, then press **Enter** to open an exact or only match. With the box empty, it lists the records you opened last. Finding a record gives you no extra access: the page it opens applies its own permissions.
+The box in the top bar opens a record from a scan, an identifier, or a name. See *Finding a record from the top bar*.
 
 ## Keyboard shortcuts
 

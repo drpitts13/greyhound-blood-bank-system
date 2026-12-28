@@ -29,9 +29,9 @@
         {
             <div data-scroll-on-show>
                 <div class="form-row">
-                    <div class="field"><label>Recipient ABO</label><select @bind="_rAbo"><option value="@AboGroup.Unknown">Choose</option>@foreach (var a in Groups) { <option value="@a">@a</option> }</select></div>
+                    <div class="field"><label>Recipient ABO</label><select @bind="_rAbo"><option value="@AboGroup.Unknown">Choose</option>@foreach (var a in Groups) { <option value="@a">@Ui.EnumText(a)</option> }</select></div>
                     <div class="field"><label>Recipient Rh</label><select @bind="_rRh"><option value="@RhType.Unknown">Choose</option><option value="@RhType.Positive">Positive</option><option value="@RhType.Negative">Negative</option></select></div>
-                    <div class="field"><label>Donor ABO</label><select @bind="_dAbo"><option value="@AboGroup.Unknown">Choose</option>@foreach (var a in Groups) { <option value="@a">@a</option> }</select></div>
+                    <div class="field"><label>Donor ABO</label><select @bind="_dAbo"><option value="@AboGroup.Unknown">Choose</option>@foreach (var a in Groups) { <option value="@a">@Ui.EnumText(a)</option> }</select></div>
                     <div class="field"><label>Donor Rh</label><select @bind="_dRh"><option value="@RhType.Unknown">Choose</option><option value="@RhType.Positive">Positive</option><option value="@RhType.Negative">Negative</option></select></div>
                     <div class="field"><label>Transplant date</label><input type="date" @bind="_date" /></div>
                     <div class="field"><label>Phase</label><select @bind="_phase">@foreach (var p in Enum.GetValues<TransplantPhase>()) { <option value="@p">@TransplantPhaseRule.Label(p)</option> }</select></div>

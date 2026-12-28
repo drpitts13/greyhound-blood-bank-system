@@ -1,3 +1,4 @@
+using BloodBankLIS.Application.Issuing;
 using System.Security.Cryptography;
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Application.Common;
@@ -311,12 +312,12 @@ public sealed record WallTestDto(string Test, OrderPriority Priority, string Spe
 
 public sealed record WallPickupDto(string Destination, int Quantity, OrderPriority Priority, bool IsReady, DateTime? NeededByUtc, bool IsLate);
 
-public sealed record WallCoolerDto(string Code, string Destination, DateTime DueUtc, bool IsLate);
+public sealed record WallCoolerDto(string Code, string Destination, DateTime? DueUtc, bool IsLate);
 
 public sealed record WallDto(DateTime AsOfUtc, string ZoneId, int WaitingTests, IReadOnlyList<WallTestDto> Tests, IReadOnlyList<WallPickupDto> Pickups, IReadOnlyList<WallCoolerDto> Coolers, IReadOnlyList<string> MassiveTransfusions, int OpenAlerts);
 
 /// <summary>What the lab wall screen shows. It names no patient and gives only the last four characters of a specimen number.</summary>
-public sealed class WallService(TestWorklistService worklist, PickupRequestService pickups, CoolerService coolers, MassiveTransfusionService massive, AlertService alerts, IClock clock)
+public sealed class WallService(TestWorklistService worklist, PickupRequestService pickups, CoolerCheckService coolers, MtpActivationService massive, AlertService alerts, IClock clock)
 {
     public async Task<WallDto> GetAsync(CancellationToken ct = default)
     {
@@ -327,7 +328,7 @@ public sealed class WallService(TestWorklistService worklist, PickupRequestServi
             .Select(w => new WallTestDto(w.TestName, w.Priority, w.AccessionNumber is { Length: > 0 } a ? a[^Math.Min(4, a.Length)..] : "—", w.DueUtc, w.DueUtc <= now)).ToList();
         return new WallDto(now, FacilityTime.Zone.Id, waiting.Count, urgent,
             (await pickups.ListAsync(closed: false, ct)).Select(p => new WallPickupDto(p.Destination, p.Quantity, p.Priority, p.Status == PickupStatus.Ready, p.NeededByUtc, p.IsLate)).ToList(),
-            (await coolers.ListAsync(ct)).Where(c => c.TripId is not null).Select(c => new WallCoolerDto(c.Code, c.Destination ?? "—", c.DueUtc ?? now, c.IsOverdue)).ToList(),
-            (await massive.ListAsync(ended: false, ct)).Select(m => m.Location).ToList(), await alerts.CountOpenAsync(ct));
+            (await coolers.SummarizeOpenAsync(ct)).Select(c => new WallCoolerDto(c.CoolerId, c.Destinations.Count == 0 ? "—" : string.Join(", ", c.Destinations), c.ReceiptDueUtc, c.Overdue)).ToList(),
+            (await massive.ListActiveAsync(ct)).Select(m => m.Location ?? "Location not given").ToList(), await alerts.CountOpenAsync(ct));
     }
 }

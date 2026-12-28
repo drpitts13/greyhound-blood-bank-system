@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Derivatives &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Derivatives &middot; HemoCore</PageTitle>
 
 <div class="flex-between" style="margin-bottom:1rem;">
     <h1>Derivatives</h1>
@@ -91,6 +91,7 @@ else if (_form == "receive")
         @if (_detail.Recipients.Count == 0) { <p class="muted">None.</p> }
         else
         {
+            <div class="table-scroll">
             <table class="bb">
                 <thead><tr><th>Patient</th><th>Given</th><th>Returned</th><th>To</th><th>When</th><th></th></tr></thead>
                 <tbody>
@@ -115,12 +116,15 @@ else if (_form == "receive")
                     }
                 </tbody>
             </table>
+            </div>
         }
         <details class="bb-help"><summary>Every stock change</summary>
+            <div class="table-scroll">
             <table class="bb">
                 <thead><tr><th>When</th><th>What</th><th>Change</th><th>Left</th><th>Reason</th></tr></thead>
                 <tbody>@foreach (var m in _detail.Moves) { <tr><td class="nowrap">@UtcForm.Text(m.MovedUtc)<span class="sub">@m.MovedBy</span></td><td>@(m.Kind == DerivativeMoveKind.SentToWard ? "Ward stock" : m.Kind)</td><td>@m.Change.ToString("+0;-0")</td><td>@m.QuantityAfter</td><td>@m.Reason</td></tr> }</tbody>
             </table>
+            </div>
         </details>
     </div>
 }
@@ -129,6 +133,7 @@ else if (_form == "receive")
     else if (_rows.Count == 0) { <p class="muted">No derivative products are set up.</p> }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Product</th><th>Usable</th><th>Lots, first to expire first</th><th></th></tr></thead>
             <tbody>
@@ -143,6 +148,7 @@ else if (_form == "receive")
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 <div class="bb-card">

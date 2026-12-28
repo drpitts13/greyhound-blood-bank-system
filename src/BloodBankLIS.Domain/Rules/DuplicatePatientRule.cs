@@ -27,17 +27,17 @@ public static class DuplicatePatientRule
         var sameName = lastA == lastB && firstA == firstB;
         if (a.DateOfBirth == b.DateOfBirth)
         {
-            if (sameName) return "Same name and date of birth.";
-            if (lastA == firstB && firstA == lastB) return "Same date of birth; first and last names are swapped.";
-            if (lastA == lastB && Similar(firstA, firstB)) return "Same last name and date of birth; first names are similar.";
-            if (firstA == firstB && Similar(lastA, lastB)) return "Same first name and date of birth; last names are similar.";
-            if (firstA == firstB && a.Sex == b.Sex && a.Sex != Sex.Unknown) return "Same first name, sex, and date of birth; last names differ, as after a name change.";
+            if (sameName) return PossibleDuplicatePatientRule.SameNameAndBirthday;
+            if (lastA == firstB && firstA == lastB) return "Same date of birth, first and last names are swapped";
+            if (lastA == lastB && (firstA[0] == firstB[0] || Similar(firstA, firstB))) return "Same last name and date of birth, first names are similar";
+            if (firstA == firstB && Similar(lastA, lastB)) return "Same first name and date of birth, last names are similar";
+            if (firstA == firstB && a.Sex == b.Sex && a.Sex != Sex.Unknown) return "Same first name, sex, and date of birth, last names differ, as after a name change";
             return null;
         }
 
         if (!sameName) return null;
-        if (DayAndMonthSwapped(a.DateOfBirth, b.DateOfBirth)) return "Same name; day and month of birth are swapped.";
-        return OneDigitApart(a.DateOfBirth, b.DateOfBirth) ? "Same name; dates of birth differ by one digit." : null;
+        if (DayAndMonthSwapped(a.DateOfBirth, b.DateOfBirth)) return "Same name, day and month of birth are swapped";
+        return OneDigitApart(a.DateOfBirth, b.DateOfBirth) ? "Same name, dates of birth differ by one digit" : null;
     }
 
     /// <summary>

@@ -27,7 +27,8 @@
     @if (_sheet.Workups.Count == 0 && !_open) { <p class="muted">No adsorption recorded.</p> }
     @if (_sheet.Workups.Count > 0)
     {
-        <div style="overflow-x:auto;"><table class="bb">
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb">
             <thead><tr><th>Recorded</th><th>Cells</th><th>Adsorbed plasma</th><th>Comment</th><th>Status</th><th></th></tr></thead>
             <tbody>
                 @foreach (var w in _sheet.Workups)
@@ -37,7 +38,7 @@
                         <td>@w.Kind, @w.Cells<span class="sub">@w.CellTreatment @w.TimesAdsorbed time(s)</span></td>
                         <td>@w.AdsorbedPlasmaResult</td>
                         <td>@(w.VoidReason ?? w.Comment)</td>
-                        <td>@w.Status<span class="sub">@(w.CompletedBy ?? w.RecordedBy)</span></td>
+                        <td>@Ui.EnumText(w.Status)<span class="sub">@(w.CompletedBy ?? w.RecordedBy)</span></td>
                         <td class="right nowrap">
                             @if (CanWrite && w.Status == DatElutionWorkupStatus.Open)
                             {
@@ -53,7 +54,8 @@
                     }
                 }
             </tbody>
-        </table></div>
+        </table>
+        </div></div>
     }
 </div>
 

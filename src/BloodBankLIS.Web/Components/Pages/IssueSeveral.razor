@@ -3,7 +3,7 @@
 @inject UserSession Session
 @inject IJSRuntime Js
 
-<PageTitle>Issue several units &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Issue several units &middot; HemoCore</PageTitle>
 
 <div class="flex-between" style="margin-bottom:1rem;"><h1>Issue several units</h1><a class="btn btn-secondary" href="/issuing">One unit</a></div>
 <p class="muted">Issue units reserved for one patient together. Every unit gets the full issue check. A unit that needs an override is refused here; issue it on its own.</p>
@@ -15,9 +15,11 @@ else
     {
         <div class="bb-card" data-scroll-on-show>
             <h2>What happened</h2>
+            <div class="table-scroll">
             <table class="bb"><tbody>
                 @foreach (var r in _results) { <tr><td class="mono">@_numbers.GetValueOrDefault(r.Id, r.Id.ToString())</td><td><span class="badge @(r.Succeeded ? "badge-green" : "badge-red")">@(r.Succeeded ? "Issued" : "Not issued")</span></td><td>@(r.Succeeded ? "" : r.Message)</td></tr> }
             </tbody></table>
+            </div>
         </div>
     }
     <div class="bb-card">
@@ -63,7 +65,7 @@ else
                     <div class="field"><label>ABO/RhD code</label><input class="mono" @bind="u.Scan.AboRhdCode" /></div>
                     <div class="field"><label>Expiration</label><input class="mono" @bind="u.Scan.ExpirationEncoded" /></div>
                     <div class="field"><label>Extended division (if present)</label><input class="mono" @bind="u.Scan.ExtendedDivisionCode" /></div>
-                    <div class="field"><label>Appearance</label><select @bind="u.Appearance"><option value="">Choose</option>@foreach (var a in Enum.GetValues<UnitAppearance>()) { <option value="@a">@a</option> }</select></div>
+                    <AppearanceSelect @bind-Value="u.Appearance" />
                     @if (_ptag) { <div class="field"><label>Scanned P-tag ID</label><input @bind="u.Ptag" /></div> }
                 </div>
             }

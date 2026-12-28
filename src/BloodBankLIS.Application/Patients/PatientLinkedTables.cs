@@ -15,14 +15,12 @@ public sealed class PatientLinkedTables
         IRepository<ReferenceSendOut> sendOuts,
         IRepository<CriticalResultNotice> notices,
         IRepository<SurgicalCase> surgicalCases,
-        IRepository<MassiveTransfusionEvent> mtpEvents,
         IRepository<BloodPickupRequest> pickups,
         IRepository<TransfusionVital> vitals,
         IRepository<DerivativeDispense> derivatives,
         IRepository<RecordNote>? notes = null,
         IRepository<RecordFile>? files = null,
         IRepository<TransfusionConsent>? consents = null,
-        IRepository<MaternalLink>? maternalLinks = null,
         IRepository<CordBloodWorkup>? cordWorkups = null,
         IRepository<GenotypeReport>? genotypes = null,
         IRepository<PlateletResponse>? plateletResponses = null,
@@ -33,12 +31,11 @@ public sealed class PatientLinkedTables
     {
         _tables = new ITable[] 
         {
-            For(titers), For(sendOuts), For(notices), For(surgicalCases), For(mtpEvents), For(pickups), For(vitals), For(derivatives)
+            For(titers), For(sendOuts), For(notices), For(surgicalCases), For(pickups), For(vitals), For(derivatives)
         }
         .Concat(notes is null ? [] : [ForLinked(notes)])
         .Concat(files is null ? [] : [ForLinked(files)])
         .Concat(Maybe(consents))
-        .Concat(Maybe(maternalLinks))
         .Concat(Maybe(cordWorkups))
         .Concat(Maybe(genotypes))
         .Concat(Maybe(plateletResponses))

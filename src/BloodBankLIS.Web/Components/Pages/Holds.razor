@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Unit holds &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Unit holds &middot; HemoCore</PageTitle>
 <h1>Unit holds</h1>
 <p class="muted">Units held for a patient, the soonest to end first. @(_data?.AutoRelease == true ? "A unit goes back to stock by itself when its hold ends." : "Nothing is released by itself: keep the unit or release it.")</p>
 <LiveRefresh OnRefresh="LoadAsync" Seconds="60" />
@@ -15,7 +15,8 @@
         @if (Rows.Count == 0) { <p class="muted">No hold has ended or ends soon.</p> }
         else
         {
-            <div style="overflow-x:auto;"><table class="bb">
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb">
                 <thead><tr><th>Ends</th><th>Unit</th><th>Product</th><th>Type</th><th>Patient</th><th>Held since</th><th>Unit expires</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var h in Rows)
@@ -45,7 +46,8 @@
                         @if (_release == h.AllocationId) { <tr><td colspan="8"><AskReason Label="Why is the unit released?" Confirm="Release" Busy="_busy" OnConfirm="t => ActAsync(Api.ReleaseAllocationAsync(h.AllocationId, t))" OnCancel="() => _release = null" /></td></tr> }
                     }
                 </tbody>
-            </table></div>
+            </table>
+            </div></div>
         }
     </div>
 }

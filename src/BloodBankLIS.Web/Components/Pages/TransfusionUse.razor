@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Transfusion use &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Transfusion use &middot; HemoCore</PageTitle>
 
 <h1>Transfusion use</h1>
 <p class="muted">What each provider or location transfused, to print and hand to them. The report counts only. It does not judge.</p>
@@ -17,7 +17,8 @@
     @if (_rows is { Count: 0 }) { <p class="muted">Nothing was transfused in these days.</p> }
     else if (_rows is not null)
     {
-        <div style="overflow-x:auto;"><table class="bb">
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb">
             <thead><tr><th>@_shownBy</th><th class="right">Patients</th><th class="right">Units</th><th class="right">Red cells</th><th class="right">Plasma</th><th class="right">Platelets</th><th class="right">Other</th><th class="right">Emergency</th><th class="right">Reactions</th><th></th></tr></thead>
             <tbody>
                 @foreach (var g in _rows)
@@ -26,7 +27,8 @@
                         <td class="right nowrap"><button type="button" class="btn btn-ghost btn-sm" @onclick="() => _open = g">Show units</button> <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => PrintAsync(g)">Print</button></td></tr>
                 }
             </tbody>
-        </table></div>
+        </table>
+        </div></div>
     }
 </div>
 @if (_url is not null) { <div class="bb-card" data-scroll-on-show><iframe src="@_url" title="Transfusion use report" style="width:100%;height:36rem;border:0;"></iframe></div> }
@@ -34,9 +36,11 @@
 {
     <div class="bb-card" data-scroll-on-show>
         <div class="flex-between"><h2>@open.Name</h2><button type="button" class="btn btn-secondary btn-sm" @onclick="() => _open = null">Close</button></div>
-        <div style="overflow-x:auto;"><table class="bb"><thead><tr><th>Given</th><th>Patient</th><th>Unit</th><th>Product</th><th>@(_shownBy == TransfusionGrouping.Provider ? "Location" : "Provider")</th><th>Last values within @TransfusionUseService.ValueHours hours before</th><th>Notes</th></tr></thead><tbody>
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb"><thead><tr><th>Given</th><th>Patient</th><th>Unit</th><th>Product</th><th>@(_shownBy == TransfusionGrouping.Provider ? "Location" : "Provider")</th><th>Last values within @TransfusionUseService.ValueHours hours before</th><th>Notes</th></tr></thead><tbody>
             @foreach (var r in open.Rows) { <tr><td class="nowrap">@r.GivenUtc.FacilityText()</td><td>@r.Patient<span class="sub mono">@r.Mrn</span></td><td class="mono">@r.UnitNumber</td><td>@r.Product</td><td>@r.OtherGroup</td><td>@foreach (var v in r.LastValues) { <div>@v</div> }@(r.LastValues.Count == 0 ? "None on file" : "")</td><td>@(r.Emergency ? "Emergency release " : "")@(r.Reaction ? "Reaction suspected" : "")</td></tr> }
-        </tbody></table></div>
+        </tbody></table>
+        </div></div>
     </div>
 }
 

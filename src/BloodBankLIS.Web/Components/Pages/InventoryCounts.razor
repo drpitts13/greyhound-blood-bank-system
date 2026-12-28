@@ -3,7 +3,7 @@
 @inject UserSession Session
 @inject IJSRuntime Js
 
-<PageTitle>Stock counts &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Stock counts &middot; HemoCore</PageTitle>
 
 <div class="flex-between" style="margin-bottom:1rem;">
     <h1>Stock counts</h1>
@@ -26,6 +26,7 @@
         @if (_rows.Count == 0) { <p class="muted">No counts yet.</p> }
         else
         {
+            <div class="table-scroll">
             <table class="bb">
                 <thead><tr><th>Location</th><th>Started</th><th>Closed</th><th>Scanned</th><th>Differences</th><th></th></tr></thead>
                 <tbody>
@@ -40,6 +41,7 @@
                     }
                 </tbody>
             </table>
+            </div>
         }
     </div>
 }
@@ -58,6 +60,7 @@ else
         @if (_open.Rows.Count == 0) { <p class="muted">The record shows no units here.</p> }
         else
         {
+            <div class="table-scroll">
             <table class="bb">
                 <thead><tr><th>Result</th><th>Unit</th><th>Product</th><th>Status now</th><th>Detail</th></tr></thead>
                 <tbody>
@@ -71,6 +74,7 @@ else
                     }
                 </tbody>
             </table>
+            </div>
         }
         @if (_open.ClosedUtc is null && CanEdit)
         {
@@ -91,7 +95,7 @@ else
     private ElementReference _scanBox;
     private long _locationId;
     private string _scan = string.Empty, _comment = string.Empty;
-    private bool _busy;
+    private bool _busy, _focusScan;
     private Feedback? _fb;
 
     private bool CanEdit => Session.Has(PermissionCodes.InventoryTransfer);
@@ -103,6 +107,15 @@ else
         if (places.Succeeded) _locations = places.Value!;
         if (Id is long id) await OpenAsync(id);
         else await LoadAsync();
+    }
+
+    // The box is only on the page after the render that follows the scan.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusScan || _scanBox.Context is null) return;
+        _focusScan = false;
+        try { await _scanBox.FocusAsync(); }
+        catch (JSException) { }
     }
 
     private async Task LoadAsync()
@@ -143,7 +156,7 @@ else
         (_last, _fb, _scan) = (r.Value, r.Succeeded ? null : r.ToFeedback(), r.Succeeded ? string.Empty : _scan);
         await Js.ScanSignalAsync(r.Succeeded && _last?.Outcome == CountOutcome.Found);
         if (r.Succeeded) await OpenAsync(_open.Id);
-        await _scanBox.FocusAsync();
+        _focusScan = true;
     }
 
     private async Task CloseAsync()

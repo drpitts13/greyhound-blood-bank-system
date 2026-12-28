@@ -4,7 +4,7 @@
 @inject ReportDownloadCache Downloads
 @inject IJSRuntime Js
 
-<PageTitle>Scheduled reports &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Scheduled reports &middot; HemoCore</PageTitle>
 
 <div class="flex-between" style="margin-bottom:1rem;">
     <h1>Scheduled reports</h1>
@@ -20,7 +20,7 @@
             <div class="form-row">
                 <div class="field"><label>Report</label><select @bind="_reportId"><option value="0">Choose</option>@foreach (var r in _reports) { <option value="@r.Id">@r.Name</option> }</select></div>
                 <div class="field"><label>File</label><select @bind="_format"><option value="pdf">PDF</option><option value="xlsx">Excel</option><option value="csv">CSV</option></select></div>
-                <div class="field"><label>Run</label><select @bind="_frequency">@foreach (var f in Enum.GetValues<ReportFrequency>()) { <option value="@f">@f</option> }</select></div>
+                <div class="field"><label>Run</label><select @bind="_frequency">@foreach (var f in Enum.GetValues<ReportFrequency>()) { <option value="@f">@Ui.EnumText(f)</option> }</select></div>
                 @if (_frequency == ReportFrequency.Weekly) { <div class="field"><label>On</label><select @bind="_weekday">@foreach (var d in Enum.GetValues<DayOfWeek>()) { <option value="@((int)d)">@d</option> }</select></div> }
                 @if (_frequency == ReportFrequency.Monthly) { <div class="field"><label>On day (1 to 28)</label><input type="number" min="1" max="28" @bind="_monthDay" /></div> }
                 <div class="field"><label>At hour</label><input type="number" min="0" max="23" @bind="_hour" /></div>
@@ -38,6 +38,7 @@
     else if (_schedules.Count == 0) { <p class="muted">No schedules yet.</p> }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Report</th><th>Runs</th><th>Next</th><th>Last</th><th></th></tr></thead>
             <tbody>
@@ -51,6 +52,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 <div class="bb-card">
@@ -58,10 +60,12 @@
     @if (_files.Count == 0) { <p class="muted">No files yet.</p> }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Report</th><th>Made</th><th>Size</th><th></th></tr></thead>
             <tbody>@foreach (var f in _files) { <tr @key="f.Id"><td>@f.Name<span class="sub mono">@f.FileName</span></td><td class="nowrap">@UtcForm.Text(f.RunUtc)</td><td>@Ui.Size(f.SizeBytes)</td><td class="right"><button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="() => OpenAsync(f)">Open</button></td></tr> }</tbody>
         </table>
+        </div>
     }
 </div>
 

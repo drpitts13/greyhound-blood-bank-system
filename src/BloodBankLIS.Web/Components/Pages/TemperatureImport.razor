@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Read a temperature file &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Read a temperature file &middot; HemoCore</PageTitle>
 <h1>Read a temperature file</h1>
 <p class="muted">Reads a CSV file exported from your refrigerator and freezer monitoring system. Check how it reads before you save it.</p>
 <Outcome Value="_fb" />
@@ -13,14 +13,15 @@
     {
         <h2>How it reads</h2>
         <div class="form-row">
-            <div class="field"><label>Device</label><select @bind="_device" @bind:after="PreviewAsync">@foreach (var h in view.Headers) { <option value="@h">@h</option> }</select></div>
-            <div class="field"><label>Time</label><select @bind="_time" @bind:after="PreviewAsync">@foreach (var h in view.Headers) { <option value="@h">@h</option> }</select></div>
-            <div class="field"><label>Temperature</label><select @bind="_value" @bind:after="PreviewAsync">@foreach (var h in view.Headers) { <option value="@h">@h</option> }</select></div>
+            <div class="field"><label>Device</label><select @bind="_device" @bind:after="PreviewAsync">@foreach (var h in view.Headers) { <option value="@h">@(h)</option> }</select></div>
+            <div class="field"><label>Time</label><select @bind="_time" @bind:after="PreviewAsync">@foreach (var h in view.Headers) { <option value="@h">@(h)</option> }</select></div>
+            <div class="field"><label>Temperature</label><select @bind="_value" @bind:after="PreviewAsync">@foreach (var h in view.Headers) { <option value="@h">@(h)</option> }</select></div>
             <div class="field"><label>Scale</label><select @bind="_fahrenheit" @bind:after="PreviewAsync"><option value="false">Celsius</option><option value="true">Fahrenheit</option></select></div>
             <div class="field"><label>Dates like 03/04</label><select @bind="_dayFirst" @bind:after="PreviewAsync"><option value="false">Month first (March 4)</option><option value="true">Day first (3 April)</option></select></div>
             <div class="field"><label>Times are in</label><select @bind="_utc" @bind:after="PreviewAsync"><option value="false">Facility time</option><option value="true">UTC</option></select></div>
         </div>
         @foreach (var p in view.Problems) { <div class="alert alert-warning">@p</div> }
+        <div class="table-scroll">
         <table class="bb"><thead><tr><th>Device in the file</th><th>Storage location</th><th class="right">Readings</th><th>First</th><th>Last</th><th>Range read</th></tr></thead><tbody>
             @foreach (var d in view.Devices)
             {
@@ -29,6 +30,7 @@
                     <td class="right">@d.Readings</td><td class="nowrap">@d.FirstUtc.FacilityText()</td><td class="nowrap">@d.LastUtc.FacilityText()</td><td class="nowrap">@(d.Lowest is null ? "—" : $"{d.Lowest} to {d.Highest} °C")</td></tr>
             }
         </tbody></table>
+        </div>
         <button type="button" class="btn btn-primary" style="margin-top:.75rem;" disabled="@(_busy || !_map.Values.Any(v => v != 0))" @onclick="ImportAsync">Save these readings</button>
         <p class="muted">A reading out of range opens a deviation and an alert, as a typed one does. A reading already on file is skipped, so files may overlap.</p>
     }
@@ -38,9 +40,11 @@
     @if (_past.Count == 0) { <p class="muted">None yet.</p> }
     else
     {
+        <div class="table-scroll">
         <table class="bb"><thead><tr><th>File</th><th>When</th><th class="right">Added</th><th class="right">Out of range</th><th class="right">Already on file</th><th class="right">Not read in</th></tr></thead><tbody>
             @foreach (var i in _past) { <tr @key="i.Id"><td>@i.FileName</td><td class="nowrap">@i.ImportedUtc.FacilityText()<span class="sub">@i.ImportedBy</span></td><td class="right">@i.Added</td><td class="right">@i.OutOfRange</td><td class="right">@i.AlreadyThere</td><td class="right">@i.NotRead</td></tr> }
         </tbody></table>
+        </div>
     }
 </div>
 

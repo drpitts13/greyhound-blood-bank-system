@@ -395,7 +395,7 @@
 | SRS-BB-389 | `FinalDispositionBoardService` lists issued units past `Issue.FinalDispositionDueHours` that have no transfusion, return, or discard. The issue desk shows the warning board. | FRS-BB-427 |
 | SRS-BB-390 | `UnitModification.SupplyDescription` and `SupplyLot` are optional. `ExecuteAsync` audits them and history returns them. `Modification.RequireSupplyLot` defaults off. | FRS-BB-428 |
 | SRS-BB-391 | `ApplyBatchAsync` preflights every unit and calls `ExecuteAsync` only when every unit is eligible. | FRS-BB-429 |
-| SRS-BB-392 | `StockParLevel` stores product, optional ABO, and minimum. `StockParService` counts available units and returns the shortfall. | FRS-BB-430 |
+| SRS-BB-392 | `MinimumStockLevel` stores product, optional ABO, and minimum. `MinimumStockService` counts available units and returns the shortfall. | FRS-BB-430 |
 | SRS-BB-393 | `DashboardQueueCatalog.Select` builds the home-screen cards from the caller's permissions. `Home.razor` loads the existing queue endpoints and uses the existing overdue rules for the notes. `IssuingDeskQuery` applies `desk` on `/issuing`. | FRS-BB-431 |
 | SRS-BB-394 | New and edited order test choices use `TestDefinitionListItemDto.NameLabel`. A blank name stays the test id. The stored line name is not rewritten. The checkbox value stays the test code. | FRS-BB-432 |
 | SRS-BB-395 | The test list uses `TestDefinitionDto.NameLabel`. The code column stays the stored code. A blank name stays the test id. The stored name is not rewritten. The edit form binds the stored name. | FRS-BB-433 |
@@ -411,91 +411,136 @@
 | SRS-BB-405 | `UtilizationService.GetAsync` reads compatible crossmatches in range, groups them by (patient, unit), and keeps the earliest. It matches issues and transfusion events on (patient, unit) with no date limit. The provider is the catalog name when `OrderingProviderId` is set, otherwise the free-text field. `GET /api/utilization?fromUtc&toUtc` requires `report.run`. | FRS-BB-443 |
 | SRS-BB-406 | `Alerts` table (source, key, severity, title, message, link, raised, acknowledged by/at/note, resolved), indexed on (Source, ResolvedUtc) and Key. `AlertRule.Reconcile` is pure. `StorageTemperatureService` takes an optional `AlertService`. `ExpiredUnitSweepService` calls `AlertScanner.RaiseUnitsExpiredAsync`. `/api/alerts` (list, count, acknowledge) requires a signed-in user. | FRS-BB-444 |
 | SRS-BB-407 | `CsvFormat` (Domain/Reporting) is pure. `ReportService.ExportAsync` branches on `csv`. `AuditEndpoints` maps `/export` inside the `audit.read` group, reuses `AuditTrailQuery.Apply`, and records Export on entity type `AuditTrail` with the filters and row count. The web client downloads through the existing `ReportDownloadCache`. | FRS-BB-445 |
-| SRS-BB-408 | `SupplierOrders` (FK to `BloodSuppliers`, unique `OrderNumber` SO-yyyyMMdd-NNN) and `SupplierOrderLines` (FK to the order with cascade and to `ProductTypes` with restrict). Lines are never hard-deleted. `SupplierOrderService` uses `StockParService` for the shortfall, `ISignatureService` to validate and consume, and `IReportDocumentRenderer` and `CsvFormat` for export. Endpoints at `/api/inventory/supplier-orders`. | FRS-BB-446 |
+| SRS-BB-408 | `SupplierOrders` (FK to `BloodSuppliers`, unique `OrderNumber` SO-yyyyMMdd-NNN) and `SupplierOrderLines` (FK to the order with cascade and to `ProductTypes` with restrict). Lines are never hard-deleted. `SupplierOrderService` uses `MinimumStockService` for the shortfall, `ISignatureService` to validate and consume, and `IReportDocumentRenderer` and `CsvFormat` for export. Endpoints at `/api/inventory/supplier-orders`. | FRS-BB-446 |
 | SRS-BB-409 | `DatabaseBackups` table. `DatabaseBackupService` (Infrastructure) chooses the provider from `Database.ProviderName`. Retention deletes only files under the configured folder. `DatabaseBackupOptions` is bound from the `Backup` section in the API. `/api/admin/backups` GET (`admin.config.view`) and POST (`admin.config.edit`). The overdue alert is a condition source synced by the hourly schedule check. Backup files are git-ignored. | FRS-BB-447 |
 | SRS-BB-410 | `Users` gains TotpSecretProtected, TotpPendingSecretProtected, TotpEnrolledUtc, and TotpLastStep (migration `20261031220000_UserTotp`). `ISecretProtector` (Application) is implemented by `DataProtectionSecretProtector` (Api, purpose `BloodBankLIS.Totp.v1`), with keys persisted to `dataprotection-keys` under the API content root (git-ignored). `AuthSessionService` takes optional `FacilityPolicyService` and `ISecretProtector`. `/api/account/mfa` (status, begin, confirm, disable) and `/api/admin/users/{id}/mfa/reset` (`admin.users.manage`). | FRS-BB-448 |
 | SRS-BB-411 | `UnitQuarantineReason.StorageTemperatureExcursion` (11). `StorageTemperatureService` takes optional `FacilityPolicyService` and `IInventoryRepository`; the alert key is `TEMP:DEV-{deviation}`. | FRS-BB-449 |
 | SRS-BB-412 | `AuthLoginResult.Challenge` (`MfaChallenge` kind, key, URI); the login endpoint returns 200 with `challenge` and no `sessionToken`. The web layout enrollment hold was removed. | FRS-BB-450 |
 | SRS-BB-413 | `TransfusionIndicationCriteria` table and `OrderLines` columns PbmStatus, PbmIndicationCode, PbmJustification, PbmDetail (migration `20261101090000_TransfusionIndicationCriteria`). `POST /api/patients/{id}/pbm-check`, `GET /api/pbm/review` (`report.run`), `/api/admin/transfusion-criteria`. The chart runs the check before accessioning a specimen. | FRS-BB-451 |
-| SRS-BB-414 | `UserPreferences` and `RecentItems` tables (migration `20261228020348_WorkspacePreferences`), marked `IUserInterfaceState` and left out of the audit trail. `POST /api/workspace/search`, `/api/workspace/recent`, `/api/workspace/preferences`, `POST /api/patients/search` (paged). `X-Background-Refresh` skips the session activity touch. | FRS-BB-452 |
-| SRS-BB-415 | `PatientTransplants`, `DuplicatePatientReviews`, `HistoricalImportRows` tables (migration `20261228022327_PatientRecords`). `TransplantPhaseRule` adds warnings to `IssueGate` and `CompatibilityService`; `CatalogOverrideCodes` checks the exception catalog. Antibody names are compared with case, so anti-C and anti-c stay distinct in merge and import. | FRS-BB-453 |
-| SRS-BB-416 | `BatchResultService`, `BatchResultRule`; no default reactions | FRS-BB-454 |
-| SRS-BB-417 | `AntibodyTiter`, `TiterRule` | FRS-BB-455 |
-| SRS-BB-418 | `ReferenceSendOut`; report text never changes the chart | FRS-BB-456 |
-| SRS-BB-419 | `SpecimenStorage`, `SpecimenRetentionRule`; policy `Specimen.RetentionDays` | FRS-BB-457 |
-| SRS-BB-420 | `TurnaroundRule`; two policies | FRS-BB-458 |
-| SRS-BB-421 | `CriticalResultDefinition`, append-only `CriticalResultNotice` | FRS-BB-459 |
-| SRS-BB-422 | `BenchWorksheetService`, `BenchAssignmentService` | FRS-BB-460 |
-| SRS-BB-423 | `OrderSet`; seeded examples are off | FRS-BB-461 |
-| SRS-BB-424 | `SurgicalCase`, `SurgicalReadinessRule` | FRS-BB-462 |
-| SRS-BB-425 | `MassiveTransfusionEvent`, `MtpRound`, `MtpPackDefinition`; no pack shipped; issue gate unchanged | FRS-BB-463 |
-| SRS-BB-426 | `POST /api/issues/batch`; one scope per unit | FRS-BB-464 |
-| SRS-BB-427 | `BloodPickupRequest`; reserves nothing | FRS-BB-465 |
-| SRS-BB-428 | `TransportCooler`, `CoolerTrip`, `CoolerRule` | FRS-BB-466 |
-| SRS-BB-429 | `TransfusionVital`, `VitalSignsRule`; no clinical judgement | FRS-BB-467 |
-| SRS-BB-430 | `UnitFinderService`, `UnitSuggestionRule` | FRS-BB-468 |
-| SRS-BB-431 | `InventoryCount`, `InventoryCountRule` | FRS-BB-469 |
-| SRS-BB-432 | `/api/inventory/units/batch/*`, `DonationListService` | FRS-BB-470 |
-| SRS-BB-433 | `ParForecastRule`; policies `Inventory.ForecastDays`, `Inventory.ParCoverDays` | FRS-BB-471 |
-| SRS-BB-434 | `DerivativeLot` (row version), `DerivativeMove`, `DerivativeDispense` | FRS-BB-472 |
-| SRS-BB-435 | `DeviationTask`, `DeviationCapaRule` | FRS-BB-473 |
-| SRS-BB-436 | `EquipmentItem`, `EquipmentTask`, `EquipmentServiceRecord`, `EquipmentRule` | FRS-BB-474 |
-| SRS-BB-437 | `CompetencyDefinition`, `CompetencyAssignment`, `CompetencyRecord`, `CompetencyRule` | FRS-BB-475 |
-| SRS-BB-438 | `ReagentLotComparison`, `QcGradeRule` | FRS-BB-476 |
-| SRS-BB-439 | `QualityTarget`, `QualityIndicatorRule` | FRS-BB-477 |
-| SRS-BB-440 | `HemovigilanceTerm`; `ReactionInvestigation.HemovigilanceCategoryId`, `ImputabilityId` | FRS-BB-478 |
-| SRS-BB-441 | `ReportSchedule`, `StoredReport`, `ScheduledWorkService` | FRS-BB-479 |
-| SRS-BB-442 | `InterfaceRetryRule`, `InterfaceHealthService`; `InterfaceErrorQueueItem.NextRetryUtc` | FRS-BB-480 |
-| SRS-BB-443 | `StoredReport` kind `DowntimePacket`, `DowntimePacketRenderer`; `Downtime:PacketFolder` | FRS-BB-481 |
-| SRS-BB-444 | `AuditChainCheck`, `AuditTrailLossRule`; `BloodBankDbContext` hidden properties | FRS-BB-482 |
-| SRS-BB-445 | `PasswordRule`, `AuthSessionService` (account part); `User.MustChangePassword`, `PasswordChangedUtc`; policy `Security.PasswordMinLength` | FRS-BB-483 |
-| SRS-BB-446 | `PagedResult`, `Pager`, `AuditChainReader` | FRS-BB-484 |
-| SRS-BB-447 | `HealthEndpoints`, `RequestLogMiddleware`, `ApiHealthCheck`, `.github/workflows/ci.yml` | FRS-BB-485 |
-| SRS-BB-448 | `FacilityTime` converts at the edge; storage stays UTC; a repeated hour is the first one, a skipped hour moves forward | FRS-BB-486 |
-| SRS-BB-449 | `bbTables` in ui.js; `POST /api/table-exports` records page, columns, and row count before the file is made | FRS-BB-487 |
-| SRS-BB-450 | `RecordNote` by kind and record id; moved by patient merge; no rule reads it | FRS-BB-488 |
-| SRS-BB-451 | `Announcement` and one `AnnouncementReceipt` per person | FRS-BB-489 |
-| SRS-BB-452 | `StaffTask`; `StaffTaskRule.IsOwnPage`; alert `staff-task-late` | FRS-BB-490 |
-| SRS-BB-453 | `RecordFile` with bytes in `RecordFileContent`; name, first bytes, and SHA-256 are checked | FRS-BB-491 |
-| SRS-BB-454 | `AccessKey` stored as a hash; `WallService`; old data is marked after 90 seconds | FRS-BB-492 |
-| SRS-BB-455 | `TransfusionConsent`; `ConsentRule.Notice`; `Consent.WarnWhenMissing` | FRS-BB-493 |
-| SRS-BB-456 | `MaternalLink`, `CordBloodWorkup`; a merged mother is followed to the surviving chart | FRS-BB-494 |
-| SRS-BB-457 | `GenotypeReport`, `GenotypeFinding`; accept goes through `ImmunohematologyService.SaveAntigenProfileAsync` | FRS-BB-495 |
-| SRS-BB-458 | `PlateletResponseRule`; `PlateletResponse`; counts offered from laboratory values | FRS-BB-496 |
-| SRS-BB-459 | `Hl7InboundProcessor` keeps `PatientLabValue`; `Interfaces.LabValueCodes` | FRS-BB-497 |
-| SRS-BB-460 | `TransfusionCarePlan`; `/care-plans` | FRS-BB-498 |
-| SRS-BB-461 | `AdsorptionWorkup`; the DAT / Elution tab shows both cards | FRS-BB-499 |
-| SRS-BB-462 | `SpecimenRejection` written by `SpecimenService.RejectAsync`; `SpecimenFollowUpService` | FRS-BB-500 |
-| SRS-BB-463 | `SpecimenFollowUpService.ExpiringAsync`; alert `specimen-expiring`; `Specimen.ExpiringNoticeHours` | FRS-BB-501 |
-| SRS-BB-464 | `DowntimeOutage`, `DowntimeEntry`; `DowntimeEntryService`; `IssuingService` takes the paper time | FRS-BB-502 |
-| SRS-BB-465 | `PreparationTask`; `PreparationService`; `/preparation` | FRS-BB-503 |
-| SRS-BB-466 | `WardStatusService`; `/ward-status` | FRS-BB-504 |
-| SRS-BB-467 | `HoldRule`; `HoldService`; alert `hold-ending`; `Allocation.HoldHours`, `HoldNoticeHours`, `HoldAutoRelease` | FRS-BB-505 |
-| SRS-BB-468 | `OverrideReview`; `OverrideReviewRule`; `/override-reviews`; supervisor queue row | FRS-BB-506 |
-| SRS-BB-469 | `PrintService.PrintManyAsync`; `PdfLabelRenderer.RenderAll`; `/printing/many` | FRS-BB-507 |
-| SRS-BB-470 | `StorageShelf`; `ShelfService`; `BloodUnit.StorageShelfId`; `/inventory/shelves` | FRS-BB-508 |
-| SRS-BB-471 | `UnitOffer`; `UnitOfferService`; `InventoryService.SendOutAsync` | FRS-BB-509 |
-| SRS-BB-472 | `DeliveryDiscrepancy`; `DeliveryDiscrepancyService`; `/inventory/discrepancies` | FRS-BB-510 |
-| SRS-BB-473 | `StandingOrder`; `StandingOrderService`; scheduled step; alert `standing-draft` | FRS-BB-511 |
-| SRS-BB-474 | `ProductCost`; `ProductCostService`; `/inventory/costs` | FRS-BB-512 |
-| SRS-BB-475 | `SupplyItem`, `SupplyLot`, `SupplyMove`; `SupplyService`; alert `supply-low` | FRS-BB-513 |
-| SRS-BB-476 | `TemperatureImport`, `MonitorDevice`; `TemperatureImportService`; `MonitorFileRule` | FRS-BB-514 |
-| SRS-BB-477 | `ModificationRun`; `ModificationRunService`; `/inventory/runs` | FRS-BB-515 |
-| SRS-BB-478 | `Procedure`, `ProcedureVersion`, `ProcedureReader`, `ProcedureReceipt`; `ProcedureService`; `ProcedureRule`; alerts `procedure-review`, `procedure-unread` | FRS-BB-516 |
-| SRS-BB-479 | `ProficiencySurvey`, `ProficiencyResult`; `ProficiencyService`; alert `proficiency-due` | FRS-BB-517 |
-| SRS-BB-480 | `InspectionForm`, `InspectionQuestion`, `Inspection`, `InspectionAnswer`; `InspectionService`; alert `inspection-due` | FRS-BB-518 |
-| SRS-BB-481 | `QualityWatchService`; alert `quality-target` | FRS-BB-519 |
-| SRS-BB-482 | `TransfusionUseService`; `/transfusion-use` | FRS-BB-520 |
-| SRS-BB-483 | `WorkloadService`; `ShiftRule`; `Workload.ShiftStarts` | FRS-BB-521 |
-| SRS-BB-484 | `HeldChange`; `HeldChangeRule`; `HeldChangeMiddleware`; `EndpointReplay`; `Configuration.SecondApproval` | FRS-BB-522 |
-| SRS-BB-485 | `ConfigurationTransferService`; `/admin/move-settings` | FRS-BB-523 |
-| SRS-BB-486 | `SetupSignOff`; `SetupChecklist`; `SetupService` | FRS-BB-524 |
-| SRS-BB-487 | `TrainingMode`; `AuthSessionOptions.AllowDemoPassword`; `/api/environment` | FRS-BB-525 |
-| SRS-BB-488 | `ChartAccess`; `ChartAccessMiddleware`; `ChartAccessService` | FRS-BB-526 |
-| SRS-BB-489 | `AccessReview`, `AccessReviewItem`; `AccessReviewService`; alert `access-review-due` | FRS-BB-527 |
-| SRS-BB-490 | `AuthSession.LockedUtc`; `ScreenLock`; `Security.LockMinutes` | FRS-BB-528 |
-| SRS-BB-491 | `AccessKeyRule`; `AccessKeyFilter`; `AccessKey.ReplacedById`; alert `access-key-ending`; `/api/status` | FRS-BB-529 |
-| SRS-BB-492 | `RestoreTest`; `RestoreTestService`; `Security.RestoreTestDays`; alert `restore-test-failed` | FRS-BB-530 |
-| SRS-BB-493 | `Hl7TestBench`; `/hl7/test`; `POST /api/hl7/test` | FRS-BB-531 |
-| SRS-BB-494 | `ui.js`; `app.css`; `AccessibilityTests` | FRS-BB-532 |
-| SRS-BB-495 | `DatabaseUpdate`; `DatabaseUpdateRule`; `DatabaseVersionGuard`; `scripts/package`; `docs/INSTALLATION.md` | FRS-BB-533 |
+| SRS-BB-459 | `UserPreferences` and `RecentItems` tables (migration `20261228020348_WorkspacePreferences`), marked `IUserInterfaceState` and left out of the audit trail. `POST /api/workspace/search`, `/api/workspace/recent`, `/api/workspace/preferences`, `POST /api/patients/search` (paged). `X-Background-Refresh` skips the session activity touch. | FRS-BB-1374 |
+| SRS-BB-460 | `PatientTransplants`, `DuplicatePatientReviews`, `HistoricalImportRows` tables (migration `20261228022327_PatientRecords`). `TransplantPhaseRule` adds warnings to `IssueGate` and `CompatibilityService`; `CatalogOverrideCodes` checks the exception catalog. Antibody names are compared with case, so anti-C and anti-c stay distinct in merge and import. | FRS-BB-1375 |
+| SRS-BB-461 | `BatchResultService`, `BatchResultRule`; no default reactions | FRS-BB-1376 |
+| SRS-BB-462 | `AntibodyTiter`, `TiterRule` | FRS-BB-1377 |
+| SRS-BB-463 | `ReferenceSendOut`; report text never changes the chart | FRS-BB-1378 |
+| SRS-BB-464 | `SpecimenStorage`, `SpecimenRetentionRule`; policy `Specimen.RetentionDays` | FRS-BB-1379 |
+| SRS-BB-465 | `TurnaroundRule`; two policies | FRS-BB-1380 |
+| SRS-BB-466 | `CriticalResultDefinition`, append-only `CriticalResultNotice` | FRS-BB-1381 |
+| SRS-BB-467 | `BenchWorksheetService`, `BenchAssignmentService` | FRS-BB-1382 |
+| SRS-BB-468 | `OrderSet`; seeded examples are off | FRS-BB-1383 |
+| SRS-BB-469 | `SurgicalCase`, `SurgicalReadinessRule` | FRS-BB-1384 |
+| SRS-BB-470 | `MassiveTransfusionEvent`, `MtpRound`, `MtpPackDefinition`; no pack shipped; issue gate unchanged | FRS-BB-1385 |
+| SRS-BB-471 | `POST /api/issues/batch`; one scope per unit | FRS-BB-1386 |
+| SRS-BB-472 | `BloodPickupRequest`; reserves nothing | FRS-BB-1387 |
+| SRS-BB-473 | `TransportCooler`, `CoolerTrip`, `CoolerRule` | FRS-BB-1388 |
+| SRS-BB-474 | `TransfusionVital`, `VitalSignsRule`; no clinical judgement | FRS-BB-1389 |
+| SRS-BB-475 | `UnitFinderService`, `UnitSuggestionRule` | FRS-BB-1390 |
+| SRS-BB-476 | `InventoryCount`, `InventoryCountRule` | FRS-BB-1391 |
+| SRS-BB-477 | `/api/inventory/units/batch/*`, `DonationListService` | FRS-BB-1392 |
+| SRS-BB-478 | `ParForecastRule`; policies `Inventory.ForecastDays`, `Inventory.ParCoverDays` | FRS-BB-1393 |
+| SRS-BB-479 | `DerivativeLot` (row version), `DerivativeMove`, `DerivativeDispense` | FRS-BB-1394 |
+| SRS-BB-480 | `DeviationTask`, `DeviationCapaRule` | FRS-BB-1395 |
+| SRS-BB-481 | `EquipmentItem`, `EquipmentTask`, `EquipmentServiceRecord`, `EquipmentRule` | FRS-BB-1396 |
+| SRS-BB-482 | `CompetencyDefinition`, `CompetencyAssignment`, `CompetencyRecord`, `CompetencyRule` | FRS-BB-1397 |
+| SRS-BB-483 | `ReagentLotComparison`, `QcGradeRule` | FRS-BB-1398 |
+| SRS-BB-484 | `QualityTarget`, `QualityIndicatorRule` | FRS-BB-1399 |
+| SRS-BB-485 | `HemovigilanceTerm`; `ReactionInvestigation.HemovigilanceCategoryId`, `ImputabilityId` | FRS-BB-1400 |
+| SRS-BB-486 | `ReportSchedule`, `StoredReport`, `ScheduledWorkService` | FRS-BB-1401 |
+| SRS-BB-487 | `InterfaceRetryRule`, `InterfaceHealthService`; `InterfaceErrorQueueItem.NextRetryUtc` | FRS-BB-1402 |
+| SRS-BB-488 | `StoredReport` kind `DowntimePacket`, `DowntimePacketRenderer`; `Downtime:PacketFolder` | FRS-BB-1403 |
+| SRS-BB-489 | `AuditChainCheck`, `AuditTrailLossRule`; `BloodBankDbContext` hidden properties | FRS-BB-1404 |
+| SRS-BB-490 | `PasswordRule`, `AuthSessionService` (account part); `User.MustChangePassword`, `PasswordChangedUtc`; policy `Security.PasswordMinLength` | FRS-BB-1405 |
+| SRS-BB-491 | `PagedResult`, `Pager`, `AuditChainReader` | FRS-BB-1406 |
+| SRS-BB-492 | `HealthEndpoints`, `RequestLogMiddleware`, `ApiHealthCheck`, `.github/workflows/ci.yml` | FRS-BB-1407 |
+| SRS-BB-493 | `FacilityTime` converts at the edge; storage stays UTC; a repeated hour is the first one, a skipped hour moves forward | FRS-BB-1408 |
+| SRS-BB-494 | `bbTables` in ui.js; `POST /api/table-exports` records page, columns, and row count before the file is made | FRS-BB-1409 |
+| SRS-BB-495 | `RecordNote` by kind and record id; moved by patient merge; no rule reads it | FRS-BB-1410 |
+| SRS-BB-496 | `Announcement` and one `AnnouncementReceipt` per person | FRS-BB-1411 |
+| SRS-BB-497 | `StaffTask`; `StaffTaskRule.IsOwnPage`; alert `staff-task-late` | FRS-BB-1412 |
+| SRS-BB-498 | `RecordFile` with bytes in `RecordFileContent`; name, first bytes, and SHA-256 are checked | FRS-BB-1413 |
+| SRS-BB-499 | `AccessKey` stored as a hash; `WallService`; old data is marked after 90 seconds | FRS-BB-1414 |
+| SRS-BB-500 | `TransfusionConsent`; `ConsentRule.Notice`; `Consent.WarnWhenMissing` | FRS-BB-1415 |
+| SRS-BB-501 | `MaternalLink`, `CordBloodWorkup`; a merged mother is followed to the surviving chart | FRS-BB-1416 |
+| SRS-BB-502 | `GenotypeReport`, `GenotypeFinding`; accept goes through `ImmunohematologyService.SaveAntigenProfileAsync` | FRS-BB-1417 |
+| SRS-BB-503 | `PlateletResponseRule`; `PlateletResponse`; counts offered from laboratory values | FRS-BB-1418 |
+| SRS-BB-504 | `Hl7InboundProcessor` keeps `PatientLabValue`; `Interfaces.LabValueCodes` | FRS-BB-1419 |
+| SRS-BB-505 | `TransfusionCarePlan`; `/care-plans` | FRS-BB-1420 |
+| SRS-BB-506 | `AdsorptionWorkup`; the DAT / Elution tab shows both cards | FRS-BB-1421 |
+| SRS-BB-507 | `SpecimenRejection` written by `SpecimenService.RejectAsync`; `SpecimenFollowUpService` | FRS-BB-1422 |
+| SRS-BB-508 | `SpecimenFollowUpService.ExpiringAsync`; alert `specimen-expiring`; `Specimen.ExpiringNoticeHours` | FRS-BB-1423 |
+| SRS-BB-509 | `DowntimeOutage`, `DowntimeEntry`; `DowntimeEntryService`; `IssuingService` takes the paper time | FRS-BB-1424 |
+| SRS-BB-510 | `PreparationTask`; `PreparationService`; `/preparation` | FRS-BB-1425 |
+| SRS-BB-511 | `WardStatusService`; `/ward-status` | FRS-BB-1426 |
+| SRS-BB-512 | `HoldRule`; `HoldService`; alert `hold-ending`; `Allocation.HoldHours`, `HoldNoticeHours`, `HoldAutoRelease` | FRS-BB-1427 |
+| SRS-BB-513 | `OverrideReview`; `OverrideReviewRule`; `/override-reviews`; supervisor queue row | FRS-BB-1428 |
+| SRS-BB-514 | `PrintService.PrintManyAsync`; `PdfLabelRenderer.RenderAll`; `/printing/many` | FRS-BB-1429 |
+| SRS-BB-515 | `StorageShelf`; `ShelfService`; `BloodUnit.StorageShelfId`; `/inventory/shelves` | FRS-BB-1430 |
+| SRS-BB-516 | `UnitOffer`; `UnitOfferService`; `InventoryService.SendOutAsync` | FRS-BB-1431 |
+| SRS-BB-517 | `DeliveryDiscrepancy`; `DeliveryDiscrepancyService`; `/inventory/discrepancies` | FRS-BB-1432 |
+| SRS-BB-518 | `StandingOrder`; `StandingOrderService`; scheduled step; alert `standing-draft` | FRS-BB-1433 |
+| SRS-BB-519 | `ProductCost`; `ProductCostService`; `/inventory/costs` | FRS-BB-1434 |
+| SRS-BB-520 | `SupplyItem`, `SupplyLot`, `SupplyMove`; `SupplyService`; alert `supply-low` | FRS-BB-1435 |
+| SRS-BB-521 | `TemperatureImport`, `MonitorDevice`; `TemperatureImportService`; `MonitorFileRule` | FRS-BB-1436 |
+| SRS-BB-522 | `ModificationRun`; `ModificationRunService`; `/inventory/runs` | FRS-BB-1437 |
+| SRS-BB-523 | `Procedure`, `ProcedureVersion`, `ProcedureReader`, `ProcedureReceipt`; `ProcedureService`; `ProcedureRule`; alerts `procedure-review`, `procedure-unread` | FRS-BB-1438 |
+| SRS-BB-524 | `ProficiencySurvey`, `ProficiencyResult`; `ProficiencyService`; alert `proficiency-due` | FRS-BB-1439 |
+| SRS-BB-525 | `InspectionForm`, `InspectionQuestion`, `Inspection`, `InspectionAnswer`; `InspectionService`; alert `inspection-due` | FRS-BB-1440 |
+| SRS-BB-526 | `QualityWatchService`; alert `quality-target` | FRS-BB-1441 |
+| SRS-BB-527 | `TransfusionUseService`; `/transfusion-use` | FRS-BB-1442 |
+| SRS-BB-528 | `WorkloadService`; `ShiftRule`; `Workload.ShiftStarts` | FRS-BB-1443 |
+| SRS-BB-529 | `HeldChange`; `HeldChangeRule`; `HeldChangeMiddleware`; `EndpointReplay`; `Configuration.SecondApproval` | FRS-BB-1444 |
+| SRS-BB-530 | `ConfigurationTransferService`; `/admin/move-settings` | FRS-BB-1445 |
+| SRS-BB-531 | `SetupSignOff`; `SetupChecklist`; `SetupService` | FRS-BB-1446 |
+| SRS-BB-532 | `TrainingMode`; `AuthSessionOptions.AllowDemoPassword`; `/api/environment` | FRS-BB-1447 |
+| SRS-BB-533 | `ChartAccess`; `ChartAccessMiddleware`; `ChartAccessService` | FRS-BB-1448 |
+| SRS-BB-534 | `AccessReview`, `AccessReviewItem`; `AccessReviewService`; alert `access-review-due` | FRS-BB-1449 |
+| SRS-BB-535 | `AuthSession.LockedUtc`; `ScreenLock`; `Security.LockMinutes` | FRS-BB-1450 |
+| SRS-BB-536 | `AccessKeyRule`; `AccessKeyFilter`; `AccessKey.ReplacedById`; alert `access-key-ending`; `/api/status` | FRS-BB-1451 |
+| SRS-BB-537 | `RestoreTest`; `RestoreTestService`; `Security.RestoreTestDays`; alert `restore-test-failed` | FRS-BB-1452 |
+| SRS-BB-538 | `Hl7TestBench`; `/hl7/test`; `POST /api/hl7/test` | FRS-BB-1453 |
+| SRS-BB-539 | `ui.js`; `app.css`; `AccessibilityTests` | FRS-BB-1454 |
+| SRS-BB-540 | `DatabaseUpdate`; `DatabaseUpdateRule`; `DatabaseVersionGuard`; `scripts/package`; `docs/INSTALLATION.md` | FRS-BB-1455 |
+| SRS-BB-414 | `POST /api/lookup` `{ query }` (authenticated user; POST keeps identifiers out of URLs and request logs) returns `LookupResultDto` with hits, `Truncated`, `Message`, and `OpenDirectly`. `GlobalLookupBar` in `MainLayout` top bar; `/` and Ctrl+K focus it. No schema change. | FRS-BB-452 |
+| SRS-BB-415 | `GET /api/patients/{id}/timeline` (authenticated user, Patient Workspace group) returns `TimelineEventDto` rows (time, category, severity, title, detail, by, link, source key). Chart tab `?tab=timeline`. No schema change. | FRS-BB-453 |
+| SRS-BB-416 | `GET /api/specimens/{id}/timeline` returns `SpecimenTimelineDto` (404 when unknown). `IAuditQuery.ListForEntityAsync(entityType, entityId)` uses the existing `IX_AuditEvents_EntityType_EntityId` index. Chart `?tab=specimens&specimen={id}` opens the history. No schema change. | FRS-BB-454 |
+| SRS-BB-417 | `DashboardHome.Arrange` and `InferFocus` in Application (pure, unit-tested). Home stores focus in browser `localStorage` key `bb.home.focus.{user}` with failures ignored. No API or schema change; counts still come from the existing worklist endpoints. | FRS-BB-455 |
+| SRS-BB-418 | Facility policy `Issue.PrefillPatientIdentifiers` (Boolean, default false, OCD-039) is readable through `GET /api/reference/policies/{key}`, which now falls back to each policy's catalog default (`FacilityPolicyCatalog.BoolDefault`) instead of true. | FRS-BB-456 |
+| SRS-BB-419 | `ComboBoxDisplay.Resolve` / `ShouldResolve` (Web, pure) drive `FilterableComboBox`, which gains an `UnresolvedText` parameter and a resolved flag. `BloodBankLIS.Help.Tests` references the Web project so Web helpers can be unit-tested. No API or schema change. | FRS-BB-457 |
+| SRS-BB-420 | `data-enter-flow` on a container and `data-enter-step` on text inputs drive a capture-phase keydown listener in `wwwroot/ui.js`; the per-field C# Enter handlers from Cycle 267 are removed. The shortcut panel is built by `ui.js` (no server call). | FRS-BB-458 |
+| SRS-BB-421 | `ReturnUnitRequest` inspection fields become `bool?` (default null). Facility policy `Inspection.DefaultAcceptable` (Boolean, default false, OCD-040), bench-readable. The return record JSON adds `InspectionUnanswered` and `InspectionFromFacilityDefault`. No schema change. | FRS-BB-459 |
+| SRS-BB-422 | `UnitAppearance? Appearance` (default null) on six request records; `InventoryService.EvaluateReceiveAppearanceAsync` returns the resolved appearance with any block. `AppearanceSelect` reads the facility policy itself and fills Acceptable only when it is on. No schema change. | FRS-BB-460 |
+| SRS-BB-423 | Table `DatElutionEluateFindings` (WorkupId FK, Kind, BloodAttributeDefinitionId, Specificity, IsActive, PostedAntibodyHistoryId) and `DatElutionWorkups.VerifiedBy`/`VerifiedUtc` (migration `20261102090000_EluateFindings`, development SQLite bootstrap, SQLite-to-SQL-Server copy order). `POST /api/dat-elution/{id}/eluate-findings` (`immuno.record`), `POST /api/dat-elution/{id}/verify` (`immuno.override`). | FRS-BB-461 |
+| SRS-BB-424 | `GET /api/admin/isbt-product-codes/readiness` (`admin.config.view`) returns `IsbtReadinessDto`. No schema change. | FRS-BB-462 |
+| SRS-BB-425 | `POST /api/admin/transfusion-criteria/load-drafts` (`admin.config.edit`) returns added and skipped codes. No schema change. | FRS-BB-463 |
+| SRS-BB-426 | `GET /fhir/metadata`, `/fhir/{Patient,Observation,Flag,ServiceRequest,BiologicallyDerivedProduct}` read and search, content type `application/fhir+json`, authenticated users only, no write routes. JSON built with System.Text.Json; no new package. No schema change. | FRS-BB-464 |
+| SRS-BB-427 | Red-cell direction only: whole blood is judged on its red cells so low-titer group O whole blood stays overridable. No schema, API, or configuration change. | FRS-BB-465 |
+| SRS-BB-428 | `RouteHandlerOptions.ThrowOnBadRequest = true` in all environments so `BadHttpRequestException` reaches the single exception handler. The Web client already shows `detail`. No schema change. | FRS-BB-466 |
+| SRS-BB-429 | Status transitions Returned, Quarantine, and OnHold to Received are allowed. `ReturnDto.RetypePending` derives from the stored return evaluation. No schema change. | FRS-BB-467 |
+| SRS-BB-430 | Table `MtpActivations` (patient, status, requested by, reason, location, activated and closed time and user, close reason); nullable `Issues.MtpActivationId` (FK). Migration `20261103090000_MtpActivations`; dev SQLite bootstrap; SQL Server copy order. `POST /api/patients/{id}/mtp`, `GET /api/patients/{id}/mtp`, `GET /api/mtp/active`, `POST /api/mtp/{id}/close`. | FRS-BB-468 |
+| SRS-BB-431 | Table `MtpPackDefinitions` (unique code) and nullable `MtpActivations.PackDefinitionId` (FK). Migration `20261103100000_MtpPacks`; dev SQLite bootstrap; SQL Server copy order. `GET/POST/PUT /api/admin/mtp-packs`, activate and deactivate (admin config permissions); `GET /api/mtp/packs` (active, signed-in users). | FRS-BB-469 |
+| SRS-BB-432 | Tables `TransportContainers` (unique code) and `MtpPackRecords` (unique activation and pack number); nullable `Issues.MtpPackRecordId` (FK). Migration `20261103110000_MtpPackRecords`; dev SQLite bootstrap; SQL Server copy order. `POST/GET /api/mtp/{id}/packs`, `GET /api/mtp/pack-records/{id}/report`, `POST /api/mtp/pack-records/{id}/printed`, `GET /api/transport-containers`, `/api/admin/transport-containers` CRUD. The report page prints landscape. Times are UTC. | FRS-BB-470 |
+| SRS-BB-433 | Nullable `ReopenedUtc`, `ReopenedBy`, `ReopenReason` on `ReactionInvestigations` (migration `20261103120000_ReactionReopen`, dev bootstrap). `POST /api/reaction-investigations/{id}/reopen`. | FRS-BB-471 |
+| SRS-BB-434 | `IFacilityTimeZone` (Application) resolved as a singleton from `Facility:TimeZone` in `appsettings.json` (empty by default). The API converts; the report DTO carries `TimeZoneLabel`, `ActivatedLocal`, `PackedLocal`, and `ExpiresLocal` alongside the UTC values. | FRS-BB-472 |
+| SRS-BB-435 | `POST /api/issues/{id}/mark-transfused` removed (404). Issuing page reads `issueId` with `desk=transfuse`. No schema change. | FRS-BB-473 |
+| SRS-BB-436 | `ShiftHandoffs.ActiveMtp` int, default 0 (migration `20261103130000_ShiftHandoffActiveMtp`, dev bootstrap). `/api/shift-handoffs` requires `shift.handoff`. | FRS-BB-474 |
+| SRS-BB-437 | Nullable `Issues.LateEntryReason` nvarchar(500) (migration `20261103140000_IssueLateEntry`, dev bootstrap). `IssueUnitRequest.LateEntryReason`. | FRS-BB-475 |
+| SRS-BB-438 | `Overrides.ReviewOutcome`, `ReviewedBy`, `ReviewedUtc`, `ReviewNote` (migration `20261103150000_OverrideReview`, dev bootstrap; index on ReviewedUtc). `GET /api/overrides/pending-review`, `POST /api/overrides/{id}/review` (`override.approve`). | FRS-BB-476 |
+| SRS-BB-439 | Nullable `PatientBloodTypeHistory.InvalidatedUtc` (migration `20261103160000_BloodTypeInvalidated`, dev bootstrap); `BloodTypeDto.Invalidated`. | FRS-BB-477 |
+| SRS-BB-440 | Table `SpecimenRejectionReasons` (Code, Text, RequiresComment, SortOrder, IsActive) and nullable `Specimens.RejectionReasonCode` nvarchar(20) (migration `20261103170000_SpecimenRejectionReasons`, dev bootstrap, SQL Server migrator order). Reject API accepts `ReasonCode` and `Comment`; legacy `Reason` is read as a code. | FRS-BB-478 |
+| SRS-BB-441 | Nullable `Specimens.RejectedUtc` and `Specimens.RejectedBy` nvarchar(100); view `rpt_specimen_rejections` for SQLite and SQL Server (migration `20261103180000_SpecimenRejectionReport`, dev bootstrap columns, seeder view refresh). | FRS-BB-479 |
+| SRS-BB-442 | Nullable `Overrides.AuthorizerMatch` int and `Overrides.AuthorizerReference` nvarchar(100) (migration `20261103190000_OverrideAuthorizerMatch`, dev bootstrap). Stamped in the DbContext save pipeline before audit capture, so the audit row carries it. | FRS-BB-481 |
+| SRS-BB-443 | Migration `20261103200000_OverrideActionMassiveTransfusion` re-installs the report views so `rpt_overrides` names the new action value; no column change (the action is stored as an integer). | FRS-BB-482 |
+| SRS-BB-444 | Nullable `PatientBloodTypeHistory.SpecimenId` (migration `20261103220000_BloodTypeSpecimen` adds and backfills it from `TestResults.SpecimenId`; the development SQLite bootstrap adds the column and runs the same idempotent backfill after the additive columns). | FRS-BB-494 |
+| SRS-BB-445 | `ShiftHandoffs.TransfusionsRunning`, `TransfusionsCompletionOverdue`, `RetrospectiveIncompatible` int not null default 0 (migration `20261103230000_ShiftHandoffTransfusionCounts`, dev bootstrap). | FRS-BB-495 |
+| SRS-BB-446 | Nullable `PatientBloodTypeHistory.ManualDocumentation` int and `ManualDocumentationReference` nvarchar(300) (migration `20261104000000_ManualBloodTypeDocumentation`, dev bootstrap). | FRS-BB-496 |
+| SRS-BB-447 | `ShiftHandoffs.PendingTestsVerifyBeforeExpiry` int not null default 0 (migration `20261105000000_ShiftHandoffVerifyBeforeExpiry`, dev bootstrap). | FRS-BB-510 |
+| SRS-BB-448 | `Issues.DowntimeBackEntry` (bit, not null, default 0), migration `20261106000000_IssueDowntimeBackEntry` and the development SQLite bootstrap; `IssueDto.DowntimeBackEntry`; `InventoryUnitScopes.DowntimeBackEntry` adds Expired to the issuable statuses for the back-entry unit picker. | FRS-BB-529 |
+| SRS-BB-449 | `InterfaceErrorQueue.ResolutionNote` (nvarchar(500), null), migration `20261107000000_InterfaceErrorResolutionNote` and the development SQLite bootstrap; `Hl7OutboundSender` takes an optional `IAuditWriter`. | FRS-BB-536 |
+| SRS-BB-450 | `InstrumentMessages.ResolvedUtc`, `ResolvedBy` (nvarchar(100)), `ResolutionNote` (nvarchar(500)), migration `20261108000000_InstrumentMessageResolution` and the development SQLite bootstrap; `AstmInboundProcessor` takes optional `ICurrentUser` and `IAuditWriter`. | FRS-BB-537 |
+| SRS-BB-451 | `ReactionInvestigations.ReportedAfterTransfusion` (bit, not null, default 0) and `OnsetUtc` (datetime2, null), migration `20261109000000_LateReactionReport` and the development SQLite bootstrap; `ReactionInvestigationDto` carries both. | FRS-BB-539 |
+| SRS-BB-452 | `SpecialTransfusionRequirements.ReactionInvestigationId` (bigint, null), migration `20261110000000_SpecialRequirementReactionLink` and the development SQLite bootstrap; `SpecialRequirementService` takes an optional reaction-investigation repository. | FRS-BB-540 |
+| SRS-BB-453 | Table `ReactionCatalogEntries` (Kind, Code nvarchar(30), Text nvarchar(200), SortOrder, IsActive, IsNoneOption; unique Kind+Code) and `ReactionInvestigations.ConcludedReactionCode/Text`, `TreatmentCodes/Texts`; migration `20261111000000_ReactionCatalog`, the development SQLite bootstrap, and the SQLite-to-SQL Server table list; seeding ensures both NONE entries. `GET /api/reference/reaction-catalog`; `/api/admin/reaction-catalog`. | FRS-BB-546 |
+| SRS-BB-454 | `SpecialRequirementDefinitions.Category` (int), `ComponentClass` (int, null), `AllowedAboGroups`, `AntigenCode`, `UnitTestCode` (nvarchar(20)); enforcement kinds RequireUnitAbo (5), RequireRhNegative (6), RequireUnitTestNegative (7), Informational (8). Migration `20261112000000_SpecialRequirementCategories` and the development SQLite bootstrap add the columns and place earlier rows with the same backfill (`SpecialRequirementCategoryBackfill`): product attribute to Unit modification, antigen negative to Unit typing, CMVNEG to a Unit typing met by the CMVNEG product attribute or a negative CMV unit test, the rest to Issue procedures, unit category left empty. `AddSpecialRequirementRequest.StartDate` / `EndDate` (facility dates, converted with `IFacilityTimeZone`). Seeding adds editable examples for one unit category each when missing. | FRS-BB-549, FRS-BB-550 |
+| SRS-BB-455 | `ShiftHandoffs.ResultsAwaitingVerification`, `ReservationsLapsed`, `NearExpiryUnits`, `NearExpiryReserved` (int, default 0); migration `20261113000000_ShiftHandoffVerifyReserveExpiry` and the development SQLite bootstrap. `ShiftHandoffService` takes `InventoryService` (optional) for the near-expiry count. | FRS-BB-568 |
+| SRS-BB-456 | `DowntimePatientSummaryService` (Application/Compliance) reads patients, specimens, allocations, issues, units, product types, blood-type history, antibodies, special requirements and their definitions; `GET /api/compliance/downtime-patients` and `POST /api/compliance/downtime-patients/printed`, both requiring *issue.create*. No schema change. The page prints landscape and hides navigation in print. | FRS-BB-569 |
+| SRS-BB-457 | Demo data: `SeedSpecialRequirementsScenarioAsync` adds MRN0023 (Demo-Special, Avery; visit VIS-2026-023, specimen ACC0023, typed O+ twice) with the starter catalog entries IRRAD-RBC and CMVNEG-RBC (enforced) and CALL-TSMD (informational) in effect, once by MRN, on new and existing development databases. Example data, not clinical policy. | FRS-BB-575 |
+| SRS-BB-458 | `ReactionWorkupSettings` table (singleton, versioned: `PreTransfusionTestGroupCode`, `PostTransfusionTestGroupCode`) and `ReactionInvestigations.PreTransfusionSpecimenId`, `PreTransfusionOrderId`, `PostTransfusionSpecimenId`, `PostTransfusionOrderId` (nullable bigint, order ids indexed); migration `20261114000000_ReactionWorkupSpecimens`, the development SQLite bootstrap, and the SQLite-to-SQL-Server table list. `ReactionWorkupService` is separate from `ReactionInvestigationService` (which the issuing service builds) so ordering does not create a dependency cycle; both read the workup through `ReactionWorkupReader` (current result: not superseded, highest version). | FRS-BB-581, FRS-BB-582, FRS-BB-584 |

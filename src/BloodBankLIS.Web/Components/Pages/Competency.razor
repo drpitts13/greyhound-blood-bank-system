@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Competency &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Competency &middot; HemoCore</PageTitle>
 
 <h1>Competency</h1>
 <p class="muted">Staff assessments and when they expire. An expired one shows here and raises an alert. It never stops anyone from working; your facility decides what it means.</p>
@@ -32,6 +32,7 @@
         @if (_definitions.Count == 0) { <p class="muted">No assessments are set up.</p> }
         else
         {
+            <div class="table-scroll">
             <table class="bb">
                 <thead><tr><th>Assessment</th><th>Lasts</th><th>Assigned to</th><th></th></tr></thead>
                 <tbody>
@@ -57,6 +58,7 @@
                     }
                 </tbody>
             </table>
+            </div>
         }
     </div>
 }
@@ -67,6 +69,7 @@ else
         else if (_rows.Count == 0) { <p class="muted">@(_tab == "mine" ? "Nothing is assigned to you." : "Nothing is assigned to anyone yet.")</p> }
         else
         {
+            <div class="table-scroll">
             <table class="bb">
                 <thead><tr>@if (_tab == "staff") { <th>Person</th> }<th>Assessment</th><th>State</th><th>Last assessed</th><th>Expires</th><th></th></tr></thead>
                 <tbody>
@@ -101,6 +104,7 @@ else
                     }
                 </tbody>
             </table>
+            </div>
         }
     </div>
     @if (_history is not null)
@@ -110,6 +114,7 @@ else
             @if (_history.Count == 0) { <p class="muted">No assessments recorded.</p> }
             else
             {
+                <div class="table-scroll">
                 <table class="bb">
                     <thead><tr><th>Date</th><th>Assessment</th><th>Result</th><th>Assessed by</th><th>Notes</th><th></th></tr></thead>
                     <tbody>
@@ -128,6 +133,7 @@ else
                         }
                     </tbody>
                 </table>
+                </div>
             }
         </div>
     }

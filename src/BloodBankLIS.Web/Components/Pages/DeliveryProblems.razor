@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Delivery problems &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Delivery problems &middot; HemoCore</PageTitle>
 <h1>Delivery problems</h1>
 <p class="muted">What was wrong with a delivery, the credit asked for, and how each supplier does.</p>
 <Outcome Value="_fb" />
@@ -14,6 +14,7 @@
         <div class="bb-card">
             <h2>Counts that do not match</h2>
             <p class="muted">Closed deliveries where the units received differ from the packing list, with nothing recorded.</p>
+            <div class="table-scroll">
             <table class="bb"><thead><tr><th>Delivery</th><th>Supplier</th><th>Received</th><th class="right">On the list</th><th class="right">Arrived</th><th></th></tr></thead><tbody>
                 @foreach (var d in data.Unexplained)
                 {
@@ -21,6 +22,7 @@
                         <td class="right">@if (CanEdit) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => Begin(d.DeliveryId, d.Received < d.Expected ? DiscrepancyKind.Short : DiscrepancyKind.Extra, Math.Abs(d.Expected - d.Received))">Record it</button> }</td></tr>
                 }
             </tbody></table>
+            </div>
         </div>
     }
     <div class="bb-card">
@@ -40,7 +42,8 @@
         @if (data.Rows.Count == 0) { <p class="muted">Nothing recorded in the last 90 days.</p> }
         else
         {
-            <div style="overflow-x:auto;"><table class="bb">
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb">
                 <thead><tr><th>Delivery</th><th>Supplier</th><th>Problem</th><th class="right">Units</th><th>Found</th><th>Credit</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var r in data.Rows)
@@ -73,7 +76,8 @@
                         }
                     }
                 </tbody>
-            </table></div>
+            </table>
+            </div></div>
         }
     </div>
 }
@@ -87,10 +91,12 @@
     @if (_score.Count == 0) { <p class="muted">No deliveries in these days.</p> }
     else
     {
-        <div style="overflow-x:auto;"><table class="bb">
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb">
             <thead><tr><th>Supplier</th><th class="right">Deliveries</th><th class="right">Units listed</th><th class="right">Units arrived</th><th class="right">Deliveries with a problem</th><th class="right">Problems</th><th class="right">Days to arrive</th><th class="right">Credit asked</th><th class="right">Credited</th><th class="right">Claims open</th></tr></thead>
             <tbody>@foreach (var s in _score) { <tr><td>@s.Supplier</td><td class="right">@s.Deliveries</td><td class="right">@s.UnitsExpected</td><td class="right">@s.UnitsReceived</td><td class="right">@s.DeliveriesWithProblems</td><td class="right">@s.Problems</td><td class="right">@(s.AverageDaysToArrive?.ToString("0.0") ?? "—")</td><td class="right">@Money(s.Claimed)</td><td class="right">@Money(s.Credited)</td><td class="right">@s.ClaimsOpen</td></tr> }</tbody>
-        </table></div>
+        </table>
+        </div></div>
     }
 </div>
 

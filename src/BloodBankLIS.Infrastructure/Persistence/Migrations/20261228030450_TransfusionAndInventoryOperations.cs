@@ -138,7 +138,7 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "MtpPackDefinitions",
+                name: "MtpRoundPackDefinitions",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
@@ -159,7 +159,7 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_MtpPackDefinitions", x => x.Id);
+                    table.PrimaryKey("PK_MtpRoundPackDefinitions", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -556,8 +556,8 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                 column: "PatientId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_MtpPackDefinitions_Name",
-                table: "MtpPackDefinitions",
+                name: "IX_MtpRoundPackDefinitions_Name",
+                table: "MtpRoundPackDefinitions",
                 column: "Name",
                 unique: true);
 
@@ -603,7 +603,7 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                 name: "InventoryCountScans");
 
             migrationBuilder.DropTable(
-                name: "MtpPackDefinitions");
+                name: "MtpRoundPackDefinitions");
 
             migrationBuilder.DropTable(
                 name: "MtpRounds");

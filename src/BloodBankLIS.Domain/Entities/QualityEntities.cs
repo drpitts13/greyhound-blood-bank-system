@@ -17,43 +17,6 @@ public class DeviationTask : BaseEntity
     public string? CancelReason { get; set; }
 }
 
-public class EquipmentItem : BaseEntity
-{
-    public string AssetTag { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
-    public string? SerialNumber { get; set; }
-    public string? Location { get; set; }
-    public EquipmentStatus Status { get; set; } = EquipmentStatus.InService;
-    public string? StatusReason { get; set; }
-}
-
-/// <summary>Work an item needs again and again. The facility enters the interval.</summary>
-public class EquipmentTask : BaseEntity
-{
-    public long EquipmentId { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public int IntervalDays { get; set; }
-    public DateOnly NextDueOn { get; set; }
-    public bool IsActive { get; set; } = true;
-}
-
-/// <summary>Work done on an item. Rows are never edited.</summary>
-public class EquipmentServiceRecord : BaseEntity
-{
-    public long EquipmentId { get; set; }
-
-    /// <summary>Null for work that is not on a schedule, such as a repair.</summary>
-    public long? TaskId { get; set; }
-    public string Work { get; set; } = string.Empty;
-    public DateOnly PerformedOn { get; set; }
-    public string PerformedBy { get; set; } = string.Empty;
-    public bool Passed { get; set; }
-    public string? Reference { get; set; }
-    public string? Notes { get; set; }
-    public string RecordedBy { get; set; } = "system";
-    public DateTime RecordedUtc { get; set; }
-}
-
 /// <summary>Something staff are assessed on. The facility enters the list and how long each assessment lasts.</summary>
 public class CompetencyDefinition : BaseEntity
 {

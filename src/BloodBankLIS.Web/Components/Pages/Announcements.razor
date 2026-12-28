@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Announcements &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Announcements &middot; HemoCore</PageTitle>
 
 <div class="flex-between" style="margin-bottom:1rem;">
     <h1>Announcements</h1>
@@ -29,6 +29,7 @@
     else if (_rows.Count == 0) { <p class="muted">Nothing has been posted.</p> }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Announcement</th><th>Posted</th><th>Showing</th><th>Read by</th><th></th></tr></thead>
             <tbody>
@@ -46,6 +47,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 

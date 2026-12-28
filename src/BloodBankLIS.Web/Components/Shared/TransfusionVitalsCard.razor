@@ -6,6 +6,7 @@
     <Outcome Value="_fb" />
     @if (_rows.Count > 0)
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>When</th><th>Time</th><th>Temp &deg;C</th><th>Change</th><th>Pulse</th><th>BP</th><th>Resp</th><th>O&#8322; %</th><th>Note</th><th></th></tr></thead>
             <tbody>
@@ -29,6 +30,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
     <div class="form-row">
         <div class="field"><label>When</label><select @bind="_stage"><option value="@VitalStage.Before">Before</option><option value="@VitalStage.During">During</option><option value="@VitalStage.After">After</option></select></div>

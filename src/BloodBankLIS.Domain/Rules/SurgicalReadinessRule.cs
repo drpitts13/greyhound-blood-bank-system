@@ -3,7 +3,7 @@ using BloodBankLIS.Domain.Enums;
 namespace BloodBankLIS.Domain.Rules;
 
 /// <summary>
-/// What a planned case still needs (OCD-044): an accepted specimen that is still in date at the
+/// What a planned case still needs (OCD-101): an accepted specimen that is still in date at the
 /// case time, a verified antibody screen on that specimen, and the requested units allocated.
 /// </summary>
 public static class SurgicalReadinessRule

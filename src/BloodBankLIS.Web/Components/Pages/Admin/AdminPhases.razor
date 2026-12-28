@@ -8,8 +8,6 @@
 <div class="flex-between">
     <h1>Phase Definitions</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/subtests">Open Subtests</a>
-        <a class="btn btn-ghost" href="/admin/tests">Open Tests</a>
         @if (CanManage)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New phase</button>
@@ -17,10 +15,18 @@
     </div>
 </div>
 <p class="muted">Reaction phases (IS, 37°C, AHG, check cells) assigned to panel subtests and interpretation tables.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/subtests">Subtests</a> ·
+    <a href="/admin/tests">Tests</a>
+</p>
 <details class="bb-help">
     <summary>How it works</summary>
     <ul>
-        <li>The list keeps the phase code. A blank name stays Phase {id}. That label is not written onto the phase, and the edit form keeps the stored name.</li>
+        <li data-phases-help><strong>Add a phase</strong> for each reading your procedure has, such as room temperature, 4°C, enzyme-treated or PEG AHG. Put them in the order the bench reads them, since the antibody ID screen and crossmatch reactions use this order.</li>
+        <li><strong>Include in interpretation</strong> means the reactions at this phase count toward the result.</li>
+        <li><strong>Check cell</strong> marks a reading that confirms a negative at another phase. Choose that phase under <strong>Validates phase</strong>. A check cell does not count toward the interpretation.</li>
+        <li>To change what a phase means, deactivate it and add a new one, so earlier workups still show the phase they were read at.</li>
     </ul>
 </details>
 
@@ -42,6 +48,7 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Code</th><th>Name</th><th>Order</th><th>Interpretation</th><th>Check cell</th><th>Ver</th><th>Status</th><th></th></tr></thead>
             <tbody>
@@ -66,6 +73,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 
@@ -89,7 +97,15 @@
         @if (_editing.IsCheckCell)
         {
             <div class="field" style="margin-top:.6rem;"><label>Validates phase</label>
-                <input class="mono" @bind="_editing.ValidatesPhaseCode" placeholder="AHG" />
+                @* Loop 2 tick 59: chosen from the reading phases (it was typed, so a slip validated nothing). *@
+                <select @bind="_editing.ValidatesPhaseCode" data-validates-phase>
+                    <option value="">— choose —</option>
+                    @foreach (var phaseCode in ValidatesChoices)
+                    {
+                        var phase = _items.FirstOrDefault(p => p.Code == phaseCode && p.IsActive && !p.IsCheckCell);
+                        <option value="@phaseCode">@(phaseCode + (phase is null ? " (not an active reading phase)" : $" — {phase.Name}"))</option>
+                    }
+                </select>
             </div>
         }
 
@@ -126,6 +142,23 @@
 
 @code {
     private List<PhaseDefinitionDto> _items = new();
+
+    // Active phases that are read (not check cells), plus a saved code that is no longer one, so it is not lost.
+    private IEnumerable<string> ValidatesChoices
+    {
+        get
+        {
+            var codes = _items.Where(p => p.IsActive && !p.IsCheckCell && p.Id != _editId)
+                .OrderBy(p => p.SortOrder).Select(p => p.Code).ToList();
+            var saved = _editing?.ValidatesPhaseCode?.Trim();
+            if (!string.IsNullOrEmpty(saved) && !codes.Contains(saved))
+            {
+                codes.Add(saved);
+            }
+
+            return codes;
+        }
+    }
     private bool _loading = true;
     private bool _includeInactive = true;
     private string _filter = string.Empty;

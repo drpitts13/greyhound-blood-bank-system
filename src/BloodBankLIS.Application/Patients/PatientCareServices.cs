@@ -87,59 +87,16 @@ public sealed class ConsentService(IRepository<TransfusionConsent> consents, IRe
     }
 }
 
-// ---- Mother and newborn, cord blood ----
-
-public sealed record FamilyChartDto(long LinkId, long PatientId, string Mrn, string Name, string BloodType, IReadOnlyList<string> Antibodies, string LinkedBy);
-
-public sealed record FamilyDto(FamilyChartDto? Mother, IReadOnlyList<FamilyChartDto> Newborns);
-
-public sealed record LinkFamilyRequest(string MotherMrn);
+// ---- Cord blood ----
 
 public sealed record SaveCordWorkupRequest(long? SpecimenId, AboGroup Abo, RhType Rh, DatWorkupResult Dat, string? DatDetail, string? Comment);
 
 public sealed record CordWorkupDto(long Id, long? SpecimenId, string? AccessionNumber, AboGroup Abo, RhType Rh, DatWorkupResult Dat, string? DatDetail, string? Comment, DatElutionWorkupStatus Status, string RecordedBy, DateTime RecordedUtc, string? CompletedBy, DateTime? CompletedUtc, string? VoidedBy, string? VoidReason);
 
-public sealed class MaternalService(
-    IRepository<MaternalLink> links, IRepository<CordBloodWorkup> cords, IRepository<Patient> patients, IRepository<Specimen> specimens,
-    IRepository<PatientBloodTypeHistory> types, IRepository<AntibodyHistory> antibodies, IUnitOfWork unitOfWork, IClock clock, ICurrentUser user)
+public sealed class CordBloodService(
+    IRepository<CordBloodWorkup> cords, IRepository<Patient> patients, IRepository<Specimen> specimens,
+    IUnitOfWork unitOfWork, IClock clock, ICurrentUser user)
 {
-    public async Task<FamilyDto> GetAsync(long patientId, CancellationToken ct = default)
-    {
-        var mother = (await links.ListAsync(l => l.PatientId == patientId && l.EndedUtc == null, ct)).OrderBy(l => l.Id).LastOrDefault();
-        // A mother whose chart was merged is found through the chart that survived.
-        var merged = (await patients.ListAsync(p => p.MergedIntoPatientId == patientId, ct)).Select(p => p.Id).Append(patientId).ToList();
-        var newborns = await links.ListAsync(l => merged.Contains(l.MotherPatientId) && l.EndedUtc == null, ct);
-        var rows = new List<FamilyChartDto>();
-        foreach (var n in newborns.OrderBy(n => n.Id)) if (await MemberAsync(n, n.PatientId, ct) is { } m) rows.Add(m);
-        return new FamilyDto(mother is null ? null : await MemberAsync(mother, mother.MotherPatientId, ct), rows);
-    }
-
-    public async Task<OperationResult<MaternalLink>> LinkAsync(long newbornId, string? motherMrn, CancellationToken ct = default)
-    {
-        if (await CareGate.ProblemAsync(patients, newbornId, ct) is { } problem) return OperationResult<MaternalLink>.Fail(problem);
-        if (Optional.Text(motherMrn) is not { } mrn) return OperationResult<MaternalLink>.Fail("Enter the mother's record number.");
-        if (await patients.FirstOrDefaultAsync(p => p.MedicalRecordNumber == mrn, ct) is not { } mother) return OperationResult<MaternalLink>.Fail("No patient has that record number.");
-        if (await CareGate.ProblemAsync(patients, mother.Id, ct) is { } motherProblem) return OperationResult<MaternalLink>.Fail(motherProblem);
-        var newborn = (await patients.GetByIdAsync(newbornId, ct))!;
-        if (mother.Id == newbornId) return OperationResult<MaternalLink>.Fail("A patient cannot be their own mother.");
-        if (mother.DateOfBirth >= newborn.DateOfBirth) return OperationResult<MaternalLink>.Fail("The mother's birth date must be before the newborn's.");
-        if (await links.AnyAsync(l => l.PatientId == newbornId && l.EndedUtc == null, ct)) return OperationResult<MaternalLink>.Fail("This chart is already linked to a mother. End that link first.");
-        var row = new MaternalLink { PatientId = newbornId, MotherPatientId = mother.Id, LinkedBy = user.UserName };
-        await links.AddAsync(row, ct);
-        await unitOfWork.SaveChangesAsync(ct);
-        return OperationResult<MaternalLink>.Ok(row);
-    }
-
-    public async Task<OperationResult<MaternalLink>> UnlinkAsync(long id, string? reason, CancellationToken ct = default)
-    {
-        if (Optional.Text(reason) is not { } why) return OperationResult<MaternalLink>.Fail("A reason is required.");
-        if (await links.GetByIdAsync(id, ct) is not { EndedUtc: null } row) return OperationResult<MaternalLink>.Fail("Active link not found.");
-        (row.EndedUtc, row.EndedBy, row.EndReason) = (clock.UtcNow, user.UserName, why);
-        links.Update(row);
-        await unitOfWork.SaveChangesAsync(ct);
-        return OperationResult<MaternalLink>.Ok(row);
-    }
-
     public async Task<IReadOnlyList<CordWorkupDto>> ListCordAsync(long patientId, CancellationToken ct = default)
     {
         var rows = await cords.ListAsync(c => c.PatientId == patientId, ct);
@@ -183,15 +140,6 @@ public sealed class MaternalService(
         cords.Update(row);
         await unitOfWork.SaveChangesAsync(ct);
         return OperationResult<CordBloodWorkup>.Ok(row);
-    }
-
-    private async Task<FamilyChartDto?> MemberAsync(MaternalLink link, long patientId, CancellationToken ct)
-    {
-        var patient = await PatientMergeFollow.ResolveClinicalRecordAsync(patients, await patients.GetByIdAsync(patientId, ct), ct);
-        if (patient is null) return null;
-        var type = (await types.ListAsync(t => t.PatientId == patient.Id && t.IsCurrent, ct)).OrderBy(t => t.Id).LastOrDefault();
-        var found = (await antibodies.ListAsync(a => a.PatientId == patient.Id && a.IsActive, ct)).Select(a => a.AntibodySpecificity).Distinct(StringComparer.Ordinal).ToList();
-        return new FamilyChartDto(link.Id, patient.Id, patient.MedicalRecordNumber, $"{patient.LastName}, {patient.FirstName}", type?.BloodType.ToString() ?? "No type on file", found, link.LinkedBy);
     }
 }
 

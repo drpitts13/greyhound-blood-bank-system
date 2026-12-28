@@ -15,14 +15,6 @@ public enum DowntimeEntryStatus
     SetAside = 2
 }
 
-public enum OverrideSignOffOutcome
-{
-    Accepted = 0,
-
-    /// <summary>Opens a deviation.</summary>
-    NeedsFollowUp = 1
-}
-
 public enum HoldState
 {
     Current = 0,

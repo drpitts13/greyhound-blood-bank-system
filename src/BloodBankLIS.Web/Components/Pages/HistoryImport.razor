@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Import patient history &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Import patient history &middot; HemoCore</PageTitle>
 
 <div class="flex-between" style="margin-bottom:1rem;">
     <h1>Import patient history</h1>
@@ -51,6 +51,7 @@ else
         }
         else
         {
+            <div class="table-scroll">
             <table class="bb">
                 <thead>
                     <tr>
@@ -91,6 +92,7 @@ else
                     }
                 </tbody>
             </table>
+            </div>
             <Pager Skip="_page.Skip" Take="_page.Take" Total="_page.Total" OnPage="LoadAsync" />
             @if (Pending)
             {

@@ -96,22 +96,6 @@ public class PatientRecordTests : IClassFixture<SqliteContextFactory>
         Assert.Contains(expected, result.Error);
     }
 
-    [Fact]
-    public async Task Duplicates_AreListedUntilSomeoneSaysTheyAreDifferentPeople()
-    {
-        await using var c = _factory.Create();
-        var a = new Patient { MedicalRecordNumber = "DUP-1", LastName = "Quillon", FirstName = "Mara", DateOfBirth = new DateOnly(1981, 2, 3) };
-        var b = new Patient { MedicalRecordNumber = "DUP-2", LastName = "Quillon", FirstName = "Mara", DateOfBirth = new DateOnly(1981, 2, 3) };
-        c.Patients.AddRange(a, b);
-        await c.SaveChangesAsync();
-        var service = new DuplicatePatientService(new EfRepository<Patient>(c), new EfRepository<DuplicatePatientReview>(c), c, _factory.Clock, _factory.CurrentUser);
-
-        Assert.Contains(await service.FindAsync(), d => d.First.Id == a.Id && d.Second.Id == b.Id);
-        Assert.False((await service.MarkNotDuplicateAsync(new NotDuplicateRequest(b.Id, a.Id, " "))).Succeeded);
-        Assert.True((await service.MarkNotDuplicateAsync(new NotDuplicateRequest(b.Id, a.Id, "Twins"))).Succeeded);
-        Assert.DoesNotContain(await service.FindAsync(), d => d.First.Id == a.Id && d.Second.Id == b.Id);
-    }
-
     private PatientTransplantService Transplants(BloodBankDbContext c) =>
         new(new EfRepository<PatientTransplant>(c), new EfRepository<Patient>(c), c, _factory.Clock, _factory.CurrentUser);
 
@@ -143,68 +127,4 @@ public class PatientRecordTests : IClassFixture<SqliteContextFactory>
                 [new(new(AboGroup.O, RhType.Positive), new(AboGroup.A, RhType.Positive), TransplantPhase.Transition)],
                 new(AboGroup.A, RhType.Positive), ComponentClass.RedBloodCells))));
 
-    private sealed class CapturingRenderer : IAntibodyCardRenderer
-    {
-        public AntibodyCardModel? Model { get; private set; }
-
-        public byte[] ToPdf(AntibodyCardModel model)
-        {
-            Model = model;
-            return [1];
-        }
-    }
-
-    [Fact]
-    public async Task AntibodyCard_ShowsIdentifiedAntibodies_IncludingPast_ButNotSuspected()
-    {
-        await using var c = _factory.Create();
-        var p = new Patient { MedicalRecordNumber = "CARD-1", LastName = "Card", FirstName = "Pat", DateOfBirth = new DateOnly(1970, 1, 1) };
-        c.Patients.Add(p);
-        await c.SaveChangesAsync();
-        c.AntibodyHistory.Add(new AntibodyHistory { PatientId = p.Id, AntibodySpecificity = "anti-E", Status = AntibodyStatus.Suspected });
-        await c.SaveChangesAsync();
-        var renderer = new CapturingRenderer();
-        var service = new AntibodyCardService(
-            new EfRepository<Patient>(c), new EfRepository<AntibodyHistory>(c), new EfRepository<PatientBloodTypeHistory>(c),
-            new EfRepository<SpecialTransfusionRequirement>(c), renderer, new AuditWriter(c, _factory.Clock, _factory.CurrentUser),
-            c, _factory.Clock, _factory.CurrentUser);
-        Assert.False((await service.PrintAsync(p.Id)).Succeeded);
-
-        c.AntibodyHistory.AddRange(
-            new AntibodyHistory { PatientId = p.Id, AntibodySpecificity = "anti-C", Status = AntibodyStatus.Identified },
-            new AntibodyHistory { PatientId = p.Id, AntibodySpecificity = "anti-c", Status = AntibodyStatus.Identified, IsActive = false });
-        await c.SaveChangesAsync();
-
-        Assert.True((await service.PrintAsync(p.Id)).Succeeded);
-        Assert.Equal(2, renderer.Model!.Antibodies.Count);
-        Assert.Contains("anti-C", renderer.Model.Antibodies);
-        Assert.Contains(renderer.Model.Antibodies, a => a.StartsWith("anti-c (past", StringComparison.Ordinal));
-        Assert.True(await c.AuditEvents.AnyAsync(e => e.EntityType == nameof(Patient) && e.EntityId == p.Id && e.Reason == "Antibody card printed."));
-    }
-
-    [Fact]
-    public async Task Timeline_ListsNewestFirst_ForThisPatientOnly()
-    {
-        await using var c = _factory.Create();
-        var p = new Patient { MedicalRecordNumber = "TL-1", LastName = "Line", FirstName = "Tim", DateOfBirth = new DateOnly(1970, 1, 1) };
-        var other = new Patient { MedicalRecordNumber = "TL-2", LastName = "Line", FirstName = "Tom", DateOfBirth = new DateOnly(1950, 1, 1) };
-        c.Patients.AddRange(p, other);
-        await c.SaveChangesAsync();
-        c.Specimens.Add(new Specimen { PatientId = p.Id, AccessionNumber = "TL-S1", CollectedUtc = _factory.Clock.UtcNow.AddYears(-2) });
-        c.AntibodyHistory.AddRange(
-            new AntibodyHistory { PatientId = p.Id, AntibodySpecificity = "anti-K" },
-            new AntibodyHistory { PatientId = other.Id, AntibodySpecificity = "anti-Jka" });
-        await c.SaveChangesAsync();
-        var service = new PatientStoryService(
-            new EfRepository<Specimen>(c), new EfRepository<TestResult>(c), new EfRepository<Order>(c), new EfRepository<Crossmatch>(c),
-            new EfRepository<Issue>(c), new EfRepository<Return>(c), new EfRepository<TransfusionEvent>(c), new EfRepository<ReactionInvestigation>(c),
-            new EfRepository<AntibodyHistory>(c), new EfRepository<PatientBloodTypeHistory>(c), new EfRepository<SpecialTransfusionRequirement>(c),
-            new EfRepository<PatientTransplant>(c), new EfRepository<BloodUnit>(c));
-
-        var entries = await service.GetAsync(p.Id);
-
-        Assert.Equal(2, entries.Count);
-        Assert.Contains("anti-K", entries[0].Title);
-        Assert.Contains("TL-S1", entries[1].Title);
-    }
 }
