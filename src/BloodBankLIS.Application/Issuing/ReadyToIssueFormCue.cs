@@ -24,6 +24,7 @@ public static class ReadyToIssueFormCue
         Add(notices, row.SpecimenBlockReason);
         Add(notices, row.UnitBlockReason);
         Add(notices, row.OpenAntibodyWorkupNotice);
+        Add(notices, row.ConsentNotice);
         Add(notices, row.ReactionNotice);
         Add(notices, row.CrossmatchNotice);
         Add(notices, row.SpecialRequirementNotice);

@@ -150,6 +150,10 @@
                                 {
                                     <span class="badge badge-amber" title="@row.OpenAntibodyWorkupNotice">Open ABID</span>
                                 }
+                                @if (!string.IsNullOrWhiteSpace(row.ConsentNotice))
+                                {
+                                    <span class="badge badge-amber" title="@row.ConsentNotice">Consent</span>
+                                }
                                 @if (!string.IsNullOrWhiteSpace(row.ReactionNotice))
                                 {
                                     <span class="badge badge-amber" title="@row.ReactionNotice">Reaction</span>

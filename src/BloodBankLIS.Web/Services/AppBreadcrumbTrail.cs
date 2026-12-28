@@ -10,6 +10,8 @@ public static class AppBreadcrumbTrail
         ["account/security"] = "Password and Sessions",
         ["tasks"] = "Tasks",
         ["announcements"] = "Announcements",
+        ["care-plans"] = "Transfusion plans",
+        ["specimen-follow-up"] = "Specimen follow-up",
         ["patients"] = "Patients",
         ["test-worklist"] = "Test Worklist",
         ["antibody-id"] = "Antibody ID",
@@ -91,6 +93,7 @@ public static class AppBreadcrumbTrail
         ["tests"] = "Tests",
         ["test-history"] = "Test History",
         ["dat-elution"] = "DAT / Elution",
+        ["care"] = "Care",
         ["products"] = "Products",
         ["history"] = "Product History"
     };

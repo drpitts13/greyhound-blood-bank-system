@@ -221,6 +221,26 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
 
     public DbSet<AccessKey> AccessKeys => Set<AccessKey>();
 
+    public DbSet<TransfusionConsent> TransfusionConsents => Set<TransfusionConsent>();
+
+    public DbSet<MaternalLink> MaternalLinks => Set<MaternalLink>();
+
+    public DbSet<CordBloodWorkup> CordBloodWorkups => Set<CordBloodWorkup>();
+
+    public DbSet<GenotypeReport> GenotypeReports => Set<GenotypeReport>();
+
+    public DbSet<GenotypeFinding> GenotypeFindings => Set<GenotypeFinding>();
+
+    public DbSet<PlateletResponse> PlateletResponses => Set<PlateletResponse>();
+
+    public DbSet<PatientLabValue> PatientLabValues => Set<PatientLabValue>();
+
+    public DbSet<TransfusionCarePlan> TransfusionCarePlans => Set<TransfusionCarePlan>();
+
+    public DbSet<AdsorptionWorkup> AdsorptionWorkups => Set<AdsorptionWorkup>();
+
+    public DbSet<SpecimenRejection> SpecimenRejections => Set<SpecimenRejection>();
+
     public DbSet<AuditChainCheck> AuditChainChecks => Set<AuditChainCheck>();
 
     public DbSet<DerivativeDispense> DerivativeDispenses => Set<DerivativeDispense>();

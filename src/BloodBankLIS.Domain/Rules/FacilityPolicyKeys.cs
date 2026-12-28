@@ -87,6 +87,12 @@ public static class FacilityPolicyKeys
     public const string DueSoonDays = "Quality.DueSoonDays";
     public const string DowntimePacketHours = "Quality.DowntimePacketHours";
     public const string TimeZone = "Facility.TimeZone";
+    public const string ConsentWarnWhenMissing = "Consent.WarnWhenMissing";
+    public const string PlateletEarlyMinutes = "Platelet.EarlyCountMinutes";
+    public const string PlateletEarlyCutoff = "Platelet.EarlyCciCutoff";
+    public const string PlateletLaterCutoff = "Platelet.LaterCciCutoff";
+    public const string LabValueCodes = "Interfaces.LabValueCodes";
+    public const string SpecimenExpiringHours = "Specimen.ExpiringNoticeHours";
     public const string PasswordMinLength = "Security.PasswordMinLength";
     public const string AuditCheckHours = "Security.AuditCheckHours";
     public const string InterfaceQueueAlertMinutes = "Interfaces.QueueAlertMinutes";

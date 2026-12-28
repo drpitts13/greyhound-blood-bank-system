@@ -27,6 +27,7 @@ public sealed class SpecimenService
     private readonly IRepository<Patient> _patients;
     private readonly IRepository<SpecimenTypeDefinition> _specimenTypes;
     private readonly IRepository<TransfusionEvent>? _transfusions;
+    private readonly IRepository<SpecimenRejection>? _rejections;
     private readonly FacilityPolicyService? _policy;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IClock _clock;
@@ -54,8 +55,10 @@ public sealed class SpecimenService
         IRepository<AntibodyIdentificationFinding>? antibodyFindings = null,
         IRepository<ExceptionDefinition>? exceptionDefinitions = null,
         IRepository<Override>? overrides = null,
-        AntibodyScreenCompatLoader? antibodyScreen = null)
+        AntibodyScreenCompatLoader? antibodyScreen = null,
+        IRepository<SpecimenRejection>? rejections = null)
     {
+        _rejections = rejections;
         _specimens = specimens;
         _patients = patients;
         _specimenTypes = specimenTypes;
@@ -444,8 +447,19 @@ public sealed class SpecimenService
 
         var previousStatus = specimen.Status;
         specimen.Status = SpecimenStatus.Rejected;
-        specimen.RejectionReason = reason;
+        specimen.RejectionReason = reason.Trim();
         _specimens.Update(specimen);
+        if (_rejections is not null)
+        {
+            await _rejections.AddAsync(new SpecimenRejection
+            {
+                PatientId = specimen.PatientId,
+                SpecimenId = specimen.Id,
+                Reason = specimen.RejectionReason,
+                RejectedUtc = _clock.UtcNow,
+                RejectedBy = _currentUser?.UserName ?? "system"
+            }, ct);
+        }
         _audit?.Record(
             AuditEventType.Specimen,
             nameof(Specimen),

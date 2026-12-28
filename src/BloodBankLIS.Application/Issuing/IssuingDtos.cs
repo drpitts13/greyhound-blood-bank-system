@@ -289,7 +289,8 @@ public sealed record ReadyToIssueWorkItemDto(
     string? UnitBloodType = null,
     DateTime? CrossmatchExpiresUtc = null,
     string? StorageLocationName = null,
-    string? SpecimenAccession = null);
+    string? SpecimenAccession = null,
+    string? ConsentNotice = null);
 
 public sealed record SecondAboWorkItemDto(
     long PatientId,

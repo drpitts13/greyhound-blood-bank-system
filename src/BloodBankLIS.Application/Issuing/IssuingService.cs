@@ -65,6 +65,7 @@ public sealed class IssuingService
     private readonly IRepository<ProductAboCompatibility>? _aboCompatibilities;
     private readonly IRepository<ProductRhCompatibility>? _rhCompatibilities;
     private readonly IRepository<PatientTransplant>? _transplants;
+    private readonly ConsentService? _consents;
 
     public IssuingService(
         IInventoryRepository inventory,
@@ -106,7 +107,8 @@ public sealed class IssuingService
         ElectronicCrossmatchEligibilityService? electronicCrossmatch = null,
         IRepository<ProductAboCompatibility>? aboCompatibilities = null,
         IRepository<ProductRhCompatibility>? rhCompatibilities = null,
-        IRepository<PatientTransplant>? transplants = null)
+        IRepository<PatientTransplant>? transplants = null,
+        ConsentService? consents = null)
     {
         _inventory = inventory;
         _issues = issues;
@@ -148,6 +150,7 @@ public sealed class IssuingService
         _aboCompatibilities = aboCompatibilities;
         _rhCompatibilities = rhCompatibilities;
         _transplants = transplants;
+        _consents = consents;
     }
 
     public async Task<EvaluationResult<Issue>> IssueUnitAsync(IssueUnitRequest request, CancellationToken ct = default)
@@ -767,6 +770,7 @@ public sealed class IssuingService
         var xms = await _crossmatches.ListAsync(
             x => patientIds.Contains(x.PatientId), ct);
         var openWorkupPatientIds = await OpenAntibodyWorkupPatientIdsAsync(patientIds, ct);
+        var consentNotice = _consents is null ? null : await _consents.ReaderAsync(patientIds, ct);
         var reactionPatientIds = (await _transfusions.ListAsync(
                 t => patientIds.Contains(t.PatientId) && t.ReactionSuspected, ct))
             .Select(t => t.PatientId)
@@ -890,7 +894,8 @@ public sealed class IssuingService
                     unitCrossmatches.Select(x => (x.Result, x.ExpiresUtc)),
                     now),
                 await StorageLocationNameAsync(unit?.CurrentLocationId, storageLocationNames, ct),
-                specimen?.AccessionNumber));
+                specimen?.AccessionNumber,
+                consentNotice?.Invoke(allocation.PatientId, unit?.ProductType?.ComponentClass)));
         }
 
         return items;

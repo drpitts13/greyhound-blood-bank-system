@@ -20,12 +20,33 @@ public sealed class PatientLinkedTables
         IRepository<TransfusionVital> vitals,
         IRepository<DerivativeDispense> derivatives,
         IRepository<RecordNote>? notes = null,
-        IRepository<RecordFile>? files = null)
+        IRepository<RecordFile>? files = null,
+        IRepository<TransfusionConsent>? consents = null,
+        IRepository<MaternalLink>? maternalLinks = null,
+        IRepository<CordBloodWorkup>? cordWorkups = null,
+        IRepository<GenotypeReport>? genotypes = null,
+        IRepository<PlateletResponse>? plateletResponses = null,
+        IRepository<PatientLabValue>? labValues = null,
+        IRepository<TransfusionCarePlan>? carePlans = null,
+        IRepository<AdsorptionWorkup>? adsorptions = null,
+        IRepository<SpecimenRejection>? specimenRejections = null)
     {
         _tables = new ITable[] 
         {
             For(titers), For(sendOuts), For(notices), For(surgicalCases), For(mtpEvents), For(pickups), For(vitals), For(derivatives)
-        }.Concat(notes is null ? [] : [ForLinked(notes)]).Concat(files is null ? [] : [ForLinked(files)]).ToDictionary(t => t.Name, StringComparer.Ordinal);
+        }
+        .Concat(notes is null ? [] : [ForLinked(notes)])
+        .Concat(files is null ? [] : [ForLinked(files)])
+        .Concat(Maybe(consents))
+        .Concat(Maybe(maternalLinks))
+        .Concat(Maybe(cordWorkups))
+        .Concat(Maybe(genotypes))
+        .Concat(Maybe(plateletResponses))
+        .Concat(Maybe(labValues))
+        .Concat(Maybe(carePlans))
+        .Concat(Maybe(adsorptions))
+        .Concat(Maybe(specimenRejections))
+        .ToDictionary(t => t.Name, StringComparer.Ordinal);
     }
 
     public bool Handles(string entityType) => _tables.ContainsKey(entityType);
@@ -50,6 +71,8 @@ public sealed class PatientLinkedTables
         _tables[entityType].AssignAsync(id, patientId, ct);
 
     private static ITable For<T>(IRepository<T> repository) where T : BaseEntity, IPatientOwned => new Table<T>(repository);
+
+    private static ITable[] Maybe<T>(IRepository<T>? repository) where T : BaseEntity, IPatientOwned => repository is null ? [] : [For(repository)];
 
     private static ITable ForLinked<T>(IRepository<T> repository) where T : BaseEntity, IRecordLinked => new LinkedTable<T>(repository);
 

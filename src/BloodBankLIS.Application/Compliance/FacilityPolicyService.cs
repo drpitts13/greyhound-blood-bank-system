@@ -27,6 +27,9 @@ public sealed class FacilityPolicyService
         return row is not null && bool.TryParse(row.Value, out var parsed) ? parsed : defaultValue;
     }
 
+    public async Task<string> GetTextAsync(string key, string defaultValue, CancellationToken ct = default) =>
+        (await _settings.FirstOrDefaultAsync(s => s.Key == key, ct))?.Value ?? defaultValue;
+
     public Task<int> GetSpecimenAlloHoursAsync(CancellationToken ct = default) =>
         GetIntAsync(FacilityPolicyKeys.SpecimenAlloimmunizationHours, SpecimenValidityPolicy.DefaultAlloimmunizationRiskHours, ct);
 

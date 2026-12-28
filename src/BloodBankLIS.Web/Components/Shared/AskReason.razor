@@ -1,0 +1,18 @@
+@* A one-line reason with a confirm button, shown in place of the button that asked for it. *@
+<div class="flex gap" data-scroll-on-show style="flex-wrap:wrap;align-items:flex-end;margin:.5rem 0;">
+    <div class="field" style="flex:1 1 16rem;margin:0;"><label>@Label</label><input @bind="_text" @bind:event="oninput" maxlength="@MaxLength" /></div>
+    <button type="button" class="btn @(Danger ? "btn-danger" : "btn-primary") btn-sm" disabled="@(Busy || string.IsNullOrWhiteSpace(_text))" @onclick="() => OnConfirm.InvokeAsync(_text.Trim())">@Confirm</button>
+    <button type="button" class="btn btn-secondary btn-sm" @onclick="OnCancel">Cancel</button>
+</div>
+
+@code {
+    private string _text = string.Empty;
+
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public string Confirm { get; set; } = "End it";
+    [Parameter] public bool Danger { get; set; } = true;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public int MaxLength { get; set; } = 500;
+    [Parameter] public EventCallback<string> OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+}

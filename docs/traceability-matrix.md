@@ -494,6 +494,15 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-455 / FRS-BB-490 | Teamwork: Keep tasks with due dates | PR-004 | TEST-BB-345 | Integration |  |
 | URS-BB-456 / FRS-BB-491 | Teamwork: Keep files with patients, send-outs, deviations, and equipment | PR-004 | TEST-BB-346 | Integration |  |
 | URS-BB-457 / FRS-BB-492 | Wall display: Show waiting work on a lab wall screen without patient names | PR-004 | TEST-BB-347 | API |  |
+| URS-BB-458 / FRS-BB-493 | Consent: Record transfusion consent and refusal and show them when units are reserved and issued | PR-004 | TEST-BB-348 | Integration | OCD-050 |
+| URS-BB-459 / FRS-BB-494 | Mother and newborn: Link a newborn to the mother and keep cord blood tests | PR-004 | TEST-BB-349 | Integration |  |
+| URS-BB-460 / FRS-BB-495 | Genotype: Enter a red cell genotype report and add it to the antigen profile after review | PR-004 | TEST-BB-350 | Integration |  |
+| URS-BB-461 / FRS-BB-496 | Platelet response: Calculate platelet response and show its trend | PR-004 | TEST-BB-351 | Integration | OCD-051 |
+| URS-BB-462 / FRS-BB-497 | Laboratory values: Show laboratory values beside orders | PR-004 | TEST-BB-352 | Integration | OCD-052 |
+| URS-BB-463 / FRS-BB-498 | Transfusion plans: Keep standing transfusion plans and list who is due | PR-004 | TEST-BB-353 | Integration |  |
+| URS-BB-464 / FRS-BB-499 | Adsorption: Record adsorptions beside DAT and elution work | PR-004 | TEST-BB-354 | Integration |  |
+| URS-BB-465 / FRS-BB-500 | Specimen follow-up: Follow rejected specimens until a new one arrives and report why they were rejected | PR-004 | TEST-BB-355 | Integration |  |
+| URS-BB-466 / FRS-BB-501 | Specimen follow-up: Warn about specimens expiring while units are held or orders are open | PR-004 | TEST-BB-356 | Integration | OCD-053 |
 
 Citations support validation evidence. They are **not** a claim that this software is AABB-accredited or FDA-cleared.
 

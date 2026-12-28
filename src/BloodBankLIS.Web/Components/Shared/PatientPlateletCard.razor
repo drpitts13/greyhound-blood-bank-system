@@ -1,0 +1,127 @@
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<div class="bb-card">
+    <div class="bb-card-title">
+        <h3>Platelet response</h3>
+        @if (CanWrite && !_open) { <button type="button" class="btn btn-secondary btn-sm" @onclick="Begin">Record counts</button> }
+    </div>
+    <Outcome Value="_fb" />
+    @if (_open)
+    {
+        <div data-scroll-on-show>
+            @if (_sheet.Transfusions.Count > 0)
+            {
+                <div class="field"><label>Platelets given in the last 30 days</label>
+                    <select @onchange="e => Pick(long.Parse(e.Value!.ToString()!))"><option value="0">Not listed, type it in</option>
+                        @foreach (var t in _sheet.Transfusions) { <option value="@t.TransfusionEventId">@t.UnitNumber, ended @t.EndedUtc.FacilityText()</option> }
+                    </select>
+                </div>
+            }
+            <div class="form-row">
+                <div class="field"><label>Unit number (optional)</label><input @bind="_unit" maxlength="50" /></div>
+                <div class="field"><label>Transfusion ended</label><input type="datetime-local" @bind="_ended" /></div>
+                <div class="field"><label>Count before (10⁹/L)</label><input type="number" step="any" min="0" @bind="_before" @bind:event="oninput" /></div>
+                <div class="field"><label>Count after (10⁹/L)</label><input type="number" step="any" min="0" @bind="_after" @bind:event="oninput" /></div>
+                <div class="field"><label>Count after taken</label><input type="datetime-local" @bind="_afterAt" /></div>
+                <div class="field"><label>Body surface area (m²)</label><input type="number" step="0.01" @bind="_bsa" @bind:event="oninput" /></div>
+                <div class="field"><label>Platelets given (10¹¹)</label><input type="number" step="0.1" @bind="_dose" @bind:event="oninput" /></div>
+            </div>
+            @if (Ready) { <p>Corrected count increment: <strong>@PlateletResponseRule.Cci(_before!.Value, _after!.Value, _bsa!.Value, _dose!.Value).ToString("N0")</strong></p> }
+            <div class="field"><label>Comment (optional)</label><input @bind="_comment" maxlength="500" /></div>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || !Ready)" @onclick="SaveAsync">Save</button>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _open = false">Cancel</button>
+        </div>
+    }
+    @{ var rows = _sheet.Responses; var live = rows.Where(r => !r.IsVoided).Reverse().ToList(); }
+    @if (rows.Count == 0 && !_open) { <p class="muted">No counts recorded.</p> }
+    @if (live.Count > 1)
+    {
+        <TrendChart Label="Corrected count increment after each platelet transfusion" WholeNumbers="true"
+            Points="@live.Select(r => new TrendChart.Point(r.TransfusedUtc.FacilityDay()[5..], Math.Max(0, r.Cci), $"{r.TransfusedUtc.FacilityText()}: {r.Cci:N0}", r.Poor == true)).ToList()" />
+    }
+    @if (rows.Count > 0)
+    {
+        <div style="overflow-x:auto;"><table class="bb">
+            <thead><tr><th>Transfused</th><th class="right">Before</th><th class="right">After</th><th>Taken after</th><th class="right">CCI</th><th>Response</th><th>Comment</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var r in rows)
+                {
+                    <tr @key="r.Id" style="@(r.IsVoided ? "opacity:.6;" : null)">
+                        <td class="nowrap">@r.TransfusedUtc.FacilityText()<span class="sub mono">@r.UnitNumber</span></td>
+                        <td class="right">@r.CountBefore.ToString("0.##")</td>
+                        <td class="right">@r.CountAfter.ToString("0.##")</td>
+                        <td class="nowrap">@Span(r.AfterUtc - r.TransfusedUtc)<span class="sub">@(r.Early ? "Early count" : "Later count")</span></td>
+                        <td class="right"><strong>@r.Cci.ToString("N0")</strong></td>
+                        <td>@if (r.IsVoided) { <span class="badge badge-gray">Voided</span> } else if (r.Poor == true) { <span class="badge badge-red">Poor</span> } else if (r.Poor == false) { <span class="badge badge-green">Above cutoff</span> } else { <span class="muted">No cutoff set</span> }</td>
+                        <td>@(r.VoidReason ?? r.Comment)<span class="sub">@r.RecordedBy</span></td>
+                        <td class="right">@if (!r.IsVoided && CanWrite) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _ask = r.Id">Void</button> }</td>
+                    </tr>
+                    @if (_ask == r.Id)
+                    {
+                        <tr><td colspan="8"><AskReason Label="Why is this record wrong?" Confirm="Void it" Busy="_busy" OnConfirm="t => ActAsync(Api.VoidPlateletResponseAsync(r.Id, t), Voided)" OnCancel="() => _ask = null" /></td></tr>
+                    }
+                }
+            </tbody>
+        </table></div>
+        <p class="muted">CCI is the rise per microliter × body surface area ÷ platelets given (10¹¹). @(_sheet.HasCutoffs ? "Poor means below the cutoff in Facility Policies." : "Nothing is marked poor until the facility enters its cutoffs in Facility Policies.")</p>
+    }
+</div>
+
+@code {
+    private Feedback? _fb;
+    private bool _busy, _open;
+    private long _loadedFor;
+    private long? _ask;
+
+    [Parameter, EditorRequired] public long PatientId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor == PatientId) return;
+        _loadedFor = PatientId;
+        await LoadAsync();
+    }
+
+    private async Task ActAsync(Task<ApiResult<object>> call, string done)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = r.ToFeedback(done);
+        if (!r.Succeeded) return;
+        (_open, _ask) = (false, null);
+        await LoadAsync();
+    }
+
+    private const string Voided = "Record voided.";
+    private PlateletSheetDto _sheet = new([], [], false, 60);
+    private long? _event;
+    private string? _unit, _comment;
+    private DateTime _ended, _afterAt;
+    private decimal? _before, _after, _bsa, _dose;
+
+    private bool CanWrite => Session.Has(PermissionCodes.ResultEnter);
+    private bool Ready => _before is >= 0 && _after is >= 0 && _bsa is > 0 && _dose is > 0;
+
+    private static string Span(TimeSpan t) => t.TotalHours < 2 ? $"{t.TotalMinutes:0} min" : $"{t.TotalHours:0.#} h";
+
+    private async Task LoadAsync() => _sheet = (await Api.GetPlateletResponsesAsync(PatientId)).Value ?? _sheet;
+
+    private void Begin()
+    {
+        var now = FacilityTime.NowMinute(DateTime.UtcNow);
+        (_open, _fb, _event, _unit, _comment, _ended, _afterAt, _before, _after, _dose) = (true, null, null, null, null, now.AddHours(-1), now, null, null, null);
+        // Body surface area seldom changes between units, so the last one is offered.
+        _bsa = _sheet.Responses.FirstOrDefault(r => !r.IsVoided)?.BodySurfaceArea;
+    }
+
+    private void Pick(long id)
+    {
+        if (_sheet.Transfusions.FirstOrDefault(t => t.TransfusionEventId == id) is not { } t) { _event = null; return; }
+        (_event, _unit, _ended, _before, _after) = (id, t.UnitNumber, FacilityTime.ToLocal(t.EndedUtc), t.SuggestedBefore, t.SuggestedAfter);
+        if (t.SuggestedAfterUtc is DateTime taken) _afterAt = FacilityTime.ToLocal(taken);
+    }
+
+    private Task SaveAsync() => ActAsync(Api.AddPlateletResponseAsync(PatientId, new SavePlateletResponseRequest(_event, _unit, FacilityTime.ToUtc(_ended), _before!.Value, _after!.Value, FacilityTime.ToUtc(_afterAt), _bsa!.Value, _dose!.Value, _comment)), "Counts saved.");
+}

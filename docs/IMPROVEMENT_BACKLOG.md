@@ -85,15 +85,15 @@ The product owner picked all 50 on 2026-12-28. Status values and the "Decision" 
 | 57 | Everyday use | Wall display for the lab: urgent orders, pickups, coolers, and overdue work, without patient names | M | Done |
 | 58 | Everyday use | Sound and color feedback when a scan is accepted or refused | S | Done |
 | 59 | Everyday use | Tablet layout with large targets for scanning at the refrigerator | M | Done |
-| 60 | Patient | Transfusion consent and refusal record, shown at allocation and issue (Decision) | M | Picked |
-| 61 | Patient | Link mother and newborn charts, with a cord blood workup | L | Picked |
-| 62 | Patient | Red cell genotype results that feed the antigen profile, with review | M | Picked |
-| 63 | Patient | Platelet response: before and after counts, corrected count increment, and trend (Decision) | M | Picked |
-| 64 | Patient | Laboratory values from HL7, such as hemoglobin and platelets, shown beside the order | M | Picked |
-| 65 | Patient | Care plan for patients with long-term transfusion needs: products, schedule, and next due date | M | Picked |
-| 66 | Testing | Adsorption workup alongside the DAT and elution workup | M | Picked |
-| 67 | Testing | Specimen rejection report by reason, location, and collector, with recollection follow-up | S | Picked |
-| 68 | Testing | List of specimens about to expire for patients who still have units held or orders open | S | Picked |
+| 60 | Patient | Transfusion consent and refusal record, shown at allocation and issue (Decision) | M | Done |
+| 61 | Patient | Link mother and newborn charts, with a cord blood workup | L | Done |
+| 62 | Patient | Red cell genotype results that feed the antigen profile, with review | M | Done |
+| 63 | Patient | Platelet response: before and after counts, corrected count increment, and trend (Decision) | M | Done |
+| 64 | Patient | Laboratory values from HL7, such as hemoglobin and platelets, shown beside the order | M | Done |
+| 65 | Patient | Care plan for patients with long-term transfusion needs: products, schedule, and next due date | M | Done |
+| 66 | Testing | Adsorption workup alongside the DAT and elution workup | M | Done |
+| 67 | Testing | Specimen rejection report by reason, location, and collector, with recollection follow-up | S | Done |
+| 68 | Testing | List of specimens about to expire for patients who still have units held or orders open | S | Done |
 | 69 | Issue | Enter downtime paper records in one guided pass: issues, returns, and transfusions, with a reconciliation list | L | Picked |
 | 70 | Issue | Product preparation board: thaw, wash, irradiate, and divide requests with timers and ready times | M | Picked |
 | 71 | Issue | Read-only status page for wards: specimen, crossmatch, and units ready | M | Picked |

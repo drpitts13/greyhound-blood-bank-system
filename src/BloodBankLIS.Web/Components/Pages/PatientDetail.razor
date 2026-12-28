@@ -61,6 +61,7 @@ else
         OnUnmerge="UnmergeAsync" />
 
     <RecordNotes Kind="RecordKind.Patient" RecordId="Id" />
+    <ConsentNotice PatientId="Id" Version="_consentVersion" />
     <PatientWorkflowRibbon Steps="WorkflowSteps" OnStepSelected="OpenWorkflowStepAsync" />
     <PatientChartTabBar Current="_tab" OnSelect="SelectTab" />
 
@@ -115,6 +116,7 @@ else
             OnCancelDeactivateAb="CancelDeactivate"
             OnAddAntibody="AddAntibodyAsync"
             OnSaveAntigen="SaveAntigenProfileAsync" />
+        <PatientGenotypeCard PatientId="Id" Catalog="_bloodAttributeCatalog" OnAccepted="LoadAsync" />
         <PatientTransplantCard PatientId="Id" />
         <div class="bb-card"><RecordFiles Kind="RecordKind.Patient" RecordId="Id" /></div>
     }
@@ -142,6 +144,7 @@ else
 
     @if (_tab == "orders")
     {
+        <PatientLabValuesCard PatientId="Id" Compact="true" />
         @if (_deltaFromOrders && _deltaOverrideResultId is not null)
         {
             <div class="bb-card" style="background:var(--bb-warn-soft);margin:.5rem 0;border:1px solid var(--bb-warn-line);">
@@ -322,6 +325,21 @@ else
             Rows="FilteredTestHistory"
             OnRefresh="LoadTestHistoryAsync" />
         <PatientTiterCard PatientId="Id" Specimens="_specimens" Antibodies="_antibodyHistory.Select(a => a.AntibodySpecificity).ToList()" />
+    }
+
+    @if (_tab == "dat-elution")
+    {
+        <PatientDatElutionCard PatientId="Id" Specimens="_specimens" />
+        <PatientAdsorptionCard PatientId="Id" Specimens="_specimens" />
+    }
+
+    @if (_tab == "care")
+    {
+        <PatientCarePlanCard PatientId="Id" />
+        <PatientConsentCard PatientId="Id" OnChanged="() => _consentVersion++" />
+        <PatientLabValuesCard PatientId="Id" />
+        <PatientPlateletCard PatientId="Id" />
+        <PatientFamilyCard PatientId="Id" Specimens="_specimens" />
     }
 
     @if (_tab == "products")
@@ -645,6 +663,7 @@ else
     private Feedback? _accessionFb;
     private long? _rejectId;
     private string _rejectReason = string.Empty;
+    private int _consentVersion;
     private long? _editId;
     private long? _relabelId;
     private string _relabelBarcode = string.Empty;
@@ -762,7 +781,7 @@ else
 
     private static readonly HashSet<string> KnownTabs = new(StringComparer.OrdinalIgnoreCase)
     {
-        "overview", "visits", "orders", "specimens", "tests", "test-history", "dat-elution", "products", "history", "timeline"
+        "overview", "visits", "orders", "specimens", "tests", "test-history", "dat-elution", "care", "products", "history", "timeline"
     };
 
     private string? _appliedTabQuery;

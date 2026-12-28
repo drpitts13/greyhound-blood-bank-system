@@ -150,6 +150,14 @@ public static class DependencyInjection
         services.AddScoped<RecordFileService>();
         services.AddScoped<AccessKeyService>();
         services.AddScoped<WallService>();
+        services.AddScoped<ConsentService>();
+        services.AddScoped<MaternalService>();
+        services.AddScoped<GenotypeService>();
+        services.AddScoped<LabValueService>();
+        services.AddScoped<PlateletResponseService>();
+        services.AddScoped<CarePlanService>();
+        services.AddScoped<AdsorptionService>();
+        services.AddScoped<SpecimenFollowUpService>();
         services.AddScoped<AuditChainService>();
         services.AddScoped<IDiscardReader, DiscardReader>();
         services.AddScoped<IStoredReportStore, StoredReportStore>();

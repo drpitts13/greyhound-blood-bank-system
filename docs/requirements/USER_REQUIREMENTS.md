@@ -463,3 +463,12 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-455 | Keep tasks with due dates | P7 | FRS-BB-490 |
 | URS-BB-456 | Keep files with patients, send-outs, deviations, and equipment | P7 | FRS-BB-491 |
 | URS-BB-457 | Show waiting work on a lab wall screen without patient names | P7 | FRS-BB-492 |
+| URS-BB-458 | Record transfusion consent and refusal and show them when units are reserved and issued | P7 | FRS-BB-493 |
+| URS-BB-459 | Link a newborn to the mother and keep cord blood tests | P7 | FRS-BB-494 |
+| URS-BB-460 | Enter a red cell genotype report and add it to the antigen profile after review | P7 | FRS-BB-495 |
+| URS-BB-461 | Calculate platelet response and show its trend | P7 | FRS-BB-496 |
+| URS-BB-462 | Show laboratory values beside orders | P7 | FRS-BB-497 |
+| URS-BB-463 | Keep standing transfusion plans and list who is due | P7 | FRS-BB-498 |
+| URS-BB-464 | Record adsorptions beside DAT and elution work | P7 | FRS-BB-499 |
+| URS-BB-465 | Follow rejected specimens until a new one arrives and report why they were rejected | P7 | FRS-BB-500 |
+| URS-BB-466 | Warn about specimens expiring while units are held or orders are open | P7 | FRS-BB-501 |

@@ -141,7 +141,7 @@ else
     private static IEnumerable<string> Notices(ReadyToIssueWorkItemDto r)
     {
         if (r.NeedsSecondAbo) yield return "The patient needs a second ABO/Rh.";
-        foreach (var n in new[] { r.SpecimenBlocksIssue ? r.SpecimenBlockReason : null, r.UnitBlockReason, r.CrossmatchBlocksRoutineIssue ? r.CrossmatchNotice : null, r.SpecialRequirementNotice, r.AntigenNotice, r.AboRhDiscrepancyNotice, r.OpenAntibodyWorkupNotice, r.ReactionNotice, r.DonationRestrictionNotice })
+        foreach (var n in new[] { r.ConsentNotice, r.SpecimenBlocksIssue ? r.SpecimenBlockReason : null, r.UnitBlockReason, r.CrossmatchBlocksRoutineIssue ? r.CrossmatchNotice : null, r.SpecialRequirementNotice, r.AntigenNotice, r.AboRhDiscrepancyNotice, r.OpenAntibodyWorkupNotice, r.ReactionNotice, r.DonationRestrictionNotice })
         {
             if (!string.IsNullOrWhiteSpace(n)) yield return n;
         }

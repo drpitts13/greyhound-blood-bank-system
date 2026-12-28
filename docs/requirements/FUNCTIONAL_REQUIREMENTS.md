@@ -461,3 +461,12 @@
 | FRS-BB-490 | A task has a person, a day, and an optional page in this system; a late one raises an alert | URS-BB-455 | PR-004 | TEST-BB-345 |
 | FRS-BB-491 | Allowed types up to 10 MB; opening is audited; removal needs a reason and keeps the file | URS-BB-456 | PR-004 | TEST-BB-346 |
 | FRS-BB-492 | `/wall` shows urgent work with no name or MRN; it needs a revocable key that opens nothing else | URS-BB-457 | PR-004 | TEST-BB-347 |
+| FRS-BB-493 | A refusal always shows; a missing consent shows when the facility wants it; neither blocks | URS-BB-458 | PR-004 | TEST-BB-348 |
+| FRS-BB-494 | Each chart shows the other blood type and antibodies; cord tests do not post a blood type | URS-BB-459 | PR-004 | TEST-BB-349 |
+| FRS-BB-495 | A second person accepts; an antigen already on file with the opposite result is not changed | URS-BB-460 | PR-004 | TEST-BB-350 |
+| FRS-BB-496 | CCI from counts, surface area, and platelets given; marked poor only against facility cutoffs | URS-BB-461 | PR-004 | TEST-BB-351 |
+| FRS-BB-497 | Final values with listed codes are kept from result messages for orders not held here; ordering criteria read them too | URS-BB-462 | PR-004 | TEST-BB-352 |
+| FRS-BB-498 | A plan has a product, quantity, interval, and next due day; a visit moves it one interval | URS-BB-463 | PR-004 | TEST-BB-353 |
+| FRS-BB-499 | Cells, treatment, times, and the adsorbed plasma result are kept; no antibody is posted | URS-BB-464 | PR-004 | TEST-BB-354 |
+| FRS-BB-500 | Each rejection stays listed until replaced or closed; counts by reason, place, and collector | URS-BB-465 | PR-004 | TEST-BB-355 |
+| FRS-BB-501 | Listed and alerted within the facility hours | URS-BB-466 | PR-004 | TEST-BB-356 |

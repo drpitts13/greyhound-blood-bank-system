@@ -72,7 +72,25 @@ public class Phase5Hl7Tests : IClassFixture<SqliteContextFactory>
             specimens: new EfRepository<Specimen>(c),
             currentUser: _factory.CurrentUser,
             audit: new AuditWriter(c, _factory.Clock, _factory.CurrentUser),
-            aliasWriter: new PatientHistoricalAliasWriter(new EfRepository<PatientIdentifier>(c)));
+            aliasWriter: new PatientHistoricalAliasWriter(new EfRepository<PatientIdentifier>(c)),
+            labValues: new LabValueService(new EfRepository<PatientLabValue>(c), new EfRepository<TestResult>(c), new EfRepository<Patient>(c), new FacilityPolicyService(new EfRepository<SystemSetting>(c)), c, _factory.Clock, _factory.CurrentUser));
+    }
+
+    [Fact]
+    public async Task InboundOru_KeepsLaboratoryValuesWithNoOrderHere_AndSkipsPreliminaryOnes()
+    {
+        await using var c = _factory.Create();
+        c.Patients.Add(new Patient { MedicalRecordNumber = "LABS-1", LastName = "Doe", FirstName = "John", DateOfBirth = new DateOnly(1980, 1, 1) });
+        await c.SaveChangesAsync();
+        const string head = "MSH|^~\\&|LIS|LAB|BBLIS|BB|20260530120000||ORU^R01|{0}|P|2.5\rPID|1||{1}^^^HOSP^MR||Doe^John\rORC|RE|CBC-9\rOBR|1|CBC-9||CBC^CBC|||20260530110000\r";
+        var ok = await Processor(c).ProcessAsync(string.Format(head, "LAB-A", "LABS-1") + "OBX|1|NM|HGB^Hemoglobin||7.4|g/dL|||||F\rOBX|2|NM|PLT^Platelets||12|K/uL|||||P");
+        Assert.True(ok.Accepted, ok.AckMessage);
+        var row = Assert.Single(await c.PatientLabValues.AsNoTracking().ToListAsync());
+        Assert.Equal(("HGB", 7.4m, "g/dL"), (row.Code, row.Value, row.Unit));
+        Assert.Equal(new DateTime(2026, 5, 30, 11, 0, 0), row.CollectedUtc);
+
+        Assert.False((await Processor(c).ProcessAsync(string.Format(head, "LAB-B", "NOBODY") + "OBX|1|NM|HGB^Hemoglobin||7.4|g/dL|||||F")).Accepted);
+        Assert.False((await Processor(c).ProcessAsync(string.Format(head, "LAB-C", "LABS-1") + "OBX|1|NM|HGB^Hemoglobin||7.4|g/dL|||||F\rOBX|2|ST|ABO^ABO||A|||||||F")).Accepted);
     }
 
     private ResultService Results(BloodBankDbContext c) =>

@@ -1,0 +1,113 @@
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<div class="bb-card">
+    <div class="bb-card-title">
+        <h3>DAT and elution</h3>
+        @if (CanWrite && !_open) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => Begin(null)">Record a DAT or elution</button> }
+    </div>
+    <Outcome Value="_fb" />
+    @if (_open)
+    {
+        <div data-scroll-on-show>
+            <div class="form-row">
+                <div class="field"><label>Specimen</label><select @bind="_specimen"><option value="0">Not listed</option>@foreach (var s in Specimens.Where(s => s.Status == SpecimenStatus.Accepted || s.Id == _specimen)) { <option value="@s.Id">@s.AccessionNumber</option> }</select></div>
+                <div class="field"><label>DAT</label><select @bind="_dat">@foreach (var a in Enum.GetValues<DatWorkupResult>()) { <option value="@a">@PatientFamilyCard.DatText(a)</option> }</select></div>
+                <div class="field"><label>DAT method</label><input @bind="_method" maxlength="100" /></div>
+            </div>
+            <div class="field"><label>Eluate result</label><input @bind="_eluate" maxlength="500" placeholder="What the eluate showed" /></div>
+            <div class="field"><label>Why no elution was done</label><input @bind="_noEluate" maxlength="500" /></div>
+            <div class="field"><label>Comment (optional)</label><input @bind="_comment" maxlength="1000" /></div>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="SaveAsync">Save</button>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _open = false">Cancel</button>
+        </div>
+    }
+    @if (_rows.Count == 0 && !_open) { <p class="muted">No DAT or elution recorded here.</p> }
+    @if (_rows.Count > 0)
+    {
+        <div style="overflow-x:auto;"><table class="bb">
+            <thead><tr><th>Recorded</th><th>DAT</th><th>Eluate</th><th>Comment</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var w in _rows)
+                {
+                    <tr @key="w.Id" style="@(w.Status == DatElutionWorkupStatus.Voided ? "opacity:.6;" : null)">
+                        <td class="nowrap">@w.CreatedUtc.FacilityText()<span class="sub mono">@w.SpecimenAccession</span></td>
+                        <td>@PatientFamilyCard.DatText(w.DatResult)<span class="sub">@w.DatMethod</span></td>
+                        <td>@(w.ElutionResult ?? (w.ElutionNotPerformedReason is null ? null : $"Not done: {w.ElutionNotPerformedReason}"))</td>
+                        <td>@(w.VoidReason ?? w.Comment)</td>
+                        <td>@w.Status<span class="sub">@(w.CompletedBy ?? w.CreatedBy)</span></td>
+                        <td class="right nowrap">
+                            @if (CanWrite && w.Status == DatElutionWorkupStatus.Open)
+                            {
+                                <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => CompleteAsync(w.Id)">Complete</button>
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Begin(w)">Edit</button>
+                            }
+                            @if (CanWrite && w.Status != DatElutionWorkupStatus.Voided) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _ask = w.Id">Void</button> }
+                        </td>
+                    </tr>
+                    @if (_ask == w.Id)
+                    {
+                        <tr><td colspan="6"><AskReason Label="Why is this record wrong?" Confirm="Void it" Busy="_busy" OnConfirm="t => VoidAsync(w.Id, t)" OnCancel="() => _ask = null" /></td></tr>
+                    }
+                }
+            </tbody>
+        </table></div>
+    }
+    <p class="muted">These records do not add an antibody to the chart. Identify a specificity in an antibody identification workup.</p>
+</div>
+
+@code {
+    private Feedback? _fb;
+    private bool _busy, _open;
+    private long _loadedFor;
+    private long? _ask;
+
+    [Parameter, EditorRequired] public long PatientId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor == PatientId) return;
+        _loadedFor = PatientId;
+        await LoadAsync();
+    }
+
+    private List<DatElutionWorkupDto> _rows = new();
+    private long? _id;
+    private long _specimen;
+    private DatWorkupResult _dat;
+    private string? _method, _eluate, _noEluate, _comment;
+
+    [Parameter] public IReadOnlyList<SpecimenDto> Specimens { get; set; } = [];
+
+    private bool CanWrite => Session.Has(PermissionCodes.ImmunoRecord);
+    private long? SpecimenId => _specimen > 0 ? _specimen : null;
+
+    private async Task LoadAsync() => _rows = ((await Api.GetDatElutionWorkupsAsync(PatientId)).Value ?? new()).OrderByDescending(w => w.Id).ToList();
+
+    private void Begin(DatElutionWorkupDto? w) =>
+        (_open, _fb, _id, _specimen, _dat, _method, _eluate, _noEluate, _comment) = (true, null, w?.Id, w?.SpecimenId ?? 0, w?.DatResult ?? default, w?.DatMethod, w?.ElutionResult, w?.ElutionNotPerformedReason, w?.Comment);
+
+    private async Task SaveAsync() => await DoneAsync(_id is long id
+        ? await RunAsync(Api.UpdateDatElutionWorkupAsync(id, new UpdateDatElutionWorkupRequest(SpecimenId, _dat, _method, _eluate, _noEluate, _comment)))
+        : await RunAsync(Api.CreateDatElutionWorkupAsync(PatientId, new CreateDatElutionWorkupRequest(SpecimenId, _dat, _method, _eluate, _noEluate, _comment))), "Saved.");
+
+    private async Task CompleteAsync(long id) => await DoneAsync(await RunAsync(Api.CompleteDatElutionWorkupAsync(id)), "Completed.");
+
+    private async Task VoidAsync(long id, string reason) => await DoneAsync(await RunAsync(Api.VoidDatElutionWorkupAsync(id, reason)), "Record voided.");
+
+    private async Task<ApiResult<DatElutionWorkupDto>> RunAsync(Task<ApiResult<DatElutionWorkupDto>> call)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        return r;
+    }
+
+    private async Task DoneAsync(ApiResult<DatElutionWorkupDto> r, string done)
+    {
+        _fb = r.ToFeedback(done);
+        if (!r.Succeeded) return;
+        (_open, _ask) = (false, null);
+        await LoadAsync();
+    }
+}

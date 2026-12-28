@@ -458,3 +458,12 @@
 | SRS-BB-452 | `StaffTask`; `StaffTaskRule.IsOwnPage`; alert `staff-task-late` | FRS-BB-490 |
 | SRS-BB-453 | `RecordFile` with bytes in `RecordFileContent`; name, first bytes, and SHA-256 are checked | FRS-BB-491 |
 | SRS-BB-454 | `AccessKey` stored as a hash; `WallService`; old data is marked after 90 seconds | FRS-BB-492 |
+| SRS-BB-455 | `TransfusionConsent`; `ConsentRule.Notice`; `Consent.WarnWhenMissing` | FRS-BB-493 |
+| SRS-BB-456 | `MaternalLink`, `CordBloodWorkup`; a merged mother is followed to the surviving chart | FRS-BB-494 |
+| SRS-BB-457 | `GenotypeReport`, `GenotypeFinding`; accept goes through `ImmunohematologyService.SaveAntigenProfileAsync` | FRS-BB-495 |
+| SRS-BB-458 | `PlateletResponseRule`; `PlateletResponse`; counts offered from laboratory values | FRS-BB-496 |
+| SRS-BB-459 | `Hl7InboundProcessor` keeps `PatientLabValue`; `Interfaces.LabValueCodes` | FRS-BB-497 |
+| SRS-BB-460 | `TransfusionCarePlan`; `/care-plans` | FRS-BB-498 |
+| SRS-BB-461 | `AdsorptionWorkup`; the DAT / Elution tab shows both cards | FRS-BB-499 |
+| SRS-BB-462 | `SpecimenRejection` written by `SpecimenService.RejectAsync`; `SpecimenFollowUpService` | FRS-BB-500 |
+| SRS-BB-463 | `SpecimenFollowUpService.ExpiringAsync`; alert `specimen-expiring`; `Specimen.ExpiringNoticeHours` | FRS-BB-501 |

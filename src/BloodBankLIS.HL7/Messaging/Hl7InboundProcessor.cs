@@ -51,6 +51,7 @@ public sealed class Hl7InboundProcessor
     private readonly IRepository<OrderSpecimen>? _orderSpecimens;
     private readonly IRepository<Specimen>? _specimens;
     private readonly ICurrentUser? _currentUser;
+    private readonly LabValueService? _labValues;
     private readonly IAuditWriter? _audit;
 
     public Hl7InboundProcessor(
@@ -75,8 +76,10 @@ public sealed class Hl7InboundProcessor
         IRepository<Specimen>? specimens = null,
         ICurrentUser? currentUser = null,
         IAuditWriter? audit = null,
-        PatientHistoricalAliasWriter? aliasWriter = null)
+        PatientHistoricalAliasWriter? aliasWriter = null,
+        LabValueService? labValues = null)
     {
+        _labValues = labValues;
         _logs = logs;
         _errors = errors;
         _patients = patients;
@@ -618,8 +621,45 @@ public sealed class Hl7InboundProcessor
         return $"Order {data.PlacerOrderId} created.";
     }
 
+    /// <summary>
+    /// A message holding only the facility's laboratory values (hemoglobin, platelets) for an
+    /// order that is not ours is kept for display. Null means it is an ordinary result message.
+    /// </summary>
+    private async Task<string?> TryLabValuesAsync(Hl7Message message, Hl7FieldMap map, CancellationToken ct)
+    {
+        if (_labValues is null) return null;
+        var codes = await _labValues.CodesAsync(ct);
+        var rows = message.AllSegments("OBX").Select(o => (Code: First(o.Field(3)), Value: First(o.Field(5)), Unit: First(o.Field(6)), Status: o.Field(11).Trim().ToUpperInvariant(), Taken: o.Field(14))).ToList();
+        if (rows.Count == 0 || codes.Count == 0 || rows.Any(r => !codes.ContainsKey(r.Code))) return null;
+        var data = Hl7OruMapper.Map(message, map);
+        if (data.PlacerOrderId is { } placer && await _orders.AnyAsync(o => o.OrderNumber == placer, ct)) return null;
+        if (string.IsNullOrWhiteSpace(data.Mrn)) throw new Hl7MappingException("ORU message has no patient identifier (PID-3).");
+
+        var patient = _merges is not null
+            ? await _merges.FindByMrnAsync(data.Mrn, followMerge: true, ct)
+            : await _patients.FirstOrDefaultAsync(p => p.MedicalRecordNumber == data.Mrn, ct);
+        patient = await PatientMergeFollow.ResolveClinicalRecordAsync(_patients, patient, ct)
+            ?? throw new Hl7MappingException($"No patient found for MRN '{data.Mrn}'; laboratory values cannot be kept.");
+        var collected = Hl7AdtMapper.ParseHl7DateTime(message.Segment("OBR")?.Field(7) ?? string.Empty);
+        var kept = 0;
+        foreach (var row in rows)
+        {
+            // Only final and corrected values. A preliminary or withdrawn value is not shown to staff.
+            if (row.Status is not ("" or "F" or "C") || !LabValueRule.TryValue(row.Value, out var value)) continue;
+            var taken = Hl7AdtMapper.ParseHl7DateTime(row.Taken) ?? collected ?? throw new Hl7MappingException("The message gives no collection time (OBX-14 or OBR-7).");
+            await _labValues.RecordFromInterfaceAsync(patient.Id, row.Code, codes[row.Code], value, row.Unit, taken, message.MessageControlId, ct);
+            kept++;
+        }
+
+        return $"{kept} of {rows.Count} laboratory value(s) kept on the chart.";
+
+        static string First(string field) => field.Split('^', 2)[0].Trim();
+    }
+
     private async Task<string> HandleOruAsync(Hl7Message message, Hl7FieldMap map, CancellationToken ct)
     {
+        if (await TryLabValuesAsync(message, map, ct) is { } kept) return kept;
+
         if (_results is null)
         {
             throw new Hl7MappingException("Interface result posting is not configured.");

@@ -1,0 +1,24 @@
+@inject BloodBankApiClient Api
+
+@* Tells staff about a refusal, or that no consent is on file. It never stops the work. *@
+@if (_notice is not null)
+{
+    <div class="alert alert-warning" role="status"><strong>@_notice</strong> <a href="@($"/patients/{PatientId}?tab=care")">Open consent</a></div>
+}
+
+@code {
+    private string? _notice;
+    private (long, int)? _loaded;
+
+    [Parameter, EditorRequired] public long PatientId { get; set; }
+
+    /// <summary>Change it to read the notice again.</summary>
+    [Parameter] public int Version { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded == (PatientId, Version)) return;
+        _loaded = (PatientId, Version);
+        _notice = PatientId > 0 ? (await Api.GetConsentNoticeAsync(PatientId)).Value?.Notice : null;
+    }
+}

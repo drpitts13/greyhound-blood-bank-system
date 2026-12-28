@@ -58,3 +58,9 @@ Active special requirements (irradiated, antigen-negative, and the others your l
 The same button is on a unit's page. On the **Orders** tab, choose **Notes** under an order.
 
 **Files** on the Overview tab keeps outside reports and letters with the chart: PDF, PNG, JPG, Word, Excel, CSV, or text, up to 10 MB each. Opening a file is written to the audit trail. **Remove** needs a reason and hides the file; it is not erased. When two charts are merged, notes and files move with the patient.
+
+## Red cell genotype
+
+On the Overview tab, choose **Enter a report** and add each antigen the report predicts. A second person with permission to record immunohematology then accepts or rejects it.
+
+Accepting adds only antigens the chart does not have yet, with the method **Genotype**. If the chart already says the opposite, it is left as it is and named in the review note, so that a person settles it.

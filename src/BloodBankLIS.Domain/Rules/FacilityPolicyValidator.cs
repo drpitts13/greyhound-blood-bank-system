@@ -50,6 +50,12 @@ public static class FacilityPolicyValidator
                     results.Add(RuleResult.HardStop(TimeZoneCode, "Choose a time zone this server knows, such as America/New_York."));
                 }
                 break;
+            case FacilityPolicyValueKind.Text:
+                if (value.Length > 500)
+                {
+                    results.Add(RuleResult.HardStop(RangeCode, $"{definition.DisplayName} cannot be longer than 500 characters."));
+                }
+                break;
             case FacilityPolicyValueKind.Integer:
                 if (!int.TryParse(value, out var parsed))
                 {

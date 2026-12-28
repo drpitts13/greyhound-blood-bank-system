@@ -4,7 +4,8 @@ public enum FacilityPolicyValueKind
 {
     Integer = 0,
     Boolean = 1,
-    TimeZone = 2
+    TimeZone = 2,
+    Text = 3
 }
 
 public sealed record FacilityPolicyDefinition(
@@ -29,6 +30,24 @@ public static class FacilityPolicyCatalog
         new(FacilityPolicyKeys.TimeZone, "Facility", "Facility time zone",
             "Every screen, form, printout, and report day uses this clock. Times are stored in UTC either way. Set it before go-live. Changing it later changes the hour shown for units and specimens already on file, because a label that gave only a date was saved as 23:59 on the clock in use at receipt. REQUIRES SME VERIFICATION.",
             FacilityPolicyValueKind.TimeZone, FacilityTime.DefaultZoneId, "Facility SOP / OCD-049"),
+        new(FacilityPolicyKeys.ConsentWarnWhenMissing, "Patient", "Tell staff when no transfusion consent is on file",
+            "When true, allocation and issue show a notice if the chart has no consent. It never blocks. A recorded refusal always shows, whatever this is set to.",
+            FacilityPolicyValueKind.Boolean, "true", "Medical director decision / OCD-050"),
+        new(FacilityPolicyKeys.PlateletEarlyMinutes, "Patient", "Platelet count: minutes that count as early",
+            "A platelet count taken up to this many minutes after the transfusion is judged by the early cutoff. A later one is judged by the later cutoff.",
+            FacilityPolicyValueKind.Integer, "60", "Medical director decision / OCD-051", 10, 240),
+        new(FacilityPolicyKeys.PlateletEarlyCutoff, "Patient", "Platelet response: early cutoff (CCI)",
+            "A corrected count increment below this on an early count is marked poor. 0 means no cutoff, and nothing is marked. The software supplies no value. REQUIRES SME VERIFICATION.",
+            FacilityPolicyValueKind.Integer, "0", "Medical director decision / OCD-051", 0, 100000),
+        new(FacilityPolicyKeys.PlateletLaterCutoff, "Patient", "Platelet response: later cutoff (CCI)",
+            "A corrected count increment below this on a later count is marked poor. 0 means no cutoff, and nothing is marked. The software supplies no value. REQUIRES SME VERIFICATION.",
+            FacilityPolicyValueKind.Integer, "0", "Medical director decision / OCD-051", 0, 100000),
+        new(FacilityPolicyKeys.LabValueCodes, "Interfaces", "Laboratory values to keep from other systems",
+            "Codes sent by the laboratory system, each with the name to show, such as HGB=Hemoglobin, PLT=Platelet count. A result message with only these codes is kept on the chart for display beside orders and needs no order here. Leave it empty to keep none.",
+            FacilityPolicyValueKind.Text, LabValueRule.DefaultCodes, "Facility interface agreement / OCD-052"),
+        new(FacilityPolicyKeys.SpecimenExpiringHours, "Specimen", "Hours ahead to list specimens about to expire",
+            "A specimen that expires within this many hours is listed, and raises an alert, while units are held on it or an order still needs it.",
+            FacilityPolicyValueKind.Integer, "24", "Facility SOP / OCD-053", 1, 168),
         new(FacilityPolicyKeys.SpecimenAlloimmunizationHours, "Specimen", "Alloimmunization specimen hours",
             "Validity window when the recipient was transfused or pregnant in the lookback period.",
             FacilityPolicyValueKind.Integer, "72", "AABB 5.14.5 / CAP TRM.30550", 24, 72),

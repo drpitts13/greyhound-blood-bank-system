@@ -34,3 +34,10 @@ Three operational settings ship off or at a default that only warns. **Block res
 - HL7 messages and SQL reports stay in UTC. Report files show times ending in `Z`, which means UTC.
 
 > Warning. A unit received with only an expiration date before the zone was set was stored as the end of that day in UTC. After you choose a zone it shows a different hour. Check those units against their labels.
+
+## Consent, platelets, laboratory values, and specimens
+
+- **Tell staff when no transfusion consent is on file** controls only the missing notice. A refusal always shows.
+- **Platelet response cutoffs** start at 0, which marks nothing as poor. Enter the values your medical director approves for early and later counts.
+- **Laboratory values to keep** lists the codes your laboratory sends, each with the name to show, such as `HGB=Hemoglobin, PLT=Platelet count`.
+- **Hours ahead to list specimens about to expire** feeds [Specimen follow-up](specimen-follow-up) and its alert.

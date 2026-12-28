@@ -7,6 +7,7 @@ using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Application.Operations;
 using BloodBankLIS.Application.Inventory;
 using BloodBankLIS.Application.Results;
+using BloodBankLIS.Application.Specimens;
 using BloodBankLIS.Application.Workspace;
 using BloodBankLIS.Domain.Rules;
 
@@ -35,11 +36,12 @@ public sealed class AlertScanner
     private readonly IInterfaceHealth? _interfaces;
     private readonly AuditChainService? _chain;
     private readonly StaffTaskService? _staffTasks;
+    private readonly SpecimenFollowUpService? _specimens;
 
     public AlertScanner(AlertService alerts, StockParService par, InventoryService inventory, ReagentQcService reagents,
         TestWorklistService? worklist = null, CriticalResultService? critical = null, ReferenceSendOutService? sendOuts = null,
         CoolerService? coolers = null, PickupRequestService? pickups = null, DerivativeService? derivatives = null,
-        DeviationCapaService? capa = null, EquipmentService? equipment = null, CompetencyService? competency = null, ReportScheduleService? schedules = null, IInterfaceHealth? interfaces = null, AuditChainService? chain = null, StaffTaskService? staffTasks = null)
+        DeviationCapaService? capa = null, EquipmentService? equipment = null, CompetencyService? competency = null, ReportScheduleService? schedules = null, IInterfaceHealth? interfaces = null, AuditChainService? chain = null, StaffTaskService? staffTasks = null, SpecimenFollowUpService? specimens = null)
     {
         _alerts = alerts;
         _par = par;
@@ -58,6 +60,7 @@ public sealed class AlertScanner
         _interfaces = interfaces;
         _chain = chain;
         _staffTasks = staffTasks;
+        _specimens = specimens;
     }
 
     public async Task<(int Raised, int Resolved)> ScanAsync(CancellationToken ct = default)
@@ -223,6 +226,14 @@ public sealed class AlertScanner
         {
             Add(await _alerts.SyncAsync(AlertRule.AuditChainBroken, (new[] { await _chain.LastAsync(ct) }.Where(c => c is { Passed: false }))
                 .Select(c => new AlertCandidate(AlertRule.AuditChainBroken, "AUDITCHAIN", AlertSeverity.Critical, "The audit trail check failed", c!.Message, "/audit"))
+                .ToList(), ct));
+        }
+
+        if (_specimens is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.SpecimenExpiring, (await _specimens.ExpiringAsync(ct))
+                .Select(s => new AlertCandidate(AlertRule.SpecimenExpiring, $"SPEC:{s.SpecimenId}", AlertSeverity.Warning, $"Specimen about to expire: {s.AccessionNumber}",
+                    $"It expires at {s.ExpiresUtc.FacilityStamp()} with {s.HeldUnits.Count} unit(s) held and {s.OpenOrders.Count} order(s) open.", "/specimen-follow-up"))
                 .ToList(), ct));
         }
 

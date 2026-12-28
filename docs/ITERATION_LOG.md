@@ -7306,3 +7306,11 @@ Added batch entry and verification, titers, reference send-outs, specimen storag
 - Lab wall display without patient names, opened with a revocable access key. Tone and color after a scan, and a touch layout.
 - Tone and color after a scan and the touch layout have no automated test.
 - Migration `TeamworkTools` (7 tables). OCD-049 awaits facility confirmation.
+
+## Iteration 270 (2026-12-28) - Improvement backlog 60-68: patients and testing
+
+- New Care tab: transfusion plans, consent and refusal, laboratory values, platelet response, and mother and newborn with cord blood tests. Red cell genotype reports with second-person review on the Overview tab.
+- Fixed: the DAT / Elution tab opened empty, because its screen was missing although its service existed. It now has DAT and elution records and adsorptions.
+- Laboratory values arrive in HL7 result messages for orders not held here, show beside orders, and feed the ordering criteria.
+- Specimen follow-up lists specimens about to expire with units held, and rejected ones waiting for a new draw, with a report by reason, place, and collector.
+- A merge moves all nine new kinds of record. Migration `PatientCare` (10 tables). OCD-050 to OCD-053 recorded.
