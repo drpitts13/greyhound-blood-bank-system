@@ -117,6 +117,15 @@ public sealed class FacilityPolicyService
     public Task<bool> GetHistoricalImportSecondReviewerAsync(CancellationToken ct = default) =>
         GetBoolAsync(FacilityPolicyKeys.HistoricalImportSecondReviewer, true, ct);
 
+    public Task<int> GetStatTurnaroundMinutesAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.StatTurnaroundMinutes, TurnaroundRule.DefaultStatMinutes, ct);
+
+    public Task<int> GetRoutineTurnaroundMinutesAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.RoutineTurnaroundMinutes, TurnaroundRule.DefaultRoutineMinutes, ct);
+
+    public Task<int> GetSpecimenRetentionDaysAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.SpecimenRetentionDays, SpecimenRetentionRule.DefaultDays, ct);
+
     public Task<bool> GetAllowElectronicCrossmatchAsync(CancellationToken ct = default) =>
         GetBoolAsync(FacilityPolicyKeys.AllowElectronicCrossmatch, false, ct);
 

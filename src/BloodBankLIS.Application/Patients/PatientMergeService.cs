@@ -42,6 +42,7 @@ public sealed class PatientMergeService
     private readonly IRepository<PatientMergeMove>? _mergeMoves;
     private readonly IClock? _clock;
     private readonly IRepository<PatientTransplant>? _transplants;
+    private readonly PatientLinkedTables? _linked;
 
     public PatientMergeService(
         IRepository<Patient> patients,
@@ -72,7 +73,8 @@ public sealed class PatientMergeService
         IRepository<PatientMerge>? mergeLedger = null,
         IRepository<PatientMergeMove>? mergeMoves = null,
         IClock? clock = null,
-        IRepository<PatientTransplant>? transplants = null)
+        IRepository<PatientTransplant>? transplants = null,
+        PatientLinkedTables? linked = null)
     {
         _patients = patients;
         _identifiers = identifiers;
@@ -103,6 +105,7 @@ public sealed class PatientMergeService
         _mergeMoves = mergeMoves;
         _clock = clock;
         _transplants = transplants;
+        _linked = linked;
     }
 
     public async Task<Patient?> FindByMrnAsync(string mrn, bool followMerge = true, CancellationToken ct = default)
@@ -346,6 +349,12 @@ public sealed class PatientMergeService
         if (_transplants is not null)
         {
             moves.AddRange(await ReassignAsync(_transplants, t => t.PatientId == duplicate.Id, t => t.PatientId = survivor.Id, nameof(PatientTransplant), ct));
+        }
+
+        if (_linked is not null)
+        {
+            moves.AddRange((await _linked.MoveAllAsync(duplicate.Id, survivor.Id, ct))
+                .Select(m => Move(m.EntityType, m.Id, PatientMergeMoveAction.Reassigned)));
         }
 
         if (_ptags is not null)
@@ -849,7 +858,7 @@ public sealed class PatientMergeService
             nameof(PtagIdentifier) => _ptags is null || await ChangedPatientAsync(_ptags, move.EntityId, survivorId, mergedUtc, p => p.PatientId, ct),
             nameof(BloodComponentCompatibilityDecision) => _decisions is null || await ChangedPatientAsync(_decisions, move.EntityId, survivorId, mergedUtc, d => d.PatientId, ct),
             nameof(PatientTransplant) => _transplants is null || await ChangedPatientAsync(_transplants, move.EntityId, survivorId, mergedUtc, t => t.PatientId, ct),
-            _ => true
+            _ => _linked is null || !_linked.Handles(move.EntityType) || await _linked.ChangedAsync(move.EntityType, move.EntityId, survivorId, mergedUtc, ct)
         };
     }
 
@@ -887,6 +896,9 @@ public sealed class PatientMergeService
     {
         switch (move.EntityType)
         {
+            case var linked when _linked?.Handles(linked) == true:
+                await _linked.AssignAsync(linked, move.EntityId, duplicateId, ct);
+                break;
             case nameof(PatientTransplant) when _transplants is not null:
                 await AssignAsync(_transplants, move.EntityId, row => row.PatientId = duplicateId, ct);
                 break;

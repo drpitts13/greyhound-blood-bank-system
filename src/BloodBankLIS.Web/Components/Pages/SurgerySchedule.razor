@@ -1,0 +1,154 @@
+@page "/surgery"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Surgery schedule &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<div class="flex-between" style="margin-bottom:1rem;">
+    <h1>Surgery schedule</h1>
+    @if (CanEdit && !_editing) { <button type="button" class="btn btn-primary" @onclick="() => Edit(null)">Add a case</button> }
+</div>
+<LiveRefresh OnRefresh="LoadAsync" Seconds="60" />
+<Outcome Value="_fb" />
+@if (_editing)
+{
+    <div @key="_id" class="bb-card" data-scroll-on-show>
+        <h2>@(_id is null ? "Add a case" : "Change the case")</h2>
+        <div class="form-row">
+            <div class="field"><label>MRN</label><input class="mono" @bind="_mrn" @bind:event="oninput" disabled="@(_id is not null)" /></div>
+            <div class="field" style="flex:2;"><label>Procedure</label><input @bind="_procedure" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label>Case time (UTC)</label><input type="datetime-local" @bind="_when" /></div>
+        </div>
+        <div class="form-row">
+            <div class="field"><label>Units requested</label><input type="number" min="0" max="100" @bind="_units" /></div>
+            <div class="field"><label>Product</label><select @bind="_product"><option value="0">Any product</option>@foreach (var p in _products.Where(p => p.IsActive)) { <option value="@p.Id">@p.ChoiceLabel</option> }</select></div>
+            <div class="field"><label>Room (optional)</label><input @bind="_location" maxlength="100" /></div>
+            <div class="field"><label>Surgeon (optional)</label><input @bind="_surgeon" maxlength="200" /></div>
+        </div>
+        <div class="field"><label>Comment (optional)</label><input @bind="_comment" maxlength="500" /></div>
+        <div class="flex gap">
+            <button type="button" class="btn btn-primary" disabled="@(_busy || _when is null || string.IsNullOrWhiteSpace(_mrn) || string.IsNullOrWhiteSpace(_procedure))" @onclick="SaveAsync">Save</button>
+            <button type="button" class="btn btn-secondary" @onclick="() => _editing = false">Cancel</button>
+        </div>
+    </div>
+}
+<div class="flex gap" style="margin-bottom:1rem;">
+    <button type="button" class="btn @(_closed ? "btn-secondary" : "btn-primary")" @onclick="() => ShowAsync(false)">Scheduled</button>
+    <button type="button" class="btn @(_closed ? "btn-primary" : "btn-secondary")" @onclick="() => ShowAsync(true)">Closed</button>
+</div>
+<div class="bb-card">
+    @if (_rows is null) { <div class="loading">Loading...</div> }
+    else if (_rows.Count == 0) { <p class="muted">@(_closed ? "No closed cases." : "No cases are scheduled.")</p> }
+    else
+    {
+        <table class="bb">
+            <thead><tr><th>Case time (UTC)</th><th>Patient</th><th>Procedure</th><th>Blood</th><th>@(_closed ? "Outcome" : "Ready?")</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var c in _rows)
+                {
+                    <tr @key="c.Id">
+                        <td class="nowrap">@c.ScheduledUtc.ToString("yyyy-MM-dd HH:mm")<span class="sub">@c.Location</span></td>
+                        <td><a href="/patients/@c.PatientId?tab=products">@c.PatientName</a><span class="sub mono">@c.Mrn</span></td>
+                        <td>@c.ProcedureName<span class="sub">@c.Surgeon</span><span class="sub">@c.Comment</span></td>
+                        <td>@c.UnitsAllocated of @c.UnitsRequested allocated<span class="sub">@(c.ProductName ?? "Any product")</span></td>
+                        <td>
+                            @if (_closed) { @c.Status <span class="sub">@c.CancelReason</span> }
+                            else if (c.IsReady) { <span class="badge badge-green">Ready</span> <span class="sub">Specimen @c.SpecimenAccession until @c.SpecimenExpiresUtc?.ToString("yyyy-MM-dd HH:mm")</span> }
+                            else { <span class="badge badge-amber">Not ready</span> @foreach (var m in c.Missing) { <span class="sub">@m</span> } }
+                            @if (!_closed && c.PositiveScreen) { <span class="badge badge-red">Positive antibody screen</span> }
+                        </td>
+                        <td class="right nowrap">
+                            @if (CanEdit && !_closed)
+                            {
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Edit(c)">Change</button>
+                                <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => CompleteAsync(c.Id)">Done</button>
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => (_cancelId, _reason) = (c.Id, string.Empty)">Cancel case</button>
+                            }
+                        </td>
+                    </tr>
+                    @if (_cancelId == c.Id)
+                    {
+                        <tr data-scroll-on-show><td colspan="6">
+                            <div class="field"><label>Why is the case cancelled?</label><input @bind="_reason" @bind:event="oninput" /></div>
+                            <p class="muted">Units stay allocated. Release them on the chart if they are not needed.</p>
+                            <button type="button" class="btn btn-danger btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="CancelAsync">Cancel the case</button>
+                            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _cancelId = null">Keep it</button>
+                        </td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+    }
+</div>
+<p class="muted">Ready means an accepted specimen that is in date at the case time, a verified antibody screen on it, and the requested units allocated and in date. It does not replace the checks at issue.</p>
+
+@code {
+    private List<SurgicalCaseDto>? _rows;
+    private List<ProductTypeDto> _products = [];
+    private bool _closed, _editing, _busy;
+    private long? _id, _cancelId;
+    private string _mrn = string.Empty, _procedure = string.Empty, _reason = string.Empty;
+    private string? _location, _surgeon, _comment;
+    private DateTime? _when;
+    private int _units;
+    private long _product;
+    private Feedback? _fb;
+
+    private bool CanEdit => Session.Has(PermissionCodes.PatientWrite);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        _products = (await Api.GetProductTypesAsync()).Value ?? [];
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetSurgicalCasesAsync(_closed);
+        _rows = r.Value ?? new();
+        if (!r.Succeeded) _fb = r.ToFeedback();
+    }
+
+    private Task ShowAsync(bool closed)
+    {
+        (_closed, _cancelId) = (closed, null);
+        return LoadAsync();
+    }
+
+    private void Edit(SurgicalCaseDto? c)
+    {
+        (_id, _mrn, _procedure, _when, _units, _product) = (c?.Id, c?.Mrn ?? string.Empty, c?.ProcedureName ?? string.Empty, c?.ScheduledUtc, c?.UnitsRequested ?? 2, c?.ProductTypeId ?? 0);
+        (_location, _surgeon, _comment, _editing, _fb) = (c?.Location, c?.Surgeon, c?.Comment, true, null);
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var r = await Api.SaveSurgicalCaseAsync(_id, new SaveSurgicalCaseRequest(_mrn, _procedure, DateTime.SpecifyKind(_when!.Value, DateTimeKind.Utc), _location, _surgeon, _units, _product > 0 ? _product : null, _comment));
+        _busy = false;
+        _fb = r.ToFeedback("Case saved.");
+        if (!r.Succeeded) return;
+        _editing = false;
+        await ShowAsync(false);
+    }
+
+    private async Task CompleteAsync(long id)
+    {
+        _busy = true;
+        var r = await Api.CompleteSurgicalCaseAsync(id);
+        _busy = false;
+        _fb = r.ToFeedback("Case closed.");
+        await LoadAsync();
+    }
+
+    private async Task CancelAsync()
+    {
+        _busy = true;
+        var r = await Api.CancelSurgicalCaseAsync(_cancelId!.Value, _reason);
+        _busy = false;
+        _fb = r.ToFeedback("Case cancelled.");
+        if (!r.Succeeded) return;
+        _cancelId = null;
+        await LoadAsync();
+    }
+}

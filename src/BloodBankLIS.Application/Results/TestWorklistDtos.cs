@@ -44,7 +44,10 @@ public sealed record TestWorkItemDto(
     string? CurrentResultEnteredBy = null,
     bool AboRhDeltaHold = false,
     string? AboRhDeltaDetail = null,
-    string? Comment = null)
+    string? Comment = null,
+    DateTime? DueUtc = null,
+    bool Overdue = false,
+    string? AssignedTo = null)
 {
     public bool HasPostedInterfaceOrInstrumentValue =>
         CurrentResultStatus is ResultStatus.PendingVerification

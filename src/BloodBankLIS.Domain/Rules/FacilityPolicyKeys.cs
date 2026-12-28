@@ -79,4 +79,7 @@ public static class FacilityPolicyKeys
     public const string PbmEvaluateOrders = "Order.PbmEvaluate";
     public const string PbmRequireJustification = "Order.PbmRequireJustification";
     public const string HistoricalImportSecondReviewer = "Patient.HistoricalImportSecondReviewer";
+    public const string StatTurnaroundMinutes = "Result.StatTurnaroundMinutes";
+    public const string RoutineTurnaroundMinutes = "Result.RoutineTurnaroundMinutes";
+    public const string SpecimenRetentionDays = "Specimen.RetentionDays";
 }

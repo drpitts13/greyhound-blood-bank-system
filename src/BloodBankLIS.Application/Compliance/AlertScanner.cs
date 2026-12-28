@@ -1,4 +1,6 @@
+using BloodBankLIS.Application.Bench;
 using BloodBankLIS.Application.Inventory;
+using BloodBankLIS.Application.Results;
 using BloodBankLIS.Domain.Rules;
 
 namespace BloodBankLIS.Application.Compliance;
@@ -13,13 +15,20 @@ public sealed class AlertScanner
     private readonly StockParService _par;
     private readonly InventoryService _inventory;
     private readonly ReagentQcService _reagents;
+    private readonly TestWorklistService? _worklist;
+    private readonly CriticalResultService? _critical;
+    private readonly ReferenceSendOutService? _sendOuts;
 
-    public AlertScanner(AlertService alerts, StockParService par, InventoryService inventory, ReagentQcService reagents)
+    public AlertScanner(AlertService alerts, StockParService par, InventoryService inventory, ReagentQcService reagents,
+        TestWorklistService? worklist = null, CriticalResultService? critical = null, ReferenceSendOutService? sendOuts = null)
     {
         _alerts = alerts;
         _par = par;
         _inventory = inventory;
         _reagents = reagents;
+        _worklist = worklist;
+        _critical = critical;
+        _sendOuts = sendOuts;
     }
 
     public async Task<(int Raised, int Resolved)> ScanAsync(CancellationToken ct = default)
@@ -60,6 +69,45 @@ public sealed class AlertScanner
                 "/reagents"))
             .ToList();
         Add(await _alerts.SyncAsync(AlertRule.ReagentQc, qc, ct));
+
+        if (_worklist is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.TestOverdue, (await _worklist.ListOverdueAsync(ct))
+                .Select(item => new AlertCandidate(
+                    AlertRule.TestOverdue,
+                    $"TAT:{item.OrderLineId}",
+                    TurnaroundRule.IsRush(item.Priority) ? AlertSeverity.Critical : AlertSeverity.Warning,
+                    $"Test overdue: {item.TestCode} on {item.AccessionNumber}",
+                    $"{item.Priority} order {item.OrderNumber} was due {item.DueUtc:yyyy-MM-dd HH:mm} UTC.",
+                    "/test-worklist"))
+                .ToList(), ct));
+        }
+
+        if (_critical is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.CriticalResult, (await _critical.ListOutstandingAsync(ct))
+                .Select(item => new AlertCandidate(
+                    AlertRule.CriticalResult,
+                    $"CRIT:{item.SourceType}:{item.SourceId}:{item.RuleName}",
+                    AlertSeverity.Critical,
+                    $"Critical result not called: {item.RuleName}",
+                    $"MRN {item.Mrn}, resulted {item.ResultUtc:yyyy-MM-dd HH:mm} UTC.",
+                    "/critical-results"))
+                .ToList(), ct));
+        }
+
+        if (_sendOuts is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.SendOutOverdue, (await _sendOuts.ListOverdueAsync(ct))
+                .Select(item => new AlertCandidate(
+                    AlertRule.SendOutOverdue,
+                    $"SENDOUT:{item.Id}",
+                    AlertSeverity.Warning,
+                    $"Reference lab report overdue: {item.AccessionNumber}",
+                    $"{item.LaboratoryName} was due {item.DueUtc:yyyy-MM-dd HH:mm} UTC.",
+                    "/send-outs"))
+                .ToList(), ct));
+        }
 
         return (raised, resolved);
 

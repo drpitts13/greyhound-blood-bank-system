@@ -455,6 +455,15 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-416 / FRS-BB-451 | PBM ordering criteria and review | `TransfusionIndicationRule`; `TransfusionIndicationService`; `OrderService`; `PbmEndpoints`; `AdminTransfusionCriteria.razor` | TEST-BB-306 | D / I | OCD-038 open: no criteria shipped |
 | URS-BB-417 / FRS-BB-452 | Workspace: Staff can find, reopen, and lay out records quickly without gaining access they do not have. | `RecordSearchService`; `UserPreferenceService`; `ScanTextRule`; `AuthSessionMiddleware`; `LiveRefresh.razor` | TEST-BB-307 | D / A / I |  |
 | URS-BB-418 / FRS-BB-453 | Patient record: Staff can see one patient history, find and safely merge duplicate records, bring in earlier history, and protect transplant patients. | `PatientTimelineService`; `DuplicatePatientService`; `PatientMergeService.PreviewAsync`; `HistoricalImportService`; `PatientTransplantService`; `AntibodyCardService` | TEST-BB-308 | D / A / I |  |
+| URS-BB-419 / FRS-BB-454 | Testing: Enter one test for many specimens and verify several results at once | `BatchResultService` | TEST-BB-309 | Domain/Integration | Items 15, 16 |
+| URS-BB-420 / FRS-BB-455 | Testing: Track antibody titers and their change | `AntibodyTiterService` | TEST-BB-310 | Domain/Integration | Item 17 |
+| URS-BB-421 / FRS-BB-456 | Testing: Track reference laboratory send-outs | `ReferenceSendOutService` | TEST-BB-311 | Integration | Item 18 |
+| URS-BB-422 / FRS-BB-457 | Specimens: Record where specimens are stored and when they may be discarded | `SpecimenStorageService` | TEST-BB-312 | Domain/Integration | Item 19; OCD-045 |
+| URS-BB-423 / FRS-BB-458 | Testing: Show when tests are due and report turnaround | `TurnaroundService` | TEST-BB-313 | Domain/Integration | Item 20; OCD-042 |
+| URS-BB-424 / FRS-BB-459 | Testing: Record critical result calls with read-back | `CriticalResultService` | TEST-BB-314 | Domain/Integration | Item 21; OCD-043 |
+| URS-BB-425 / FRS-BB-460 | Testing: Print bench worksheets and share out the worklist | `BenchAssignmentService` | TEST-BB-315 | Integration | Items 22, 25 |
+| URS-BB-426 / FRS-BB-461 | Orders: Fill in an order from a set | `OrderSetService` | TEST-BB-316 | Integration | Item 23 |
+| URS-BB-427 / FRS-BB-462 | Compatibility: Plan blood for scheduled surgery | `SurgicalCaseService` | TEST-BB-317 | Domain/Integration | Item 24; OCD-044 |
 
 Citations support validation evidence. They are **not** a claim that this software is AABB-accredited or FDA-cleared.
 

@@ -1,0 +1,97 @@
+@page "/admin/critical-results"
+@inject UserSession Session
+@inject BloodBankApiClient Api
+
+<PageTitle>Critical Results &middot; Admin</PageTitle>
+
+<div class="flex-between">
+    <h1>Critical results</h1>
+    @if (CanEdit) { <button type="button" class="btn btn-primary" @onclick="() => Edit(null)">Add a result</button> }
+</div>
+<p class="muted">Results on this list wait on the Critical results page until someone records the call. A new or changed entry applies to results from now on. The medical director decides what belongs here.</p>
+<Outcome Value="_fb" />
+<div class="bb-card">
+    <table class="bb">
+        <thead><tr><th>Name</th><th>Appears when</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var d in _rows)
+            {
+                <tr>
+                    <td>@d.Name</td>
+                    <td>@(d.Kind == CriticalRuleKind.ResultEquals ? $"{d.TestCode} is verified as {d.ResultText}" : KindText(d.Kind))</td>
+                    <td><span class="badge @(d.IsActive ? "badge-green" : "badge-gray")">@(d.IsActive ? "On" : "Off")</span></td>
+                    <td class="right">@if (CanEdit) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Edit(d)">Edit</button> }</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+@if (_editing)
+{
+    <div @key="_id" class="bb-card" data-scroll-on-show>
+        <h2>@(_id is null ? "Add a critical result" : "Edit critical result")</h2>
+        <div class="form-row">
+            <div class="field"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="100" /></div>
+            <div class="field"><label>Appears when</label><select @bind="_kind">@foreach (var k in Enum.GetValues<CriticalRuleKind>()) { <option value="@k">@KindText(k)</option> }</select></div>
+            @if (_kind == CriticalRuleKind.ResultEquals)
+            {
+                <div class="field"><label>Test</label><select @bind="_test"><option value="">Choose</option>@foreach (var t in _tests) { <option value="@t.Code">@t.NameLabel (@t.Code)</option> }</select></div>
+                <div class="field"><label>Result</label><input @bind="_text" @bind:event="oninput" placeholder="Such as Positive" maxlength="200" /></div>
+            }
+            <div class="field"><label>On</label><input type="checkbox" @bind="_active" /></div>
+        </div>
+        <div class="flex gap">
+            <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_name))" @onclick="SaveAsync">Save</button>
+            <button type="button" class="btn btn-ghost" @onclick="() => _editing = false">Cancel</button>
+        </div>
+    </div>
+}
+
+@code {
+    private List<CriticalDefinitionDto> _rows = [];
+    private List<TestDefinitionListItemDto> _tests = [];
+    private Feedback? _fb;
+    private bool _editing, _busy, _active;
+    private long? _id;
+    private string _name = string.Empty, _test = string.Empty, _text = string.Empty;
+    private CriticalRuleKind _kind;
+
+    private bool CanEdit => Session.Has(PermissionCodes.AdminTestsManage);
+
+    private static string KindText(CriticalRuleKind kind) => kind switch
+    {
+        CriticalRuleKind.AboRhDiscrepancy => "An ABO/Rh result disagrees with the record",
+        CriticalRuleKind.IncompatibleCrossmatch => "A crossmatch is incompatible",
+        _ => "A test is verified with this result"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        _tests = (await Api.GetTestDefinitionsListAsync()).Value ?? [];
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetCriticalDefinitionsAsync();
+        _rows = r.Value ?? [];
+        if (!r.Succeeded) _fb = r.ToFeedback();
+    }
+
+    private void Edit(CriticalDefinitionDto? d)
+    {
+        (_id, _name, _kind, _test, _text, _active) = (d?.Id, d?.Name ?? string.Empty, d?.Kind ?? CriticalRuleKind.ResultEquals, d?.TestCode ?? string.Empty, d?.ResultText ?? string.Empty, d?.IsActive ?? true);
+        (_editing, _fb) = (true, null);
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var r = await Api.SaveCriticalDefinitionAsync(_id, new SaveCriticalDefinitionRequest(_name, _kind, _test, _text, _active));
+        _busy = false;
+        _fb = r.ToFeedback("Saved.");
+        if (!r.Succeeded) return;
+        _editing = false;
+        await LoadAsync();
+    }
+}

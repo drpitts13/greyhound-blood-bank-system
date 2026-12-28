@@ -419,3 +419,12 @@
 | SRS-BB-413 | `TransfusionIndicationCriteria` table and `OrderLines` columns PbmStatus, PbmIndicationCode, PbmJustification, PbmDetail (migration `20261101090000_TransfusionIndicationCriteria`). `POST /api/patients/{id}/pbm-check`, `GET /api/pbm/review` (`report.run`), `/api/admin/transfusion-criteria`. The chart runs the check before accessioning a specimen. | FRS-BB-451 |
 | SRS-BB-414 | `UserPreferences` and `RecentItems` tables (migration `20261228020348_WorkspacePreferences`), marked `IUserInterfaceState` and left out of the audit trail. `POST /api/workspace/search`, `/api/workspace/recent`, `/api/workspace/preferences`, `POST /api/patients/search` (paged). `X-Background-Refresh` skips the session activity touch. | FRS-BB-452 |
 | SRS-BB-415 | `PatientTransplants`, `DuplicatePatientReviews`, `HistoricalImportRows` tables (migration `20261228022327_PatientRecords`). `TransplantPhaseRule` adds warnings to `IssueGate` and `CompatibilityService`; `CatalogOverrideCodes` checks the exception catalog. Antibody names are compared with case, so anti-C and anti-c stay distinct in merge and import. | FRS-BB-453 |
+| SRS-BB-416 | `BatchResultService`, `BatchResultRule`; no default reactions | FRS-BB-454 |
+| SRS-BB-417 | `AntibodyTiter`, `TiterRule` | FRS-BB-455 |
+| SRS-BB-418 | `ReferenceSendOut`; report text never changes the chart | FRS-BB-456 |
+| SRS-BB-419 | `SpecimenStorage`, `SpecimenRetentionRule`; policy `Specimen.RetentionDays` | FRS-BB-457 |
+| SRS-BB-420 | `TurnaroundRule`; two policies | FRS-BB-458 |
+| SRS-BB-421 | `CriticalResultDefinition`, append-only `CriticalResultNotice` | FRS-BB-459 |
+| SRS-BB-422 | `BenchWorksheetService`, `BenchAssignmentService` | FRS-BB-460 |
+| SRS-BB-423 | `OrderSet`; seeded examples are off | FRS-BB-461 |
+| SRS-BB-424 | `SurgicalCase`, `SurgicalReadinessRule` | FRS-BB-462 |

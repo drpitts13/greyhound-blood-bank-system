@@ -72,6 +72,9 @@ the history.
 | ID | Decision | Software behavior |
 |---|---|---|
 | OCD-039 | A product that does not match the transplant phase warns and needs an override with a reason. | `TransplantPhaseRule` (`ISS-TRANSPLANT-PHASE`) at allocation and issue. Exception catalog: overridable, level 2. Existing ABO/Rh hard stops still apply. Staff set the phase; nothing changes it automatically. The match per phase (before = recipient, transition = both, established = donor) REQUIRES SME VERIFICATION. TEST-BB-308. |
+| OCD-042 | Turnaround targets are 60 minutes for STAT and 4 hours for routine, from receipt to verified. | `Result.StatTurnaroundMinutes` and `Result.RoutineTurnaroundMinutes`, active at once, 0 turns one off. Urgent, emergency release, and massive transfusion orders use the STAT target. The clock starts at the order when it came after receipt. |
+| OCD-043 | The critical list starts with positive antibody screen, positive DAT, incompatible crossmatch, and ABO/Rh discrepancy. | Editable under Admin, Critical Results. A call needs a named person and a read-back. No time limit is built in. |
+| OCD-044 | A surgical case is ready with an accepted specimen in date at the case, a completed antibody screen, and the requested units allocated. | `SurgicalReadinessRule`. Information only; it does not change allocation or issue rules. |
 
 ## Default chosen in software, awaiting facility confirmation
 
@@ -79,3 +82,4 @@ the history.
 |---|---|---|
 | OCD-040 | Who accepts imported history, and may an imported ABO/Rh count as the second determination? | `Patient.HistoricalImportSecondReviewer` (default true) requires a different person to accept. An imported type is never current. When it matches the current type it satisfies the second-ABO check and computer-crossmatch history, as other historical types already did. REQUIRES SME VERIFICATION. |
 | OCD-041 | Is the wording of the patient antibody letter approved? | Fixed text in `AntibodyCardRenderer`. REQUIRES SME VERIFICATION before it is given to patients. |
+| OCD-045 | How long must specimens be kept? | `Specimen.RetentionDays` default 7, counted from the later of specimen expiry and the last issue to the patient. REQUIRES REGULATORY VERIFICATION. |

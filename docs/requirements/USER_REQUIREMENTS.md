@@ -424,3 +424,12 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-416 | The transfusion service can compare product orders with facility-approved transfusion criteria and review orders outside them. | P7 | FRS-BB-451 |
 | URS-BB-417 | Staff can find, reopen, and lay out records quickly without gaining access they do not have. | P7 | FRS-BB-452 |
 | URS-BB-418 | Staff can see one patient history, find and safely merge duplicate records, bring in earlier history, and protect transplant patients. | P7 | FRS-BB-453 |
+| URS-BB-419 | Enter one test for many specimens and verify several results at once | P7 | FRS-BB-454 |
+| URS-BB-420 | Track antibody titers and their change | P7 | FRS-BB-455 |
+| URS-BB-421 | Track reference laboratory send-outs | P7 | FRS-BB-456 |
+| URS-BB-422 | Record where specimens are stored and when they may be discarded | P7 | FRS-BB-457 |
+| URS-BB-423 | Show when tests are due and report turnaround | P7 | FRS-BB-458 |
+| URS-BB-424 | Record critical result calls with read-back | P7 | FRS-BB-459 |
+| URS-BB-425 | Print bench worksheets and share out the worklist | P7 | FRS-BB-460 |
+| URS-BB-426 | Fill in an order from a set | P7 | FRS-BB-461 |
+| URS-BB-427 | Plan blood for scheduled surgery | P7 | FRS-BB-462 |

@@ -1099,23 +1099,5 @@
     private void OnOptionalPerformedChanged(string code, ChangeEventArgs e) =>
         _optionalSubtestPerformed[code] = e.Value is bool b && b;
 
-    private static string DisplayValue(string testCode, string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return "—";
-        }
-
-        if (string.Equals(testCode, "ABORH", StringComparison.OrdinalIgnoreCase))
-        {
-            return AboRhResultValue.FormatDisplay(value);
-        }
-
-        if (PanelResultValue.TryParse(value, out _))
-        {
-            return PanelResultValue.FormatDisplay(value);
-        }
-
-        return value;
-    }
+    private static string DisplayValue(string testCode, string? value) => PanelResultValue.ForReading(testCode, value);
 }

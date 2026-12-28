@@ -147,7 +147,16 @@ public static class FacilityPolicyCatalog
             FacilityPolicyValueKind.Boolean, "false", "OCD-038 (REQUIRES SME VERIFICATION)"),
         new(FacilityPolicyKeys.HistoricalImportSecondReviewer, "Patient", "Second person accepts imported history",
             "When true, imported historical records must be accepted by someone other than the person who uploaded them. Default on.",
-            FacilityPolicyValueKind.Boolean, "true", "Facility SOP / OCD-040")
+            FacilityPolicyValueKind.Boolean, "true", "Facility SOP / OCD-040"),
+        new(FacilityPolicyKeys.StatTurnaroundMinutes, "Result", "STAT turnaround minutes",
+            "Minutes from specimen receipt to a verified result for STAT, urgent, emergency release and massive transfusion orders. A test added later starts when it is ordered. 0 turns the target off.",
+            FacilityPolicyValueKind.Integer, "60", "Facility SOP / OCD-042", 0, 1440),
+        new(FacilityPolicyKeys.RoutineTurnaroundMinutes, "Result", "Routine turnaround minutes",
+            "Minutes from specimen receipt to a verified result for every other order. 0 turns the target off.",
+            FacilityPolicyValueKind.Integer, "240", "Facility SOP / OCD-042", 0, 10080),
+        new(FacilityPolicyKeys.SpecimenRetentionDays, "Specimen", "Specimen retention days",
+            "Days a stored specimen is kept after it expires or after the patient's last issue, whichever is later. The discard list uses this. REQUIRES REGULATORY VERIFICATION.",
+            FacilityPolicyValueKind.Integer, "7", "Facility SOP / OCD-045", 7, 365)
     ];
 
     public static FacilityPolicyDefinition? Find(string key) =>

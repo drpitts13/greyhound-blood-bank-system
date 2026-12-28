@@ -192,6 +192,8 @@ else
             OnAllocUnitPicked="OnAllocUnitChanged"
             OnAllocateFromOrder="AllocateUnitFromOrderAsync"
             Orders="_orders"
+            OrderSets="_orderSets"
+            OnApplyOrderSet="ApplyOrderSet"
             NewOrderTestCodes="_newOrderTestCodes"
             NewOrderGrouperCodes="_newOrderGrouperCodes"
             NewOrderProductTypeIds="_newOrderProductTypeIds"
@@ -317,6 +319,7 @@ else
             @bind-Search="_testHistorySearch"
             Rows="FilteredTestHistory"
             OnRefresh="LoadTestHistoryAsync" />
+        <PatientTiterCard PatientId="Id" Specimens="_specimens" Antibodies="_antibodyHistory.Select(a => a.AntibodySpecificity).ToList()" />
     }
 
     @if (_tab == "products")
@@ -543,6 +546,7 @@ else
     private long? _srDeactivateId;
     private string _srDeactivateReason = string.Empty;
     private List<SpecimenDto> _specimens = new();
+    private List<OrderSetDto> _orderSets = new();
     private List<SpecimenTypeListItemDto> _specimenTypes = new();
     private string _tab = "overview";
     private List<EncounterDto> _encounters = new();
@@ -1581,6 +1585,7 @@ else
             _orderingLocations = (await Api.GetOrderingLocationsAsync()).Value ?? new();
             if (_newOrderLocationId == 0 && _orderingLocations.Count > 0) _newOrderLocationId = _orderingLocations[0].Id;
         }
+        if (_orderSets.Count == 0) _orderSets = (await Api.GetOrderSetsAsync()).Value ?? new();
         if (_testDefs.Count == 0) _testDefs = (await Api.GetTestDefinitionsListAsync()).Value ?? new();
         if (_testGroupers.Count == 0) _testGroupers = (await Api.GetReferenceTestGroupersAsync()).Value ?? new();
         if (_productTypes.Count == 0) _productTypes = (await Api.GetProductTypesAsync()).Value ?? new();
@@ -1734,6 +1739,20 @@ else
 
     private void OnOrdersToggleEditProduct((long Id, ChangeEventArgs Event) args) =>
         ToggleEditOrderProduct(args.Id, args.Event);
+
+    /// <summary>Replaces the tests, products and priority on the form with the set's. Nothing is saved.</summary>
+    private void ApplyOrderSet(OrderSetDto set)
+    {
+        _newOrderGrouperCodes.Clear();
+        _newOrderTestCodes = new(_testDefs.Select(t => t.Code).Where(c => set.TestCodes.Contains(c, StringComparer.OrdinalIgnoreCase)), StringComparer.OrdinalIgnoreCase);
+        _newOrderProductTypeIds = _productTypes.Where(p => p.IsActive && set.ProductCodes.Contains(p.ProductCode, StringComparer.OrdinalIgnoreCase)).Select(p => p.Id).ToHashSet();
+        _newOrderPriority = set.Priority;
+        if (set.Comment is not null) _newOrderComment = set.Comment;
+        ApplyOrderAccessionDefaultType();
+        _orderFb = set.Unavailable.Count == 0
+            ? Feedback.Succeed($"{set.Name} filled in. Check it, then save the order.")
+            : Feedback.Fail($"{set.Name} filled in without {string.Join(", ", set.Unavailable)}, which can no longer be ordered.");
+    }
 
     private void ToggleNewOrderTest(string code, ChangeEventArgs e)
     {
@@ -2739,7 +2758,7 @@ else
     }
 
     private static string DisplayResultValue(TestResultDto r) =>
-        r.TestCode == "ABORH" ? AboRhResultValue.FormatDisplay(r.Value) : (r.Value ?? "—");
+        PanelResultValue.ForReading(r.TestCode, r.Value);
 
     private List<TestResultDto> PriorVersions(TestResultDto current) =>
         _results

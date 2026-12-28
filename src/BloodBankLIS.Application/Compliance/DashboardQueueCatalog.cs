@@ -23,6 +23,8 @@ public static class DashboardQueueCatalog
     public const string Supervisor = "supervisor";
     public const string Handoff = "handoff";
     public const string TemperatureExcursions = "temp-excursions";
+    public const string CriticalResults = "critical-results";
+    public const string Surgery = "surgery";
 
     public static IReadOnlyList<Card> Select(Func<string, bool> has)
     {
@@ -40,6 +42,8 @@ public static class DashboardQueueCatalog
         Add(cards, canIssuedBoard, Outstanding, "Outstanding issued", "/issuing?desk=issued");
         Add(cards, canIssuedBoard, Disposition, "Final disposition", "/issuing?desk=disposition");
         Add(cards, has(PermissionCodes.ResultEnter), PendingTests, "Pending tests", "/test-worklist");
+        Add(cards, has(PermissionCodes.ResultEnter), CriticalResults, "Critical results to call", "/critical-results");
+        Add(cards, has(PermissionCodes.CompatibilityAllocate), Surgery, "Cases not ready", "/surgery");
         Add(cards, has(PermissionCodes.SpecimenAccession), PendingSpecimens, "Pending specimens", "/test-worklist?tab=specimens");
         Add(cards, has(PermissionCodes.ReactionInvestigate), Reactions, "Reaction investigations", "/reactions");
         Add(cards, has(PermissionCodes.ImmunoOverride)
@@ -57,8 +61,8 @@ public static class DashboardQueueCatalog
 
     private static readonly Dictionary<string, string[]> LeadCards = new(StringComparer.Ordinal)
     {
-        [BenchView] = [PendingSpecimens, PendingTests, Ready, SecondAbo, InTransit, Outstanding, Disposition],
-        [SupervisorView] = [Supervisor, Retrospective, Reactions, TemperatureExcursions, Disposition, SecondAbo, Handoff],
+        [BenchView] = [CriticalResults, PendingSpecimens, PendingTests, Ready, SecondAbo, InTransit, Outstanding, Disposition],
+        [SupervisorView] = [CriticalResults, Supervisor, Retrospective, Reactions, TemperatureExcursions, Disposition, SecondAbo, Handoff],
         [AdministratorView] = [Supervisor, TemperatureExcursions, Handoff]
     };
 

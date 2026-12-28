@@ -148,6 +148,14 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
     public DbSet<PatientTransplant> PatientTransplants => Set<PatientTransplant>();
     public DbSet<DuplicatePatientReview> DuplicatePatientReviews => Set<DuplicatePatientReview>();
     public DbSet<HistoricalImportRow> HistoricalImportRows => Set<HistoricalImportRow>();
+    public DbSet<BenchAssignment> BenchAssignments => Set<BenchAssignment>();
+    public DbSet<AntibodyTiter> AntibodyTiters => Set<AntibodyTiter>();
+    public DbSet<ReferenceSendOut> ReferenceSendOuts => Set<ReferenceSendOut>();
+    public DbSet<SpecimenStorage> SpecimenStorage => Set<SpecimenStorage>();
+    public DbSet<CriticalResultDefinition> CriticalResultDefinitions => Set<CriticalResultDefinition>();
+    public DbSet<CriticalResultNotice> CriticalResultNotices => Set<CriticalResultNotice>();
+    public DbSet<OrderSet> OrderSets => Set<OrderSet>();
+    public DbSet<SurgicalCase> SurgicalCases => Set<SurgicalCase>();
     public DbSet<DatabaseBackup> DatabaseBackups => Set<DatabaseBackup>();
     public DbSet<SupplierOrder> SupplierOrders => Set<SupplierOrder>();
     public DbSet<SupplierOrderLine> SupplierOrderLines => Set<SupplierOrderLine>();

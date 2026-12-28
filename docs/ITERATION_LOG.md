@@ -7267,3 +7267,7 @@ First batch from `docs/IMPROVEMENT_BACKLOG.md`.
 
 - TEST-BB-308. All migrations applied to SQL Server LocalDB.
 - Checked in the running app: import upload and accept, duplicate list, merge comparison, timeline, saving a transplant, and the antibody card download. The transplant override was checked by automated test, not in the running app.
+
+## Iteration 265 (2026-12-27) - Improvement backlog 15-25: bench work
+
+Added batch entry and verification, titers, reference send-outs, specimen storage, turnaround targets, critical result calls, bench worksheets, order sets, surgery schedule, and worklist claims. Also fixed: verifying a result on its own did not update its order line, and the SQLite-to-SQL Server copy listed two patient tables before Patients.

@@ -24,6 +24,9 @@ public sealed class PatientTimelineService
     private readonly IRepository<PatientBloodTypeHistory> _bloodTypes;
     private readonly IRepository<SpecialTransfusionRequirement> _requirements;
     private readonly IRepository<PatientTransplant> _transplants;
+    private readonly IRepository<AntibodyTiter>? _titers;
+    private readonly IRepository<ReferenceSendOut>? _sendOuts;
+    private readonly IRepository<CriticalResultNotice>? _notices;
     private readonly IRepository<BloodUnit> _units;
 
     public PatientTimelineService(
@@ -39,7 +42,10 @@ public sealed class PatientTimelineService
         IRepository<PatientBloodTypeHistory> bloodTypes,
         IRepository<SpecialTransfusionRequirement> requirements,
         IRepository<PatientTransplant> transplants,
-        IRepository<BloodUnit> units)
+        IRepository<BloodUnit> units,
+        IRepository<AntibodyTiter>? titers = null,
+        IRepository<ReferenceSendOut>? sendOuts = null,
+        IRepository<CriticalResultNotice>? notices = null)
     {
         _specimens = specimens;
         _results = results;
@@ -53,6 +59,9 @@ public sealed class PatientTimelineService
         _bloodTypes = bloodTypes;
         _requirements = requirements;
         _transplants = transplants;
+        _titers = titers;
+        _sendOuts = sendOuts;
+        _notices = notices;
         _units = units;
     }
 
@@ -155,6 +164,29 @@ public sealed class PatientTimelineService
         {
             entries.Add(new(t.PhaseSetUtc, "History", $"Transplant phase: {TransplantPhaseRule.Label(t.Phase)}",
                 $"Recipient {t.RecipientType}, donor {t.DonorType}{(t.IsActive ? "" : " \u00b7 ended")} \u00b7 {t.Reason}", t.PhaseSetBy, chart, false));
+        }
+
+        foreach (var t in _titers is null ? [] : await _titers.ListAsync(t => t.PatientId == patientId, ct))
+        {
+            entries.Add(new(t.TestedUtc, "Results", $"{t.AntibodyName} titer {TiterRule.Label(t.Titer)}",
+                t.VoidedUtc is null ? t.Method ?? "" : $"Voided: {t.VoidReason}", t.RecordedBy, $"{chart}?tab=test-history", t.VoidedUtc is not null));
+        }
+
+        foreach (var s in _sendOuts is null ? [] : await _sendOuts.ListAsync(s => s.PatientId == patientId, ct))
+        {
+            entries.Add(new(s.SentUtc, "Specimens", $"Sent to {s.LaboratoryName}: {s.TestsRequested}",
+                s.ResultText ?? (s.CancelReason is null ? "Report not back yet" : $"Cancelled: {s.CancelReason}"), s.SentBy, "/send-outs", false));
+        }
+
+        foreach (var n in _notices is null ? [] : await _notices.ListAsync(n => n.PatientId == patientId, ct))
+        {
+            entries.Add(new(n.NotifiedUtc, "Results", $"Critical result: {n.RuleName}",
+                n.Outcome switch
+                {
+                    CriticalNoticeOutcome.Notified => $"Told {n.PersonNotified}, read back",
+                    CriticalNoticeOutcome.AttemptFailed => $"Not reached: {n.Comment}",
+                    _ => $"Call not needed: {n.Comment}"
+                }, n.NotifiedBy, "/critical-results", true));
         }
 
         return entries.OrderByDescending(e => e.OccurredUtc).ToList();

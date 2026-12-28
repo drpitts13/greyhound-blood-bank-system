@@ -23,17 +23,17 @@ email/SMS alerts, RhIG candidacy, or multi-facility database) still hold.
 | 12 | Patient | Historical record import (type, antibodies, requirements) from a legacy system, with review | L | Done |
 | 13 | Patient | Transplant record with donor and recipient ABO phases driving product choice (Decision) | L | Done |
 | 14 | Patient | Printable patient antibody card and letter | S | Done |
-| 15 | Testing | Batch result entry grid for many specimens on one test | L | Picked |
-| 16 | Testing | Batch verification of selected results, keeping self-verify rules | M | Picked |
-| 17 | Testing | Antibody titer results with prior-titer comparison and trend | M | Picked |
-| 18 | Testing | Reference laboratory send-out tracking: sent, due, received, result | M | Picked |
-| 19 | Testing | Specimen storage: rack and position, retrieval, and discard-due list | M | Picked |
-| 20 | Testing | Turnaround-time targets, overdue flags on worklists, and a report (Decision) | M | Picked |
-| 21 | Testing | Critical result notification log with read-back (Decision) | M | Picked |
-| 22 | Testing | Printable bench worksheets from the pending test worklist | S | Picked |
-| 23 | Orders | Order sets, such as pre-op or transfusion reaction workup | M | Picked |
-| 24 | Orders | Surgical blood schedule: expected case date, units needed, and readiness (Decision) | L | Picked |
-| 25 | Orders | Worklist assignment: claim, assign, and release a task | M | Picked |
+| 15 | Testing | Batch result entry grid for many specimens on one test | L | Done |
+| 16 | Testing | Batch verification of selected results, keeping self-verify rules | M | Done |
+| 17 | Testing | Antibody titer results with prior-titer comparison and trend | M | Done |
+| 18 | Testing | Reference laboratory send-out tracking: sent, due, received, result | M | Done |
+| 19 | Testing | Specimen storage: rack and position, retrieval, and discard-due list | M | Done |
+| 20 | Testing | Turnaround-time targets, overdue flags on worklists, and a report (Decision) | M | Done |
+| 21 | Testing | Critical result notification log with read-back (Decision) | M | Done |
+| 22 | Testing | Printable bench worksheets from the pending test worklist | S | Done |
+| 23 | Orders | Order sets, such as pre-op or transfusion reaction workup | M | Done |
+| 24 | Orders | Surgical blood schedule: expected case date, units needed, and readiness (Decision) | L | Done |
+| 25 | Orders | Worklist assignment: claim, assign, and release a task | M | Done |
 | 26 | Issue | Massive transfusion event board with pack rounds, timers, and running totals (Decision) | L | Picked |
 | 27 | Issue | Issue several units to one patient in one pass, each through the full issue gate | M | Picked |
 | 28 | Issue | Blood pickup request queue with requester, destination, and status | M | Picked |

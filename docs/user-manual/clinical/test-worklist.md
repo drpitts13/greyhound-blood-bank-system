@@ -39,3 +39,9 @@ The product retype tab of the worklist lists units that still need a front type.
 ## Correct or invalidate
 
 After verification, a wrong result is corrected or invalidated. Correction requires a signature. Invalidation keeps the prior result visible and removes it from current history. Both are audited. The supervisor queue shows verifications that are waiting when your role is the one who verifies.
+
+## Claim, filter, and print
+
+Tick rows and choose **Claim** to show that you are doing them, or **Release** to give them back. A person who can verify can also assign tests to someone else. A claim does not stop anyone from entering a result.
+
+Use **Test** and **Show** to narrow the list to one test, your tests, tests nobody claimed, or overdue tests. **Print worksheet** makes a PDF with blank boxes for the pending tests, or for the one test you chose. It is a working paper. The result is what you enter here.

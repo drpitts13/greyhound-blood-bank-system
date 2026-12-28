@@ -63,6 +63,16 @@
                     </div>
                 </div>
                 <p class="form-step">2. Order</p>
+                @if (OrderSets.Count > 0)
+                {
+                    <div class="flex gap" style="flex-wrap:wrap;align-items:center;">
+                        <span class="muted">Start from a set:</span>
+                        @foreach (var set in OrderSets)
+                        {
+                            <button type="button" class="btn btn-secondary btn-sm" title="@string.Join(", ", set.TestCodes.Concat(set.ProductCodes))" @onclick="() => OnApplyOrderSet.InvokeAsync(set)">@set.Name</button>
+                        }
+                    </div>
+                }
                 <div class="form-row" style="margin-top:.5rem;">
                     <div class="field" style="flex:1;">
                         @if (TestGroupers.Count > 0)
@@ -512,6 +522,8 @@
 
 @code {
     [Parameter] public bool Busy { get; set; }
+    [Parameter] public IReadOnlyList<OrderSetDto> OrderSets { get; set; } = [];
+    [Parameter] public EventCallback<OrderSetDto> OnApplyOrderSet { get; set; }
     [Parameter] public bool Loading { get; set; }
     [Parameter] public bool ShowAddOrder { get; set; }
     [Parameter] public Feedback? Feedback { get; set; }

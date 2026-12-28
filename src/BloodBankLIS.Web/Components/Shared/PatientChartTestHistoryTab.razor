@@ -76,5 +76,5 @@
     }
 
     private static string DisplayHistoryValue(PatientTestHistoryRowDto r) =>
-        r.TestCode == "ABORH" ? AboRhResultValue.FormatDisplay(r.Value) : (r.Value ?? "—");
+        PanelResultValue.ForReading(r.TestCode, r.Value);
 }

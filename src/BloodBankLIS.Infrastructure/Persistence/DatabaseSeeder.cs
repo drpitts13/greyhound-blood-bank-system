@@ -76,6 +76,8 @@ public static partial class DatabaseSeeder
         await SeedLocationsAsync(context, cancellationToken);
         await SeedOrderingLocationsAsync(context, cancellationToken);
         await SeedOrderingProvidersAsync(context, cancellationToken);
+        await SeedCriticalResultsAsync(context, cancellationToken);
+        await SeedOrderSetsAsync(context, cancellationToken);
         await SeedBloodSuppliersAsync(context, cancellationToken);
         await SeedChargeMasterAsync(context, cancellationToken);
         await SeedBillingCatalogsAsync(context, cancellationToken);
@@ -2725,6 +2727,37 @@ public static partial class DatabaseSeeder
                 InterpretationLogicDefinitions.DefaultAboRhLogic());
         }
 
+        await context.SaveChangesAsync(ct);
+    }
+
+    /// <summary>The starting critical list (OCD-043). The facility edits it from there.</summary>
+    private static async Task SeedCriticalResultsAsync(BloodBankDbContext context, CancellationToken ct)
+    {
+        if (await context.CriticalResultDefinitions.AnyAsync(ct))
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        context.CriticalResultDefinitions.AddRange(
+            new CriticalResultDefinition { Name = "Positive antibody screen", Kind = CriticalRuleKind.ResultEquals, TestCode = "ABSC", ResultText = "Positive", AppliesFromUtc = now },
+            new CriticalResultDefinition { Name = "Positive DAT", Kind = CriticalRuleKind.ResultEquals, TestCode = "DAT", ResultText = "Positive", AppliesFromUtc = now },
+            new CriticalResultDefinition { Name = "Incompatible crossmatch", Kind = CriticalRuleKind.IncompatibleCrossmatch, AppliesFromUtc = now },
+            new CriticalResultDefinition { Name = "ABO/Rh discrepancy", Kind = CriticalRuleKind.AboRhDiscrepancy, AppliesFromUtc = now });
+        await context.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Two example sets. They stay off until the facility reviews what is in them.</summary>
+    private static async Task SeedOrderSetsAsync(BloodBankDbContext context, CancellationToken ct)
+    {
+        if (await context.OrderSets.AnyAsync(ct))
+        {
+            return;
+        }
+
+        context.OrderSets.AddRange(
+            new OrderSet { Name = "Pre-op type and screen", Priority = OrderPriority.PreOp, TestCodes = "ABORH,ABSC", IsActive = false },
+            new OrderSet { Name = "Transfusion reaction workup", Priority = OrderPriority.Stat, TestCodes = "ABORH,DAT,ABSC", IsActive = false });
         await context.SaveChangesAsync(ct);
     }
 
