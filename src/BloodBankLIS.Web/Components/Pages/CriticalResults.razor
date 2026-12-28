@@ -1,0 +1,142 @@
+@page "/critical-results"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Critical results &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<div class="flex-between" style="margin-bottom:1rem;">
+    <h1>Critical results</h1>
+    @if (Session.Has(PermissionCodes.AdminTestsManage)) { <a class="btn btn-secondary" href="/admin/critical-results">Edit the list</a> }
+</div>
+<LiveRefresh OnRefresh="LoadAsync" />
+<Outcome Value="_fb" />
+<div class="bb-card">
+    <div class="bb-card-title"><h3>Waiting for a call</h3></div>
+    @if (_rows is null) { <div class="loading">Loading...</div> }
+    else if (_rows.Count == 0) { <p class="muted">Every critical result has been called.</p> }
+    else
+    {
+        <table class="bb">
+            <thead><tr><th>Patient</th><th>Result</th><th>Resulted (UTC)</th><th>Tried</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var row in _rows)
+                {
+                    <tr @key="Key(row)">
+                        <td><a href="/patients/@row.PatientId">@row.PatientName</a><span class="sub mono">@row.Mrn</span></td>
+                        <td><strong>@row.RuleName</strong><span class="sub">@row.Detail</span></td>
+                        <td class="nowrap">@row.ResultUtc.ToString("yyyy-MM-dd HH:mm")<span class="sub">@row.ResultBy</span></td>
+                        <td>@(row.FailedAttempts == 0 ? "\u2014" : $"{row.FailedAttempts} time{(row.FailedAttempts == 1 ? "" : "s")}")</td>
+                        <td class="right"><button type="button" class="btn btn-primary btn-sm" @onclick="() => Begin(row)">Record call</button></td>
+                    </tr>
+                    @if (_open is not null && Key(_open) == Key(row))
+                    {
+                        <tr data-scroll-on-show><td colspan="5">
+                            <div class="form-row">
+                                <div class="field"><label>What happened</label>
+                                    <select @bind="_outcome">
+                                        <option value="@CriticalNoticeOutcome.Notified">Told someone</option>
+                                        <option value="@CriticalNoticeOutcome.AttemptFailed">Could not reach anyone</option>
+                                        <option value="@CriticalNoticeOutcome.NotRequired">Call not needed</option>
+                                    </select>
+                                </div>
+                                @if (_outcome == CriticalNoticeOutcome.Notified)
+                                {
+                                    <div class="field"><label>Who was told</label><input @bind="_person" @bind:event="oninput" placeholder="Name and role" /></div>
+                                }
+                                <div class="field"><label>When (UTC)</label><input type="datetime-local" @bind="_when" /></div>
+                                <div class="field" style="flex:2;"><label>@(_outcome == CriticalNoticeOutcome.Notified ? "Comment (optional)" : _outcome == CriticalNoticeOutcome.AttemptFailed ? "What was tried" : "Reason")</label><input @bind="_comment" @bind:event="oninput" /></div>
+                            </div>
+                            @if (_outcome == CriticalNoticeOutcome.Notified)
+                            {
+                                <label class="checkbox-item"><input type="checkbox" @bind="_readBack" /> They read the patient and result back correctly</label>
+                            }
+                            <div class="flex gap" style="margin-top:.5rem;">
+                                <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || CriticalResultRule.NoticeProblem(_outcome, _person, _readBack, _comment) is not null)" @onclick="SaveAsync">Save</button>
+                                <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _open = null">Cancel</button>
+                            </div>
+                        </td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+    }
+</div>
+<div class="bb-card">
+    <div class="bb-card-title"><h3>Call log</h3></div>
+    @if (_log is { Total: 0 }) { <p class="muted">No calls yet.</p> }
+    else if (_log is not null)
+    {
+        <table class="bb">
+            <thead><tr><th>When (UTC)</th><th>Patient</th><th>Result</th><th>Outcome</th><th>After</th><th>By</th></tr></thead>
+            <tbody>
+                @foreach (var n in _log.Items)
+                {
+                    <tr>
+                        <td class="nowrap">@n.NotifiedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td><a href="/patients/@n.PatientId">@n.PatientName</a><span class="sub mono">@n.Mrn</span></td>
+                        <td>@n.RuleName</td>
+                        <td>@(n.Outcome switch { CriticalNoticeOutcome.Notified => $"Told {n.PersonNotified}, read back", CriticalNoticeOutcome.AttemptFailed => "Not reached", _ => "Call not needed" })<span class="sub">@n.Comment</span></td>
+                        <td>@(n.MinutesFromResult is int m ? $"{m} min" : "\u2014")</td>
+                        <td>@n.NotifiedBy</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <Pager Skip="_skip" Take="PageSize" Total="_log.Total" OnPage="s => { _skip = s; return LoadLogAsync(); }" />
+    }
+</div>
+
+@code {
+    private const int PageSize = 25;
+    private List<CriticalResultDto>? _rows;
+    private PagedResult<CriticalNoticeDto>? _log;
+    private CriticalResultDto? _open;
+    private CriticalNoticeOutcome _outcome;
+    private string _person = string.Empty, _comment = string.Empty;
+    private bool _readBack, _busy;
+    private DateTime _when;
+    private int _skip;
+    private Feedback? _fb;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        await LoadLogAsync();
+    }
+
+    private static string Key(CriticalResultDto r) => $"{r.SourceType}:{r.SourceId}:{r.RuleName}";
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetCriticalResultsAsync();
+        _rows = r.Value ?? new();
+        if (!r.Succeeded) _fb = r.ToFeedback();
+    }
+
+    private async Task LoadLogAsync()
+    {
+        var r = await Api.GetCriticalResultLogAsync(_skip, PageSize);
+        if (r.Succeeded) _log = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private void Begin(CriticalResultDto row)
+    {
+        var now = DateTime.UtcNow;
+        (_open, _outcome, _person, _comment, _readBack, _fb) = (row, CriticalNoticeOutcome.Notified, string.Empty, string.Empty, false, null);
+        _when = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0);
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var r = await Api.RecordCriticalNoticeAsync(new RecordNoticeRequest(_open!.SourceType, _open.SourceId, _open.RuleName, _outcome,
+            _outcome == CriticalNoticeOutcome.Notified ? _person : null, _readBack, DateTime.SpecifyKind(_when, DateTimeKind.Utc), _comment));
+        _busy = false;
+        _fb = r.ToFeedback(_outcome == CriticalNoticeOutcome.AttemptFailed ? "Attempt recorded. The result stays on the list." : "Recorded.");
+        if (!r.Succeeded) return;
+        _open = null;
+        await LoadAsync();
+        await LoadLogAsync();
+    }
+}

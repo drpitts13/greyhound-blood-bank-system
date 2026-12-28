@@ -10,13 +10,25 @@
     @if (Session.Has(PermissionCodes.ResultEnter))
     {
         <NavLink href="test-worklist" ActiveClass="active">Test Worklist</NavLink>
-        <NavLink href="reagents" ActiveClass="active">Reagent QC</NavLink>
+        <NavLink href="batch-results" ActiveClass="active">Batch Results</NavLink>
+        <NavLink href="critical-results" ActiveClass="active">Critical Results</NavLink>
+        <NavLink href="reagents" Match="NavLinkMatch.All" ActiveClass="active">Reagent QC</NavLink>
     }
+    <NavLink href="reagents/trends" ActiveClass="active">Reagent Trends</NavLink>
     @if (Session.Has(PermissionCodes.ImmunoRecord) || Session.Has(PermissionCodes.ImmunoOverride))
     {
         <NavLink href="antibody-id" ActiveClass="active">Antibody ID</NavLink>
     }
-    <NavLink href="inventory" ActiveClass="active">Inventory</NavLink>
+    <NavLink href="surgery" ActiveClass="active">Surgery Schedule</NavLink>
+    <NavLink href="send-outs" ActiveClass="active">Send-outs</NavLink>
+    @if (Session.Has(PermissionCodes.SpecimenAccession))
+    {
+        <NavLink href="specimen-storage" ActiveClass="active">Specimen Storage</NavLink>
+    }
+    <NavLink href="inventory" Match="NavLinkMatch.All" ActiveClass="active">Inventory</NavLink>
+    <NavLink href="inventory/find" ActiveClass="active">Find Units</NavLink>
+    <NavLink href="inventory/counts" ActiveClass="active">Stock Counts</NavLink>
+    <NavLink href="derivatives" ActiveClass="active">Derivatives</NavLink>
     <NavLink href="inventory/par" ActiveClass="active">Stock par</NavLink>
     <NavLink href="inventory/orders" ActiveClass="active">Supplier orders</NavLink>
     <NavLink href="storage-temps" ActiveClass="active">Storage temps</NavLink>
@@ -37,20 +49,34 @@
 
     <div class="group-label">Transfusion</div>
     <NavLink href="compatibility" ActiveClass="active">Compatibility</NavLink>
-    <NavLink href="issuing" ActiveClass="active">Issue &amp; Transfuse</NavLink>
+    <NavLink href="issuing" Match="NavLinkMatch.All" ActiveClass="active">Issue &amp; Transfuse</NavLink>
+    @if (Session.Has(PermissionCodes.IssueCreate))
+    {
+        <NavLink href="issuing/several" ActiveClass="active">Issue Several</NavLink>
+    }
+    <NavLink href="mtp" ActiveClass="active">Massive Transfusion</NavLink>
+    <NavLink href="pickups" ActiveClass="active">Blood Pickups</NavLink>
+    <NavLink href="coolers" ActiveClass="active">Coolers</NavLink>
     @if (Session.Has(PermissionCodes.LookbackManage))
     {
         <NavLink href="lookback" ActiveClass="active">Lookback / Trace</NavLink>
     }
     @if (Session.Has(PermissionCodes.ReactionInvestigate))
     {
-        <NavLink href="reactions" ActiveClass="active">Reactions</NavLink>
+        <NavLink href="reactions" Match="NavLinkMatch.All" ActiveClass="active">Reactions</NavLink>
+        <NavLink href="reactions/summary" ActiveClass="active">Hemovigilance Summary</NavLink>
     }
 
     <div class="group-label">Operations</div>
     @if (Session.Has(PermissionCodes.DeviationManage))
     {
         <NavLink href="deviations" ActiveClass="active">Deviations</NavLink>
+    }
+    <NavLink href="equipment" ActiveClass="active">Equipment</NavLink>
+    <NavLink href="competency" ActiveClass="active">Competency</NavLink>
+    @if (Session.HasAny(PermissionCodes.ReportRun, PermissionCodes.DeviationManage))
+    {
+        <NavLink href="quality" ActiveClass="active">Quality Indicators</NavLink>
     }
     @if (Session.Has(PermissionCodes.PrintLabel))
     {
@@ -62,8 +88,10 @@
     }
     @if (Session.HasAny(PermissionCodes.ReportRun, PermissionCodes.ReportDesign))
     {
-        <NavLink href="reports" ActiveClass="active">Reports</NavLink>
+        <NavLink href="reports" Match="NavLinkMatch.All" ActiveClass="active">Reports</NavLink>
+        <NavLink href="reports/stored" ActiveClass="active">Scheduled Reports</NavLink>
         <NavLink href="utilization" ActiveClass="active">Utilization</NavLink>
+        <NavLink href="turnaround" ActiveClass="active">Turnaround</NavLink>
     }
     @if (Session.Has(PermissionCodes.Hl7Manage))
     {
@@ -87,7 +115,10 @@
     {
         <NavLink href="handoff" ActiveClass="active">Shift Handoff</NavLink>
         <NavLink href="audit" ActiveClass="active">Audit Trail</NavLink>
-        <NavLink href="downtime" ActiveClass="active">Downtime Snapshot</NavLink>
+    }
+    @if (Session.HasAny(PermissionCodes.AuditRead, PermissionCodes.ResultEnter, PermissionCodes.IssueCreate))
+    {
+        <NavLink href="downtime" ActiveClass="active">Downtime</NavLink>
     }
 
     @* Report designers and audit reviewers need this group too, even without other admin rights. *@
@@ -113,7 +144,10 @@
                 <NavLink href="admin/charge-codes" ActiveClass="active">Charge Codes</NavLink>
                 <NavLink href="admin/coded-comments" ActiveClass="active">Coded Comments</NavLink>
                 <NavLink href="admin/order-cancellation-reasons" ActiveClass="active">Order Cancellation Reasons</NavLink>
+                <NavLink href="admin/critical-results" ActiveClass="active">Critical Results</NavLink>
+                <NavLink href="admin/mtp-packs" ActiveClass="active">Massive Transfusion Packs</NavLink>
                 <NavLink href="admin/discard-reasons" ActiveClass="active">Discard Reasons</NavLink>
+                <NavLink href="admin/order-sets" ActiveClass="active">Order Sets</NavLink>
                 <NavLink href="admin/transfusion-criteria" ActiveClass="active">Transfusion Criteria</NavLink>
                 <NavLink href="admin/locations" ActiveClass="active">Ordering Locations</NavLink>
                 <NavLink href="admin/phases" ActiveClass="active">Phases</NavLink>
@@ -186,7 +220,7 @@
 @code {
     private static readonly string[] CatalogPaths =
     [
-        "admin/action-billing", "admin/actions", "admin/antibody-panel-lots", "admin/blood-attributes", "admin/charge-codes", "admin/coded-comments", "admin/order-cancellation-reasons", "admin/discard-reasons", "admin/transfusion-criteria", "admin/locations",
+        "admin/action-billing", "admin/actions", "admin/antibody-panel-lots", "admin/blood-attributes", "admin/charge-codes", "admin/coded-comments", "admin/order-cancellation-reasons", "admin/discard-reasons", "admin/critical-results", "admin/mtp-packs", "admin/order-sets", "admin/transfusion-criteria", "admin/locations",
         "admin/phases", "admin/product-billing", "admin/products", "admin/providers",
         "admin/special-requirements", "admin/specimen-label", "admin/specimen-types", "admin/ptag", "admin/subtests", "admin/test-groupers",
         "admin/test-service-billing", "admin/tests"

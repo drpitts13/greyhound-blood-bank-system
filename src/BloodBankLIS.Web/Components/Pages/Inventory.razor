@@ -628,6 +628,9 @@
         <div class="field"><label>Rh(D)</label>
             <select @bind="_searchRh"><option value="">Any</option>@foreach (var r in Enum.GetValues<RhType>()) { <option value="@r">@r</option> }</select>
         </div>
+        <div class="field"><label>Location</label>
+            <select @bind="_searchLocationId"><option value="">Any</option>@foreach (var l in _locations) { <option value="@l.Id">@l.Name</option> }</select>
+        </div>
         <div class="field">
             <label class="checkbox-item" style="margin-top:1.6rem;">
                 <input type="checkbox" @bind="_showIssuedTransfused" @bind:after="SearchAsync" />
@@ -636,6 +639,7 @@
         </div>
     </div>
     <button class="btn btn-secondary" disabled="@_busy" @onclick="SearchAsync">Search</button>
+    <SavedFilters PreferenceKey="@UserPreferenceRule.InventoryFilters" Current="CurrentFilter" OnApply="ApplyFilterAsync" />
 </div>
 
 <div class="bb-card">
@@ -649,12 +653,19 @@
     }
     else
     {
+        <Outcome Value="_batchFb" />
+        @if (_picked.Count > 0)
+        {
+            <InventoryBatchPanel UnitIds="_picked.ToList()" Numbers="_units.ToDictionary(u => u.Id, u => u.UnitNumber)" Locations="_locations" OnDone="BatchDoneAsync" />
+        }
+        <div style="overflow-x:auto;">
         <table class="bb">
-            <thead><tr><th>Unit #</th><th>Product</th><th>Name</th><th>ABO/Rh</th><th>Expires</th><th>Status</th><th>Location</th><th></th></tr></thead>
+            <thead><tr>@if (CanBatch) { <th><input type="checkbox" aria-label="Select every unit shown" checked="@(_picked.Count == _units.Count)" @onchange="e => PickAll((bool)(e.Value ?? false))" /></th> }<th>Unit #</th><th>Product</th><th>Name</th><th>ABO/Rh</th><th>Expires</th><th>Status</th><th>Location</th><th></th></tr></thead>
             <tbody>
                 @foreach (var u in _units)
                 {
-                    <tr>
+                    <tr @key="u.Id">
+                        @if (CanBatch) { <td><input type="checkbox" aria-label="@($"Select {u.UnitNumber}")" checked="@_picked.Contains(u.Id)" @onchange="e => Pick(u.Id, (bool)(e.Value ?? false))" /></td> }
                         <td><UnitLink Id="u.Id" Number="@u.UnitNumber" /></td>
                         <td class="mono">@ProductCode(u)</td>
                         <td>@ProductName(u.ProductTypeId)</td>
@@ -682,12 +693,16 @@
                 }
             </tbody>
         </table>
+        </div>
+        <Pager Skip="_skip" Take="PageSize" Total="_total" OnPage="s => { _skip = s; return LoadPageAsync(); }" />
     }
 </div>
 }
 
 @code {
+    private const int PageSize = 50;
     private List<BloodUnitDto> _units = new();
+    private int _skip, _total;
     private List<ExpectedInboundWorkItemDto> _expectedItems = new();
     private List<NearExpiryWorkItemDto> _nearExpiryItems = new();
     private List<QuarantineWorkItemDto> _quarantineItems = new();
@@ -709,6 +724,56 @@
     private AboGroup? _searchAbo;
     private long? _searchProductTypeId;
     private RhType? _searchRh;
+    private long? _searchLocationId;
+    private readonly HashSet<long> _picked = [];
+    private Feedback? _batchFb;
+
+    private bool CanBatch => Session.HasAny(PermissionCodes.InventoryTransfer, PermissionCodes.InventoryRelease, PermissionCodes.InventoryDiscard);
+
+    private void Pick(long id, bool on)
+    {
+        _batchFb = null;
+        if (on) _picked.Add(id);
+        else _picked.Remove(id);
+    }
+
+    private void PickAll(bool on)
+    {
+        _picked.Clear();
+        if (on) _picked.UnionWith(_units.Select(u => u.Id));
+    }
+
+    // Units that were not changed stay ticked, so the reason can be fixed and tried again.
+    private async Task BatchDoneAsync(IReadOnlyList<long> done)
+    {
+        _picked.ExceptWith(done);
+        // The panel closes when nothing is left to fix, so the result is shown above the list.
+        _batchFb = _picked.Count == 0 ? Feedback.Succeed($"{done.Count} units done.") : null;
+        await SearchAsync();
+    }
+
+    private Dictionary<string, string?> CurrentFilter() => new()
+    {
+        ["unit"] = _searchUnit,
+        ["status"] = _searchStatus?.ToString(),
+        ["product"] = _searchProductTypeId?.ToString(),
+        ["abo"] = _searchAbo?.ToString(),
+        ["rh"] = _searchRh?.ToString(),
+        ["location"] = _searchLocationId?.ToString(),
+        ["issued"] = _showIssuedTransfused ? "1" : null
+    };
+
+    private async Task ApplyFilterAsync(IReadOnlyDictionary<string, string?> filter)
+    {
+        _searchUnit = filter.GetValueOrDefault("unit");
+        _searchStatus = Enum.TryParse<UnitStatus>(filter.GetValueOrDefault("status"), out var status) ? status : null;
+        _searchProductTypeId = long.TryParse(filter.GetValueOrDefault("product"), out var product) ? product : null;
+        _searchAbo = Enum.TryParse<AboGroup>(filter.GetValueOrDefault("abo"), out var abo) ? abo : null;
+        _searchRh = Enum.TryParse<RhType>(filter.GetValueOrDefault("rh"), out var rh) ? rh : null;
+        _searchLocationId = long.TryParse(filter.GetValueOrDefault("location"), out var location) ? location : null;
+        _showIssuedTransfused = filter.GetValueOrDefault("issued") == "1";
+        await SearchAsync();
+    }
 
     private List<OpenDeliveryDto> _openDeliveries = new();
     private UnitAppearance _arrivalAppearance = UnitAppearance.Acceptable;
@@ -866,22 +931,41 @@
     {
         if (e.Key != "Enter") return;
         await SearchAsync();
-        if (!string.IsNullOrWhiteSpace(_searchUnit) && _units.Count == 1)
+        if (!string.IsNullOrWhiteSpace(_searchUnit) && _total == 1)
         {
             Nav.NavigateTo(InventoryUrls.Unit(_units[0].Id));
         }
     }
 
-    private async Task SearchAsync()
+    /// <summary>A new search starts at its first page; paging and refreshing keep the place.</summary>
+    private Task SearchAsync()
+    {
+        _skip = 0;
+        return LoadPageAsync();
+    }
+
+    private async Task LoadPageAsync()
     {
         _loading = true;
         var criteria = new InventorySearchCriteria(
             string.IsNullOrWhiteSpace(_searchUnit) ? null : _searchUnit, _searchStatus, _searchAbo, _searchRh,
             ProductTypeId: _searchProductTypeId,
+            LocationId: _searchLocationId,
             ExcludeIssuedAndTransfused: !_showIssuedTransfused && _searchStatus is null);
-        var r = await Api.SearchUnitsAsync(criteria);
+        var r = await Api.SearchUnitPageAsync(criteria, _skip, PageSize);
+        // Units may have left the list since: step back rather than show an empty page.
+        if (r.Succeeded && r.Value!.Items.Count == 0 && _skip > 0)
+        {
+            _skip = 0;
+            r = await Api.SearchUnitPageAsync(criteria, _skip, PageSize);
+        }
         _loading = false;
-        if (r.Succeeded) _units = r.Value!;
+        if (r.Succeeded)
+        {
+            _units = r.Value!.Items.ToList();
+            _total = r.Value.Total;
+            _picked.IntersectWith(_units.Select(u => u.Id));
+        }
         else _topFb = r.ToFeedback();
     }
 

@@ -124,8 +124,17 @@ public static class PanelResultValue
             return value ?? string.Empty;
         }
 
-        return string.Join(" · ", subtests.Select(kv => $"{kv.Key}:{kv.Value}"));
+        return string.Join(" · ", subtests
+            .Select(kv => PhaseResultKeys.TrySplit(kv.Key, out var subtest, out var phase) ? (Name: subtest, Text: $"{phase} {kv.Value}") : (Name: kv.Key, Text: kv.Value))
+            .GroupBy(r => r.Name)
+            .Select(g => $"{g.Key}: {string.Join(", ", g.Select(r => r.Text))}"));
     }
+
+    /// <summary>Any stored result value as a person should read it. Other test types come back unchanged.</summary>
+    public static string ForReading(string? testCode, string? value) =>
+        string.IsNullOrWhiteSpace(value) ? "—"
+        : string.Equals(testCode, "ABORH", StringComparison.OrdinalIgnoreCase) ? AboRhResultValue.FormatDisplay(value)
+        : FormatDisplay(value);
 
     private static IReadOnlyDictionary<string, string> FlattenPhased(JsonElement subtestsProp)
     {

@@ -1,3 +1,8 @@
+using BloodBankLIS.Application.Bench;
+using BloodBankLIS.Application.Operations;
+using BloodBankLIS.Application.Abstractions;
+using BloodBankLIS.Application.Audit;
+using BloodBankLIS.Application.Quality;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -20,6 +25,8 @@ using BloodBankLIS.Domain.Reporting;
 using BloodBankLIS.Application.Reference;
 using BloodBankLIS.Application.Results;
 using BloodBankLIS.Application.Specimens;
+using BloodBankLIS.Application.Common;
+using BloodBankLIS.Application.Workspace;
 using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Domain.Rules;
 using BloodBankLIS.Domain.ValueObjects;
@@ -33,6 +40,8 @@ namespace BloodBankLIS.Web.Services;
 /// </summary>
 public sealed class BloodBankApiClient
 {
+    public const string DefaultBaseUrl = "http://localhost:5177/";
+
     private readonly HttpClient _http;
 
     private static readonly JsonSerializerOptions Json = ClinicalJson.WebOptions;
@@ -52,7 +61,365 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<object>> LogoutAsync(CancellationToken ct = default) =>
         SendAsync<object>(HttpMethod.Post, "api/auth/logout", ct: ct);
 
+    // ---- Workspace ----
+    public Task<ApiResult<List<SearchHitDto>>> SearchRecordsAsync(string query, CancellationToken ct = default) =>
+        SendAsync<List<SearchHitDto>>(HttpMethod.Post, "api/workspace/search", new { query }, ct);
+
+    public Task<ApiResult<List<SearchHitDto>>> GetRecentRecordsAsync(CancellationToken ct = default) =>
+        SendAsync<List<SearchHitDto>>(HttpMethod.Get, "api/workspace/recent", ct: ct);
+
+    public Task<ApiResult<object>> RecordOpenedAsync(string kind, long id, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/workspace/recent", new { kind, id }, ct);
+
+    public Task<ApiResult<Dictionary<string, string>>> GetPreferencesAsync(CancellationToken ct = default) =>
+        SendAsync<Dictionary<string, string>>(HttpMethod.Get, "api/workspace/preferences", ct: ct);
+
+    public Task<ApiResult<object>> SavePreferenceAsync(string key, string? value, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Put, "api/workspace/preferences", new { key, value }, ct);
+
+    // ---- Bench ----
+    public Task<ApiResult<BatchOutcome>> AssignTestsAsync(AssignTestsRequest req, CancellationToken ct = default) =>
+        SendAsync<BatchOutcome>(HttpMethod.Post, "api/bench/assignments", req, ct);
+
+    public Task<ApiResult<List<string>>> GetBenchStaffAsync(CancellationToken ct = default) =>
+        SendAsync<List<string>>(HttpMethod.Get, "api/bench/staff", ct: ct);
+
+    public Task<ApiResult<byte[]>> PrintWorksheetAsync(string? testCode, CancellationToken ct = default) =>
+        SendForFileAsync(HttpMethod.Post, $"api/bench/worksheet?testCode={Uri.EscapeDataString(testCode ?? "")}", ct);
+
+    public Task<ApiResult<List<BatchItemResult>>> SaveBatchResultsAsync(IReadOnlyList<SaveTestResultRequest> rows, CancellationToken ct = default) =>
+        SendAsync<List<BatchItemResult>>(HttpMethod.Post, "api/bench/results", rows, ct);
+
+    public Task<ApiResult<List<AwaitingVerificationDto>>> GetAwaitingVerificationAsync(CancellationToken ct = default) =>
+        SendAsync<List<AwaitingVerificationDto>>(HttpMethod.Get, "api/bench/awaiting-verification", ct: ct);
+
+    public Task<ApiResult<List<BatchItemResult>>> VerifyBatchAsync(BatchVerifyRequest req, CancellationToken ct = default) =>
+        SendAsync<List<BatchItemResult>>(HttpMethod.Post, "api/bench/verify", req, ct);
+
+    public Task<ApiResult<List<TurnaroundRowDto>>> GetTurnaroundAsync(DateTime fromUtc, DateTime toUtc, CancellationToken ct = default) =>
+        SendAsync<List<TurnaroundRowDto>>(HttpMethod.Get, $"api/bench/turnaround?from={fromUtc:yyyy-MM-ddTHH:mm:ss}Z&to={toUtc:yyyy-MM-ddTHH:mm:ss}Z", ct: ct);
+
+    public Task<ApiResult<List<AntibodyTiterDto>>> GetTitersAsync(long patientId, CancellationToken ct = default) =>
+        SendAsync<List<AntibodyTiterDto>>(HttpMethod.Get, $"api/patients/{patientId}/titers", ct: ct);
+
+    public Task<ApiResult<object>> RecordTiterAsync(long patientId, RecordTiterRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/patients/{patientId}/titers", req, ct);
+
+    public Task<ApiResult<object>> VoidTiterAsync(long patientId, long id, string reason, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/patients/{patientId}/titers/{id}/void", new VoidRequest(reason), ct);
+
+    public Task<ApiResult<PagedResult<SendOutDto>>> GetSendOutsAsync(bool open, int skip, int take, CancellationToken ct = default) =>
+        SendAsync<PagedResult<SendOutDto>>(HttpMethod.Get, $"api/send-outs?open={(open ? "true" : "false")}&skip={skip}&take={take}", ct: ct);
+
+    public Task<ApiResult<object>> CreateSendOutAsync(CreateSendOutRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/send-outs", req, ct);
+
+    public Task<ApiResult<object>> SendOutArrivedAsync(long id, SendOutArrivedRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/send-outs/{id}/arrived", req, ct);
+
+    public Task<ApiResult<object>> SendOutResultAsync(long id, SendOutResultRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/send-outs/{id}/result", req, ct);
+
+    public Task<ApiResult<object>> CancelSendOutAsync(long id, string reason, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/send-outs/{id}/cancel", new VoidRequest(reason), ct);
+
+    public Task<ApiResult<List<StoredSpecimenDto>>> SearchSpecimenStorageAsync(string? query, bool discardDueOnly, CancellationToken ct = default) =>
+        SendAsync<List<StoredSpecimenDto>>(HttpMethod.Post, "api/specimen-storage/search", new { query, discardDueOnly }, ct);
+
+    public Task<ApiResult<object>> StoreSpecimenAsync(StoreSpecimenRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/specimen-storage", req, ct);
+
+    public Task<ApiResult<object>> RetrieveSpecimenAsync(long specimenId, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/specimen-storage/{specimenId}/retrieve", new { }, ct);
+
+    public Task<ApiResult<BatchOutcome>> DiscardSpecimensAsync(IReadOnlyList<long> specimenIds, CancellationToken ct = default) =>
+        SendAsync<BatchOutcome>(HttpMethod.Post, "api/specimen-storage/discard", specimenIds, ct);
+
+    public Task<ApiResult<List<CriticalResultDto>>> GetCriticalResultsAsync(CancellationToken ct = default) =>
+        SendAsync<List<CriticalResultDto>>(HttpMethod.Get, "api/critical-results", ct: ct);
+
+    public Task<ApiResult<PagedResult<CriticalNoticeDto>>> GetCriticalResultLogAsync(int skip, int take, CancellationToken ct = default) =>
+        SendAsync<PagedResult<CriticalNoticeDto>>(HttpMethod.Get, $"api/critical-results/log?skip={skip}&take={take}", ct: ct);
+
+    public Task<ApiResult<object>> RecordCriticalNoticeAsync(RecordNoticeRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/critical-results/notices", req, ct);
+
+    public Task<ApiResult<List<CriticalDefinitionDto>>> GetCriticalDefinitionsAsync(CancellationToken ct = default) =>
+        SendAsync<List<CriticalDefinitionDto>>(HttpMethod.Get, "api/critical-results/definitions", ct: ct);
+
+    public Task<ApiResult<CriticalDefinitionDto>> SaveCriticalDefinitionAsync(long? id, SaveCriticalDefinitionRequest req, CancellationToken ct = default) =>
+        SendAsync<CriticalDefinitionDto>(id is null ? HttpMethod.Post : HttpMethod.Put, $"api/critical-results/definitions{(id is null ? "" : $"/{id}")}", req, ct);
+
+    public Task<ApiResult<List<OrderSetDto>>> GetOrderSetsAsync(bool includeInactive = false, CancellationToken ct = default) =>
+        SendAsync<List<OrderSetDto>>(HttpMethod.Get, $"api/order-sets?includeInactive={(includeInactive ? "true" : "false")}", ct: ct);
+
+    public Task<ApiResult<object>> SaveOrderSetAsync(long? id, SaveOrderSetRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, $"api/order-sets{(id is null ? "" : $"/{id}")}", req, ct);
+
+    public Task<ApiResult<List<SurgicalCaseDto>>> GetSurgicalCasesAsync(bool closed, CancellationToken ct = default) =>
+        SendAsync<List<SurgicalCaseDto>>(HttpMethod.Get, $"api/surgical-cases?closed={(closed ? "true" : "false")}", ct: ct);
+
+    public Task<ApiResult<object>> SaveSurgicalCaseAsync(long? id, SaveSurgicalCaseRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, $"api/surgical-cases{(id is null ? "" : $"/{id}")}", req, ct);
+
+    public Task<ApiResult<object>> CompleteSurgicalCaseAsync(long id, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/surgical-cases/{id}/complete", new { }, ct);
+
+    public Task<ApiResult<object>> CancelSurgicalCaseAsync(long id, string reason, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/surgical-cases/{id}/cancel", new VoidRequest(reason), ct);
+
+    // ---- Operations ----
+    public Task<ApiResult<List<MtpEventDto>>> GetMtpEventsAsync(bool ended, CancellationToken ct = default) =>
+        SendAsync<List<MtpEventDto>>(HttpMethod.Get, $"api/mtp/events?ended={(ended ? "true" : "false")}", ct: ct);
+
+    public Task<ApiResult<object>> StartMtpAsync(StartMtpRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/mtp/events", req, ct);
+
+    public Task<ApiResult<object>> RequestMtpPackAsync(long eventId, long packId, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/mtp/events/{eventId}/packs/{packId}", ct: ct);
+
+    public Task<ApiResult<object>> EndMtpAsync(long id, string reason, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/mtp/events/{id}/end", new VoidRequest(reason), ct);
+
+    public Task<ApiResult<object>> MtpRoundReadyAsync(long id, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/mtp/rounds/{id}/ready", ct: ct);
+
+    public Task<ApiResult<object>> MtpRoundSentAsync(long id, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/mtp/rounds/{id}/sent", ct: ct);
+
+    public Task<ApiResult<object>> CancelMtpRoundAsync(long id, string reason, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/mtp/rounds/{id}/cancel", new VoidRequest(reason), ct);
+
+    public Task<ApiResult<List<MtpPackDto>>> GetMtpPacksAsync(CancellationToken ct = default) =>
+        SendAsync<List<MtpPackDto>>(HttpMethod.Get, "api/mtp/packs", ct: ct);
+
+    public Task<ApiResult<object>> SaveMtpPackAsync(long? id, SaveMtpPackRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/mtp/packs" : $"api/mtp/packs/{id}", req, ct);
+
+    public Task<ApiResult<List<PickupDto>>> GetPickupsAsync(bool closed, CancellationToken ct = default) =>
+        SendAsync<List<PickupDto>>(HttpMethod.Get, $"api/pickups?closed={(closed ? "true" : "false")}", ct: ct);
+
+    public Task<ApiResult<object>> CreatePickupAsync(CreatePickupRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/pickups", req, ct);
+
+    public Task<ApiResult<object>> MovePickupAsync(long id, PickupStatus status, string? text, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/pickups/{id}/{status}", new VoidRequest(text ?? string.Empty), ct);
+
+    public Task<ApiResult<List<DeviationPlanDto>>> GetDeviationPlansAsync(CancellationToken ct = default) =>
+        SendAsync<List<DeviationPlanDto>>(HttpMethod.Get, "api/deviations/plans", ct: ct);
+
+    public Task<ApiResult<object>> SaveDeviationPlanAsync(long id, SaveDeviationPlanRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Put, $"api/deviations/{id}/plan", req, ct);
+
+    public Task<ApiResult<object>> AddDeviationTaskAsync(long id, AddDeviationTaskRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/deviations/{id}/tasks", req, ct);
+
+    public Task<ApiResult<object>> EndDeviationTaskAsync(long taskId, bool cancel, string reason, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/deviations/tasks/{taskId}/{(cancel ? "cancel" : "done")}", new { reason }, ct);
+
+    public Task<ApiResult<object>> RecordDeviationEffectivenessAsync(long id, RecordEffectivenessRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/deviations/{id}/effectiveness", req, ct);
+
+    public Task<ApiResult<List<EquipmentDto>>> GetEquipmentAsync(CancellationToken ct = default) =>
+        SendAsync<List<EquipmentDto>>(HttpMethod.Get, "api/equipment", ct: ct);
+
+    public Task<ApiResult<List<EquipmentWorkDto>>> GetEquipmentWorkAsync(long id, CancellationToken ct = default) =>
+        SendAsync<List<EquipmentWorkDto>>(HttpMethod.Get, $"api/equipment/{id}/work", ct: ct);
+
+    public Task<ApiResult<object>> SaveEquipmentAsync(long? id, SaveEquipmentRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/equipment" : $"api/equipment/{id}", req, ct);
+
+    public Task<ApiResult<object>> SaveEquipmentTaskAsync(long equipmentId, long? id, SaveEquipmentTaskRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? $"api/equipment/{equipmentId}/tasks" : $"api/equipment/{equipmentId}/tasks/{id}", req, ct);
+
+    public Task<ApiResult<object>> RecordEquipmentWorkAsync(long id, RecordEquipmentWorkRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/equipment/{id}/work", req, ct);
+
+    public Task<ApiResult<object>> SetEquipmentStatusAsync(long id, SetEquipmentStatusRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/equipment/{id}/status", req, ct);
+
+    public Task<ApiResult<List<CompetencyStatusDto>>> GetCompetencyStatusAsync(bool mine, CancellationToken ct = default) =>
+        SendAsync<List<CompetencyStatusDto>>(HttpMethod.Get, $"api/competency/{(mine ? "mine" : "")}", ct: ct);
+
+    /// <param name="userName">Null for the signed-in person.</param>
+    public Task<ApiResult<List<CompetencyRecordDto>>> GetCompetencyHistoryAsync(string? userName, CancellationToken ct = default) =>
+        SendAsync<List<CompetencyRecordDto>>(HttpMethod.Get, $"api/competency/{(userName is null ? "mine/history" : $"history?userName={Uri.EscapeDataString(userName)}")}", ct: ct);
+
+    public Task<ApiResult<List<CompetencyDto>>> GetCompetenciesAsync(CancellationToken ct = default) =>
+        SendAsync<List<CompetencyDto>>(HttpMethod.Get, "api/competency/definitions", ct: ct);
+
+    public Task<ApiResult<object>> SaveCompetencyAsync(long? id, SaveCompetencyRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/competency/definitions" : $"api/competency/definitions/{id}", req, ct);
+
+    public Task<ApiResult<object>> AssignCompetencyAsync(long id, AssignCompetencyRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/competency/definitions/{id}/assign", req, ct);
+
+    public Task<ApiResult<object>> RecordCompetencyAsync(RecordCompetencyRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/competency/records", req, ct);
+
+    public Task<ApiResult<object>> VoidCompetencyAsync(long id, string reason, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/competency/records/{id}/void", new { reason }, ct);
+
+    public Task<ApiResult<ReagentTrendDto>> GetReagentTrendAsync(long reagentId, int days, CancellationToken ct = default) =>
+        SendAsync<ReagentTrendDto>(HttpMethod.Get, $"api/reagents/{reagentId}/trend?days={days}", ct: ct);
+
+    public Task<ApiResult<object>> RecordLotComparisonAsync(RecordLotComparisonRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/reagents/lot-comparisons", req, ct);
+
+    public Task<ApiResult<List<QualityIndicatorDto>>> GetQualityIndicatorsAsync(int months, CancellationToken ct = default) =>
+        SendAsync<List<QualityIndicatorDto>>(HttpMethod.Get, $"api/quality-indicators?months={months}", ct: ct);
+
+    public Task<ApiResult<object>> SaveQualityTargetAsync(QualityIndicator indicator, decimal? target, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Put, $"api/quality-indicators/{indicator}/target", new SaveQualityTargetRequest(target), ct);
+
+    public Task<ApiResult<HemovigilanceSummaryDto>> GetHemovigilanceAsync(DateOnly from, DateOnly to, CancellationToken ct = default) =>
+        SendAsync<HemovigilanceSummaryDto>(HttpMethod.Get, $"api/hemovigilance?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}", ct: ct);
+
+    public Task<ApiResult<byte[]>> ExportHemovigilanceAsync(DateOnly from, DateOnly to, bool cases, CancellationToken ct = default) =>
+        SendForFileAsync(HttpMethod.Get, $"api/hemovigilance/export?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&cases={cases}", ct);
+
+    public Task<ApiResult<List<Domain.Entities.HemovigilanceTerm>>> GetHemovigilanceTermsAsync(CancellationToken ct = default) =>
+        SendAsync<List<Domain.Entities.HemovigilanceTerm>>(HttpMethod.Get, "api/hemovigilance/terms", ct: ct);
+
+    public Task<ApiResult<object>> SaveHemovigilanceTermAsync(long? id, SaveHemovigilanceTermRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/hemovigilance/terms" : $"api/hemovigilance/terms/{id}", req, ct);
+
+    public Task<ApiResult<object>> ClassifyReactionAsync(long id, ClassifyReactionRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Put, $"api/hemovigilance/cases/{id}", req, ct);
+
+    public Task<ApiResult<List<ReportScheduleDto>>> GetReportSchedulesAsync(CancellationToken ct = default) =>
+        SendAsync<List<ReportScheduleDto>>(HttpMethod.Get, "api/report-schedules", ct: ct);
+
+    public Task<ApiResult<object>> SaveReportScheduleAsync(long? id, SaveReportScheduleRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/report-schedules" : $"api/report-schedules/{id}", req, ct);
+
+    public Task<ApiResult<object>> RunReportScheduleAsync(long id, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/report-schedules/{id}/run", ct: ct);
+
+    public Task<ApiResult<List<StoredReportDto>>> GetStoredReportsAsync(CancellationToken ct = default) =>
+        SendAsync<List<StoredReportDto>>(HttpMethod.Get, "api/report-schedules/files", ct: ct);
+
+    public Task<ApiResult<byte[]>> OpenStoredReportAsync(long id, CancellationToken ct = default) =>
+        SendForFileAsync(HttpMethod.Get, $"api/report-schedules/files/{id}", ct);
+
+    public Task<ApiResult<DowntimePacketStatusDto>> GetDowntimePacketsAsync(CancellationToken ct = default) =>
+        SendAsync<DowntimePacketStatusDto>(HttpMethod.Get, "api/downtime-packet", ct: ct);
+
+    public Task<ApiResult<object>> BuildDowntimePacketAsync(CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/downtime-packet", ct: ct);
+
+    public Task<ApiResult<byte[]>> OpenDowntimePacketAsync(long id, CancellationToken ct = default) =>
+        SendForFileAsync(HttpMethod.Get, $"api/downtime-packet/{id}", ct);
+
+    public Task<ApiResult<List<InterfaceHealthDto>>> GetInterfaceHealthAsync(CancellationToken ct = default) =>
+        SendAsync<List<InterfaceHealthDto>>(HttpMethod.Get, "api/hl7/health", ct: ct);
+
+    public Task<ApiResult<object>> SendStoppedAgainAsync(long? endpointId, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/hl7/health/send-again?endpointId={endpointId}", ct: ct);
+
+    public Task<ApiResult<AuditChainStatusDto>> GetAuditChainAsync(CancellationToken ct = default) =>
+        SendAsync<AuditChainStatusDto>(HttpMethod.Get, "api/audit-chain", ct: ct);
+
+    public Task<ApiResult<AuditChainCheckDto>> CheckAuditChainAsync(CancellationToken ct = default) =>
+        SendAsync<AuditChainCheckDto>(HttpMethod.Post, "api/audit-chain", ct: ct);
+
+    public Task<ApiResult<List<CoolerDto>>> GetCoolersAsync(CancellationToken ct = default) =>
+        SendAsync<List<CoolerDto>>(HttpMethod.Get, "api/coolers", ct: ct);
+
+    public Task<ApiResult<List<CoolerTripDto>>> GetCoolerTripsAsync(CancellationToken ct = default) =>
+        SendAsync<List<CoolerTripDto>>(HttpMethod.Get, "api/coolers/trips", ct: ct);
+
+    public Task<ApiResult<object>> SaveCoolerAsync(long? id, SaveCoolerRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/coolers" : $"api/coolers/{id}", req, ct);
+
+    public Task<ApiResult<object>> SendCoolerAsync(long id, SendCoolerRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/coolers/{id}/send", req, ct);
+
+    public Task<ApiResult<object>> ReturnCoolerAsync(long tripId, ReturnCoolerRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/coolers/trips/{tripId}/return", req, ct);
+
+    public Task<ApiResult<List<VitalsDto>>> GetVitalsAsync(long issueId, CancellationToken ct = default) =>
+        SendAsync<List<VitalsDto>>(HttpMethod.Get, $"api/issues/{issueId}/vitals", ct: ct);
+
+    public Task<ApiResult<object>> RecordVitalsAsync(long issueId, RecordVitalsRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/issues/{issueId}/vitals", req, ct);
+
+    public Task<ApiResult<object>> VoidVitalsAsync(long issueId, long id, string reason, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/issues/{issueId}/vitals/{id}/void", new VoidRequest(reason), ct);
+
+    public Task<ApiResult<List<BatchItemResult>>> IssueSeveralAsync(IReadOnlyList<IssueUnitRequest> req, CancellationToken ct = default) =>
+        SendAsync<List<BatchItemResult>>(HttpMethod.Post, "api/issues/batch", req, ct);
+
+    public Task<ApiResult<List<BatchItemResult>>> BatchTransferAsync(BatchTransferRequest req, CancellationToken ct = default) =>
+        SendAsync<List<BatchItemResult>>(HttpMethod.Post, "api/inventory/units/batch/transfer", req, ct);
+
+    public Task<ApiResult<List<BatchItemResult>>> BatchQuarantineAsync(BatchQuarantineRequest req, CancellationToken ct = default) =>
+        SendAsync<List<BatchItemResult>>(HttpMethod.Post, "api/inventory/units/batch/quarantine", req, ct);
+
+    public Task<ApiResult<List<BatchItemResult>>> BatchDiscardAsync(BatchDiscardRequest req, CancellationToken ct = default) =>
+        SendAsync<List<BatchItemResult>>(HttpMethod.Post, "api/inventory/units/batch/discard", req, ct);
+
+    public Task<ApiResult<FindUnitsChoices>> GetFindUnitsChoicesAsync(CancellationToken ct = default) =>
+        SendAsync<FindUnitsChoices>(HttpMethod.Get, "api/inventory/find/choices", ct: ct);
+
+    public Task<ApiResult<FindUnitsResult>> FindUnitsAsync(FindUnitsRequest req, CancellationToken ct = default) =>
+        SendAsync<FindUnitsResult>(HttpMethod.Post, "api/inventory/find", req, ct);
+
+    public Task<ApiResult<ParForecastDto>> GetParForecastAsync(int? days, int? cover, CancellationToken ct = default) =>
+        SendAsync<ParForecastDto>(HttpMethod.Get, days is null || cover is null ? "api/stock-par/forecast" : $"api/stock-par/forecast?days={days}&cover={cover}", ct: ct);
+
+    public Task<ApiResult<List<CountSummaryDto>>> GetCountsAsync(CancellationToken ct = default) =>
+        SendAsync<List<CountSummaryDto>>(HttpMethod.Get, "api/inventory-counts", ct: ct);
+
+    public Task<ApiResult<CountDetailDto>> GetCountAsync(long id, CancellationToken ct = default) =>
+        SendAsync<CountDetailDto>(HttpMethod.Get, $"api/inventory-counts/{id}", ct: ct);
+
+    public Task<ApiResult<CreatedId>> StartCountAsync(StartCountRequest req, CancellationToken ct = default) =>
+        SendAsync<CreatedId>(HttpMethod.Post, "api/inventory-counts", req, ct);
+
+    public Task<ApiResult<CountScanResult>> ScanCountAsync(long id, string text, CancellationToken ct = default) =>
+        SendAsync<CountScanResult>(HttpMethod.Post, $"api/inventory-counts/{id}/scans", new VoidRequest(text), ct);
+
+    public Task<ApiResult<object>> CloseCountAsync(long id, string? comment, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/inventory-counts/{id}/close", new VoidRequest(comment ?? string.Empty), ct);
+
+    public Task<ApiResult<DonationListResult>> CheckDonationListAsync(DonationListRequest req, CancellationToken ct = default) =>
+        SendAsync<DonationListResult>(HttpMethod.Post, "api/lookback-list/check", req, ct);
+
+    public Task<ApiResult<DonationListResult>> RecallDonationListAsync(DonationListRequest req, CancellationToken ct = default) =>
+        SendAsync<DonationListResult>(HttpMethod.Post, "api/lookback-list/recall", req, ct);
+
+    public Task<ApiResult<List<DerivativeProductDto>>> GetDerivativesAsync(bool includeInactive, CancellationToken ct = default) =>
+        SendAsync<List<DerivativeProductDto>>(HttpMethod.Get, $"api/derivatives?includeInactive={(includeInactive ? "true" : "false")}", ct: ct);
+
+    public Task<ApiResult<List<DerivativeLotDto>>> FindDerivativeLotsAsync(string number, CancellationToken ct = default) =>
+        SendAsync<List<DerivativeLotDto>>(HttpMethod.Get, $"api/derivatives/lots?number={Uri.EscapeDataString(number)}", ct: ct);
+
+    public Task<ApiResult<DerivativeLotDetailDto>> GetDerivativeLotAsync(long id, CancellationToken ct = default) =>
+        SendAsync<DerivativeLotDetailDto>(HttpMethod.Get, $"api/derivatives/lots/{id}", ct: ct);
+
+    public Task<ApiResult<object>> SaveDerivativeProductAsync(long? id, SaveDerivativeProductRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/derivatives/products" : $"api/derivatives/products/{id}", req, ct);
+
+    public Task<ApiResult<object>> ReceiveDerivativeAsync(ReceiveDerivativeRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/derivatives/receive", req, ct);
+
+    public Task<ApiResult<object>> DispenseDerivativeAsync(DispenseDerivativeRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/derivatives/dispense", req, ct);
+
+    public Task<ApiResult<object>> ReturnDerivativeAsync(long id, ReturnDerivativeBody req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/derivatives/dispenses/{id}/return", req, ct);
+
+    public Task<ApiResult<object>> AdjustDerivativeAsync(long id, DerivativeStockRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/derivatives/lots/{id}/stock", req, ct);
+
+    public Task<ApiResult<object>> HoldDerivativeAsync(long id, string? reason, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/derivatives/lots/{id}/hold", new VoidRequest(reason ?? string.Empty), ct);
+
     // ---- Patients ----
+    public Task<ApiResult<PagedResult<PatientDto>>> SearchPatientsAsync(string? query, int skip, int take, CancellationToken ct = default) =>
+        SendAsync<PagedResult<PatientDto>>(HttpMethod.Post, "api/patients/search", new { query, skip, take }, ct);
+
     public Task<ApiResult<List<PatientDto>>> GetPatientsAsync(CancellationToken ct = default) =>
         SendAsync<List<PatientDto>>(HttpMethod.Get, "api/patients", ct: ct);
 
@@ -67,6 +434,69 @@ public sealed class BloodBankApiClient
 
     public Task<ApiResult<PatientDto>> MergePatientAsync(long survivorId, MergePatientsRequest req, CancellationToken ct = default) =>
         SendAsync<PatientDto>(HttpMethod.Post, $"api/patients/{survivorId}/merge", req, ct);
+
+    public Task<ApiResult<MergePreviewDto>> PreviewMergeAsync(long survivorId, string duplicateMrn, CancellationToken ct = default) =>
+        SendAsync<MergePreviewDto>(HttpMethod.Post, $"api/patients/{survivorId}/merge/preview", new MergePatientsRequest(duplicateMrn, string.Empty), ct);
+
+    public Task<ApiResult<List<DuplicateCandidateDto>>> GetDuplicatePatientsAsync(CancellationToken ct = default) =>
+        SendAsync<List<DuplicateCandidateDto>>(HttpMethod.Get, "api/patients/duplicates", ct: ct);
+
+    public Task<ApiResult<object>> MarkNotDuplicateAsync(NotDuplicateRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/patients/duplicates/not-duplicate", req, ct);
+
+    public Task<ApiResult<List<TimelineEntryDto>>> GetPatientTimelineAsync(long patientId, CancellationToken ct = default) =>
+        SendAsync<List<TimelineEntryDto>>(HttpMethod.Get, $"api/patients/{patientId}/timeline", ct: ct);
+
+    public Task<ApiResult<List<PatientTransplantDto>>> GetTransplantsAsync(long patientId, CancellationToken ct = default) =>
+        SendAsync<List<PatientTransplantDto>>(HttpMethod.Get, $"api/patients/{patientId}/transplants", ct: ct);
+
+    public Task<ApiResult<PatientTransplantDto>> SaveTransplantAsync(long patientId, SaveTransplantRequest req, CancellationToken ct = default) =>
+        SendAsync<PatientTransplantDto>(HttpMethod.Put, $"api/patients/{patientId}/transplants", req, ct);
+
+    public Task<ApiResult<PatientTransplantDto>> EndTransplantAsync(long patientId, long id, EndTransplantRequest req, CancellationToken ct = default) =>
+        SendAsync<PatientTransplantDto>(HttpMethod.Post, $"api/patients/{patientId}/transplants/{id}/end", req, ct);
+
+    public Task<ApiResult<PagedResult<HistoricalImportRowDto>>> GetHistoryImportAsync(HistoricalImportStatus status, int skip, int take, CancellationToken ct = default) =>
+        SendAsync<PagedResult<HistoricalImportRowDto>>(HttpMethod.Get, $"api/history-import?status={status}&skip={skip}&take={take}", ct: ct);
+
+    public Task<ApiResult<object>> UploadHistoryImportAsync(UploadHistoryRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/history-import", req, ct);
+
+    public Task<ApiResult<ReviewHistoryResult>> ReviewHistoryImportAsync(ReviewHistoryRequest req, CancellationToken ct = default) =>
+        SendAsync<ReviewHistoryResult>(HttpMethod.Post, "api/history-import/review", req, ct);
+
+    public Task<ApiResult<byte[]>> PrintAntibodyCardAsync(long patientId, CancellationToken ct = default) =>
+        SendForFileAsync(HttpMethod.Post, $"api/patients/{patientId}/antibody-card", ct);
+
+    private async Task<ApiResult<byte[]>> SendForFileAsync(HttpMethod method, string path, CancellationToken ct)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(method, path);
+            using var response = await _http.SendAsync(request, ct);
+            if (response.IsSuccessStatusCode)
+            {
+                return ApiResult<byte[]>.Ok(await response.Content.ReadAsByteArrayAsync(ct));
+            }
+
+            var error = await response.Content.ReadAsStringAsync(ct);
+            try
+            {
+                using var json = System.Text.Json.JsonDocument.Parse(error);
+                if (json.RootElement.TryGetProperty("error", out var text)) error = text.GetString() ?? error;
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                // Not JSON: show what the server sent.
+            }
+
+            return ApiResult<byte[]>.Fail(string.IsNullOrWhiteSpace(error) ? "The file is not available." : error, (int)response.StatusCode);
+        }
+        catch (HttpRequestException ex)
+        {
+            return ApiResult<byte[]>.Fail($"Could not reach the API: {ex.Message}", 0);
+        }
+    }
 
     public Task<ApiResult<PatientDto>> UnmergePatientAsync(long duplicateId, UnmergePatientRequest req, CancellationToken ct = default) =>
         SendAsync<PatientDto>(HttpMethod.Post, $"api/patients/{duplicateId}/unmerge", req, ct);
@@ -416,9 +846,15 @@ public sealed class BloodBankApiClient
         SendAsync<AntibodyIdWorkupDetailDto>(HttpMethod.Post, $"api/antibody-id/{workupId}/void", req, ct);
 
     // ---- Inventory ----
-    public Task<ApiResult<List<BloodUnitDto>>> SearchUnitsAsync(InventorySearchCriteria c, CancellationToken ct = default)
+    public Task<ApiResult<List<BloodUnitDto>>> SearchUnitsAsync(InventorySearchCriteria c, CancellationToken ct = default) =>
+        SendAsync<List<BloodUnitDto>>(HttpMethod.Get, $"api/inventory/units{UnitQuery(c)}", ct: ct);
+
+    public Task<ApiResult<PagedResult<BloodUnitDto>>> SearchUnitPageAsync(InventorySearchCriteria c, int skip, int take, CancellationToken ct = default) =>
+        SendAsync<PagedResult<BloodUnitDto>>(HttpMethod.Get, $"api/inventory/units/page{UnitQuery(c, $"skip={skip}", $"take={take}")}", ct: ct);
+
+    private static string UnitQuery(InventorySearchCriteria c, params string[] more)
     {
-        var q = new List<string>();
+        var q = new List<string>(more);
         if (!string.IsNullOrWhiteSpace(c.UnitNumber)) q.Add($"unitNumber={Uri.EscapeDataString(c.UnitNumber)}");
         if (c.Status is not null) q.Add($"status={c.Status}");
         if (c.Statuses is { Count: > 0 })
@@ -434,8 +870,7 @@ public sealed class BloodBankApiClient
         if (c.LocationId is not null) q.Add($"locationId={c.LocationId}");
         if (c.ExpiringBeforeUtc is not null) q.Add($"expiringBeforeUtc={Uri.EscapeDataString(c.ExpiringBeforeUtc.Value.ToString("o"))}");
         if (c.ExcludeIssuedAndTransfused) q.Add("excludeIssuedAndTransfused=true");
-        var query = q.Count > 0 ? "?" + string.Join("&", q) : string.Empty;
-        return SendAsync<List<BloodUnitDto>>(HttpMethod.Get, $"api/inventory/units{query}", ct: ct);
+        return q.Count > 0 ? "?" + string.Join("&", q) : string.Empty;
     }
 
     public Task<ApiResult<BloodUnitDto>> GetUnitAsync(long id, CancellationToken ct = default) =>
@@ -649,8 +1084,9 @@ public sealed class BloodBankApiClient
         }
     }
 
-    public Task<ApiResult<List<Hl7MessageVm>>> GetHl7MessagesAsync(CancellationToken ct = default) =>
-        SendAsync<List<Hl7MessageVm>>(HttpMethod.Get, "api/hl7/messages", ct: ct);
+    public Task<ApiResult<PagedResult<Hl7MessageVm>>> GetHl7MessagesAsync(string? text, Hl7Direction? direction, Hl7MessageStatus? status, int skip, int take, CancellationToken ct = default) =>
+        SendAsync<PagedResult<Hl7MessageVm>>(HttpMethod.Get,
+            $"api/hl7/messages?skip={skip}&take={take}&q={Uri.EscapeDataString(text ?? "")}{(direction is null ? "" : $"&direction={direction}")}{(status is null ? "" : $"&status={status}")}", ct: ct);
 
     public Task<ApiResult<Hl7MessageDetailVm>> GetHl7MessageAsync(long id, CancellationToken ct = default) =>
         SendAsync<Hl7MessageDetailVm>(HttpMethod.Get, $"api/hl7/messages/{id}", ct: ct);
@@ -697,8 +1133,8 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<PrintJobVm>> ReprintJobAsync(long id, string reason, CancellationToken ct = default) =>
         SendAsync<PrintJobVm>(HttpMethod.Post, $"api/print/jobs/{id}/reprint", new ReasonRequestVm(reason), ct);
 
-    public Task<ApiResult<List<PrintJobVm>>> GetPrintJobsAsync(CancellationToken ct = default) =>
-        SendAsync<List<PrintJobVm>>(HttpMethod.Get, "api/print/jobs", ct: ct);
+    public Task<ApiResult<PagedResult<PrintJobVm>>> GetPrintJobsAsync(int skip, int take, CancellationToken ct = default) =>
+        SendAsync<PagedResult<PrintJobVm>>(HttpMethod.Get, $"api/print/jobs?skip={skip}&take={take}", ct: ct);
 
     public Task<ApiResult<PrintJobVm>> GetPrintJobAsync(long id, CancellationToken ct = default) =>
         SendAsync<PrintJobVm>(HttpMethod.Get, $"api/print/jobs/{id}", ct: ct);
@@ -1858,8 +2294,8 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<List<InstrumentLogDto>>> GetInstrumentLogsAsync(long? interfaceId = null, CancellationToken ct = default) =>
         SendAsync<List<InstrumentLogDto>>(HttpMethod.Get, interfaceId is long id ? $"api/instruments/logs?interfaceId={id}" : "api/instruments/logs", ct: ct);
 
-    public Task<ApiResult<List<InstrumentMessageSummaryDto>>> GetInstrumentMessagesAsync(long? interfaceId = null, CancellationToken ct = default) =>
-        SendAsync<List<InstrumentMessageSummaryDto>>(HttpMethod.Get, interfaceId is long id ? $"api/instruments/messages?interfaceId={id}" : "api/instruments/messages", ct: ct);
+    public Task<ApiResult<PagedResult<InstrumentMessageSummaryDto>>> GetInstrumentMessagesAsync(int skip, int take, CancellationToken ct = default) =>
+        SendAsync<PagedResult<InstrumentMessageSummaryDto>>(HttpMethod.Get, $"api/instruments/messages?skip={skip}&take={take}", ct: ct);
 
     public Task<ApiResult<InstrumentMessageDetailDto>> GetInstrumentMessageAsync(long id, CancellationToken ct = default) =>
         SendAsync<InstrumentMessageDetailDto>(HttpMethod.Get, $"api/instruments/messages/{id}", ct: ct);
@@ -1898,8 +2334,21 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<AdminUserDto>> SetUserLockedAsync(long id, bool locked, string? reason, CancellationToken ct = default) =>
         SendAsync<AdminUserDto>(HttpMethod.Post, $"api/admin/users/{id}/lock", new SetActiveRequest(locked, reason), ct);
 
-    public Task<ApiResult<AdminUserDto>> ResetUserPasswordAsync(long id, string? reason, CancellationToken ct = default) =>
-        SendAsync<AdminUserDto>(HttpMethod.Post, $"api/admin/users/{id}/reset-password", new ReasonOnlyRequest(reason), ct);
+    public Task<ApiResult<PasswordRulesDto>> GetPasswordRulesAsync(CancellationToken ct = default) =>
+        SendAsync<PasswordRulesDto>(HttpMethod.Get, "api/account/password", ct: ct);
+
+    public Task<ApiResult<bool>> ChangePasswordAsync(ChangePasswordRequest req, CancellationToken ct = default) =>
+        SendAsync<bool>(HttpMethod.Post, "api/account/password", req, ct);
+
+    /// <summary>Your own open sessions, or everyone's for an administrator.</summary>
+    public Task<ApiResult<List<SessionDto>>> GetSessionsAsync(bool everyone, CancellationToken ct = default) =>
+        SendAsync<List<SessionDto>>(HttpMethod.Get, everyone ? "api/admin/sessions" : "api/account/sessions", ct: ct);
+
+    public Task<ApiResult<bool>> EndSessionAsync(long id, bool asAdmin, CancellationToken ct = default) =>
+        SendAsync<bool>(HttpMethod.Post, $"{(asAdmin ? "api/admin/sessions" : "api/account/sessions")}/{id}/end", ct: ct);
+
+    public Task<ApiResult<TemporaryPasswordDto>> SetTemporaryPasswordAsync(long id, string? reason, CancellationToken ct = default) =>
+        SendAsync<TemporaryPasswordDto>(HttpMethod.Post, $"api/admin/users/{id}/reset-password", new ReasonOnlyRequest(reason), ct);
 
     public Task<ApiResult<List<AdminRoleDto>>> GetAdminRolesAsync(CancellationToken ct = default) =>
         SendAsync<List<AdminRoleDto>>(HttpMethod.Get, "api/admin/roles", ct: ct);

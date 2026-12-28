@@ -42,5 +42,10 @@ public class User : BaseEntity
     /// <summary>Last accepted time step, so a code cannot be used twice.</summary>
     public long? TotpLastStep { get; set; }
 
+    /// <summary>Set with a temporary password: sign-in works once, to choose a new one.</summary>
+    public bool MustChangePassword { get; set; }
+
+    public DateTime? PasswordChangedUtc { get; set; }
+
     public ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
 }

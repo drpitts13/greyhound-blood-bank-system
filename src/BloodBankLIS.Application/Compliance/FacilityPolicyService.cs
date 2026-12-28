@@ -114,6 +114,39 @@ public sealed class FacilityPolicyService
     public Task<bool> GetPbmRequireJustificationAsync(CancellationToken ct = default) =>
         GetBoolAsync(FacilityPolicyKeys.PbmRequireJustification, false, ct);
 
+    public Task<bool> GetHistoricalImportSecondReviewerAsync(CancellationToken ct = default) =>
+        GetBoolAsync(FacilityPolicyKeys.HistoricalImportSecondReviewer, true, ct);
+
+    public Task<int> GetStatTurnaroundMinutesAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.StatTurnaroundMinutes, TurnaroundRule.DefaultStatMinutes, ct);
+
+    public Task<int> GetRoutineTurnaroundMinutesAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.RoutineTurnaroundMinutes, TurnaroundRule.DefaultRoutineMinutes, ct);
+
+    public Task<int> GetForecastDaysAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.ForecastDays, ParForecastRule.DefaultDaysOfHistory, ct);
+
+    public Task<int> GetParCoverDaysAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.ParCoverDays, ParForecastRule.DefaultDaysOfStock, ct);
+
+    public Task<int> GetDueSoonDaysAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.DueSoonDays, DueRule.DefaultSoonDays, ct);
+
+    public Task<int> GetDowntimePacketHoursAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.DowntimePacketHours, 12, ct);
+
+    public Task<int> GetPasswordMinLengthAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.PasswordMinLength, PasswordRule.DefaultMinLength, ct);
+
+    public Task<int> GetAuditCheckHoursAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.AuditCheckHours, 24, ct);
+
+    public Task<int> GetInterfaceQueueAlertMinutesAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.InterfaceQueueAlertMinutes, 30, ct);
+
+    public Task<int> GetSpecimenRetentionDaysAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.SpecimenRetentionDays, SpecimenRetentionRule.DefaultDays, ct);
+
     public Task<bool> GetAllowElectronicCrossmatchAsync(CancellationToken ct = default) =>
         GetBoolAsync(FacilityPolicyKeys.AllowElectronicCrossmatch, false, ct);
 

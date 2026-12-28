@@ -60,7 +60,6 @@ public sealed class PatientProductHistoryService
         long? encounterId = null,
         CancellationToken ct = default)
     {
-        var units = (await _units.ListAsync(ct)).ToDictionary(u => u.Id);
         var productTypes = (await _productTypes.ListAsync(ct)).ToDictionary(p => p.Id);
         var encounters = (await _encounters.ListAsync(e => e.PatientId == patientId, ct)).ToDictionary(e => e.Id);
         var orders = (await _orders.ListAsync(o => o.PatientId == patientId, ct)).ToDictionary(o => o.Id);
@@ -75,6 +74,12 @@ public sealed class PatientProductHistoryService
         var crossmatches = await _crossmatches.ListAsync(x => x.PatientId == patientId, ct);
         var latestCrossmatchByUnit = LatestRecordedCrossmatchByUnit(crossmatches);
         var allocations = await _allocations.ListAsync(x => x.PatientId == patientId, ct);
+        var issues = await _issues.ListAsync(x => x.PatientId == patientId, ct);
+        var unitIds = allocations.Select(a => a.BloodProductId)
+            .Concat(crossmatches.Select(x => x.BloodProductId))
+            .Concat(issues.Select(i => i.BloodProductId))
+            .Distinct().ToList();
+        var units = (await _units.ListAsync(u => unitIds.Contains(u.Id), ct)).ToDictionary(u => u.Id);
         var allocationsById = allocations.ToDictionary(a => a.Id);
         var rows = new List<PatientProductHistoryRowDto>();
 
@@ -108,12 +113,10 @@ public sealed class PatientProductHistoryService
                 UnitId: unit?.Id, UnitExpiresUtc: unit?.ExpiresUtc));
         }
 
-        var issues = await _issues.ListAsync(x => x.PatientId == patientId, ct);
         var issuePlaces = await LoadIssuePlacesAsync(ct);
         var authorizers = await LoadEmergencyReleaseAuthorizersAsync(issues, ct);
         var issueIds = issues.Select(i => i.Id).ToHashSet();
-        var returnsByIssue = (await _returns.ListAsync(ct))
-            .Where(r => issueIds.Contains(r.IssueId))
+        var returnsByIssue = (await _returns.ListAsync(r => issueIds.Contains(r.IssueId), ct))
             .GroupBy(r => r.IssueId)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(r => r.ReturnedUtc).First());
 

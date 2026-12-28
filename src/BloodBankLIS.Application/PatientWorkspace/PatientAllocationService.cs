@@ -752,7 +752,6 @@ public sealed class PatientAllocationService
             .Where(r => r.Code == BloodAttributeCompatibilityRule.AntigenNegCode
                         && r.Severity == RuleSeverity.Warning)
             .ToList();
-        var antigenNegOverrideAuthorized = false;
         if (antigenNegWarnings.Count > 0)
         {
             var antigenEval = new RuleEvaluation(antigenNegWarnings);
@@ -773,7 +772,6 @@ public sealed class PatientAllocationService
                     new RuleEvaluation([access, .. antigenNegWarnings]));
             }
 
-            antigenNegOverrideAuthorized = true;
         }
 
         var allocResult = await _compatibility.AllocateUnitAsync(
@@ -782,8 +780,8 @@ public sealed class PatientAllocationService
                 patientId,
                 specimenId,
                 request.ExpiresUtc,
-                antigenNegOverrideAuthorized ? request.OverrideReason : null,
-                antigenNegOverrideAuthorized ? request.AuthorizedBy : null),
+                request.OverrideReason,
+                request.AuthorizedBy),
             ct);
 
         if (!allocResult.Succeeded || allocResult.Value is null)
@@ -904,7 +902,7 @@ public sealed class PatientAllocationService
             allocation.OrderId = productOrder.Id;
         }
 
-        if (antigenNegOverrideAuthorized)
+        if (await _overrides.AnyAsync(o => o.ContextType == nameof(Allocation) && o.ContextId == allocation.Id, ct))
         {
             overrideApplied = true;
         }

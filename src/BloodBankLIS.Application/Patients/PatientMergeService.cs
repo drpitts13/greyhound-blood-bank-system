@@ -41,6 +41,8 @@ public sealed class PatientMergeService
     private readonly IRepository<PatientMerge>? _mergeLedger;
     private readonly IRepository<PatientMergeMove>? _mergeMoves;
     private readonly IClock? _clock;
+    private readonly IRepository<PatientTransplant>? _transplants;
+    private readonly PatientLinkedTables? _linked;
 
     public PatientMergeService(
         IRepository<Patient> patients,
@@ -70,7 +72,9 @@ public sealed class PatientMergeService
         IRepository<BloodComponentCompatibilityDecision>? decisions = null,
         IRepository<PatientMerge>? mergeLedger = null,
         IRepository<PatientMergeMove>? mergeMoves = null,
-        IClock? clock = null)
+        IClock? clock = null,
+        IRepository<PatientTransplant>? transplants = null,
+        PatientLinkedTables? linked = null)
     {
         _patients = patients;
         _identifiers = identifiers;
@@ -100,6 +104,8 @@ public sealed class PatientMergeService
         _mergeLedger = mergeLedger;
         _mergeMoves = mergeMoves;
         _clock = clock;
+        _transplants = transplants;
+        _linked = linked;
     }
 
     public async Task<Patient?> FindByMrnAsync(string mrn, bool followMerge = true, CancellationToken ct = default)
@@ -143,6 +149,78 @@ public sealed class PatientMergeService
         }
 
         return patient;
+    }
+
+    /// <summary>
+    /// Compares two records before a merge: what differs, what would move, and what would stop it.
+    /// Uses the same checks as the merge and changes nothing.
+    /// </summary>
+    public async Task<OperationResult<MergePreviewDto>> PreviewAsync(
+        long survivorId, long duplicateId, CancellationToken ct = default)
+    {
+        var survivor = await _patients.GetByIdAsync(survivorId, ct);
+        var duplicate = await _patients.GetByIdAsync(duplicateId, ct);
+        if (survivor is null || duplicate is null)
+        {
+            return OperationResult<MergePreviewDto>.Fail("Both patients must exist.");
+        }
+
+        var keepType = await CurrentTypeAsync(survivorId, ct);
+        var otherType = await CurrentTypeAsync(duplicateId, ct);
+        var checks = PatientMergeRule.Evaluate(
+            survivorId, duplicateId, survivor.Status, duplicate.Status, duplicate.MergedIntoPatientId,
+            keepType.Abo, keepType.Rh, otherType.Abo, otherType.Rh)
+            .Append(await EvaluateMergeWorkupsAsync(survivorId, duplicateId, ct))
+            .ToList();
+
+        async Task<string> Antibodies(long id) => Join((await _antibodies.ListAsync(a => a.PatientId == id, ct))
+            .Select(a => a.IsActive ? a.AntibodySpecificity : $"{a.AntibodySpecificity} (inactive)"));
+        async Task<string> Requirements(long id) => Join((await _requirements.ListAsync(r => r.PatientId == id && r.IsActive, ct))
+            .Select(r => r.AntigenCode is null ? r.RequirementType.ToString() : $"{r.RequirementType} {r.AntigenCode}"));
+        async Task<string> Aliases(long id) => Join((await _identifiers.ListAsync(i => i.PatientId == id && i.IsActive, ct))
+            .Select(i => i.Value));
+
+        MergeFieldDto Field(string label, string keep, string other) =>
+            new(label, keep, other, !string.Equals(keep, other, StringComparison.Ordinal));
+        List<MergeFieldDto> fields =
+        [
+            Field("MRN", survivor.MedicalRecordNumber, duplicate.MedicalRecordNumber),
+            Field("Last name", survivor.LastName, duplicate.LastName),
+            Field("First name", survivor.FirstName, duplicate.FirstName),
+            Field("Middle name", survivor.MiddleName ?? "", duplicate.MiddleName ?? ""),
+            Field("Date of birth", survivor.DateOfBirth.ToString("yyyy-MM-dd"), duplicate.DateOfBirth.ToString("yyyy-MM-dd")),
+            Field("Sex", survivor.Sex.ToString(), duplicate.Sex.ToString()),
+            Field("Status", survivor.Status.ToString(), duplicate.Status.ToString()),
+            Field("Blood type", TypeText(keepType), TypeText(otherType)),
+            Field("Antibodies", await Antibodies(survivorId), await Antibodies(duplicateId)),
+            Field("Special requirements", await Requirements(survivorId), await Requirements(duplicateId)),
+            Field("Other identifiers", await Aliases(survivorId), await Aliases(duplicateId))
+        ];
+
+        List<MergeMoveCountDto> moving =
+        [
+            new("Visits", await CountAsync(_encounters, e => e.PatientId == duplicateId, ct)),
+            new("Orders", await CountAsync(_orders, o => o.PatientId == duplicateId, ct)),
+            new("Specimens", await CountAsync(_specimens, s => s.PatientId == duplicateId, ct)),
+            new("Results", await CountAsync(_results, r => r.PatientId == duplicateId, ct)),
+            new("Crossmatches", await CountAsync(_crossmatches, x => x.PatientId == duplicateId, ct)),
+            new("Allocations", await CountAsync(_allocations, a => a.PatientId == duplicateId, ct)),
+            new("Issued units", await CountAsync(_issues, i => i.PatientId == duplicateId, ct)),
+            new("Transfusions", await CountAsync(_transfusions, t => t.PatientId == duplicateId, ct)),
+            new("Reaction investigations", await CountAsync(_reactions, r => r.PatientId == duplicateId, ct)),
+            new("Units reserved for the patient", await CountAsync(_units, u => u.ReservedPatientId == duplicateId, ct))
+        ];
+
+        return OperationResult<MergePreviewDto>.Ok(new MergePreviewDto(
+            duplicateId, fields, moving.Where(m => m.Count > 0).ToList(),
+            checks.Where(r => r.Severity == RuleSeverity.HardStop).Select(r => r.Message).ToList(),
+            checks.Where(r => r.Severity == RuleSeverity.Warning).Select(r => r.Message).ToList()));
+
+        static string Join(IEnumerable<string> values) => string.Join(", ", values.Order(StringComparer.OrdinalIgnoreCase));
+        static string TypeText((AboGroup Abo, RhType Rh) type) =>
+            type.Abo == AboGroup.Unknown ? "" : new Domain.ValueObjects.AboRh(type.Abo, type.Rh).ToString();
+        static Task<int> CountAsync<T>(IRepository<T> rows, System.Linq.Expressions.Expression<Func<T, bool>> match, CancellationToken token)
+            where T : BaseEntity => rows.CountAsync(q => q.Where(match), token);
     }
 
     public async Task<OperationResult<Patient>> MergeAsync(
@@ -266,6 +344,17 @@ public sealed class PatientMergeService
         if (_datElutions is not null)
         {
             moves.AddRange(await ReassignAsync(_datElutions, w => w.PatientId == duplicate.Id, w => w.PatientId = survivor.Id, nameof(DatElutionWorkup), ct));
+        }
+
+        if (_transplants is not null)
+        {
+            moves.AddRange(await ReassignAsync(_transplants, t => t.PatientId == duplicate.Id, t => t.PatientId = survivor.Id, nameof(PatientTransplant), ct));
+        }
+
+        if (_linked is not null)
+        {
+            moves.AddRange((await _linked.MoveAllAsync(duplicate.Id, survivor.Id, ct))
+                .Select(m => Move(m.EntityType, m.Id, PatientMergeMoveAction.Reassigned)));
         }
 
         if (_ptags is not null)
@@ -521,7 +610,7 @@ public sealed class PatientMergeService
         foreach (var antibody in incoming)
         {
             var already = existing.Any(e =>
-                string.Equals(e.AntibodySpecificity, antibody.AntibodySpecificity, StringComparison.OrdinalIgnoreCase)
+                string.Equals(e.AntibodySpecificity, antibody.AntibodySpecificity, StringComparison.Ordinal)
                 && e.IsActive);
             if (already && antibody.IsActive)
             {
@@ -579,7 +668,7 @@ public sealed class PatientMergeService
         {
             var already = existing.Any(e =>
                 e.IsActive
-                && string.Equals(e.AntigenCode, requirement.AntigenCode, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(e.AntigenCode, requirement.AntigenCode, StringComparison.Ordinal)
                 && ((e.RequirementDefinitionId is not null
                         && e.RequirementDefinitionId == requirement.RequirementDefinitionId)
                     || (e.RequirementDefinitionId is null
@@ -768,7 +857,8 @@ public sealed class PatientMergeService
             nameof(DatElutionWorkup) => _datElutions is null || await ChangedPatientAsync(_datElutions, move.EntityId, survivorId, mergedUtc, w => w.PatientId, ct),
             nameof(PtagIdentifier) => _ptags is null || await ChangedPatientAsync(_ptags, move.EntityId, survivorId, mergedUtc, p => p.PatientId, ct),
             nameof(BloodComponentCompatibilityDecision) => _decisions is null || await ChangedPatientAsync(_decisions, move.EntityId, survivorId, mergedUtc, d => d.PatientId, ct),
-            _ => true
+            nameof(PatientTransplant) => _transplants is null || await ChangedPatientAsync(_transplants, move.EntityId, survivorId, mergedUtc, t => t.PatientId, ct),
+            _ => _linked is null || !_linked.Handles(move.EntityType) || await _linked.ChangedAsync(move.EntityType, move.EntityId, survivorId, mergedUtc, ct)
         };
     }
 
@@ -806,6 +896,12 @@ public sealed class PatientMergeService
     {
         switch (move.EntityType)
         {
+            case var linked when _linked?.Handles(linked) == true:
+                await _linked.AssignAsync(linked, move.EntityId, duplicateId, ct);
+                break;
+            case nameof(PatientTransplant) when _transplants is not null:
+                await AssignAsync(_transplants, move.EntityId, row => row.PatientId = duplicateId, ct);
+                break;
             case nameof(Encounter):
                 await AssignAsync(_encounters, move.EntityId, row => row.PatientId = duplicateId, ct);
                 break;

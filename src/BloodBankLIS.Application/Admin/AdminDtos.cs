@@ -615,7 +615,9 @@ public sealed record AdminUserDto(
     bool IsLocked,
     bool IsServiceAccount,
     DateTime? LastLoginUtc,
-    IReadOnlyList<string> Roles);
+    IReadOnlyList<string> Roles,
+    bool HasPassword = true,
+    bool MustChangePassword = false);
 
 public sealed record SaveUserRequest(
     string UserName,

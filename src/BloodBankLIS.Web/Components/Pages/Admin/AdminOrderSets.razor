@@ -1,0 +1,111 @@
+@page "/admin/order-sets"
+@inject UserSession Session
+@inject BloodBankApiClient Api
+
+<PageTitle>Order Sets &middot; Admin</PageTitle>
+
+<div class="flex-between">
+    <h1>Order sets</h1>
+    @if (CanEdit) { <button type="button" class="btn btn-primary" @onclick="() => Edit(null)">New order set</button> }
+</div>
+<p class="muted">An order set fills in the order form on the chart. The person ordering can change it before saving, and every order check still runs.</p>
+<Outcome Value="_fb" />
+<div class="bb-card">
+    @if (_rows.Count == 0) { <div class="empty">No order sets.</div> }
+    else
+    {
+        <table class="bb">
+            <thead><tr><th>Name</th><th>Tests</th><th>Products</th><th>Priority</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var s in _rows)
+                {
+                    <tr>
+                        <td>@s.Name<span class="sub">@s.Comment</span></td>
+                        <td class="mono">@string.Join(", ", s.TestCodes)</td>
+                        <td class="mono">@string.Join(", ", s.ProductCodes)</td>
+                        <td>@s.Priority</td>
+                        <td>
+                            <span class="badge @(s.IsActive ? "badge-green" : "badge-gray")">@(s.IsActive ? "On" : "Off")</span>
+                            @if (s.Unavailable.Count > 0) { <span class="badge badge-amber">Not active: @string.Join(", ", s.Unavailable)</span> }
+                        </td>
+                        <td class="right">@if (CanEdit) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Edit(s)">Edit</button> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+@if (_editing)
+{
+    <div @key="_id" class="bb-card" data-scroll-on-show>
+        <h2>@(_id is null ? "New order set" : "Edit order set")</h2>
+        <div class="form-row">
+            <div class="field" style="flex:2;"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="100" /></div>
+            <div class="field"><label>Priority</label><select @bind="_priority">@foreach (var p in Enum.GetValues<OrderPriority>()) { <option value="@p">@p</option> }</select></div>
+            <div class="field"><label>On</label><input type="checkbox" @bind="_active" /></div>
+        </div>
+        <div class="form-row">
+            <div class="field" style="flex:1;"><label>Tests</label>
+                <div class="checkbox-list">@foreach (var t in _tests) { <label class="checkbox-item"><input type="checkbox" checked="@_testCodes.Contains(t.Code)" @onchange="() => Toggle(_testCodes, t.Code)" /> @t.NameLabel <span class="muted mono">(@t.Code)</span></label> }</div>
+            </div>
+            <div class="field" style="flex:1;"><label>Products</label>
+                <div class="checkbox-list">@foreach (var p in _products.Where(p => p.IsActive)) { <label class="checkbox-item"><input type="checkbox" checked="@_productCodes.Contains(p.ProductCode)" @onchange="() => Toggle(_productCodes, p.ProductCode)" /> @p.ChoiceLabel</label> }</div>
+            </div>
+        </div>
+        <div class="field"><label>Order comment (optional)</label><input @bind="_comment" maxlength="500" /></div>
+        <div class="flex gap">
+            <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_name) || _testCodes.Count + _productCodes.Count == 0)" @onclick="SaveAsync">Save</button>
+            <button type="button" class="btn btn-ghost" @onclick="() => _editing = false">Cancel</button>
+        </div>
+    </div>
+}
+
+@code {
+    private List<OrderSetDto> _rows = [];
+    private List<TestDefinitionListItemDto> _tests = [];
+    private List<ProductTypeDto> _products = [];
+    private HashSet<string> _testCodes = new(StringComparer.OrdinalIgnoreCase), _productCodes = new(StringComparer.OrdinalIgnoreCase);
+    private Feedback? _fb;
+    private bool _editing, _busy, _active;
+    private long? _id;
+    private string _name = string.Empty, _comment = string.Empty;
+    private OrderPriority _priority;
+
+    private bool CanEdit => Session.Has(PermissionCodes.AdminTestsManage);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        _tests = (await Api.GetTestDefinitionsListAsync()).Value ?? [];
+        _products = (await Api.GetProductTypesAsync()).Value ?? [];
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetOrderSetsAsync(includeInactive: true);
+        _rows = r.Value ?? [];
+        if (!r.Succeeded) _fb = r.ToFeedback();
+    }
+
+    private static void Toggle(HashSet<string> codes, string code) { if (!codes.Remove(code)) codes.Add(code); }
+
+    private void Edit(OrderSetDto? s)
+    {
+        (_id, _name, _comment, _priority, _active) = (s?.Id, s?.Name ?? string.Empty, s?.Comment ?? string.Empty, s?.Priority ?? OrderPriority.Routine, s?.IsActive ?? true);
+        // Codes that are no longer active have no checkbox, so they are dropped when the set is edited.
+        _testCodes = new((s?.TestCodes ?? []).Except(s?.Unavailable ?? []), StringComparer.OrdinalIgnoreCase);
+        _productCodes = new((s?.ProductCodes ?? []).Except(s?.Unavailable ?? []), StringComparer.OrdinalIgnoreCase);
+        (_editing, _fb) = (true, null);
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var r = await Api.SaveOrderSetAsync(_id, new SaveOrderSetRequest(_name, _priority, _testCodes.ToList(), _productCodes.ToList(), _comment, _active));
+        _busy = false;
+        _fb = r.ToFeedback("Saved.");
+        if (!r.Succeeded) return;
+        _editing = false;
+        await LoadAsync();
+    }
+}

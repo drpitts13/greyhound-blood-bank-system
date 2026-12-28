@@ -74,9 +74,13 @@ public sealed class DowntimeReconciliationService
         var retro = await _issues.ListAsync(
             i => i.RetrospectiveCrossmatchDueUtc != null && i.RetrospectiveCrossmatchCompletedUtc == null,
             ct);
-        var events = await _audit.ListAsync(ct);
-        var hashed = events.Count(e => !string.IsNullOrWhiteSpace(e.RecordHash));
-        var chain = AuditHashChainRule.Verify(events);
+        var trail = new AuditChainReader();
+        await foreach (var e in _audit.ReadAllAsync().WithCancellation(ct))
+        {
+            trail.Add(e);
+        }
+
+        var chain = trail.Result();
 
         var snapshot = new DowntimeReconciliationSnapshot(
             _clock.UtcNow,
@@ -84,8 +88,8 @@ public sealed class DowntimeReconciliationService
             outbound.Count,
             openIssues.Count,
             retro.Count,
-            hashed,
-            events.Count - hashed,
+            trail.Hashed,
+            trail.Unhashed,
             chain.Code,
             chain.Message);
 

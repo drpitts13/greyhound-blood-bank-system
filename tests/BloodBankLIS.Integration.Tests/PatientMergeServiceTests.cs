@@ -415,6 +415,46 @@ public class PatientMergeServiceTests : IClassFixture<SqliteContextFactory>
         Assert.True(restored.IsCurrent);
     }
 
+    [Fact]
+    public async Task Merge_KeepsAntibodiesThatDifferOnlyByCase_AndMovesTheTransplant_AndUnmergeReturnsThem()
+    {
+        await using var c = _factory.Create();
+        var (survivor, duplicate) = await SeedPairAsync(c, "CASE");
+        c.AntibodyHistory.AddRange(
+            new AntibodyHistory { PatientId = survivor.Id, AntibodySpecificity = "anti-c" },
+            new AntibodyHistory { PatientId = duplicate.Id, AntibodySpecificity = "anti-C" });
+        c.PatientTransplants.Add(new PatientTransplant { PatientId = duplicate.Id, Reason = "r", PhaseSetBy = "t" });
+        await c.SaveChangesAsync();
+
+        Assert.True((await Merge(c).MergeAsync(survivor.Id, duplicate.Id, "Same person.")).Succeeded);
+        Assert.Equal(2, c.AntibodyHistory.Count(a => a.PatientId == survivor.Id));
+        Assert.Equal(1, c.PatientTransplants.Count(t => t.PatientId == survivor.Id));
+
+        var undone = await Merge(c).UnmergeAsync(duplicate.Id, "Not the same person.");
+        Assert.True(undone.Succeeded, undone.Error);
+        Assert.Equal(1, c.PatientTransplants.Count(t => t.PatientId == duplicate.Id));
+        Assert.Equal(1, c.AntibodyHistory.Count(a => a.PatientId == duplicate.Id));
+    }
+
+    [Fact]
+    public async Task Preview_ShowsDifferencesCountsAndBlocks_WithoutChangingAnything()
+    {
+        await using var c = _factory.Create();
+        var (survivor, duplicate) = await SeedPairAsync(c, "PREVIEW");
+        c.Specimens.Add(new Specimen { PatientId = duplicate.Id, AccessionNumber = "PREVIEW-1" });
+        c.PatientBloodTypeHistory.AddRange(
+            new PatientBloodTypeHistory { PatientId = survivor.Id, Abo = AboGroup.O, RhD = RhType.Positive, IsCurrent = true },
+            new PatientBloodTypeHistory { PatientId = duplicate.Id, Abo = AboGroup.A, RhD = RhType.Positive, IsCurrent = true });
+        await c.SaveChangesAsync();
+
+        var preview = (await Merge(c).PreviewAsync(survivor.Id, duplicate.Id)).Value!;
+
+        Assert.True(preview.Fields.Single(f => f.Label == "Last name").Differs);
+        Assert.False(preview.Fields.Single(f => f.Label == "First name").Differs);
+        Assert.Equal(1, preview.Moving.Single(m => m.Label == "Specimens").Count);
+        Assert.Equal(!(await Merge(c).MergeAsync(survivor.Id, duplicate.Id, "Same person.")).Succeeded, preview.Blocks.Count > 0);
+    }
+
     private PatientMergeService Merge(
         BloodBankDbContext c,
         IPermissionEvaluator? permissions = null) =>
@@ -445,7 +485,8 @@ public class PatientMergeServiceTests : IClassFixture<SqliteContextFactory>
             decisions: new EfRepository<BloodComponentCompatibilityDecision>(c),
             mergeLedger: new EfRepository<PatientMerge>(c),
             mergeMoves: new EfRepository<PatientMergeMove>(c),
-            clock: _factory.Clock);
+            clock: _factory.Clock,
+            transplants: new EfRepository<PatientTransplant>(c));
 
     private static async Task<(Patient Survivor, Patient Duplicate)> SeedPairAsync(BloodBankDbContext c, string key)
     {

@@ -31,9 +31,21 @@ public static class AlertRule
     public const string ReagentQc = "reagent-qc";
     public const string BackupFailed = "backup-failed";
     public const string BackupOverdue = "backup-overdue";
+    public const string TestOverdue = "test-overdue";
+    public const string CriticalResult = "critical-result";
+    public const string SendOutOverdue = "send-out-overdue";
+    public const string CoolerOverdue = "cooler-overdue";
+    public const string PickupLate = "pickup-late";
+    public const string DerivativeLow = "derivative-low";
+    public const string CapaOverdue = "capa-overdue";
+    public const string EquipmentDue = "equipment-due";
+    public const string CompetencyExpired = "competency-expired";
+    public const string ReportFailed = "report-failed";
+    public const string InterfaceStopped = "interface-stopped";
+    public const string AuditChainBroken = "audit-chain-broken";
 
     /// <summary>Sources the scan keeps in step with the current condition.</summary>
-    public static readonly IReadOnlyList<string> ConditionSources = [ParShortage, NearExpiry, ReagentQc, BackupOverdue];
+    public static readonly IReadOnlyList<string> ConditionSources = [ParShortage, NearExpiry, ReagentQc, BackupOverdue, TestOverdue, CriticalResult, SendOutOverdue, CoolerOverdue, PickupLate, DerivativeLow, CapaOverdue, EquipmentDue, CompetencyExpired, ReportFailed, InterfaceStopped, AuditChainBroken];
 
     /// <summary>Still active: the condition has not cleared. An acknowledged alert can still be active.</summary>
     public static bool IsActive(Alert alert) => alert.ResolvedUtc is null;

@@ -20,6 +20,10 @@
     You see only the kinds your permissions allow. Clinical gates are unchanged.
 </details>
 
+@if (CanSeeQueue)
+{
+    <LiveRefresh OnRefresh="LoadAsync" />
+}
 <Outcome Value="_fb" />
 
 @if (!CanSeeQueue)
@@ -102,6 +106,11 @@ else
             return;
         }
 
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
         var r = await Api.GetSupervisorQueueAsync();
         _loading = false;
         if (!r.Succeeded)

@@ -12,7 +12,10 @@ public enum MfaRequirement
     /// Policy requires an authenticator and the user has none: no session is issued.
     /// The user sets one up on the sign-in screen and signs in with its first code.
     /// </summary>
-    EnrollmentRequired = 2
+    EnrollmentRequired = 2,
+
+    /// <summary>The password was a temporary one: no session until the person chooses their own.</summary>
+    PasswordChange = 3
 }
 
 /// <summary>

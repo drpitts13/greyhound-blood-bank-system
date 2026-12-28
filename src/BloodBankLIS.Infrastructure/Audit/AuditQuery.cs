@@ -11,6 +11,5 @@ public sealed class AuditQuery : IAuditQuery
 
     public AuditQuery(BloodBankDbContext context) => _context = context;
 
-    public async Task<IReadOnlyList<AuditEvent>> ListAsync(CancellationToken cancellationToken = default) =>
-        await _context.AuditEvents.AsNoTracking().ToListAsync(cancellationToken);
+    public IAsyncEnumerable<AuditEvent> ReadAllAsync() => _context.AuditEvents.AsNoTracking().OrderBy(e => e.Id).AsAsyncEnumerable();
 }

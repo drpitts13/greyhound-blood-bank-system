@@ -7,6 +7,7 @@ public static class AppBreadcrumbTrail
 
     private static readonly Dictionary<string, string> Exact = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["account/security"] = "Password and Sessions",
         ["patients"] = "Patients",
         ["test-worklist"] = "Test Worklist",
         ["antibody-id"] = "Antibody ID",
@@ -22,6 +23,21 @@ public static class AppBreadcrumbTrail
         ["instruments"] = "Instrument Interfaces",
         ["audit"] = "Audit Trail",
         ["downtime"] = "Downtime Snapshot",
+        ["mtp"] = "Massive Transfusion",
+        ["pickups"] = "Blood Pickups",
+        ["equipment"] = "Equipment",
+        ["competency"] = "Competency",
+        ["quality"] = "Quality Indicators",
+        ["reagents"] = "Reagent QC",
+        ["reports"] = "Reports",
+        ["reagents/trends"] = "Reagent Trends",
+        ["reactions/summary"] = "Hemovigilance Summary",
+        ["reports/stored"] = "Scheduled Reports",
+        ["issuing/several"] = "Issue Several",
+        ["inventory/find"] = "Find Units",
+        ["inventory/counts"] = "Stock Counts",
+        ["inventory/par"] = "Stock Par",
+        ["inventory/orders"] = "Supplier Orders",
         ["admin"] = "Administration"
     };
 
@@ -36,6 +52,7 @@ public static class AppBreadcrumbTrail
         ["phases"] = "Phases",
         ["product-billing"] = "Product Billing",
         ["products"] = "Products",
+        ["mtp-packs"] = "Massive Transfusion Packs",
         ["providers"] = "Providers",
         ["special-requirements"] = "Special Requirements",
         ["specimen-types"] = "Specimen Types",
@@ -146,6 +163,10 @@ public static class AppBreadcrumbTrail
             {
                 crumbs.Add(new("Modify Products", null));
             }
+            else if (parts.Length == 2 && Exact.TryGetValue(path, out var stockPage))
+            {
+                crumbs.Add(new(stockPage, null));
+            }
             else if (parts.Length >= 2 && parts[1].Equals("units", StringComparison.OrdinalIgnoreCase))
             {
                 crumbs.Add(new("Unit", null));
@@ -175,6 +196,13 @@ public static class AppBreadcrumbTrail
             return Finalize(crumbs);
         }
 
+        // A page whose first segment has no page of its own, such as account/security.
+        if (parts.Length == 2 && !Exact.ContainsKey(parts[0]) && Exact.TryGetValue(path, out var alone))
+        {
+            crumbs.Add(new(alone, null));
+            return Finalize(crumbs);
+        }
+
         if (Exact.TryGetValue(parts[0], out var exact))
         {
             if (qs.TryGetValue("patientId", out var pid) && long.TryParse(pid, out var patientId))
@@ -184,6 +212,12 @@ public static class AppBreadcrumbTrail
             }
 
             crumbs.Add(new(exact, parts.Length > 1 ? $"/{parts[0]}" : null));
+            if (parts.Length == 2 && Exact.TryGetValue(path, out var childPage))
+            {
+                crumbs.Add(new(childPage, null));
+                return Finalize(crumbs);
+            }
+
             if (parts[0].Equals("instruments", StringComparison.OrdinalIgnoreCase)
                 && parts.Length >= 2 && parts[1].Equals("simulator", StringComparison.OrdinalIgnoreCase))
             {

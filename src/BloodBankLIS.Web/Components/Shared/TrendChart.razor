@@ -1,0 +1,101 @@
+@using System.Globalization
+
+@* One series over evenly spaced points, with an optional target line. Hover a point for its value. Show the numbers in a table beside or below it. *@
+<svg class="temp-trend" viewBox="0 0 @F(W) @F(H)" role="img" aria-label="@Label">
+    @foreach (var tick in _ticks)
+    {
+        <g>
+            <line class="grid" x1="@F(Left)" x2="@F(W - Right)" y1="@F(Y(tick))" y2="@F(Y(tick))" />
+            <text x="@F(Left - 6)" y="@F(Y(tick) + 4)" text-anchor="end">@tick.ToString("0.##", CultureInfo.InvariantCulture)</text>
+        </g>
+    }
+    @if (Target is decimal target)
+    {
+        <g>
+            <line class="limit" x1="@F(Left)" x2="@F(W - Right)" y1="@F(Y(target))" y2="@F(Y(target))"><title>Target @target.ToString("0.##", CultureInfo.InvariantCulture)</title></line>
+        </g>
+    }
+    @for (var i = 0; i < Points.Count; i++)
+    {
+        var at = i;
+        if (at % _every == 0)
+        {
+            <g><text x="@F(X(at))" y="@F(H - 6)" text-anchor="middle">@Points[at].Label</text></g>
+        }
+    }
+    @foreach (var line in Lines())
+    {
+        <polyline class="line" points="@line" />
+    }
+    @for (var i = 0; i < Points.Count; i++)
+    {
+        var (at, point) = (i, Points[i]);
+        if (point.Value is decimal value)
+        {
+            <g>
+                <title>@point.Hover</title>
+                <circle class="hit" cx="@F(X(at))" cy="@F(Y(value))" r="12" />
+                <circle class="@(point.Bad ? "pt-out" : "pt")" cx="@F(X(at))" cy="@F(Y(value))" r="@(point.Bad ? "5" : "4")" />
+            </g>
+        }
+    }
+</svg>
+
+@code {
+    /// <param name="Value">Null leaves a gap in the line.</param>
+    public sealed record Point(string Label, decimal? Value, string Hover, bool Bad = false);
+
+    [Parameter, EditorRequired] public IReadOnlyList<Point> Points { get; set; } = [];
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public decimal? Target { get; set; }
+    [Parameter] public decimal? Top { get; set; }
+    /// <summary>For counts: no half steps on the scale.</summary>
+    [Parameter] public bool WholeNumbers { get; set; }
+    [Parameter] public double W { get; set; } = 420;
+
+    private const double H = 170, Left = 40, Right = 14, Up = 10, Down = 26;
+    private List<decimal> _ticks = [];
+    private decimal _max = 1;
+    private int _every = 1;
+
+    protected override void OnParametersSet()
+    {
+        var highest = Points.Select(p => p.Value ?? 0).Append(Target ?? 0).DefaultIfEmpty(0).Max();
+        var step = Math.Max(Step(Top ?? highest), WholeNumbers ? 1 : 0);
+        _max = Top ?? Math.Max(step, Math.Ceiling(highest / step) * step);
+        _ticks = [];
+        for (var v = 0m; v <= _max; v += step) _ticks.Add(v);
+        _every = Math.Max(1, (int)Math.Ceiling(Points.Count / (W / 70)));
+    }
+
+    /// <summary>A round step of 1, 2, or 5 that gives about four lines.</summary>
+    private static decimal Step(decimal highest)
+    {
+        if (highest <= 0) return 1;
+        var raw = (double)highest / 4;
+        var unit = (decimal)Math.Pow(10, Math.Floor(Math.Log10(raw)));
+        return new[] { 1m, 2m, 5m, 10m }.Select(m => m * unit).First(s => (double)s >= raw * 0.999);
+    }
+
+    private IEnumerable<string> Lines()
+    {
+        var run = new List<string>();
+        for (var i = 0; i <= Points.Count; i++)
+        {
+            if (i < Points.Count && Points[i].Value is decimal v)
+            {
+                run.Add($"{F(X(i))},{F(Y(v))}");
+                continue;
+            }
+
+            if (run.Count > 1) yield return string.Join(" ", run);
+            run.Clear();
+        }
+    }
+
+    private double X(int i) => Points.Count < 2 ? Left + (W - Left - Right) / 2 : Left + 14 + (W - Left - Right - 28) * i / (Points.Count - 1);
+
+    private double Y(decimal v) => Up + (H - Up - Down) * (double)((_max - v) / _max);
+
+    private static string F(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+}

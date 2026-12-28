@@ -37,3 +37,7 @@ Product orders are what you allocate against on the Products tab and in Inventor
 ## Transfusion criteria
 
 When the facility turns on **Evaluate product orders against transfusion criteria**, each product on a new order is compared with the facility's criteria when you save. If **Require a reason for orders outside criteria** is also on and a product is outside the criteria, the form shows what the check found and asks for an indication or a reason before anything is saved, including any specimen being accessioned. The check never decides whether the patient is transfused; it records the order for patient-blood-management review.
+
+## Order sets
+
+If your facility uses order sets, the order form has **Start from a set**. Choosing one replaces the tests, products, and priority on the form. Check them before you save.

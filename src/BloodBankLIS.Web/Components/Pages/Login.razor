@@ -12,13 +12,14 @@
         <h1><span class="dot" style="width:14px;height:14px;border-radius:50%;background:var(--bb-primary);display:inline-block;"></span> Greyhound Blood Bank LIS</h1>
         <p class="muted">Sign in with your operator identity. Authorization is enforced by the API.</p>
 
+        @* The page shows before it is connected. Anything typed or clicked until then would be lost, so the form waits. *@
         <div class="field">
             <label>Username</label>
-            <input @ref="_userInput" @bind="_userName" @bind:event="oninput" placeholder="e.g. tech1" autocomplete="username" @onkeydown="OnUserKey" />
+            <input @ref="_userInput" disabled="@(!RendererInfo.IsInteractive)" @bind="_userName" @bind:event="oninput" placeholder="e.g. tech1" autocomplete="username" @onkeydown="OnUserKey" />
         </div>
         <div class="field">
             <label>Password</label>
-            <input @ref="_passwordInput" type="password" @bind="_password" @bind:event="oninput" placeholder="Demo password is demo" autocomplete="current-password" @onkeydown="OnKey" />
+            <input @ref="_passwordInput" type="password" disabled="@(!RendererInfo.IsInteractive)" @bind="_password" @bind:event="oninput" placeholder="Demo password is demo" autocomplete="current-password" @onkeydown="OnKey" />
         </div>
         @if (_challenge is { Kind: "EnrollmentRequired" } setup)
         {
@@ -34,6 +35,18 @@
                 <details><summary>Setup link</summary><div class="mono" style="word-break:break-all;">@setup.ProvisioningUri</div></details>
             </div>
         }
+        @if (_choosePassword)
+        {
+            <div class="alert alert-info" style="margin-bottom:.75rem;" role="status">@_passwordMessage</div>
+            <div class="field">
+                <label>New password</label>
+                <input @ref="_newPasswordInput" type="password" maxlength="128" @bind="_newPassword" @bind:event="oninput" autocomplete="new-password" @onkeydown="OnKey" />
+            </div>
+            <div class="field">
+                <label>New password again</label>
+                <input type="password" maxlength="128" @bind="_newPasswordAgain" @bind:event="oninput" autocomplete="new-password" @onkeydown="OnKey" />
+            </div>
+        }
         @if (_challenge is not null)
         {
             <div class="field">
@@ -46,8 +59,8 @@
             <input @bind="_workstation" @bind:event="oninput" placeholder="Workstation id" @onkeydown="OnKey" />
         </div>
 
-        <button class="btn btn-primary" style="width:100%;" disabled="@_busy" @onclick="SignInAsync">
-            @(_busy ? "Signing in..." : "Sign in")
+        <button class="btn btn-primary" style="width:100%;" disabled="@(_busy || !RendererInfo.IsInteractive)" @onclick="SignInAsync">
+            @(!RendererInfo.IsInteractive ? "Connecting..." : _busy ? "Signing in..." : "Sign in")
         </button>
 
         @if (!string.IsNullOrEmpty(_error))
@@ -60,7 +73,7 @@
             <div class="flex gap" style="flex-wrap:wrap;">
                 @foreach (var demo in _demoUsers)
                 {
-                    <button class="btn btn-secondary btn-sm" @onclick="() => Quick(demo)">@demo</button>
+                    <button class="btn btn-secondary btn-sm" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => Quick(demo)">@demo</button>
                 }
             </div>
         </div>
@@ -81,6 +94,13 @@
     private string? _error;
     private LoginChallengeVm? _challenge;
     private string _oneTimeCode = string.Empty;
+
+    /// <summary>The password was temporary. Stays on while a code is asked for, because every try sends the new password.</summary>
+    private bool _choosePassword;
+    private string _passwordMessage = string.Empty;
+    private string _newPassword = string.Empty;
+    private string _newPasswordAgain = string.Empty;
+    private ElementReference _newPasswordInput;
     private ElementReference _codeInput;
     private bool _busy;
 
@@ -145,9 +165,15 @@
             return;
         }
 
+        if (_choosePassword && _newPassword != _newPasswordAgain)
+        {
+            _error = "The two new passwords are not the same.";
+            return;
+        }
+
         _busy = true;
         var login = await Api.LoginAsync(new LoginRequestVm(
-            _userName.Trim(), _password, _workstation, _challenge is not null ? _oneTimeCode.Trim() : null));
+            _userName.Trim(), _password, _workstation, _challenge is not null ? _oneTimeCode.Trim() : null, _choosePassword ? _newPassword : null));
         _busy = false;
 
         if (!login.Succeeded || login.Value is null)
@@ -158,6 +184,16 @@
                     ? "Sign-in failed. Check the password and the current code."
                     : "Sign-in failed. Check the username and password."
                 : login.FailureSummary();
+            return;
+        }
+
+        if (login.Value.Challenge is { Kind: "PasswordChange" } change)
+        {
+            _choosePassword = true;
+            _passwordMessage = change.Message ?? "Choose a new password.";
+            _newPassword = _newPasswordAgain = string.Empty;
+            StateHasChanged();
+            await _newPasswordInput.FocusAsync();
             return;
         }
 

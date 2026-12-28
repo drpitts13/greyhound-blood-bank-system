@@ -25,3 +25,13 @@ Downtime documentation is your facility's paper procedure. Capture the identifie
 5. Review overrides and interface errors before you call the recovery finished.
 
 > Facility policy. The paper forms, the decision to transfuse during downtime, and the regulatory notice are your procedure. This screen only shows what is still open in the database.
+
+## The downtime packet
+
+The packet is a PDF with three parts: patients with a current specimen, an open order, or a reserved unit; units on the shelf, with who each held unit is for; and blank forms.
+
+A new one is built every 12 hours, and **Build one now** makes one at once. The hours are in Facility Policy. The app keeps the last five.
+
+> Copies in the app cannot be opened while it is down. Print one each shift, or ask your administrator to set `Downtime:PacketFolder` on the server so the newest is also saved as a file. Put that folder where you can reach it during an outage, and limit who can open it, because it holds patient information.
+
+The packet shows the record at one moment. It does not replace any check in your downtime procedure.

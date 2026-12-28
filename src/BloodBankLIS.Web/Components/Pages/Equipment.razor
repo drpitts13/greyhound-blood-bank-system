@@ -1,0 +1,180 @@
+@page "/equipment"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Equipment &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<div class="flex-between" style="margin-bottom:1rem;">
+    <h1>Equipment</h1>
+    @if (CanSetUp && !_editing) { <button type="button" class="btn btn-secondary" @onclick="() => Edit(null)">Add equipment</button> }
+</div>
+<p class="muted">Maintenance and calibration dates. Your facility enters each interval. A date that passes shows here and raises an alert; it does not stop anyone from using the item.</p>
+<Outcome Value="_fb" />
+@if (_editing)
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>@(_editId is null ? "Add equipment" : "Edit equipment")</h2>
+        <div class="form-row">
+            <div class="field"><label>Asset tag</label><input class="mono" @bind="_tag" @bind:event="oninput" maxlength="50" /></div>
+            <div class="field"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label>Serial number (optional)</label><input @bind="_serial" maxlength="100" /></div>
+            <div class="field"><label>Location (optional)</label><input @bind="_place" maxlength="200" /></div>
+        </div>
+        <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_tag) || string.IsNullOrWhiteSpace(_name))" @onclick="SaveAsync">Save</button>
+        <button type="button" class="btn btn-secondary" @onclick="() => _editing = false">Cancel</button>
+    </div>
+}
+<div class="bb-card">
+    @if (_rows is null) { <div class="loading">Loading...</div> }
+    else if (_rows.Count == 0) { <p class="muted">No equipment is listed yet.</p> }
+    else
+    {
+        <table class="bb">
+            <thead><tr><th>Item</th><th>Location</th><th>Status</th><th>Next due</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var e in _rows)
+                {
+                    <tr @key="e.Id">
+                        <td><strong>@e.Name</strong><span class="sub mono">@e.AssetTag@(e.SerialNumber is null ? "" : $", serial {e.SerialNumber}")</span></td>
+                        <td>@(e.Location ?? "—")</td>
+                        <td><span class="badge @(e.Status switch { EquipmentStatus.InService => "badge-green", EquipmentStatus.OutOfService => "badge-red", _ => "badge-gray" })">@StatusText(e.Status)</span>@if (e.Status != EquipmentStatus.InService) { <span class="sub">@e.StatusReason</span> }</td>
+                        <td class="nowrap">@if (e.NextDueOn is DateOnly due) { @due.ToString("yyyy-MM-dd") <DueBadge State="e.State" ShowCurrent="false" /> } else { <span class="muted">Nothing scheduled</span> }</td>
+                        <td class="right"><button type="button" class="btn btn-secondary btn-sm" @onclick="() => OpenAsync(e.Id)">@(_openId == e.Id ? "Close" : "Open")</button></td>
+                    </tr>
+                    @if (_openId == e.Id)
+                    {
+                        <tr data-scroll-on-show><td colspan="5">
+                            <h4>Scheduled work</h4>
+                            @if (e.Tasks.Count == 0) { <p class="muted">None.</p> }
+                            @foreach (var t in e.Tasks)
+                            {
+                                <p><strong>@t.Name</strong>, every @t.IntervalDays days, next @t.NextDueOn.ToString("yyyy-MM-dd") @if (t.IsActive) { <DueBadge State="t.State" ShowCurrent="false" /> } else { <span class="badge badge-gray">Off</span> }
+                                    @if (CanSetUp) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => EditTask(t)">Edit</button> }</p>
+                            }
+                            @if (CanSetUp)
+                            {
+                                <div class="form-row">
+                                    <div class="field"><label>@(_taskId is null ? "Add scheduled work" : "Edit scheduled work")</label><input @bind="_taskName" @bind:event="oninput" maxlength="200" placeholder="Such as Calibration" /></div>
+                                    <div class="field"><label>Every (days)</label><input type="number" min="1" max="3660" @bind="_every" @bind:event="oninput" /></div>
+                                    <div class="field"><label>Next due</label><input type="date" @bind="_nextDue" /></div>
+                                    @if (_taskId is not null) { <div class="field"><label>In use</label><input type="checkbox" @bind="_taskActive" /></div> }
+                                </div>
+                                <button type="button" class="btn btn-secondary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_taskName) || _every is null or < 1 || _nextDue is null)" @onclick="() => SaveTaskAsync(e.Id)">Save scheduled work</button>
+                                @if (_taskId is not null) { <button type="button" class="btn btn-ghost btn-sm" @onclick="ClearTask">Cancel</button> }
+                            }
+                            @if (CanRecord && e.Status != EquipmentStatus.Retired)
+                            {
+                                <h4 style="margin-top:1rem;">Record work</h4>
+                                <div class="form-row">
+                                    <div class="field"><label>Work</label><select @bind="_workTask"><option value="">Other work, such as a repair</option>@foreach (var t in e.Tasks.Where(t => t.IsActive)) { <option value="@t.Id">@t.Name</option> }</select></div>
+                                    @if (_workTask is null) { <div class="field"><label>What was done</label><input @bind="_work" @bind:event="oninput" maxlength="200" /></div> }
+                                    <div class="field"><label>Date</label><input type="date" @bind="_workOn" /></div>
+                                    <div class="field"><label>Done by</label><input @bind="_workBy" @bind:event="oninput" maxlength="200" placeholder="Person or company" /></div>
+                                    <div class="field"><label>Result</label><select @bind="_passed"><option value="">Choose</option><option value="true">Passed</option><option value="false">Failed</option></select></div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="field"><label>Certificate or report number (optional)</label><input @bind="_reference" maxlength="200" /></div>
+                                    <div class="field" style="flex:2;"><label>@(_passed == "false" ? "What failed" : "Notes (optional)")</label><input @bind="_notes" @bind:event="oninput" maxlength="1000" /></div>
+                                </div>
+                                @if (_passed == "false") { <p class="muted">Saving this takes the item out of service.</p> }
+                                <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _passed == "" || string.IsNullOrWhiteSpace(_workBy) || (_workTask is null && string.IsNullOrWhiteSpace(_work)) || (_passed == "false" && string.IsNullOrWhiteSpace(_notes)))" @onclick="() => RecordAsync(e.Id)">Record work</button>
+                            }
+                            @if (CanSetUp)
+                            {
+                                <h4 style="margin-top:1rem;">Status and details</h4>
+                                <div class="form-row">
+                                    <div class="field"><label>Change status to</label><select @bind="_status"><option value="">No change</option>@foreach (var s in Enum.GetValues<EquipmentStatus>().Where(s => s != e.Status)) { <option value="@s">@StatusText(s)</option> }</select></div>
+                                    <div class="field" style="flex:2;"><label>Reason</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
+                                </div>
+                                <button type="button" class="btn btn-secondary btn-sm" disabled="@(_busy || _status is null || string.IsNullOrWhiteSpace(_reason))" @onclick="() => SetStatusAsync(e.Id)">Change status</button>
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Edit(e)">Edit details</button>
+                            }
+                            <h4 style="margin-top:1rem;">History</h4>
+                            @if (_history.Count == 0) { <p class="muted">No work recorded.</p> }
+                            else
+                            {
+                                <table class="bb">
+                                    <thead><tr><th>Date</th><th>Work</th><th>Result</th><th>Done by</th><th>Notes</th></tr></thead>
+                                    <tbody>@foreach (var h in _history) { <tr><td class="nowrap">@h.PerformedOn.ToString("yyyy-MM-dd")</td><td>@h.Work<span class="sub">@h.Reference</span></td><td><span class="badge @(h.Passed ? "badge-green" : "badge-red")">@(h.Passed ? "Passed" : "Failed")</span></td><td>@h.PerformedBy<span class="sub">Entered by @h.RecordedBy</span></td><td>@h.Notes</td></tr> }</tbody>
+                                </table>
+                            }
+                        </td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private List<EquipmentDto>? _rows;
+    private List<EquipmentWorkDto> _history = [];
+    private bool _editing, _busy, _taskActive = true;
+    private long? _editId, _openId, _taskId, _workTask;
+    private string? _tag, _name, _serial, _place, _taskName, _work, _workBy, _reference, _notes, _reason;
+    private string _passed = string.Empty;
+    private int? _every;
+    private DateOnly? _nextDue;
+    private DateOnly _workOn = DateOnly.FromDateTime(DateTime.UtcNow);
+    private EquipmentStatus? _status;
+    private Feedback? _fb;
+
+    private bool CanSetUp => Session.HasAny(PermissionCodes.DeviationManage, PermissionCodes.AdminConfigEdit);
+    private bool CanRecord => CanSetUp || Session.Has(PermissionCodes.ResultEnter);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private static string StatusText(EquipmentStatus s) => s switch { EquipmentStatus.InService => "In service", EquipmentStatus.OutOfService => "Out of service", _ => "Retired" };
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetEquipmentAsync();
+        if (r.Succeeded) _rows = r.Value;
+        else _fb = r.ToFeedback();
+        if (_openId is long id && (await Api.GetEquipmentWorkAsync(id)).Value is { } work) _history = work;
+    }
+
+    private void Edit(EquipmentDto? e) => (_editing, _editId, _tag, _name, _serial, _place, _fb) = (true, e?.Id, e?.AssetTag, e?.Name, e?.SerialNumber, e?.Location, null);
+
+    private void ClearTask() => (_taskId, _taskName, _every, _nextDue, _taskActive) = (null, null, null, null, true);
+
+    private void EditTask(EquipmentTaskDto t) => (_taskId, _taskName, _every, _nextDue, _taskActive) = (t.Id, t.Name, t.IntervalDays, t.NextDueOn, t.IsActive);
+
+    private void ClearWork() => (_workTask, _work, _workBy, _passed, _reference, _notes, _status, _reason, _workOn) = (null, null, null, string.Empty, null, null, null, null, DateOnly.FromDateTime(DateTime.UtcNow));
+
+    private async Task OpenAsync(long id)
+    {
+        _openId = _openId == id ? null : id;
+        _history = [];
+        ClearTask();
+        ClearWork();
+        if (_openId is not null) await LoadAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (await DoneAsync(await Api.SaveEquipmentAsync(_editId, new(_tag!, _name!, _serial, _place)), "Equipment saved.")) _editing = false;
+    }
+
+    private async Task SaveTaskAsync(long id)
+    {
+        if (await DoneAsync(await Api.SaveEquipmentTaskAsync(id, _taskId, new(_taskName!, _every!.Value, _nextDue!.Value, _taskActive)), "Scheduled work saved.")) ClearTask();
+    }
+
+    private async Task RecordAsync(long id)
+    {
+        if (await DoneAsync(await Api.RecordEquipmentWorkAsync(id, new(_workTask, _work, _workOn, _workBy!, _passed == "true", _reference, _notes)), "Work recorded.")) ClearWork();
+    }
+
+    private async Task SetStatusAsync(long id)
+    {
+        if (await DoneAsync(await Api.SetEquipmentStatusAsync(id, new(_status!.Value, _reason!)), "Status changed.")) ClearWork();
+    }
+
+    private async Task<bool> DoneAsync(ApiResult<object> r, string message)
+    {
+        _fb = r.ToFeedback(message);
+        if (r.Succeeded) await LoadAsync();
+        return r.Succeeded;
+    }
+}

@@ -1,6 +1,7 @@
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Application.Common;
 using BloodBankLIS.Application.Specimens;
+using BloodBankLIS.Application.Workspace;
 using BloodBankLIS.Domain.Entities;
 using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Domain.Rules;
@@ -69,6 +70,33 @@ public sealed class PatientService
             .ThenBy(p => p.MedicalRecordNumber, StringComparer.OrdinalIgnoreCase)
             .Select(p => PatientDto.From(p, byPatient.GetValueOrDefault(p.Id)))
             .ToList();
+    }
+
+    /// <summary>One page of patients matching every search word. The database filters and pages.</summary>
+    public async Task<PagedResult<PatientDto>> SearchAsync(string? query, int? skip, int? take, CancellationToken ct = default)
+    {
+        var (from, size) = PagedResult<PatientDto>.Clamp(skip, take);
+        IQueryable<Patient> Match(IQueryable<Patient> q) => _identifiers is null
+            ? q
+            : RecordSearchService.MatchPatients(q, _identifiers.Query(), query);
+
+        var total = await _patients.CountAsync(Match, ct);
+        var rows = await _patients.PageAsync(
+            q => Match(q).OrderBy(p => p.LastName).ThenBy(p => p.FirstName).ThenBy(p => p.MedicalRecordNumber).ThenBy(p => p.Id),
+            from, size, ct);
+        var ids = rows.Select(p => p.Id).ToList();
+        var aliases = _identifiers is null
+            ? []
+            : (await _identifiers.ListAsync(i => ids.Contains(i.PatientId), ct))
+                .Where(IsHistoricalAlias)
+                .GroupBy(a => a.PatientId)
+                .ToDictionary(g => g.Key, g => (IReadOnlyList<PatientAliasDto>)g
+                    .OrderBy(a => a.IdentifierType)
+                    .ThenBy(a => a.Value, StringComparer.OrdinalIgnoreCase)
+                    .Select(PatientAliasDto.From)
+                    .ToList());
+        return new PagedResult<PatientDto>(
+            rows.Select(p => PatientDto.From(p, aliases.GetValueOrDefault(p.Id))).ToList(), total, from, size);
     }
 
     public async Task<PatientDto?> GetDtoAsync(long id, CancellationToken ct = default)

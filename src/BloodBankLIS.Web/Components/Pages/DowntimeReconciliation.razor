@@ -4,9 +4,11 @@
 
 <PageTitle>Downtime Snapshot &middot; Greyhound Blood Bank LIS</PageTitle>
 
-<h1>Downtime reconciliation snapshot</h1>
+<h1>Downtime</h1>
+@if (Session.HasAny(PermissionCodes.AuditRead, PermissionCodes.ResultEnter, PermissionCodes.IssueCreate)) { <DowntimePacketCard /> }
+<h2>After an outage</h2>
 <p class="muted">
-    After an outage, see what is left to work in each queue. This page only counts; it changes nothing.
+    See what is left to work in each queue. This page only counts; it changes nothing.
 </p>
 
 @if (!Session.Has(PermissionCodes.AuditRead))

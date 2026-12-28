@@ -1,4 +1,5 @@
 using BloodBankLIS.Application.Abstractions;
+using BloodBankLIS.Application.Compliance;
 using BloodBankLIS.Application.Compatibility;
 using BloodBankLIS.Domain.Entities;
 using BloodBankLIS.Domain.Entities.Configuration;
@@ -26,6 +27,8 @@ public sealed class TestWorklistService
     private readonly IClock _clock;
     private readonly ElectronicCrossmatchEligibilityService? _eligibility;
     private readonly IRepository<AntibodyIdentificationWorkup>? _workups;
+    private readonly FacilityPolicyService? _policy;
+    private readonly IRepository<BenchAssignment>? _assignments;
 
     public TestWorklistService(
         IRepository<Order> orders,
@@ -40,7 +43,9 @@ public sealed class TestWorklistService
         IRepository<SpecimenTypeDefinition> specimenTypes,
         IClock clock,
         ElectronicCrossmatchEligibilityService? eligibility = null,
-        IRepository<AntibodyIdentificationWorkup>? workups = null)
+        IRepository<AntibodyIdentificationWorkup>? workups = null,
+        FacilityPolicyService? policy = null,
+        IRepository<BenchAssignment>? assignments = null)
     {
         _orders = orders;
         _orderLines = orderLines;
@@ -55,6 +60,8 @@ public sealed class TestWorklistService
         _clock = clock;
         _eligibility = eligibility;
         _workups = workups;
+        _policy = policy;
+        _assignments = assignments;
     }
 
     public Task<IReadOnlyList<TestWorkItemDto>> ListForPatientAsync(
@@ -73,13 +80,19 @@ public sealed class TestWorklistService
     public Task<IReadOnlyList<TestWorkItemDto>> ListPendingGlobalAsync(CancellationToken ct = default) =>
         ListInternalAsync(patientId: null, specimenId: null, TestWorklistFilter.Pending, pendingOnly: true, search: null, ct);
 
+    /// <summary>Pending tests past their turnaround time. Skips the electronic crossmatch check, so a scan can run it often.</summary>
+    public async Task<IReadOnlyList<TestWorkItemDto>> ListOverdueAsync(CancellationToken ct = default) =>
+        (await ListInternalAsync(null, null, TestWorklistFilter.Pending, pendingOnly: true, search: null, ct, withEligibility: false))
+        .Where(i => i.Overdue).ToList();
+
     private async Task<IReadOnlyList<TestWorkItemDto>> ListInternalAsync(
         long? patientId,
         long? specimenId,
         TestWorklistFilter filter,
         bool pendingOnly,
         string? search,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool withEligibility = true)
     {
         if (specimenId is > 0)
         {
@@ -160,7 +173,7 @@ public sealed class TestWorklistService
                 .GroupBy(w => w.PatientId)
                 .ToDictionary(g => g.Key, g => g.OrderBy(w => w.Id).First().Id);
         var eligibility = new Dictionary<long, ElectronicCrossmatchEligibilityDto>();
-        if (_eligibility is not null)
+        if (_eligibility is not null && withEligibility)
         {
             foreach (var id in patientIds)
             {
@@ -189,6 +202,14 @@ public sealed class TestWorklistService
         var results = await _results.ListAsync(
             r => r.OrderId != null && orderIds.Contains(r.OrderId.Value), ct);
         var currentResults = BuildCurrentResults(results);
+
+        var statMinutes = _policy is null ? 0 : await _policy.GetStatTurnaroundMinutesAsync(ct);
+        var routineMinutes = _policy is null ? 0 : await _policy.GetRoutineTurnaroundMinutesAsync(ct);
+        var lineIds = lines.Select(l => l.Id).ToList();
+        var assignedTo = _assignments is null
+            ? new Dictionary<long, string>()
+            : (await _assignments.ListAsync(a => a.AssignedTo != null && lineIds.Contains(a.OrderLineId), ct))
+                .ToDictionary(a => a.OrderLineId, a => a.AssignedTo!);
 
         var items = new List<TestWorkItemDto>();
         foreach (var line in lines.OrderByDescending(l => orderById[l.OrderId].OrderedUtc).ThenBy(l => l.LineNumber))
@@ -268,6 +289,9 @@ public sealed class TestWorklistService
             eligibility.TryGetValue(order.PatientId, out var exm);
             openWorkupIds.TryGetValue(order.PatientId, out var openWorkupId);
             var (aboRhDeltaHold, aboRhDeltaDetail) = EvaluateAboRhDelta(line.TestCode, current, currentType);
+            var due = isPending
+                ? TurnaroundRule.Due(TurnaroundRule.ClockStart(specimen?.ReceivedUtc, order.OrderedUtc), order.Priority, statMinutes, routineMinutes)
+                : null;
             items.Add(new TestWorkItemDto(
                 line.Id,
                 order.Id,
@@ -304,24 +328,18 @@ public sealed class TestWorklistService
                 current?.EnteredBy,
                 aboRhDeltaHold,
                 aboRhDeltaDetail,
-                line.Comment));
+                line.Comment,
+                due,
+                due <= _clock.UtcNow,
+                assignedTo.GetValueOrDefault(line.Id)));
         }
 
         return items
-            .OrderBy(i => IsRush(i.Priority) ? 0 : 1)
+            .OrderBy(i => TurnaroundRule.IsRush(i.Priority) ? 0 : 1)
             .ThenByDescending(i => i.OrderedUtc)
             .ThenBy(i => i.TestCode, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
-
-    /// <summary>
-    /// Priorities the bench already marks urgent. They stay above newer routine work.
-    /// </summary>
-    private static bool IsRush(OrderPriority priority) =>
-        priority is OrderPriority.Stat
-            or OrderPriority.Urgent
-            or OrderPriority.EmergencyRelease
-            or OrderPriority.MassiveTransfusionProtocol;
 
     private static (bool Hold, string? Detail) EvaluateAboRhDelta(
         string? testCode,

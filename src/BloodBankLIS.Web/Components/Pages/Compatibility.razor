@@ -569,7 +569,7 @@
     {
         if (_showAllocOverride && (string.IsNullOrWhiteSpace(_allocOverrideReason) || string.IsNullOrWhiteSpace(_allocAuthorizedBy)))
         {
-            _allocFb = Feedback.Fail("An override reason and authorizer are required to reserve a unit that is not antigen-negative.");
+            _allocFb = Feedback.Fail("An override reason and authorizer are required to reserve this unit.");
             return;
         }
 

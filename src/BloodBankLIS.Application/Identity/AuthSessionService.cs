@@ -8,7 +8,7 @@ using BloodBankLIS.Domain.Rules;
 
 namespace BloodBankLIS.Application.Identity;
 
-public sealed class AuthSessionService : IAuthSessionService
+public sealed partial class AuthSessionService : IAuthSessionService
 {
     public const int FailedSignInLockoutThreshold = 5;
 
@@ -49,6 +49,7 @@ public sealed class AuthSessionService : IAuthSessionService
         string? password,
         string? workstation,
         string? oneTimeCode = null,
+        string? newPassword = null,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(userName))
@@ -78,6 +79,18 @@ public sealed class AuthSessionService : IAuthSessionService
             || !SecretHasher.Verify(password ?? string.Empty, user.PasswordHash))
         {
             return await FailSignInAsync(user, "Failed sign-in", cancellationToken);
+        }
+
+        if (user.MustChangePassword)
+        {
+            // Asked before the one-time code, so a rejected new password does not use up the code.
+            var check = string.IsNullOrEmpty(newPassword) ? null : await CheckNewPasswordAsync(user, newPassword, cancellationToken);
+            if (check is null || check.Severity != RuleSeverity.Pass)
+            {
+                return OperationResult<AuthLoginResult>.Ok(Pending(user, new MfaChallenge(
+                    MfaRequirement.PasswordChange,
+                    Message: check?.Message ?? $"Your password is temporary. Choose your own, at least {await MinLengthAsync(cancellationToken)} characters.")));
+            }
         }
 
         var now = _clock.UtcNow;
@@ -155,6 +168,11 @@ public sealed class AuthSessionService : IAuthSessionService
                 new { MfaEnrolled = true },
                 "Authenticator enrolled at sign-in.",
                 actingUserName: user.UserName);
+        }
+
+        if (user.MustChangePassword)
+        {
+            SetPassword(user, newPassword!, mustChange: false, "Temporary password replaced at sign-in.");
         }
 
         var idle = TimeSpan.FromMinutes(Math.Max(1, _options.IdleTimeoutMinutes));
@@ -304,10 +322,10 @@ public sealed class AuthSessionService : IAuthSessionService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task RevokeOpenSessionsAsync(long userId, string reason, CancellationToken cancellationToken)
+    private async Task RevokeOpenSessionsAsync(long userId, string reason, CancellationToken cancellationToken, long? except = null)
     {
         var open = await _sessions.ListAsync(
-            s => s.UserId == userId && s.RevokedUtc == null,
+            s => s.UserId == userId && s.RevokedUtc == null && s.Id != except,
             cancellationToken);
         var now = _clock.UtcNow;
         foreach (var session in open)

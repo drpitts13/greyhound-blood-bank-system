@@ -1,0 +1,143 @@
+@page "/specimen-storage"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Specimen storage &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<h1>Specimen storage</h1>
+@if (!Session.Has(PermissionCodes.SpecimenAccession))
+{
+    <div class="alert alert-warning">You need the accession permission to use specimen storage.</div>
+}
+else
+{
+    <Outcome Value="_fb" />
+    <form class="bb-card" @onsubmit="StoreAsync">
+        <div class="bb-card-title"><h3>Put a specimen away</h3></div>
+        <div class="form-row">
+            <div class="field"><label>Rack</label><input class="mono" @bind="_rack" @bind:event="oninput" maxlength="50" /></div>
+            <div class="field"><label>Position</label><input class="mono" @bind="_position" @bind:event="oninput" maxlength="20" /></div>
+            <div class="field" style="flex:2;"><label>Accession or barcode</label><input class="mono" @bind="_accession" @bind:event="oninput" @ref="_scan" placeholder="Scan, then press Enter" /></div>
+        </div>
+        <button type="submit" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_rack) || string.IsNullOrWhiteSpace(_position) || string.IsNullOrWhiteSpace(_accession))">Store</button>
+        <span class="muted">A number at the end of the position goes up by one after each specimen.</span>
+    </form>
+    <div class="bb-card">
+        <div class="bb-card-title">
+            <h3>@(_discardOnly ? "May be discarded" : "In storage")</h3>
+            <div class="flex gap">
+                <button type="button" class="btn btn-sm @(_discardOnly ? "btn-secondary" : "btn-primary")" @onclick="() => ShowAsync(false)">In storage</button>
+                <button type="button" class="btn btn-sm @(_discardOnly ? "btn-primary" : "btn-secondary")" @onclick="() => ShowAsync(true)">May be discarded</button>
+            </div>
+        </div>
+        <div class="field" style="max-width:24rem;"><label>Find by rack, accession, name or MRN</label><input @bind="_query" @bind:event="oninput" @bind:after="LoadAsync" /></div>
+        @if (_rows is null) { <div class="loading">Loading...</div> }
+        else if (_rows.Count == 0) { <p class="muted">Nothing found.</p> }
+        else
+        {
+            <table class="bb">
+                <thead><tr>@if (_discardOnly) { <th></th> }<th>Rack</th><th>Position</th><th>Specimen</th><th>Patient</th><th>Stored (UTC)</th><th>Keep until (UTC)</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var s in _rows.Take(Most))
+                    {
+                        <tr @key="s.SpecimenId">
+                            @if (_discardOnly) { <td><input type="checkbox" aria-label="@($"Discard {s.AccessionNumber}")" checked="@_selected.Contains(s.SpecimenId)" @onchange="() => Toggle(s.SpecimenId)" /></td> }
+                            <td class="mono">@s.Rack</td>
+                            <td class="mono">@s.Position</td>
+                            <td class="mono nowrap">@s.AccessionNumber<span class="sub">@s.SpecimenType &middot; @s.Status</span></td>
+                            <td><a href="/patients/@s.PatientId?tab=specimens">@s.PatientName</a><span class="sub mono">@s.Mrn</span></td>
+                            <td class="nowrap">@s.StoredUtc.ToString("yyyy-MM-dd HH:mm")<span class="sub">@s.StoredBy</span></td>
+                            <td class="nowrap">@s.DiscardFromUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="right">
+                                @if (s.RetrievedUtc is null) { <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => RetrieveAsync(s)">Take out</button> }
+                                else { <span class="badge badge-amber">Out with @s.RetrievedBy since @s.RetrievedUtc?.ToString("MM-dd HH:mm")</span> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (_rows.Count > Most) { <p class="muted">Showing the first @Most of @_rows.Count. Type a rack or name to narrow it.</p> }
+            @if (_discardOnly)
+            {
+                <div class="flex gap" style="align-items:center;">
+                    <button type="button" class="btn btn-secondary btn-sm" @onclick="SelectShown">Select all shown</button>
+                    <button type="button" class="btn btn-danger" disabled="@(_busy || _selected.Count == 0)" @onclick="DiscardAsync">Record @_selected.Count discarded</button>
+                    <span class="muted">Do this as you discard the tubes. It cannot be undone.</span>
+                </div>
+            }
+        }
+    </div>
+}
+
+@code {
+    private const int Most = 200;
+    private List<StoredSpecimenDto>? _rows;
+    private readonly HashSet<long> _selected = new();
+    private string _rack = string.Empty, _position = "1", _accession = string.Empty, _query = string.Empty;
+    private bool _discardOnly, _busy;
+    private ElementReference _scan;
+    private Feedback? _fb;
+
+    protected override Task OnInitializedAsync() => Session.Has(PermissionCodes.SpecimenAccession) ? LoadAsync() : Task.CompletedTask;
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.SearchSpecimenStorageAsync(_query, _discardOnly);
+        _rows = r.Value ?? new();
+        if (!r.Succeeded) _fb = r.ToFeedback();
+        _selected.IntersectWith(_rows.Select(s => s.SpecimenId));
+    }
+
+    private Task ShowAsync(bool discardOnly)
+    {
+        _discardOnly = discardOnly;
+        _selected.Clear();
+        return LoadAsync();
+    }
+
+    private async Task StoreAsync()
+    {
+        _busy = true;
+        var where = $"{_rack.Trim().ToUpperInvariant()} {_position.Trim().ToUpperInvariant()}";
+        var r = await Api.StoreSpecimenAsync(new StoreSpecimenRequest(_accession, _rack, _position));
+        _busy = false;
+        _fb = r.ToFeedback($"{_accession.Trim()} is in {where}.");
+        if (!r.Succeeded) return;
+        _accession = string.Empty;
+        _position = Next(_position);
+        await LoadAsync();
+        await _scan.FocusAsync();
+    }
+
+    private static string Next(string position)
+    {
+        var text = position.Trim();
+        var digits = text.Reverse().TakeWhile(char.IsAsciiDigit).Count();
+        return digits is > 0 and < 9 ? $"{text[..^digits]}{(int.Parse(text[^digits..]) + 1).ToString().PadLeft(digits, '0')}" : text;
+    }
+
+    private async Task RetrieveAsync(StoredSpecimenDto s)
+    {
+        _busy = true;
+        var r = await Api.RetrieveSpecimenAsync(s.SpecimenId);
+        _busy = false;
+        _fb = r.ToFeedback($"{s.AccessionNumber} is out with you. Store it again to put it back.");
+        await LoadAsync();
+    }
+
+    private void Toggle(long id) { if (!_selected.Remove(id)) _selected.Add(id); }
+
+    private void SelectShown() => _selected.UnionWith(_rows!.Take(Most).Select(s => s.SpecimenId));
+
+    private async Task DiscardAsync()
+    {
+        _busy = true;
+        var r = await Api.DiscardSpecimensAsync(_selected.ToList());
+        _busy = false;
+        _fb = r.Succeeded
+            ? r.Value!.NotDone.Count == 0 ? Feedback.Succeed($"{r.Value.Done} recorded as discarded.") : Feedback.Fail($"{r.Value.Done} recorded. Not done: {string.Join(" ", r.Value.NotDone)}")
+            : r.ToFeedback();
+        _selected.Clear();
+        await LoadAsync();
+    }
+}

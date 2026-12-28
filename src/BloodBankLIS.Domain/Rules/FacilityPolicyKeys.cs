@@ -78,4 +78,15 @@ public static class FacilityPolicyKeys
     public const string ExcursionQuarantineMinutes = "Inventory.ExcursionQuarantineMinutes";
     public const string PbmEvaluateOrders = "Order.PbmEvaluate";
     public const string PbmRequireJustification = "Order.PbmRequireJustification";
+    public const string HistoricalImportSecondReviewer = "Patient.HistoricalImportSecondReviewer";
+    public const string StatTurnaroundMinutes = "Result.StatTurnaroundMinutes";
+    public const string RoutineTurnaroundMinutes = "Result.RoutineTurnaroundMinutes";
+    public const string SpecimenRetentionDays = "Specimen.RetentionDays";
+    public const string ForecastDays = "Inventory.ForecastDays";
+    public const string ParCoverDays = "Inventory.ParCoverDays";
+    public const string DueSoonDays = "Quality.DueSoonDays";
+    public const string DowntimePacketHours = "Quality.DowntimePacketHours";
+    public const string PasswordMinLength = "Security.PasswordMinLength";
+    public const string AuditCheckHours = "Security.AuditCheckHours";
+    public const string InterfaceQueueAlertMinutes = "Interfaces.QueueAlertMinutes";
 }

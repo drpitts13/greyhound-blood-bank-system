@@ -1,5 +1,6 @@
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Application.Common;
+using BloodBankLIS.Application.Patients;
 using BloodBankLIS.Application.Compliance;
 using BloodBankLIS.Application.Inventory;
 using BloodBankLIS.Domain.Entities;
@@ -44,6 +45,7 @@ public sealed class CompatibilityService
     private readonly IRepository<Override>? _overrides;
     private readonly IRepository<ProductAboCompatibility>? _aboCompatibilities;
     private readonly IRepository<ProductRhCompatibility>? _rhCompatibilities;
+    private readonly IRepository<PatientTransplant>? _transplants;
 
     public CompatibilityService(
         IInventoryRepository inventory,
@@ -68,7 +70,8 @@ public sealed class CompatibilityService
         IRepository<ExceptionDefinition>? exceptionDefinitions = null,
         IRepository<Override>? overrides = null,
         IRepository<ProductAboCompatibility>? aboCompatibilities = null,
-        IRepository<ProductRhCompatibility>? rhCompatibilities = null)
+        IRepository<ProductRhCompatibility>? rhCompatibilities = null,
+        IRepository<PatientTransplant>? transplants = null)
     {
         _inventory = inventory;
         _crossmatches = crossmatches;
@@ -93,6 +96,7 @@ public sealed class CompatibilityService
         _overrides = overrides;
         _aboCompatibilities = aboCompatibilities;
         _rhCompatibilities = rhCompatibilities;
+        _transplants = transplants;
     }
 
     public Task<EvaluationResult<Crossmatch>> RecordCrossmatchAsync(
@@ -300,6 +304,8 @@ public sealed class CompatibilityService
                 request.PatientId, bloodType.BloodType, unit.BloodType, productType, ct));
         }
 
+        await AppendTransplantPhaseAsync(results, request.PatientId, unit, productType, ct);
+
         if (productType is not null)
         {
             var bloodAttrs = await _bloodAttributeCompat.LoadAsync(request.PatientId, unit.Id, ct);
@@ -372,6 +378,8 @@ public sealed class CompatibilityService
                 request.PatientId, bloodType.BloodType, unit.BloodType, productType, ct));
         }
 
+        await AppendTransplantPhaseAsync(results, request.PatientId, unit, productType, ct);
+
         if (productType is not null)
         {
             var bloodAttrs = await _bloodAttributeCompat.LoadAsync(request.PatientId, unit.Id, ct);
@@ -391,15 +399,13 @@ public sealed class CompatibilityService
             return EvaluationResult<Allocation>.Blocked(evaluation);
         }
 
-        var antigenNegWarnings = evaluation.Warnings
-            .Where(w => w.Code == BloodAttributeCompatibilityRule.AntigenNegCode)
-            .ToList();
-        if (antigenNegWarnings.Count > 0)
+        var overrideCodes = CatalogOverrideCodes(evaluation);
+        if (overrideCodes.Count > 0)
         {
-            var antigenBlock = await AuthorizeAntigenNegOverrideAsync(evaluation, request, ct);
-            if (antigenBlock is not null)
+            var overrideBlock = await AuthorizeOverridesAsync(evaluation, overrideCodes, request, ct);
+            if (overrideBlock is not null)
             {
-                return EvaluationResult<Allocation>.Blocked(antigenBlock);
+                return EvaluationResult<Allocation>.Blocked(overrideBlock);
             }
         }
 
@@ -441,14 +447,14 @@ public sealed class CompatibilityService
             return conflict;
         }
 
-        if (antigenNegWarnings.Count > 0 && _overrides is not null)
+        foreach (var code in _overrides is null ? [] : overrideCodes)
         {
-            await _overrides.AddAsync(new Override
+            await _overrides!.AddAsync(new Override
             {
                 Action = OverrideAction.WarningOverride,
                 ContextType = nameof(Allocation),
                 ContextId = allocation.Id,
-                RuleCode = BloodAttributeCompatibilityRule.AntigenNegCode,
+                RuleCode = code,
                 Reason = request.OverrideReason!.Trim(),
                 AuthorizedBy = request.AuthorizedBy!.Trim(),
                 OverriddenUtc = _clock.UtcNow
@@ -643,8 +649,32 @@ public sealed class CompatibilityService
     /// Null when reserve may continue. A warning-only evaluation asks for reason and
     /// authorizer. A hard stop means the signed-in user cannot override.
     /// </summary>
-    private async Task<RuleEvaluation?> AuthorizeAntigenNegOverrideAsync(
+    /// <summary>Warnings a reason alone cannot clear: the exception catalog sets who may override each one.</summary>
+    public static IReadOnlyList<string> CatalogOverrideCodes(RuleEvaluation evaluation) =>
+        evaluation.Warnings
+            .Select(w => w.Code)
+            .Where(code => code is BloodAttributeCompatibilityRule.AntigenNegCode or TransplantPhaseRule.Code)
+            .Distinct()
+            .ToList();
+
+    private async Task AppendTransplantPhaseAsync(
+        List<RuleResult> results, long patientId, BloodUnit unit, ProductType? productType, CancellationToken ct)
+    {
+        if (productType is null || !unit.BloodType.IsKnown)
+        {
+            return;
+        }
+
+        var transplants = await PatientTransplantService.LoadActiveAsync(_transplants, patientId, ct);
+        if (transplants.Count > 0)
+        {
+            results.AddRange(TransplantPhaseRule.Evaluate(transplants, unit.BloodType, productType.ComponentClass));
+        }
+    }
+
+    private async Task<RuleEvaluation?> AuthorizeOverridesAsync(
         RuleEvaluation evaluation,
+        IReadOnlyList<string> codes,
         AllocateUnitRequest request,
         CancellationToken ct)
     {
@@ -657,17 +687,18 @@ public sealed class CompatibilityService
         {
             return new RuleEvaluation(evaluation.Results.Append(RuleResult.HardStop(
                 "EXC-DEF-MISSING",
-                "Antigen-negative override cannot be authorized.")).ToList());
+                "The override cannot be authorized.")).ToList());
         }
 
-        var antigenDef = await _exceptionDefinitions.FirstOrDefaultAsync(
-            e => e.RuleCode == BloodAttributeCompatibilityRule.AntigenNegCode && e.IsActive, ct);
         var userLevel = await _permissions.GetMaxSecurityLevelAsync(_currentUser.UserName, ct);
-        var access = ExceptionOverridePolicy.EvaluateAccess(
-            userLevel, antigenDef, BloodAttributeCompatibilityRule.AntigenNegCode);
-        if (access.Severity == RuleSeverity.HardStop)
+        foreach (var code in codes)
         {
-            return new RuleEvaluation(evaluation.Results.Append(access).ToList());
+            var definition = await _exceptionDefinitions.FirstOrDefaultAsync(e => e.RuleCode == code && e.IsActive, ct);
+            var access = ExceptionOverridePolicy.EvaluateAccess(userLevel, definition, code);
+            if (access.Severity == RuleSeverity.HardStop)
+            {
+                return new RuleEvaluation(evaluation.Results.Append(access).ToList());
+            }
         }
 
         return null;

@@ -138,7 +138,7 @@
                                 </div>
                                 @if (NeedsExpirationOverride)
                                 {
-                                    <div class="bb-card" style="background:#fff8f0;margin-top:.75rem;border:1px solid #e8c48a;">
+                                    <div class="bb-card" style="background:var(--bb-warn-soft);margin-top:.75rem;border:1px solid var(--bb-warn-line);">
                                         <strong>Exception: specimen expiration override</strong>
                                         <p class="muted">Changing expiration away from the policy-computed window requires an authorized override. The exception is recorded and cannot be removed.</p>
                                         @if (Session.SecurityLevel < ExceptionMinLevel)

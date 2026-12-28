@@ -1,0 +1,135 @@
+@page "/reactions/summary"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+@inject ReportDownloadCache Downloads
+@inject IJSRuntime Js
+
+<PageTitle>Hemovigilance summary &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<h1>Hemovigilance summary</h1>
+<p class="muted">Reactions counted by your facility's own categories, with no patient names or unit numbers. The files are for the person who reports. They are not in the format of any outside program, and nothing is sent. REQUIRES REGULATORY / SME VERIFICATION.</p>
+<Outcome Value="_fb" />
+<div class="bb-card">
+    <div class="form-row">
+        <div class="field"><label>Reported from (UTC)</label><input type="date" @bind="_from" /></div>
+        <div class="field"><label>To</label><input type="date" @bind="_to" /></div>
+    </div>
+    <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="LoadAsync">Show</button>
+    <button type="button" class="btn btn-secondary" disabled="@(_busy || _data is null)" @onclick="() => ExportAsync(false)">Download summary (CSV)</button>
+    <button type="button" class="btn btn-secondary" disabled="@(_busy || _data is null)" @onclick="() => ExportAsync(true)">Download cases (CSV)</button>
+</div>
+@if (_data is { } d)
+{
+    @if (d.NotClassified > 0) { <div class="alert alert-warning">@d.NotClassified of @d.Cases.Count need a category and an imputability before you report.</div> }
+    <div class="bb-grid cols-2">
+        <div class="bb-card">
+            <h2>Reactions</h2>
+            @if (d.Counts.Count == 0) { <p class="muted">None reported in this time.</p> }
+            else { <table class="bb"><thead><tr><th>Category</th><th>Severity</th><th>Imputability</th><th>Cases</th></tr></thead><tbody>@foreach (var c in d.Counts) { <tr><td>@c.Category</td><td>@c.Severity</td><td>@c.Imputability</td><td>@c.Cases</td></tr> }</tbody></table> }
+        </div>
+        <div class="bb-card">
+            <h2>Units transfused</h2>
+            @if (d.TransfusedByComponent.Count == 0) { <p class="muted">None in this time.</p> }
+            else { <table class="bb"><thead><tr><th>Component</th><th>Units</th></tr></thead><tbody>@foreach (var c in d.TransfusedByComponent) { <tr><td>@Ui.Split(c.Key)</td><td>@c.Value</td></tr> }</tbody></table> }
+        </div>
+    </div>
+    @if (d.Cases.Count > 0)
+    {
+        <div class="bb-card">
+            <h2>Classify</h2>
+            @if (!_terms.Any(x => x.IsActive)) { <p class="muted">Add your categories and imputability levels below first.</p> }
+            <table class="bb">
+                <thead><tr><th>Case</th><th>Product</th><th>Severity</th><th>Category</th><th>Imputability</th></tr></thead>
+                <tbody>
+                    @foreach (var c in d.Cases)
+                    {
+                        <tr @key="c.InvestigationId">
+                            <td class="nowrap">#@c.InvestigationId, @c.ReportedUtc.ToString("yyyy-MM-dd")<span class="sub">@c.Status @c.ReactionType</span></td><td>@c.ProductName</td><td>@c.Severity</td>
+                            <td><select aria-label="Category" value="@(c.CategoryId ?? 0)" @onchange="e => ClassifyAsync(c, Id(e), c.ImputabilityId)"><option value="0">Not classified</option>@foreach (var x in Choices(HemovigilanceListKind.Category, c.CategoryId)) { <option value="@x.Id">@x.Name</option> }</select></td>
+                            <td><select aria-label="Imputability" value="@(c.ImputabilityId ?? 0)" @onchange="e => ClassifyAsync(c, c.CategoryId, Id(e))"><option value="0">Not classified</option>@foreach (var x in Choices(HemovigilanceListKind.Imputability, c.ImputabilityId)) { <option value="@x.Id">@x.Name</option> }</select></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+@if (Session.Has(PermissionCodes.AdminConfigEdit))
+{
+    <div class="bb-card">
+        <h2>Your lists</h2>
+        <p class="muted">Enter the wording your program uses. None are supplied.</p>
+        <div class="form-row">
+            <div class="field"><label>List</label><select @bind="_kind" disabled="@(_termId is not null)"><option value="@HemovigilanceListKind.Category">Category</option><option value="@HemovigilanceListKind.Imputability">Imputability</option></select></div>
+            <div class="field"><label>Code</label><input class="mono" @bind="_code" @bind:event="oninput" maxlength="50" /></div>
+            <div class="field"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label>Order</label><input type="number" @bind="_order" /></div>
+        </div>
+        <label class="checkbox-item"><input type="checkbox" @bind="_active" /> In use</label>
+        <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_code) || string.IsNullOrWhiteSpace(_name))" @onclick="SaveTermAsync">@(_termId is null ? "Add" : "Save")</button>
+        @if (_termId is not null) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => EditTerm(null)">Cancel</button> }
+        @if (_terms.Count > 0)
+        {
+            <table class="bb" style="margin-top:1rem;"><thead><tr><th>List</th><th>Code</th><th>Name</th><th></th></tr></thead>
+                <tbody>@foreach (var x in _terms) { <tr @key="x.Id"><td>@x.Kind</td><td class="mono">@x.Code</td><td>@x.Name @if (!x.IsActive) { <span class="badge badge-gray">Off</span> }</td><td class="right"><button type="button" class="btn btn-ghost btn-sm" @onclick="() => EditTerm(x)">Edit</button></td></tr> }</tbody></table>
+        }
+    </div>
+}
+
+@code {
+    private DateOnly _from = new(DateTime.UtcNow.Year, 1, 1), _to = DateOnly.FromDateTime(DateTime.UtcNow);
+    private HemovigilanceSummaryDto? _data;
+    private List<Domain.Entities.HemovigilanceTerm> _terms = [];
+    private HemovigilanceListKind _kind;
+    private long? _termId;
+    private string? _code, _name;
+    private int _order;
+    private bool _busy, _active = true;
+    private Feedback? _fb;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private static long? Id(ChangeEventArgs e) => long.TryParse((string?)e.Value, out var id) && id > 0 ? id : null;
+
+    private IEnumerable<Domain.Entities.HemovigilanceTerm> Choices(HemovigilanceListKind kind, long? current) => _terms.Where(x => x.Kind == kind && (x.IsActive || x.Id == current));
+
+    private async Task LoadAsync()
+    {
+        _busy = true;
+        var r = await Api.GetHemovigilanceAsync(_from, _to);
+        _terms = (await Api.GetHemovigilanceTermsAsync()).Value ?? [];
+        _busy = false;
+        _data = r.Value;
+        if (!r.Succeeded) _fb = r.ToFeedback();
+    }
+
+    private async Task ClassifyAsync(HemovigilanceCaseDto c, long? category, long? imputability)
+    {
+        var r = await Api.ClassifyReactionAsync(c.InvestigationId, new(category, imputability));
+        _fb = r.ToFeedback($"Case #{c.InvestigationId} saved.");
+        await LoadAsync();
+    }
+
+    private async Task ExportAsync(bool cases)
+    {
+        _busy = true;
+        var r = await Api.ExportHemovigilanceAsync(_from, _to, cases);
+        _busy = false;
+        if (!r.Succeeded) { _fb = r.ToFeedback(); return; }
+        var token = Downloads.Put($"hemovigilance-{(cases ? "cases" : "summary")}-{_from:yyyyMMdd}-{_to:yyyyMMdd}.csv", CsvFormat.ContentType, r.Value!);
+        await Js.InvokeVoidAsync("open", $"/downloads/reports/{token}", "_blank");
+    }
+
+    private void EditTerm(Domain.Entities.HemovigilanceTerm? x) => (_termId, _kind, _code, _name, _order, _active) = (x?.Id, x?.Kind ?? _kind, x?.Code, x?.Name, x?.SortOrder ?? 0, x?.IsActive ?? true);
+
+    private async Task SaveTermAsync()
+    {
+        _busy = true;
+        var r = await Api.SaveHemovigilanceTermAsync(_termId, new(_kind, _code!, _name!, _order, _active));
+        _busy = false;
+        _fb = r.ToFeedback("List saved.");
+        if (!r.Succeeded) return;
+        EditTerm(null);
+        await LoadAsync();
+    }
+}

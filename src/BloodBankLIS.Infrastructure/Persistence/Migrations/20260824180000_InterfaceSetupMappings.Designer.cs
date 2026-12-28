@@ -5340,11 +5340,6 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                     b.Navigation("Version");
                 });
 
-            modelBuilder.Entity("BloodBankLIS.Domain.Entities.Configuration.ExpirationModificationCode", b =>
-                {
-                    b.Navigation("ModificationRules");
-                });
-
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.Configuration.ModificationRule", b =>
                 {
                     b.HasOne("BloodBankLIS.Domain.Entities.Configuration.ExpirationModificationCode", "ExpirationModificationCode")
@@ -5370,6 +5365,11 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                     b.Navigation("SourceProductType");
 
                     b.Navigation("TargetProductType");
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.Configuration.ExpirationModificationCode", b =>
+                {
+                    b.Navigation("ModificationRules");
                 });
 
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.Configuration.ProductAttributeAssignment", b =>

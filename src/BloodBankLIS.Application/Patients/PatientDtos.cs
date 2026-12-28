@@ -23,6 +23,18 @@ public sealed record UpdatePatientRequest(
     string? Comment = null,
     string? NameChangeReason = null);
 
+public sealed record MergeFieldDto(string Label, string Survivor, string Duplicate, bool Differs);
+
+public sealed record MergeMoveCountDto(string Label, int Count);
+
+/// <summary>What a merge would do. <see cref="Blocks"/> holds the reasons it would be refused.</summary>
+public sealed record MergePreviewDto(
+    long DuplicateId,
+    IReadOnlyList<MergeFieldDto> Fields,
+    IReadOnlyList<MergeMoveCountDto> Moving,
+    IReadOnlyList<string> Blocks,
+    IReadOnlyList<string> Warnings);
+
 public sealed record MergePatientsRequest(string DuplicateMrn, string Reason);
 
 public sealed record UnmergePatientRequest(string Reason);

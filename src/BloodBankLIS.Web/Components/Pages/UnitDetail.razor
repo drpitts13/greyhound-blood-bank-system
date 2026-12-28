@@ -610,6 +610,7 @@ else
 
         _loadedId = UnitId;
         await LoadAsync();
+        if (_unit is not null) await Api.RecordOpenedAsync(RecordSearchService.UnitKind, UnitId);
     }
 
     private Task SelectTab(string tab)

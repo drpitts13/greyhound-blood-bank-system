@@ -1,0 +1,21 @@
+@inject IJSRuntime Js
+@inject UserSession Session
+
+@* Asks before leaving a page with typed entries that were not saved. ui.js tracks the entries;
+   it also covers closing the tab. Signing out is never held up. *@
+<NavigationLock OnBeforeInternalNavigation="OnNavigatingAsync" />
+
+@code {
+    private async Task OnNavigatingAsync(LocationChangingContext context)
+    {
+        if (!Session.IsSignedIn) return;
+        try
+        {
+            if (!await Js.InvokeAsync<bool>("bbUi.confirmLeave")) context.PreventNavigation();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            // Without the browser there is nothing to ask; do not trap the user on the page.
+        }
+    }
+}

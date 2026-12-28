@@ -197,6 +197,19 @@ public sealed class ReportService
         if (!await CanRunAsync(cancellationToken))
             return OperationResult<ReportFile>.Fail("Running reports requires report.run or report.design.");
 
+        return await BuildFileAsync(id, format, parameters, cancellationToken);
+    }
+
+    /// <summary>
+    /// Builds the file without asking who is signed in. Only the scheduler calls this: the person who set
+    /// up the schedule was checked then, and each stored file is checked again when someone opens it.
+    /// </summary>
+    internal async Task<OperationResult<ReportFile>> BuildFileAsync(
+        long id,
+        string format,
+        IReadOnlyDictionary<string, string?>? parameters,
+        CancellationToken cancellationToken)
+    {
         var entity = await _store.GetAsync(id, cancellationToken);
         if (entity is null)
             return OperationResult<ReportFile>.Fail("Report not found.");

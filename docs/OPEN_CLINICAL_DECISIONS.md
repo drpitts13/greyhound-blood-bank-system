@@ -67,3 +67,22 @@ the history.
 | OCD-036 | A storage excursion lasting more than 30 minutes automatically quarantines the units at that location. | `Inventory.ExcursionQuarantineMinutes` (default 30; 0 disables). Duration = first out-of-range reading of the unbroken run to now. Checked on each reading and every alert scan (5 min). Stored units move to Quarantine with reason `StorageTemperatureExcursion`, history, audit, a critical alert, and a note on the excursion deviation. Consecutive out-of-range readings share one deviation. TEST-BB-304. |
 | OCD-037 | MFA is a facility option; users the facility requires to use MFA are refused sign-in until enrolled. | `Security.MfaEnabled` (default off) is the master switch; `Security.RequirePrivilegedMfa` and `Security.RequireAllUsersMfa` choose who must enroll. No session is issued until a valid code: setup happens on the sign-in screen (key shown after the password, first code enrolls and signs in). TEST-BB-305. |
 
+## Decided 2026-12-27 (product owner, in conversation)
+
+| ID | Decision | Software behavior |
+|---|---|---|
+| OCD-039 | A product that does not match the transplant phase warns and needs an override with a reason. | `TransplantPhaseRule` (`ISS-TRANSPLANT-PHASE`) at allocation and issue. Exception catalog: overridable, level 2. Existing ABO/Rh hard stops still apply. Staff set the phase; nothing changes it automatically. The match per phase (before = recipient, transition = both, established = donor) REQUIRES SME VERIFICATION. TEST-BB-308. |
+| OCD-042 | Turnaround targets are 60 minutes for STAT and 4 hours for routine, from receipt to verified. | `Result.StatTurnaroundMinutes` and `Result.RoutineTurnaroundMinutes`, active at once, 0 turns one off. Urgent, emergency release, and massive transfusion orders use the STAT target. The clock starts at the order when it came after receipt. |
+| OCD-043 | The critical list starts with positive antibody screen, positive DAT, incompatible crossmatch, and ABO/Rh discrepancy. | Editable under Admin, Critical Results. A call needs a named person and a read-back. No time limit is built in. |
+| OCD-044 | A surgical case is ready with an accepted specimen in date at the case, a completed antibody screen, and the requested units allocated. | `SurgicalReadinessRule`. Information only; it does not change allocation or issue rules. |
+
+## Default chosen in software, awaiting facility confirmation
+
+| ID | Question | Current behavior |
+|---|---|---|
+| OCD-040 | Who accepts imported history, and may an imported ABO/Rh count as the second determination? | `Patient.HistoricalImportSecondReviewer` (default true) requires a different person to accept. An imported type is never current. When it matches the current type it satisfies the second-ABO check and computer-crossmatch history, as other historical types already did. REQUIRES SME VERIFICATION. |
+| OCD-041 | Is the wording of the patient antibody letter approved? | Fixed text in `AntibodyCardRenderer`. REQUIRES SME VERIFICATION before it is given to patients. |
+| OCD-045 | How long must specimens be kept? | `Specimen.RetentionDays` default 7, counted from the later of specimen expiry and the last issue to the patient. REQUIRES REGULATORY VERIFICATION. |
+| OCD-046 | How many days of past use and days of stock should suggested par levels use? | `Inventory.ForecastDays` default 28 and `Inventory.ParCoverDays` default 3. A suggestion is never saved without a person. |
+| OCD-047 | Are the quality and monitoring intervals right for this facility, and may lapsed competency or overdue equipment leave work open? | `Quality.DueSoonDays` default 30, `Quality.DowntimePacketHours` 12, `Security.AuditCheckHours` 24, `Interfaces.QueueAlertMinutes` 30. Lapsed competency and overdue equipment alert and never block. |
+| OCD-048 | What does the facility require of a password? | `Security.PasswordMinLength` default 12 (8 to 64). Common passwords and the username are refused. No symbol rule and no expiry. Existing passwords keep working until changed. |

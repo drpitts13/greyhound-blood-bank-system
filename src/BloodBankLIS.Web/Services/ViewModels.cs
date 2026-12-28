@@ -109,9 +109,9 @@ public sealed record LoginResultVm(
     LoginChallengeVm? Challenge = null);
 
 /// <summary>Password accepted; a code ("Challenge") or authenticator setup ("EnrollmentRequired") is still needed.</summary>
-public sealed record LoginChallengeVm(string Kind, string? SecretBase32 = null, string? ProvisioningUri = null);
+public sealed record LoginChallengeVm(string Kind, string? SecretBase32 = null, string? ProvisioningUri = null, string? Message = null);
 
-public sealed record LoginRequestVm(string UserName, string? Password = null, string? Workstation = null, string? OneTimeCode = null);
+public sealed record LoginRequestVm(string UserName, string? Password = null, string? Workstation = null, string? OneTimeCode = null, string? NewPassword = null);
 
 public sealed record ExpireDueVm(int Expired);
 

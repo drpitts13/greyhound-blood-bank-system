@@ -23,3 +23,9 @@ Record each notification you make: who was called, when, and the outcome. The re
 You need lookback permission. Other staff can see the clinical chart but cannot open this desk.
 
 > Facility policy. How fast you notify, and which events require a lookback, are your procedure and the supplier's instruction. The screen stores what you did. It does not decide that a notification was required.
+
+## A supplier's list
+
+**Supplier list** takes many donation numbers at once. Paste them, one on each line, or choose a text or CSV file. Only the first column is read.
+
+**Check the list** shows which donations are here, their units, and how many patients got them. Nothing changes yet. To recall, give a reason and confirm. Each donation goes through the same recall as a single one. Lines that are not donation numbers must be fixed first, so none is skipped without you knowing.

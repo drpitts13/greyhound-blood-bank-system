@@ -215,7 +215,7 @@
 
             @if (ShowIssueOverride)
             {
-                <div class="bb-card" style="background:#fff8f0;margin-top:.75rem;border:1px solid #e8c48a;">
+                <div class="bb-card" style="background:var(--bb-warn-soft);margin-top:.75rem;border:1px solid var(--bb-warn-line);">
                     <strong>Issue override required</strong>
                     <p class="muted">The issue gate reported warnings. Provide a reason, authorizer, and electronic signature to proceed.</p>
                     <div class="form-row">
@@ -243,7 +243,7 @@
 
     @if (ReleasingAllocationId is not null)
     {
-        <div class="bb-card" style="margin-top:1rem;background:#fff8f0;">
+        <div class="bb-card" style="margin-top:1rem;background:var(--bb-warn-soft);">
             <div class="field"><label>Release reason</label><input @bind="ReleaseReason" @bind:after="() => ReleaseReasonChanged.InvokeAsync(ReleaseReason)" placeholder="Reason for releasing allocation" /></div>
             <div class="flex gap" style="margin-top:.5rem;">
                 <button class="btn btn-danger btn-sm" disabled="@Busy" @onclick="OnConfirmRelease">Confirm release</button>
@@ -363,7 +363,7 @@
                 {
                     <div class="alert alert-warning" style="margin-top:.75rem;">
                         @(string.IsNullOrWhiteSpace(SelectedUnit.AntigenNegDetail)
-                            ? "This unit is not antigen-negative for the patient's antibody. Reserve requires an authorized override."
+                            ? "Reserving this unit requires an authorized override."
                             : SelectedUnit.AntigenNegDetail)
                     </div>
                     <div class="form-row" style="margin-top:.5rem;">

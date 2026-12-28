@@ -1,6 +1,8 @@
 @page "/test-worklist"
 @inject BloodBankApiClient Api
 @inject UserSession Session
+@inject ReportDownloadCache Downloads
+@inject IJSRuntime Js
 
 <PageTitle>Test Worklist &middot; Greyhound Blood Bank LIS</PageTitle>
 
@@ -17,6 +19,7 @@
     </ul>
 </details>
 
+<LiveRefresh OnRefresh="RefreshAsync" />
 <Outcome Value="_fb" />
 
 <div class="flex gap" style="margin-bottom:1rem;flex-wrap:wrap;">
@@ -33,8 +36,38 @@
 <div class="bb-card">
     <div class="bb-card-title">
         <h3>Pending tests</h3>
-        <button class="btn btn-secondary btn-sm" @onclick="LoadAsync">Refresh</button>
+        <div class="flex gap">
+            <a class="btn btn-secondary btn-sm" href="/batch-results">Batch entry</a>
+            <button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="PrintWorksheetAsync">Print worksheet</button>
+            <button class="btn btn-secondary btn-sm" @onclick="() => LoadAsync()">Refresh</button>
+        </div>
     </div>
+    <div class="form-row">
+        <div class="field"><label>Test</label>
+            <select @bind="_testFilter"><option value="">All tests</option>@foreach (var g in _items.GroupBy(i => i.TestCode).OrderBy(g => g.Key)) { <option value="@g.Key">@g.First().TestName (@g.Count())</option> }</select>
+        </div>
+        <div class="field"><label>Show</label>
+            <select @bind="_show">
+                <option value="">Everything</option>
+                <option value="mine">My tests</option>
+                <option value="free">Not claimed</option>
+                <option value="overdue">Overdue (@_items.Count(i => i.Overdue))</option>
+            </select>
+        </div>
+        @if (_staff.Count > 0)
+        {
+            <div class="field"><label>Assign to</label><select @bind="_assignTo"><option value="">Me</option>@foreach (var s in _staff) { <option value="@s">@s</option> }</select></div>
+        }
+    </div>
+    @if (_picked.Count > 0)
+    {
+        <div class="flex gap" style="margin-bottom:.75rem;align-items:center;">
+            <strong>@_picked.Count selected</strong>
+            <button class="btn btn-primary btn-sm" disabled="@_busy" @onclick="() => AssignAsync(string.IsNullOrEmpty(_assignTo) ? Session.UserName : _assignTo)">@(string.IsNullOrEmpty(_assignTo) ? "Claim" : $"Assign to {_assignTo}")</button>
+            <button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => AssignAsync(null)">Release</button>
+            <button class="btn btn-ghost btn-sm" @onclick="_picked.Clear">Clear</button>
+        </div>
+    }
 
     @if (_loading)
     {
@@ -49,9 +82,11 @@
     }
     else
     {
+        <div style="overflow-x:auto;">
         <table class="bb">
             <thead>
                 <tr>
+                    <th></th>
                     <th>Patient / MRN</th>
                     <th>ABO/Rh</th>
                     <th>Antibodies</th>
@@ -65,9 +100,10 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var item in _items)
+                @foreach (var item in Shown)
                 {
                     <tr class="@RowClass(item)">
+                        <td><input type="checkbox" aria-label="@($"Select {item.TestCode} for {item.PatientName}")" checked="@_picked.Contains(item.OrderLineId)" @onchange="() => Pick(item.OrderLineId)" /></td>
                         <td><a href="@($"/patients/{item.PatientId}?tab=tests")">@item.PatientName</a><span class="sub mono">@item.Mrn</span></td>
                         <td><strong>@(item.CurrentBloodType ?? "—")</strong></td>
                         <td>
@@ -80,7 +116,10 @@
                                 <span class="muted">None</span>
                             }
                         </td>
-                        <td><strong>@item.TestName</strong> <span class="mono muted">@item.TestCode</span></td>
+                        <td>
+                            <strong>@item.TestName</strong> <span class="mono muted">@item.TestCode</span>
+                            @if (item.AssignedTo is not null) { <span class="badge @(IsMe(item.AssignedTo) ? "badge-green" : "badge-gray")">@(IsMe(item.AssignedTo) ? "Mine" : item.AssignedTo)</span> }
+                        </td>
                         <td>
                             <span class="mono">@item.OrderNumber</span>
                             <span class="sub mono">@(item.AccessionNumber ?? "—")</span>
@@ -131,6 +170,8 @@
                                 @item.Priority
                             }
                             <span class="sub nowrap">@item.OrderedUtc.ToString("yyyy-MM-dd HH:mm")</span>
+                            @if (item.Overdue) { <span class="badge badge-red nowrap">Overdue @Late(item.DueUtc!.Value)</span> }
+                            else if (item.DueUtc is DateTime due) { <span class="sub nowrap">Due @due.ToString("HH:mm") UTC</span> }
                         </td>
                         <td>@(string.IsNullOrWhiteSpace(item.Comment) ? "—" : item.Comment)</td>
                         <td class="right nowrap">
@@ -150,7 +191,7 @@
                     </tr>
                     @if (_expandedLineId == item.OrderLineId)
                     {
-                        <tr><td colspan="10">
+                        <tr><td colspan="11">
                             <TestLineCommentEditor WorkItem="item" />
                             <TestResultEntryPanel WorkItem="item" OnSaved="OnResultSaved" />
                         </td></tr>
@@ -158,6 +199,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 }
@@ -167,7 +209,7 @@
 <div class="bb-card">
     <div class="bb-card-title">
         <h3>Pending specimens</h3>
-        <button class="btn btn-secondary btn-sm" @onclick="LoadPendingSpecimensAsync">Refresh</button>
+        <button class="btn btn-secondary btn-sm" @onclick="() => LoadPendingSpecimensAsync()">Refresh</button>
     </div>
     <p class="muted">Collected tubes waiting for receipt, and received tubes waiting for acceptance. Result entry and order linking still require Accepted. An expired tube cannot be received or accepted — reject it. Scan or type an accession to filter.</p>
     <div class="field" style="max-width:20rem;margin-bottom:.75rem;">
@@ -257,7 +299,7 @@
         <h3>Pending product retypes</h3>
         <div class="flex gap">
             <a class="btn btn-primary btn-sm" href="/inventory?board=retype#pending-retype">Open retype desk</a>
-            <button class="btn btn-secondary btn-sm" @onclick="LoadRetypesAsync">Refresh</button>
+            <button class="btn btn-secondary btn-sm" @onclick="() => LoadRetypesAsync()">Refresh</button>
         </div>
     </div>
     <p class="muted">Same units as Inventory → Pending ABO/Rh retype. Enter there so students and operators use one product-retype desk. This list stays so the bench can see what is waiting without leaving the worklist.</p>
@@ -327,6 +369,19 @@
     private string _tab = "tests";
     private List<TestWorkItemDto> _items = new();
     private bool _loading = true;
+    private string _testFilter = string.Empty, _show = string.Empty, _assignTo = string.Empty;
+    private readonly HashSet<long> _picked = new();
+    private List<string> _staff = [];
+
+    private IEnumerable<TestWorkItemDto> Shown => _items.Where(i =>
+        (_testFilter.Length == 0 || i.TestCode == _testFilter)
+        && _show switch
+        {
+            "mine" => IsMe(i.AssignedTo),
+            "free" => i.AssignedTo is null,
+            "overdue" => i.Overdue,
+            _ => true
+        });
     private long? _expandedLineId;
     private Feedback? _fb;
 
@@ -376,6 +431,41 @@
         }
 
         await LoadAsync();
+        if (Session.Has(PermissionCodes.ResultVerify)) _staff = (await Api.GetBenchStaffAsync()).Value ?? [];
+    }
+
+    private bool IsMe(string? name) => name is not null && string.Equals(name, Session.UserName, StringComparison.OrdinalIgnoreCase);
+
+    private static string Late(DateTime due)
+    {
+        var late = DateTime.UtcNow - due;
+        return late.TotalHours < 1 ? $"{Math.Max(0, (int)late.TotalMinutes)} min" : late.TotalDays < 2 ? $"{(int)late.TotalHours} h" : $"{(int)late.TotalDays} days";
+    }
+
+    private void Pick(long id) { if (!_picked.Remove(id)) _picked.Add(id); }
+
+    private async Task AssignAsync(string? person)
+    {
+        _busy = true;
+        var r = await Api.AssignTestsAsync(new AssignTestsRequest(_picked.ToList(), person));
+        _busy = false;
+        if (r.Succeeded)
+        {
+            var what = person is null ? "released" : IsMe(person) ? "claimed" : $"assigned to {person}";
+            _fb = r.Value!.NotDone.Count == 0 ? Feedback.Succeed($"{r.Value.Done} {what}.") : Feedback.Fail($"{r.Value.Done} {what}. {string.Join(" ", r.Value.NotDone)}");
+            _picked.Clear();
+        }
+        else _fb = r.ToFeedback();
+        await LoadAsync(quiet: true);
+    }
+
+    private async Task PrintWorksheetAsync()
+    {
+        _busy = true;
+        var r = await Api.PrintWorksheetAsync(_testFilter);
+        _busy = false;
+        if (!r.Succeeded) { _fb = r.ToFeedback(); return; }
+        await Js.InvokeVoidAsync("open", $"/downloads/reports/{Downloads.Put("worksheet.pdf", "application/pdf", r.Value!)}", "_blank");
     }
 
     private async Task SelectTab(string tab)
@@ -393,9 +483,17 @@
 
     private string TabClass(string tab) => _tab == tab ? "btn-primary" : "btn-secondary";
 
-    private async Task LoadAsync()
+    /// <summary>Reloads the tab on screen. Rows already shown stay put while the new ones load.</summary>
+    private Task RefreshAsync() => _tab switch
     {
-        _loading = true;
+        "retype" => LoadRetypesAsync(quiet: true),
+        "specimens" => LoadPendingSpecimensAsync(quiet: true),
+        _ => LoadAsync(quiet: true)
+    };
+
+    private async Task LoadAsync(bool quiet = false)
+    {
+        _loading = !quiet;
         var r = await Api.GetPendingTestWorklistAsync();
         _loading = false;
         if (!r.Succeeded)
@@ -406,11 +504,12 @@
         }
 
         _items = r.Value ?? new();
+        _picked.IntersectWith(_items.Select(i => i.OrderLineId));
     }
 
-    private async Task LoadRetypesAsync()
+    private async Task LoadRetypesAsync(bool quiet = false)
     {
-        _retypesLoading = true;
+        _retypesLoading = !quiet;
         var r = await Api.GetPendingRetypesAsync();
         _retypesLoading = false;
         _retypesLoaded = true;
@@ -424,9 +523,9 @@
         _retypes = r.Value ?? new();
     }
 
-    private async Task LoadPendingSpecimensAsync()
+    private async Task LoadPendingSpecimensAsync(bool quiet = false)
     {
-        _specimensLoading = true;
+        _specimensLoading = !quiet;
         var r = await Api.GetPendingSpecimensAsync();
         _specimensLoading = false;
         _specimensLoaded = true;

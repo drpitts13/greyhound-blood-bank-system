@@ -945,7 +945,24 @@ public sealed class ResultService
             reason: "Result verified.");
 
         await _unitOfWork.SaveChangesAsync(ct);
+        await SyncVerifiedLineAsync(result, ct);
         return EvaluationResult<TestResult>.Ok(result, warnings.Count > 0 ? new RuleEvaluation(warnings) : null);
+    }
+
+    /// <summary>Keeps the order in step when a result is verified on its own, not as part of saving it.</summary>
+    private async Task SyncVerifiedLineAsync(TestResult result, CancellationToken ct)
+    {
+        if (_orderLines is null || result.OrderId is not long orderId)
+        {
+            return;
+        }
+
+        var line = (await _orderLines.ListAsync(l => l.OrderId == orderId && l.IsActive && l.LineCategory == OrderCategory.Test, ct))
+            .FirstOrDefault(l => string.Equals(l.TestCode, result.TestCode, StringComparison.OrdinalIgnoreCase));
+        if (line is not null)
+        {
+            await SyncOrderLineStatusAsync(line.Id, result, ct);
+        }
     }
 
     private async Task ApplyReflexRulesAsync(TestResult result, CancellationToken ct)

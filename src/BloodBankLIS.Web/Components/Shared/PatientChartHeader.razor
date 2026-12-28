@@ -55,6 +55,10 @@
         {
             <button class="btn btn-secondary" @onclick="OnToggleMerge">@(ShowMerge ? "Cancel merge" : "Merge duplicate")</button>
         }
+        @if (AntibodyHistory.Count > 0 && Session.Has(PermissionCodes.PrintLabel))
+        {
+            <button class="btn btn-secondary" disabled="@Busy" @onclick="OnPrintCard">Antibody card</button>
+        }
         @if (Session.Has(PermissionCodes.LookbackManage))
         {
             <a class="btn btn-secondary" href="@RecipientTraceHref">Recipient traceback</a>
@@ -137,8 +141,19 @@
             <div class="field"><label>Duplicate MRN</label><input @bind="MergeMrn" @bind:after="() => MergeMrnChanged.InvokeAsync(MergeMrn)" placeholder="MRN of the losing record" /></div>
             <div class="field" style="flex:2;"><label>Reason</label><input @bind="MergeReason" @bind:after="() => MergeReasonChanged.InvokeAsync(MergeReason)" placeholder="Why these records are the same person" /></div>
         </div>
+        @if (MergePreview is not null)
+        {
+            <MergeComparison Preview="MergePreview" />
+        }
         <div class="flex gap">
-            <button class="btn btn-primary" disabled="@Busy" @onclick="OnMerge">Merge into this patient</button>
+            @if (MergePreview is null)
+            {
+                <button class="btn btn-primary" disabled="@Busy" @onclick="OnPreviewMerge">Compare records</button>
+            }
+            else
+            {
+                <button class="btn btn-primary" disabled="@(Busy || MergePreview.Blocks.Count > 0)" @onclick="OnMerge">Merge into this patient</button>
+            }
             <button class="btn btn-secondary" @onclick="OnCancelMerge">Cancel</button>
         </div>
     </div>
@@ -228,6 +243,9 @@
     [Parameter] public EventCallback OnToggleMerge { get; set; }
     [Parameter] public EventCallback OnSaveDemo { get; set; }
     [Parameter] public EventCallback OnCancelEdit { get; set; }
+    [Parameter] public EventCallback OnPrintCard { get; set; }
+    [Parameter] public MergePreviewDto? MergePreview { get; set; }
+    [Parameter] public EventCallback OnPreviewMerge { get; set; }
     [Parameter] public EventCallback OnMerge { get; set; }
     [Parameter] public EventCallback OnCancelMerge { get; set; }
     [Parameter] public EventCallback OnUnmerge { get; set; }

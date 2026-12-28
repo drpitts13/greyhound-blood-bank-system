@@ -7220,3 +7220,81 @@ The product owner asked for ordering-appropriateness (PBM) criteria, previously 
 ### Next ranked residual
 
 OCD-038: SME criteria content. Also verify OCD-036 and OCD-037 in the running app.
+
+## Iteration 263 — Navigation batch: backlog items 1–8 (2026-12-27)
+
+First batch from `docs/IMPROVEMENT_BACKLOG.md`.
+
+### Implemented
+
+- Record search in the top bar, recently opened records, keyboard shortcuts, dashboard views, preferences and saved filters, dark theme and text size, unsaved-entry prompt, and live worklists.
+- The Patients page searches and pages in the database instead of loading every patient.
+
+### Defects found and fixed
+
+- **With DevMode off, every API call after sign-in returned 401.** `IdentityHeaderHandler` was built in the HTTP client factory's own scope, so it held an empty `UserSession`. The client is now built in the circuit's scope.
+- The alert badge's one-minute poll counted as activity, so the 30-minute idle sign-out never happened on an open screen.
+- A new SQL Server database could not be migrated: an invalid `nvarchar(8000)`, report views created before their columns, and an unloadable model snapshot. `20261228015117_ModelSnapshotSync` brings the hand-written migrations back in step with the model (21 missing indexes, one column type).
+- Saving read the whole audit trail to find the last hash; it now reads from the newest row.
+- Secondary buttons turned white on white when hovered.
+
+### Requirements / risk
+
+- URS-BB-417, FRS-BB-452, SRS-BB-414, RISK-BB-519.
+
+### Tests
+
+- TEST-BB-307. Full suite: 2,982 passed, 0 failed. All migrations applied to an empty SQL Server LocalDB.
+- Checked in the running app with DevMode off: sign-in, search and Enter to open, shortcuts, dark theme, the unsaved-entry prompt, and live worklists.
+- Not checked in the running app: a full 30-minute idle sign-out.
+
+## Iteration 264 — Patient record batch: backlog items 9–14 (2026-12-27)
+
+### Implemented
+
+- Patient timeline, possible-duplicate list, side-by-side merge comparison, reviewed history import, transplant phases, and a printable antibody card.
+
+### Defects found and fixed
+
+- **Merging dropped an antibody that differed only by case.** With anti-c on the surviving record, the duplicate's anti-C was skipped. The same applied to antigen-negative requirements for C and c. Both now compare with case.
+- The browser tab title stayed at "Sign in" on every page. `HeadOutlet` is now interactive.
+
+### Requirements / risk
+
+- URS-BB-418, FRS-BB-453, SRS-BB-415, RISK-BB-520. OCD-039 recorded; OCD-040 and OCD-041 await confirmation.
+
+### Tests
+
+- TEST-BB-308. All migrations applied to SQL Server LocalDB.
+- Checked in the running app: import upload and accept, duplicate list, merge comparison, timeline, saving a transplant, and the antibody card download. The transplant override was checked by automated test, not in the running app.
+
+## Iteration 265 (2026-12-27) - Improvement backlog 15-25: bench work
+
+Added batch entry and verification, titers, reference send-outs, specimen storage, turnaround targets, critical result calls, bench worksheets, order sets, surgery schedule, and worklist claims. Also fixed: verifying a result on its own did not update its order line, and the SQLite-to-SQL Server copy listed two patient tables before Patients.
+
+## Iteration 266 (2026-12-27) - Improvement backlog 26-37: transfusion and inventory operations
+
+- Massive transfusion board with facility-entered packs, pickup queue, cooler tracking, and structured vital signs.
+- Issue several units for one patient. Every unit runs the full issue gate; signed issues stay one at a time.
+- Unit finder by antigen typing and attribute. For a patient it lists compatible units with reasons and no score.
+- Stock counts by scanning, batch move, quarantine, and discard, recall from a pasted list, par suggestions, and derivatives by lot.
+- Migration `TransfusionAndInventoryOperations` (14 tables). New alerts: late cooler, late pickup, low derivative stock.
+- OCD-046 awaits facility confirmation.
+
+## Iteration 267 (2026-12-27) - Improvement backlog 38-47: quality, reports, and monitoring
+
+- Corrective action plans on deviations, equipment register, staff competency, reagent trends, quality indicators, and a hemovigilance summary.
+- Scheduled reports and a downtime packet kept in the app; the packet can also be copied to a folder.
+- Outbound HL7 retries with doubling waits and a health view. Fixed: messages that were out of tries used up the send batch and could block newer ones, and a connection that was turned off still sent messages already assigned to it.
+- Audit chain check on a schedule. Fixed: password, PIN, and authenticator secrets were copied into audit rows; new rows hide them. Rows written before this change keep them, because the trail is never edited.
+- Migration `QualityAndReporting` (13 tables, 10 columns). OCD-047 awaits facility confirmation.
+
+## Iteration 268 (2026-12-27) - Improvement backlog 48-50: accounts, long lists, and operations
+
+- People change their own password and end their own sessions. Administrators set a one-time password and end any session. Before this, "Reset password" only wrote an audit row, and a new account had no way to get a password in the app.
+- Fixed: unlocking an account left the failed count at five, so one typing mistake locked it again.
+- The HL7 log, print jobs, instrument messages, and inventory search page in the database. The HL7 log can be searched. The audit check no longer loads the whole trail into memory, and product history loads only the patient's own units.
+- Not paged: deviations, reactions, supplier orders, and the charge review queue still load in full.
+- Health addresses, request logs, 12 API tests, 5 browser tests, and a CI workflow.
+- Patched packages with known vulnerabilities: SQLitePCLRaw.lib.e_sqlite3, System.Security.Cryptography.Pkcs, Microsoft.OpenApi.
+- Migration `PasswordAndSessions` (2 columns). OCD-048 awaits facility confirmation. All 50 backlog items are done.

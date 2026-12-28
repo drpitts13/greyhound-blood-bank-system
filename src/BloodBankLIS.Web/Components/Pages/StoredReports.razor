@@ -1,0 +1,142 @@
+@page "/reports/stored"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+@inject ReportDownloadCache Downloads
+@inject IJSRuntime Js
+
+<PageTitle>Scheduled reports &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<div class="flex-between" style="margin-bottom:1rem;">
+    <h1>Scheduled reports</h1>
+    <LiveRefresh OnRefresh="LoadAsync" Seconds="60" />
+</div>
+<p class="muted">Reports that run by themselves. Each file stays here; nothing is emailed or sent. Opening a file is written to the audit trail.</p>
+<Outcome Value="_fb" />
+<div class="bb-card">
+    <div class="bb-card-title"><h2>Schedules</h2>@if (CanEdit && !_editing) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => Edit(null)">Add a schedule</button> }</div>
+    @if (_editing)
+    {
+        <div data-scroll-on-show>
+            <div class="form-row">
+                <div class="field"><label>Report</label><select @bind="_reportId"><option value="0">Choose</option>@foreach (var r in _reports) { <option value="@r.Id">@r.Name</option> }</select></div>
+                <div class="field"><label>File</label><select @bind="_format"><option value="pdf">PDF</option><option value="xlsx">Excel</option><option value="csv">CSV</option></select></div>
+                <div class="field"><label>Run</label><select @bind="_frequency">@foreach (var f in Enum.GetValues<ReportFrequency>()) { <option value="@f">@f</option> }</select></div>
+                @if (_frequency == ReportFrequency.Weekly) { <div class="field"><label>On</label><select @bind="_weekday">@foreach (var d in Enum.GetValues<DayOfWeek>()) { <option value="@((int)d)">@d</option> }</select></div> }
+                @if (_frequency == ReportFrequency.Monthly) { <div class="field"><label>On day (1 to 28)</label><input type="number" min="1" max="28" @bind="_monthDay" /></div> }
+                <div class="field"><label>At hour (UTC)</label><input type="number" min="0" max="23" @bind="_hour" /></div>
+            </div>
+            <div class="form-row">
+                <div class="field"><label>Days to cover, when it asks for dates</label><input type="number" min="1" max="366" @bind="_daysBack" /></div>
+                <div class="field"><label>Files to keep</label><input type="number" min="1" max="366" @bind="_keep" /></div>
+            </div>
+            <label class="checkbox-item"><input type="checkbox" @bind="_active" /> Running</label>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _reportId == 0)" @onclick="SaveAsync">Save</button>
+            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _editing = false">Cancel</button>
+        </div>
+    }
+    @if (_schedules is null) { <div class="loading">Loading...</div> }
+    else if (_schedules.Count == 0) { <p class="muted">No schedules yet.</p> }
+    else
+    {
+        <table class="bb">
+            <thead><tr><th>Report</th><th>Runs</th><th>Next (UTC)</th><th>Last (UTC)</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var s in _schedules)
+                {
+                    <tr @key="s.Id"><td><strong>@s.ReportName</strong><span class="sub">@s.Format.ToUpperInvariant(), keeps @s.KeepCount</span></td>
+                        <td>@When(s)</td>
+                        <td class="nowrap">@if (s.IsActive) { @UtcForm.Text(s.NextRunUtc) } else { <span class="badge badge-gray">Off</span> }</td>
+                        <td>@(s.LastRunUtc is DateTime last ? UtcForm.Text(last) : "—")@if (s.LastError is not null) { <span class="sub text-error">@s.LastError</span> }</td>
+                        <td class="right nowrap">@if (CanEdit) { <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => RunAsync(s.Id)">Run now</button> <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Edit(s)">Edit</button> }</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+<div class="bb-card">
+    <h2>Files</h2>
+    @if (_files.Count == 0) { <p class="muted">No files yet.</p> }
+    else
+    {
+        <table class="bb">
+            <thead><tr><th>Report</th><th>Made (UTC)</th><th>Size</th><th></th></tr></thead>
+            <tbody>@foreach (var f in _files) { <tr @key="f.Id"><td>@f.Name<span class="sub mono">@f.FileName</span></td><td class="nowrap">@UtcForm.Text(f.RunUtc)</td><td>@Ui.Size(f.SizeBytes)</td><td class="right"><button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="() => OpenAsync(f)">Open</button></td></tr> }</tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private List<ReportScheduleDto>? _schedules;
+    private List<StoredReportDto> _files = [];
+    private List<ReportSummaryDto> _reports = [];
+    private bool _editing, _busy, _active = true;
+    private long? _editId;
+    private long _reportId;
+    private string _format = "pdf";
+    private ReportFrequency _frequency;
+    private int _weekday = 1, _monthDay = 1, _hour = 6, _daysBack = 1, _keep = 30;
+    private Feedback? _fb;
+
+    private bool CanEdit => Session.Has(PermissionCodes.ReportDesign);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        if (CanEdit) _reports = (await Api.GetReportsAsync()).Value ?? [];
+    }
+
+    private static string When(ReportScheduleDto s) => s.Frequency switch
+    {
+        ReportFrequency.Weekly => $"{(DayOfWeek)s.Day}s at {s.HourUtc:00}:00 UTC",
+        ReportFrequency.Monthly => $"Day {s.Day} of the month at {s.HourUtc:00}:00 UTC",
+        _ => $"Every day at {s.HourUtc:00}:00 UTC"
+    };
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetReportSchedulesAsync();
+        if (r.Succeeded) _schedules = r.Value;
+        else _fb = r.ToFeedback();
+        var f = await Api.GetStoredReportsAsync();
+        if (f.Succeeded) _files = f.Value!;
+    }
+
+    private void Edit(ReportScheduleDto? s)
+    {
+        (_editing, _editId, _reportId, _format, _frequency, _hour, _daysBack, _keep, _active) =
+            (true, s?.Id, s?.ReportId ?? 0, s?.Format ?? "pdf", s?.Frequency ?? ReportFrequency.Daily, s?.HourUtc ?? 6, s?.DaysBack ?? 1, s?.KeepCount ?? 30, s?.IsActive ?? true);
+        if (s?.Frequency == ReportFrequency.Weekly) _weekday = s.Day;
+        if (s?.Frequency == ReportFrequency.Monthly) _monthDay = s.Day;
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var day = _frequency switch { ReportFrequency.Weekly => _weekday, ReportFrequency.Monthly => _monthDay, _ => 0 };
+        var r = await Api.SaveReportScheduleAsync(_editId, new(_reportId, _format, _frequency, day, _hour, _daysBack, _keep, _active));
+        _busy = false;
+        _fb = r.ToFeedback("Schedule saved.");
+        if (!r.Succeeded) return;
+        _editing = false;
+        await LoadAsync();
+    }
+
+    private async Task RunAsync(long id)
+    {
+        _busy = true;
+        var r = await Api.RunReportScheduleAsync(id);
+        _busy = false;
+        _fb = r.ToFeedback("The report ran. Its file is below.");
+        await LoadAsync();
+    }
+
+    private async Task OpenAsync(StoredReportDto f)
+    {
+        _busy = true;
+        var r = await Api.OpenStoredReportAsync(f.Id);
+        _busy = false;
+        if (!r.Succeeded) { _fb = r.ToFeedback(); return; }
+        var token = Downloads.Put(f.FileName, Ui.ContentType(f.FileName), r.Value!);
+        await Js.InvokeVoidAsync("open", $"/downloads/reports/{token}", "_blank");
+    }
+}

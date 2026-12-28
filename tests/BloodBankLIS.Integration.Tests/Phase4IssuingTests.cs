@@ -48,7 +48,11 @@ public class Phase4IssuingTests : IClassFixture<SqliteContextFactory>
             BloodAttrCompat(c), AntibodyScreenCompat(c), c, _factory.Clock, _factory.CurrentUser,
             new EfRepository<Issue>(c), new AuditWriter(c, _factory.Clock, _factory.CurrentUser),
             workups: new EfRepository<AntibodyIdentificationWorkup>(c),
-            retypes: new EfRepository<ProductRetypeResult>(c));
+            retypes: new EfRepository<ProductRetypeResult>(c),
+            permissions: new FixedPermissionEvaluator(3),
+            exceptionDefinitions: new EfRepository<ExceptionDefinition>(c),
+            overrides: new EfRepository<Override>(c),
+            transplants: new EfRepository<PatientTransplant>(c));
 
     private IssuingService Issuing(BloodBankDbContext c, IPermissionEvaluator? permissions = null)
     {
@@ -81,6 +85,7 @@ public class Phase4IssuingTests : IClassFixture<SqliteContextFactory>
             orderActions: new EfRepository<OrderAction>(c),
             retypes: new EfRepository<ProductRetypeResult>(c),
             autoThawRequests: new EfRepository<AutoThawRequest>(c),
+            transplants: new EfRepository<PatientTransplant>(c),
             electronicCrossmatch: new ElectronicCrossmatchEligibilityService(
                 new EfRepository<Patient>(c),
                 new EfRepository<PatientBloodTypeHistory>(c),
@@ -729,6 +734,49 @@ public class Phase4IssuingTests : IClassFixture<SqliteContextFactory>
             s, overrideReason: "Clinically indicated incompatible issue", authorizedBy: "supervisor"));
         Assert.True(issued.Succeeded, issued.Error);
         Assert.Equal(IssueStatus.Issued, issued.Value!.Status);
+    }
+
+    [Fact]
+    public async Task TransplantPhaseMismatch_NeedsAnAuthorizedOverride_ToAllocateAndToIssue()
+    {
+        // The unit suits the current type (A), so only the transplant phase check objects.
+        var s = await SeedAsync("TXPHASE", patientAbo: AboGroup.A, unitAbo: AboGroup.A);
+        await RecordCompatibleCrossmatchAsync(s);
+        await using var c = _factory.Create();
+        if (!await c.ExceptionDefinitions.AnyAsync(e => e.RuleCode == TransplantPhaseRule.Code))
+        {
+            c.ExceptionDefinitions.Add(new ExceptionDefinition
+            {
+                RuleCode = TransplantPhaseRule.Code, Name = "Transplant phase", Description = "t",
+                MinSecurityLevel = 2, IsOverridable = true, IsActive = true
+            });
+        }
+
+        c.PatientTransplants.Add(new PatientTransplant
+        {
+            PatientId = s.PatientId, RecipientAbo = AboGroup.A, RecipientRh = RhType.Positive,
+            DonorAbo = AboGroup.O, DonorRh = RhType.Positive, Phase = TransplantPhase.Transition,
+            Reason = "test", PhaseSetBy = "test"
+        });
+        await c.SaveChangesAsync();
+
+        var blocked = await Compatibility(c).AllocateUnitAsync(new AllocateUnitRequest(s.UnitId, s.PatientId, s.SpecimenId));
+        Assert.True(blocked.RequiresOverride);
+        Assert.Contains(blocked.Evaluation!.Warnings, w => w.Code == TransplantPhaseRule.Code);
+
+        var allocated = await Compatibility(c).AllocateUnitAsync(new AllocateUnitRequest(
+            s.UnitId, s.PatientId, s.SpecimenId, OverrideReason: "Agreed with the transplant service", AuthorizedBy: "supervisor"));
+        Assert.True(allocated.Succeeded, allocated.Error);
+        Assert.True(await c.Overrides.AnyAsync(o => o.ContextType == nameof(Allocation) && o.ContextId == allocated.Value!.Id && o.RuleCode == TransplantPhaseRule.Code));
+
+        var refused = await Issuing(c).IssueUnitAsync(IssueReq(s));
+        Assert.True(refused.RequiresOverride);
+        var belowLevel = await Issuing(c, new FixedPermissionEvaluator(1, PermissionCodes.IssueOverride)).IssueUnitAsync(IssueReq(
+            s, overrideReason: "Agreed with the transplant service", authorizedBy: "supervisor"));
+        Assert.False(belowLevel.Succeeded);
+        var issued = await Issuing(c).IssueUnitAsync(IssueReq(
+            s, overrideReason: "Agreed with the transplant service", authorizedBy: "supervisor"));
+        Assert.True(issued.Succeeded, issued.Error);
     }
 
     [Fact]

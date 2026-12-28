@@ -17,3 +17,7 @@ Use this tab when a result on the overview surprises you, when you are investiga
 Each version keeps who entered it, who verified it, and when. A correction does not remove the earlier version. If you need to explain a change, open the version rather than relying on memory.
 
 > Warning. An ABO or Rh discrepancy between the current result and history blocks routine issue until it is resolved with Retain or Replace. Test History is where you see both values.
+
+## Antibody titers
+
+**Antibody titers** keeps each titer as a doubling dilution and shows the change from the last one for the same antibody. Void a wrong titer with a reason. It stays visible and is left out of the comparison.

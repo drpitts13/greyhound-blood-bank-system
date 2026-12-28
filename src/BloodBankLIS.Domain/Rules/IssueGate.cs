@@ -132,6 +132,9 @@ public sealed record IssueGateContext
     /// Products that do not require retype are confirmed.
     /// </summary>
     public bool RetypeConfirmed { get; init; } = true;
+
+    /// <summary>Active transplants on the patient's record; each adds its phase check.</summary>
+    public IReadOnlyList<TransplantPhaseRule.Transplant> Transplants { get; init; } = [];
 }
 
 /// <summary>
@@ -268,6 +271,11 @@ public static class IssueGate
                     ? RuleResult.Warning(r.Code, r.Message)
                     : r)
                 : abo);
+        }
+
+        if (c.Transplants.Count > 0 && c.UnitAboRh.IsKnown)
+        {
+            results.AddRange(TransplantPhaseRule.Evaluate(c.Transplants, c.UnitAboRh, c.ComponentClass));
         }
 
         results.AddRange(BloodAttributeCompatibilityRule.Evaluate(

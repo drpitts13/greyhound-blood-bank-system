@@ -30,4 +30,22 @@ public class Deviation : BaseEntity
     public string? ClosedBy { get; set; }
 
     public DateTime? ClosedUtc { get; set; }
+
+    /// <summary>User name of the person who sees the corrective action through.</summary>
+    public string? Owner { get; set; }
+
+    public string? RootCause { get; set; }
+
+    public DateOnly? DueOn { get; set; }
+
+    /// <summary>When to look again and decide whether the action worked.</summary>
+    public DateOnly? EffectivenessDueOn { get; set; }
+
+    public EffectivenessResult Effectiveness { get; set; } = EffectivenessResult.NotChecked;
+
+    public string? EffectivenessNotes { get; set; }
+
+    public string? EffectivenessCheckedBy { get; set; }
+
+    public DateTime? EffectivenessCheckedUtc { get; set; }
 }

@@ -22,6 +22,7 @@
     </ul>
 </details>
 
+<LiveRefresh OnRefresh="LoadWorklistsAsync" />
 @* Worklists show how many items wait on each, so nobody clicks through empty desks; the forms are grouped apart. *@
 <div class="desk-nav">
     @if (Session.Has(PermissionCodes.IssueCreate) || Session.Has(PermissionCodes.IssueReturn) || Session.Has(PermissionCodes.TransfusionDocument))
@@ -526,7 +527,7 @@
             </div>
             <div class="field"><label>Issued to (person)</label><input @bind="_issue.IssuedTo" /></div>
             <div class="field"><label>Issued to (location)</label><input @bind="_issue.IssuedToLocation" /></div>
-            <div class="field"><label>Cooler / transport id</label><input @bind="_issue.CoolerId" placeholder="Optional cooler checkout" /></div>
+            <div class="field"><label>Cooler / transport id</label><input list="cooler-codes" @bind="_issue.CoolerId" placeholder="Optional cooler checkout" /><CoolerCodeList /></div>
             <div class="field"><label>Issue type</label>
                 <select @bind="_issue.IssueType">@foreach (var t in AllowedIssueTypes) { <option value="@t">@t</option> }</select>
             </div>
@@ -862,6 +863,7 @@
             <div style="margin-top:.75rem;">
                 <button class="btn btn-secondary" disabled="@_busy" @onclick="DocumentTransfusionAsync">Document</button>
             </div>
+            @if (_txIssueId > 0) { <TransfusionVitalsCard IssueId="_txIssueId" /> }
             @if (_lastTransfusion is not null)
             {
                 <p class="muted" style="margin-top:.75rem;">

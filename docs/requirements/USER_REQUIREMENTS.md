@@ -422,3 +422,37 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-414 | Units stored through a sustained temperature excursion are taken out of use automatically. | P0 | FRS-BB-449 |
 | URS-BB-415 | The facility decides whether MFA is used and who must use it; required users cannot sign in without it. | P6 | FRS-BB-450 |
 | URS-BB-416 | The transfusion service can compare product orders with facility-approved transfusion criteria and review orders outside them. | P7 | FRS-BB-451 |
+| URS-BB-417 | Staff can find, reopen, and lay out records quickly without gaining access they do not have. | P7 | FRS-BB-452 |
+| URS-BB-418 | Staff can see one patient history, find and safely merge duplicate records, bring in earlier history, and protect transplant patients. | P7 | FRS-BB-453 |
+| URS-BB-419 | Enter one test for many specimens and verify several results at once | P7 | FRS-BB-454 |
+| URS-BB-420 | Track antibody titers and their change | P7 | FRS-BB-455 |
+| URS-BB-421 | Track reference laboratory send-outs | P7 | FRS-BB-456 |
+| URS-BB-422 | Record where specimens are stored and when they may be discarded | P7 | FRS-BB-457 |
+| URS-BB-423 | Show when tests are due and report turnaround | P7 | FRS-BB-458 |
+| URS-BB-424 | Record critical result calls with read-back | P7 | FRS-BB-459 |
+| URS-BB-425 | Print bench worksheets and share out the worklist | P7 | FRS-BB-460 |
+| URS-BB-426 | Fill in an order from a set | P7 | FRS-BB-461 |
+| URS-BB-427 | Plan blood for scheduled surgery | P7 | FRS-BB-462 |
+| URS-BB-428 | Follow a massive transfusion event | P7 | FRS-BB-463 |
+| URS-BB-429 | Issue several units for one patient | P7 | FRS-BB-464 |
+| URS-BB-430 | Queue blood pickup requests | P7 | FRS-BB-465 |
+| URS-BB-431 | Track transport coolers | P7 | FRS-BB-466 |
+| URS-BB-432 | Record transfusion vital signs | P7 | FRS-BB-467 |
+| URS-BB-433 | Find units by antigen typing and list compatible units with reasons | P7 | FRS-BB-468 |
+| URS-BB-434 | Count stock by scanning | P7 | FRS-BB-469 |
+| URS-BB-435 | Act on several units and recall a supplier list | P7 | FRS-BB-470 |
+| URS-BB-436 | Suggest par levels from use | P7 | FRS-BB-471 |
+| URS-BB-437 | Keep derivatives by lot and quantity | P7 | FRS-BB-472 |
+| URS-BB-438 | Manage corrective action on a deviation | P7 | FRS-BB-473 |
+| URS-BB-439 | Keep equipment maintenance dates | P7 | FRS-BB-474 |
+| URS-BB-440 | Track staff competency | P7 | FRS-BB-475 |
+| URS-BB-441 | See reagent QC over time and compare lots | P7 | FRS-BB-476 |
+| URS-BB-442 | See monthly quality indicators | P7 | FRS-BB-477 |
+| URS-BB-443 | Summarize reactions for hemovigilance | P7 | FRS-BB-478 |
+| URS-BB-444 | Run reports on a schedule | P7 | FRS-BB-479 |
+| URS-BB-445 | Retry outbound HL7 and show connection health | P7 | FRS-BB-480 |
+| URS-BB-446 | Build a downtime packet | P7 | FRS-BB-481 |
+| URS-BB-447 | Check the audit trail for tampering | P7 | FRS-BB-482 |
+| URS-BB-448 | Manage passwords and sessions | P7 | FRS-BB-483 |
+| URS-BB-449 | Read long lists one page at a time | P7 | FRS-BB-484 |
+| URS-BB-450 | Monitor and test the running system | P7 | FRS-BB-485 |

@@ -1,5 +1,8 @@
+using BloodBankLIS.Application.Abstractions;
+using BloodBankLIS.Domain.Entities;
 using BloodBankLIS.Api.Auth;
 using BloodBankLIS.Application.Admin;
+using BloodBankLIS.Application.Common;
 using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Domain.Rules;
 using BloodBankLIS.Printing;
@@ -58,10 +61,11 @@ public static class PrintEndpoints
             EndpointResults.From(await service.ReprintAsync(id, request.Reason, ct), j => PrintJobDto.Full(j)))
             .RequirePermission(PermissionCodes.PrintReprint);
 
-        group.MapGet("/jobs", async (PrintService service, CancellationToken ct) =>
+        group.MapGet("/jobs", async (int? skip, int? take, IRepository<PrintJob> jobs, CancellationToken ct) =>
         {
-            var jobs = await service.ListAsync(ct);
-            return Results.Ok(jobs.OrderByDescending(j => j.CreatedUtc).Select(PrintJobDto.Summary));
+            var (from, size) = PagedResult<PrintJobDto>.Clamp(skip, take);
+            var rows = await jobs.PageAsync(q => q.OrderByDescending(j => j.CreatedUtc).ThenByDescending(j => j.Id), from, size, ct);
+            return Results.Ok(new PagedResult<PrintJobDto>(rows.Select(PrintJobDto.Summary).ToList(), await jobs.CountAsync(q => q, ct), from, size));
         });
 
         group.MapGet("/jobs/{id:long}", async (long id, PrintService service, CancellationToken ct) =>

@@ -1,0 +1,165 @@
+@page "/inventory/counts"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Stock counts &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<div class="flex-between" style="margin-bottom:1rem;">
+    <h1>Stock counts</h1>
+    @if (_open is not null) { <button type="button" class="btn btn-secondary" @onclick="BackAsync">All counts</button> }
+</div>
+<Outcome Value="_fb" />
+@if (_open is null)
+{
+    @if (CanEdit)
+    {
+        <div class="bb-card">
+            <div class="form-row">
+                <div class="field"><label>Count a location</label><select @bind="_locationId"><option value="0">Choose</option>@foreach (var l in _locations.Where(l => l.IsActive)) { <option value="@l.Id">@l.Name</option> }</select></div>
+                <div class="field"><label>&nbsp;</label><button type="button" class="btn btn-primary" disabled="@(_busy || _locationId == 0)" @onclick="StartAsync">Start</button></div>
+            </div>
+            <p class="muted">Scan every unit in the location. Closing the count lists what is missing or should not be there. A count does not change any unit.</p>
+        </div>
+    }
+    <div class="bb-card">
+        @if (_rows.Count == 0) { <p class="muted">No counts yet.</p> }
+        else
+        {
+            <table class="bb">
+                <thead><tr><th>Location</th><th>Started (UTC)</th><th>Closed (UTC)</th><th>Scanned</th><th>Differences</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var c in _rows)
+                    {
+                        <tr @key="c.Id">
+                            <td>@c.LocationName</td><td class="nowrap">@UtcForm.Text(c.StartedUtc)<span class="sub">@c.StartedBy</span></td>
+                            <td class="nowrap">@if (c.ClosedUtc is DateTime d) { @UtcForm.Text(d)<span class="sub">@c.ClosedBy</span> } else { <span class="badge badge-amber">Open</span> }</td>
+                            <td>@c.Scanned</td><td>@(c.ClosedUtc is null ? "—" : c.Differences.ToString())<span class="sub">@c.Comment</span></td>
+                            <td class="right"><button type="button" class="btn btn-ghost btn-sm" @onclick="() => OpenAsync(c.Id)">Open</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+}
+else
+{
+    <div class="bb-card">
+        <div class="flex-between"><h2>@_open.LocationName</h2><strong>@_open.Rows.Count(r => r.Outcome == CountOutcome.Found) of @_open.Expected found</strong></div>
+        <p class="muted">Started @UtcForm.Text(_open.StartedUtc) UTC by @_open.StartedBy@(_open.ClosedUtc is DateTime d ? $", closed {UtcForm.Text(d)} UTC by {_open.ClosedBy}" : "")@(_open.Comment is null ? "" : $". {_open.Comment}")</p>
+        @if (_open.ClosedUtc is null && CanEdit)
+        {
+            <div class="field" style="max-width:26rem;"><label>Scan a unit</label><input class="mono" @ref="_scanBox" @bind="_scan" @bind:event="oninput" @onkeydown="KeyAsync" placeholder="Scan or type, then Enter" /></div>
+            @if (_last is not null) { <p class="@(_last.Outcome == CountOutcome.Found ? "" : "text-error")" role="status">@_last.Message</p> }
+        }
+    </div>
+    <div class="bb-card">
+        @if (_open.Rows.Count == 0) { <p class="muted">The record shows no units here.</p> }
+        else
+        {
+            <table class="bb">
+                <thead><tr><th>Result</th><th>Unit</th><th>Product</th><th>Status now</th><th>Detail</th></tr></thead>
+                <tbody>
+                    @foreach (var r in _open.Rows)
+                    {
+                        <tr>
+                            <td><span class="badge @Badge(r.Outcome)">@Label(r.Outcome)</span></td>
+                            <td>@if (r.UnitId is long id) { <UnitLink Id="id" Number="@r.UnitText" /> } else { <span class="mono">@r.UnitText</span> }</td>
+                            <td>@r.ProductName</td><td>@(r.Status is UnitStatus s ? Ui.StatusLabel(s) : "—")</td><td>@r.Detail</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        @if (_open.ClosedUtc is null && CanEdit)
+        {
+            <p class="muted">Open a unit to move it here or mark it missing. The list updates when you come back.</p>
+            <div class="field"><label>What was found or done about the differences</label><input @bind="_comment" @bind:event="oninput" maxlength="1000" /></div>
+            <button type="button" class="btn btn-primary" disabled="@(_busy || (Differences > 0 && string.IsNullOrWhiteSpace(_comment)))" @onclick="CloseAsync">Close count@(Differences > 0 ? $" with {Differences} differences" : "")</button>
+        }
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery] public long? Id { get; set; }
+
+    private List<CountSummaryDto> _rows = [];
+    private List<InventoryLocationDto> _locations = [];
+    private CountDetailDto? _open;
+    private CountScanResult? _last;
+    private ElementReference _scanBox;
+    private long _locationId;
+    private string _scan = string.Empty, _comment = string.Empty;
+    private bool _busy;
+    private Feedback? _fb;
+
+    private bool CanEdit => Session.Has(PermissionCodes.InventoryTransfer);
+    private int Differences => _open?.Rows.Count(r => r.Outcome != CountOutcome.Found) ?? 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var places = await Api.GetLocationsAsync();
+        if (places.Succeeded) _locations = places.Value!;
+        if (Id is long id) await OpenAsync(id);
+        else await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetCountsAsync();
+        if (r.Succeeded) _rows = r.Value!;
+        else _fb = r.ToFeedback();
+    }
+
+    private async Task OpenAsync(long id)
+    {
+        var r = await Api.GetCountAsync(id);
+        if (r.Succeeded) _open = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private Task BackAsync()
+    {
+        (_open, _last, _comment, _fb) = (null, null, string.Empty, null);
+        return LoadAsync();
+    }
+
+    private async Task StartAsync()
+    {
+        _busy = true;
+        var r = await Api.StartCountAsync(new(_locationId));
+        _busy = false;
+        _fb = r.Succeeded ? null : r.ToFeedback();
+        if (r.Succeeded) await OpenAsync(r.Value!.Id);
+    }
+
+    private async Task KeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key != "Enter" || _busy || string.IsNullOrWhiteSpace(_scan)) return;
+        _busy = true;
+        var r = await Api.ScanCountAsync(_open!.Id, _scan);
+        _busy = false;
+        (_last, _fb, _scan) = (r.Value, r.Succeeded ? null : r.ToFeedback(), r.Succeeded ? string.Empty : _scan);
+        if (r.Succeeded) await OpenAsync(_open.Id);
+        await _scanBox.FocusAsync();
+    }
+
+    private async Task CloseAsync()
+    {
+        _busy = true;
+        var r = await Api.CloseCountAsync(_open!.Id, _comment);
+        _busy = false;
+        _fb = r.ToFeedback("Count closed.");
+        if (r.Succeeded) await OpenAsync(_open.Id);
+    }
+
+    private static string Label(CountOutcome o) => o switch
+    {
+        CountOutcome.WrongLocation => "Belongs elsewhere",
+        CountOutcome.NotInStock => "Should not be in stock",
+        CountOutcome.NotRecognized => "Not on file",
+        _ => o.ToString()
+    };
+
+    private static string Badge(CountOutcome o) => o switch { CountOutcome.Found => "badge-green", CountOutcome.WrongLocation => "badge-amber", _ => "badge-red" };
+}

@@ -417,3 +417,37 @@
 | SRS-BB-411 | `UnitQuarantineReason.StorageTemperatureExcursion` (11). `StorageTemperatureService` takes optional `FacilityPolicyService` and `IInventoryRepository`; the alert key is `TEMP:DEV-{deviation}`. | FRS-BB-449 |
 | SRS-BB-412 | `AuthLoginResult.Challenge` (`MfaChallenge` kind, key, URI); the login endpoint returns 200 with `challenge` and no `sessionToken`. The web layout enrollment hold was removed. | FRS-BB-450 |
 | SRS-BB-413 | `TransfusionIndicationCriteria` table and `OrderLines` columns PbmStatus, PbmIndicationCode, PbmJustification, PbmDetail (migration `20261101090000_TransfusionIndicationCriteria`). `POST /api/patients/{id}/pbm-check`, `GET /api/pbm/review` (`report.run`), `/api/admin/transfusion-criteria`. The chart runs the check before accessioning a specimen. | FRS-BB-451 |
+| SRS-BB-414 | `UserPreferences` and `RecentItems` tables (migration `20261228020348_WorkspacePreferences`), marked `IUserInterfaceState` and left out of the audit trail. `POST /api/workspace/search`, `/api/workspace/recent`, `/api/workspace/preferences`, `POST /api/patients/search` (paged). `X-Background-Refresh` skips the session activity touch. | FRS-BB-452 |
+| SRS-BB-415 | `PatientTransplants`, `DuplicatePatientReviews`, `HistoricalImportRows` tables (migration `20261228022327_PatientRecords`). `TransplantPhaseRule` adds warnings to `IssueGate` and `CompatibilityService`; `CatalogOverrideCodes` checks the exception catalog. Antibody names are compared with case, so anti-C and anti-c stay distinct in merge and import. | FRS-BB-453 |
+| SRS-BB-416 | `BatchResultService`, `BatchResultRule`; no default reactions | FRS-BB-454 |
+| SRS-BB-417 | `AntibodyTiter`, `TiterRule` | FRS-BB-455 |
+| SRS-BB-418 | `ReferenceSendOut`; report text never changes the chart | FRS-BB-456 |
+| SRS-BB-419 | `SpecimenStorage`, `SpecimenRetentionRule`; policy `Specimen.RetentionDays` | FRS-BB-457 |
+| SRS-BB-420 | `TurnaroundRule`; two policies | FRS-BB-458 |
+| SRS-BB-421 | `CriticalResultDefinition`, append-only `CriticalResultNotice` | FRS-BB-459 |
+| SRS-BB-422 | `BenchWorksheetService`, `BenchAssignmentService` | FRS-BB-460 |
+| SRS-BB-423 | `OrderSet`; seeded examples are off | FRS-BB-461 |
+| SRS-BB-424 | `SurgicalCase`, `SurgicalReadinessRule` | FRS-BB-462 |
+| SRS-BB-425 | `MassiveTransfusionEvent`, `MtpRound`, `MtpPackDefinition`; no pack shipped; issue gate unchanged | FRS-BB-463 |
+| SRS-BB-426 | `POST /api/issues/batch`; one scope per unit | FRS-BB-464 |
+| SRS-BB-427 | `BloodPickupRequest`; reserves nothing | FRS-BB-465 |
+| SRS-BB-428 | `TransportCooler`, `CoolerTrip`, `CoolerRule` | FRS-BB-466 |
+| SRS-BB-429 | `TransfusionVital`, `VitalSignsRule`; no clinical judgement | FRS-BB-467 |
+| SRS-BB-430 | `UnitFinderService`, `UnitSuggestionRule` | FRS-BB-468 |
+| SRS-BB-431 | `InventoryCount`, `InventoryCountRule` | FRS-BB-469 |
+| SRS-BB-432 | `/api/inventory/units/batch/*`, `DonationListService` | FRS-BB-470 |
+| SRS-BB-433 | `ParForecastRule`; policies `Inventory.ForecastDays`, `Inventory.ParCoverDays` | FRS-BB-471 |
+| SRS-BB-434 | `DerivativeLot` (row version), `DerivativeMove`, `DerivativeDispense` | FRS-BB-472 |
+| SRS-BB-435 | `DeviationTask`, `DeviationCapaRule` | FRS-BB-473 |
+| SRS-BB-436 | `EquipmentItem`, `EquipmentTask`, `EquipmentServiceRecord`, `EquipmentRule` | FRS-BB-474 |
+| SRS-BB-437 | `CompetencyDefinition`, `CompetencyAssignment`, `CompetencyRecord`, `CompetencyRule` | FRS-BB-475 |
+| SRS-BB-438 | `ReagentLotComparison`, `QcGradeRule` | FRS-BB-476 |
+| SRS-BB-439 | `QualityTarget`, `QualityIndicatorRule` | FRS-BB-477 |
+| SRS-BB-440 | `HemovigilanceTerm`; `ReactionInvestigation.HemovigilanceCategoryId`, `ImputabilityId` | FRS-BB-478 |
+| SRS-BB-441 | `ReportSchedule`, `StoredReport`, `ScheduledWorkService` | FRS-BB-479 |
+| SRS-BB-442 | `InterfaceRetryRule`, `InterfaceHealthService`; `InterfaceErrorQueueItem.NextRetryUtc` | FRS-BB-480 |
+| SRS-BB-443 | `StoredReport` kind `DowntimePacket`, `DowntimePacketRenderer`; `Downtime:PacketFolder` | FRS-BB-481 |
+| SRS-BB-444 | `AuditChainCheck`, `AuditTrailLossRule`; `BloodBankDbContext` hidden properties | FRS-BB-482 |
+| SRS-BB-445 | `PasswordRule`, `AuthSessionService` (account part); `User.MustChangePassword`, `PasswordChangedUtc`; policy `Security.PasswordMinLength` | FRS-BB-483 |
+| SRS-BB-446 | `PagedResult`, `Pager`, `AuditChainReader` | FRS-BB-484 |
+| SRS-BB-447 | `HealthEndpoints`, `RequestLogMiddleware`, `ApiHealthCheck`, `.github/workflows/ci.yml` | FRS-BB-485 |

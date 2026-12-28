@@ -6,6 +6,8 @@
 @inject BloodBankApiClient Api
 @inject DesktopHostLifetime DesktopHost
 @inject HelpCatalog Help
+@inject UserPreferences Preferences
+@inject IJSRuntime Js
 
 @if (Session.IsSignedIn)
 {
@@ -16,7 +18,9 @@
             <div class="bb-user">
                 <div class="name">@Session.DisplayName</div>
                 <div class="role">@Session.UserName &middot; @Session.Workstation</div>
+                <a class="btn btn-ghost btn-sm" style="padding-left:0;" href="/account/preferences">Preferences</a>
                 <a class="btn btn-ghost btn-sm" style="padding-left:0;" href="/account/mfa">Authenticator</a>
+                <a class="btn btn-ghost btn-sm" style="padding-left:0;" href="/account/security">Password and sessions</a>
                 @if (!Dev.Enabled)
                 {
                     <button class="btn btn-ghost btn-sm" style="padding-left:0;" @onclick="SignOut">Sign out</button>
@@ -36,8 +40,10 @@
             }
             <header class="bb-topbar">
                 <AppBreadcrumb />
+                <RecordSearchBox />
                 <div class="flex">
                     <AlertBadge />
+                    <button type="button" class="btn btn-ghost btn-sm" data-open-shortcuts title="Keyboard shortcuts ( ? )">Shortcuts</button>
                     <a class="btn btn-secondary btn-sm" href="@HelpHref">Help for this page</a>
                     <span class="badge badge-gray">@Session.Workstation</span>
                 </div>
@@ -47,6 +53,8 @@
             </div>
         </div>
     </div>
+    <ShortcutHelp />
+    <UnsavedChangesGuard />
 }
 else if (IsPublicHelp)
 {
@@ -69,6 +77,22 @@ else if (IsPublicHelp)
 
 @code {
     private DateTime _lastProfileRefreshUtc;
+    private string? _appearanceFor;
+
+    /// <summary>Applies the saved theme and text size once for each user who signs in.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!Session.IsSignedIn || _appearanceFor == Session.UserName) return;
+        _appearanceFor = Session.UserName;
+        await Preferences.EnsureLoadedAsync();
+        try
+        {
+            await Preferences.ApplyAppearanceAsync(Js);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+        }
+    }
 
     private bool IsPublicHelp => IsHelpPath(Nav);
 

@@ -4,6 +4,7 @@
 @using BloodBankLIS.Domain.Enums
 @inject BloodBankApiClient Api
 @inject UserSession Session
+@inject UserPreferences Preferences
 @inject IJSRuntime Js
 @inject NavigationManager Nav
 
@@ -218,6 +219,12 @@ else
         _requireTemperature = !policy.Succeeded || policy.Value?.RequireTemperature != false;
         _productTypes = (await Api.GetProductTypesAsync()).Value ?? new();
         _locations = (await Api.GetLocationsAsync()).Value ?? new();
+        await Preferences.EnsureLoadedAsync();
+        if (_rec.LocationId == 0 && Preferences.GetId(UserPreferenceRule.DefaultLocation) is long mine && _locations.Any(l => l.Id == mine))
+        {
+            _rec.LocationId = mine;
+        }
+
         var users = await Api.GetDirectoryUsersAsync();
         if (users.Succeeded) _directoryUsers = users.Value ?? new();
         var patients = await Api.GetPatientsAsync();

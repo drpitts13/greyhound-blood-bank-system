@@ -143,6 +143,73 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
     public DbSet<ReagentDailyQc> ReagentDailyQcs => Set<ReagentDailyQc>();
     public DbSet<StorageTemperatureReading> StorageTemperatureReadings => Set<StorageTemperatureReading>();
     public DbSet<Alert> Alerts => Set<Alert>();
+    public DbSet<UserPreference> UserPreferences => Set<UserPreference>();
+    public DbSet<RecentItem> RecentItems => Set<RecentItem>();
+    public DbSet<PatientTransplant> PatientTransplants => Set<PatientTransplant>();
+    public DbSet<DuplicatePatientReview> DuplicatePatientReviews => Set<DuplicatePatientReview>();
+    public DbSet<HistoricalImportRow> HistoricalImportRows => Set<HistoricalImportRow>();
+    public DbSet<BenchAssignment> BenchAssignments => Set<BenchAssignment>();
+    public DbSet<AntibodyTiter> AntibodyTiters => Set<AntibodyTiter>();
+    public DbSet<ReferenceSendOut> ReferenceSendOuts => Set<ReferenceSendOut>();
+    public DbSet<SpecimenStorage> SpecimenStorage => Set<SpecimenStorage>();
+    public DbSet<CriticalResultDefinition> CriticalResultDefinitions => Set<CriticalResultDefinition>();
+    public DbSet<CriticalResultNotice> CriticalResultNotices => Set<CriticalResultNotice>();
+    public DbSet<OrderSet> OrderSets => Set<OrderSet>();
+    public DbSet<SurgicalCase> SurgicalCases => Set<SurgicalCase>();
+
+    public DbSet<MtpPackDefinition> MtpPackDefinitions => Set<MtpPackDefinition>();
+
+    public DbSet<MassiveTransfusionEvent> MassiveTransfusionEvents => Set<MassiveTransfusionEvent>();
+
+    public DbSet<MtpRound> MtpRounds => Set<MtpRound>();
+
+    public DbSet<BloodPickupRequest> BloodPickupRequests => Set<BloodPickupRequest>();
+
+    public DbSet<TransportCooler> TransportCoolers => Set<TransportCooler>();
+
+    public DbSet<CoolerTrip> CoolerTrips => Set<CoolerTrip>();
+
+    public DbSet<TransfusionVital> TransfusionVitals => Set<TransfusionVital>();
+
+    public DbSet<InventoryCount> InventoryCounts => Set<InventoryCount>();
+
+    public DbSet<InventoryCountScan> InventoryCountScans => Set<InventoryCountScan>();
+
+    public DbSet<InventoryCountLine> InventoryCountLines => Set<InventoryCountLine>();
+
+    public DbSet<DerivativeProduct> DerivativeProducts => Set<DerivativeProduct>();
+
+    public DbSet<DerivativeLot> DerivativeLots => Set<DerivativeLot>();
+
+    public DbSet<DerivativeMove> DerivativeMoves => Set<DerivativeMove>();
+
+    public DbSet<DeviationTask> DeviationTasks => Set<DeviationTask>();
+
+    public DbSet<EquipmentItem> EquipmentItems => Set<EquipmentItem>();
+
+    public DbSet<EquipmentTask> EquipmentTasks => Set<EquipmentTask>();
+
+    public DbSet<EquipmentServiceRecord> EquipmentServiceRecords => Set<EquipmentServiceRecord>();
+
+    public DbSet<CompetencyDefinition> CompetencyDefinitions => Set<CompetencyDefinition>();
+
+    public DbSet<CompetencyAssignment> CompetencyAssignments => Set<CompetencyAssignment>();
+
+    public DbSet<CompetencyRecord> CompetencyRecords => Set<CompetencyRecord>();
+
+    public DbSet<ReagentLotComparison> ReagentLotComparisons => Set<ReagentLotComparison>();
+
+    public DbSet<QualityTarget> QualityTargets => Set<QualityTarget>();
+
+    public DbSet<HemovigilanceTerm> HemovigilanceTerms => Set<HemovigilanceTerm>();
+
+    public DbSet<ReportSchedule> ReportSchedules => Set<ReportSchedule>();
+
+    public DbSet<StoredReport> StoredReports => Set<StoredReport>();
+
+    public DbSet<AuditChainCheck> AuditChainChecks => Set<AuditChainCheck>();
+
+    public DbSet<DerivativeDispense> DerivativeDispenses => Set<DerivativeDispense>();
     public DbSet<DatabaseBackup> DatabaseBackups => Set<DatabaseBackup>();
     public DbSet<SupplierOrder> SupplierOrders => Set<SupplierOrder>();
     public DbSet<SupplierOrderLine> SupplierOrderLines => Set<SupplierOrderLine>();
@@ -299,7 +366,7 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
                 _ => null
             };
 
-            if (eventType is null || entry.Entity is AuthSession)
+            if (eventType is null || entry.Entity is AuthSession or IUserInterfaceState)
             {
                 continue;
             }
@@ -361,7 +428,8 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
 
     /// <summary>
     /// Reads the committed (or same-transaction) tip via SQL so Added tracker
-    /// rows with Id 0 cannot hide the real last hash.
+    /// rows with Id 0 cannot hide the real last hash. Newest first: the tip is the
+    /// last row written, so a save does not scan the whole audit trail to find it.
     /// </summary>
     private string LoadPersistedChainTip()
     {
@@ -376,6 +444,7 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
               WHERE a.RecordHash IS NOT NULL AND a.RecordHash <> ''
                 AND NOT EXISTS (
                     SELECT 1 FROM AuditEvents c WHERE c.PreviousHash = a.RecordHash)
+              ORDER BY a.Id DESC
               LIMIT 1
               """
             : """
@@ -384,6 +453,7 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
               WHERE a.RecordHash IS NOT NULL AND a.RecordHash <> ''
                 AND NOT EXISTS (
                     SELECT 1 FROM AuditEvents c WHERE c.PreviousHash = a.RecordHash)
+              ORDER BY a.Id DESC
               """;
 
         var connection = Database.GetDbConnection();
@@ -449,13 +519,24 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
         }
     }
 
+    /// <summary>Never copied into the audit trail, where anyone who reads the trail could see them.</summary>
+    private static readonly HashSet<string> SecretProperties =
+        [nameof(User.PasswordHash), nameof(User.PinHash), nameof(User.TotpSecretProtected), nameof(User.TotpPendingSecretProtected)];
+
     private static string SerializeValues(PropertyValues values)
     {
         var snapshot = new Dictionary<string, object?>();
         foreach (var property in values.Properties)
         {
-            if (property.Name == nameof(BaseEntity.RowVersion))
+            // Stored files are too big for the trail, and their size and name are recorded anyway.
+            if (property.Name == nameof(BaseEntity.RowVersion) || property.ClrType == typeof(byte[]))
             {
+                continue;
+            }
+
+            if (SecretProperties.Contains(property.Name))
+            {
+                snapshot[property.Name] = values[property.Name] is null ? null : "(hidden)";
                 continue;
             }
 

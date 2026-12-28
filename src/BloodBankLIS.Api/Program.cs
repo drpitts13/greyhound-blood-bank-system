@@ -65,9 +65,12 @@ builder.Services.AddSingleton(new DatabaseBackupOptions(
     backupSection.GetValue("KeepCount", 14),
     backupSection.GetValue("IntervalHours", 24),
     backupSection.GetValue("OverdueHours", 48)));
+builder.Services.AddSingleton(new BloodBankLIS.Application.Reporting.DowntimePacketOptions(
+    builder.Configuration.GetValue<string>("Downtime:PacketFolder") is { } packetFolder && !string.IsNullOrWhiteSpace(packetFolder) ? packetFolder.Trim() : null));
 builder.Services.AddSingleton<IIccbbaExtractDirectory>(
     IccbbaExtractDirectory.FromConfiguration(builder.Configuration, builder.Environment.ContentRootPath));
 
+builder.Services.AddBloodBankHealth();
 builder.Services.AddHl7Interfaces();
 builder.Services.AddAstmInterfaces();
 builder.Services.AddPrinting();
@@ -83,6 +86,7 @@ builder.Services.AddHostedService<AstmClientService>();
 builder.Services.AddHostedService<ExpiredSpecimenOrderSweepService>();
 builder.Services.AddHostedService<ExpiredUnitSweepService>();
 builder.Services.AddHostedService<AlertScanService>();
+builder.Services.AddHostedService<ScheduledWorkService>();
 builder.Services.AddHostedService<DatabaseBackupScheduleService>();
 
 // Real environment descriptor for audit stamping (overrides the infrastructure default).
@@ -116,6 +120,9 @@ else if (corsOrigins.Length > 0)
 
 var app = builder.Build();
 
+// First, so it also sees failures that the handlers below turn into responses.
+app.UseMiddleware<RequestLogMiddleware>();
+
 if (effectiveDevMode)
 {
     app.Logger.LogWarning(
@@ -131,6 +138,14 @@ if (app.Environment.IsDevelopment())
         exceptionHandlerApp.Run(async context =>
         {
             var ex = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>()?.Error;
+            if (ex is BadHttpRequestException unreadable)
+            {
+                // A request that cannot be read is the caller's mistake, as it is outside Development.
+                context.Response.StatusCode = unreadable.StatusCode;
+                await context.Response.WriteAsJsonAsync(new { error = "The request could not be read.", detail = unreadable.InnerException?.Message ?? unreadable.Message });
+                return;
+            }
+
             if (ex is Microsoft.Data.SqlClient.SqlException or Microsoft.Data.Sqlite.SqliteException)
             {
                 context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
@@ -178,6 +193,7 @@ if (allowAnyCors || corsOrigins.Length > 0)
     app.UseCors("BloodBank");
 app.UseMiddleware<AuthSessionMiddleware>();
 
+app.MapBloodBankHealth();
 app.MapPatientEndpoints();
 app.MapPatientWorkspaceEndpoints();
 app.MapInventoryEndpoints();
@@ -187,14 +203,18 @@ app.MapStorageTemperatureEndpoints();
 app.MapStockParEndpoints();
 app.MapUtilizationEndpoints();
 app.MapAlertEndpoints();
+app.MapWorkspaceEndpoints();
 app.MapSupplierOrderEndpoints();
 app.MapBackupEndpoints();
+app.MapQualityEndpoints();
 app.MapMfaEndpoints();
 app.MapPbmEndpoints();
 app.MapIsbtEndpoints();
 app.MapSpecimenEndpoints();
 app.MapResultEndpoints();
 app.MapTestWorklistEndpoints();
+app.MapBenchEndpoints();
+app.MapOperationsEndpoints();
 app.MapImmunohematologyEndpoints();
 app.MapAntibodyIdentificationEndpoints();
 app.MapCompatibilityEndpoints();

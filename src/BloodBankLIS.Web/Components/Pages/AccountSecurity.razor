@@ -1,0 +1,53 @@
+@page "/account/security"
+@inject BloodBankApiClient Api
+
+<PageTitle>Password and sessions &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<h1>Password and sessions</h1>
+<Outcome Value="_fb" />
+
+<div class="bb-card">
+    <h2>Change your password</h2>
+    @if (_rules is { } rules)
+    {
+        <p class="muted">Use at least @rules.MinLength characters. Several unrelated words work well. @(rules.ChangedUtc is { } at ? $"Last changed {at:yyyy-MM-dd}." : "")</p>
+    }
+    <div class="form-row">
+        <div class="field"><label>Current password</label><input type="password" autocomplete="current-password" maxlength="128" @bind="_current" @bind:event="oninput" /></div>
+        <div class="field"><label>New password</label><input type="password" autocomplete="new-password" maxlength="128" @bind="_new" @bind:event="oninput" /></div>
+        <div class="field"><label>New password again</label><input type="password" autocomplete="new-password" maxlength="128" @bind="_again" @bind:event="oninput" /></div>
+    </div>
+    @if (_again.Length > 0 && _again != _new) { <p class="muted" role="status">The two new passwords are not the same yet.</p> }
+    <button class="btn btn-primary" disabled="@(_busy || _current.Length == 0 || _new.Length == 0 || _new != _again)" @onclick="SaveAsync">Change password</button>
+    <p class="muted" style="margin-top:.6rem;">Changing it signs you out everywhere else.</p>
+</div>
+
+<SessionListCard @ref="_sessions" />
+
+@code {
+    private PasswordRulesDto? _rules;
+    private SessionListCard? _sessions;
+    private Feedback? _fb;
+    private string _current = "", _new = "", _again = "";
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r = await Api.GetPasswordRulesAsync();
+        if (r.Succeeded) _rules = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var r = await Api.ChangePasswordAsync(new(_current, _new));
+        _busy = false;
+        _fb = r.ToFeedback("Password changed.");
+        _current = "";
+        if (!r.Succeeded) return;
+        _new = _again = "";
+        await OnInitializedAsync();
+        if (_sessions is not null) await _sessions.LoadAsync();
+    }
+}

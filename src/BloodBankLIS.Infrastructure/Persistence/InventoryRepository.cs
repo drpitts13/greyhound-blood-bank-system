@@ -55,7 +55,19 @@ public sealed class InventoryRepository : IInventoryRepository
     public async Task AddUnitAsync(BloodUnit unit, CancellationToken cancellationToken = default) =>
         await _context.BloodUnits.AddAsync(unit, cancellationToken);
 
-    public async Task<IReadOnlyList<BloodUnit>> SearchAsync(InventorySearchCriteria criteria, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<BloodUnit>> SearchAsync(InventorySearchCriteria criteria, CancellationToken cancellationToken = default) =>
+        await Matching(criteria).OrderBy(u => u.ExpiresUtc).ToListAsync(cancellationToken);
+
+    public async Task<(IReadOnlyList<BloodUnit> Units, int Total)> SearchPageAsync(
+        InventorySearchCriteria criteria, int skip, int take, CancellationToken cancellationToken = default)
+    {
+        var query = Matching(criteria);
+        return (
+            await query.OrderBy(u => u.ExpiresUtc).ThenBy(u => u.Id).Skip(skip).Take(take).ToListAsync(cancellationToken),
+            await query.CountAsync(cancellationToken));
+    }
+
+    private IQueryable<BloodUnit> Matching(InventorySearchCriteria criteria)
     {
         var query = _context.BloodUnits.AsNoTracking().AsQueryable();
 
@@ -114,7 +126,7 @@ public sealed class InventoryRepository : IInventoryRepository
             query = query.Where(u => u.ExpiresUtc < criteria.ExpiringBeforeUtc);
         }
 
-        return await query.OrderBy(u => u.ExpiresUtc).ToListAsync(cancellationToken);
+        return query;
     }
 
     public void AddStatusHistory(InventoryStatusHistory history) =>

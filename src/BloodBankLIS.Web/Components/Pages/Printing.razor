@@ -1,6 +1,7 @@
 @page "/printing"
 @inject BloodBankApiClient Api
 @inject UserSession Session
+@inject UserPreferences Preferences
 
 <PageTitle>Printing &middot; Greyhound Blood Bank LIS</PageTitle>
 
@@ -171,6 +172,7 @@
                 }
             </tbody>
         </table>
+        <Pager Skip="_skip" Take="PageSize" Total="_total" OnPage="s => { _skip = s; return LoadJobsAsync(); }" />
     }
 </div>
 
@@ -203,6 +205,8 @@
     private LabelFormat _compFormat = LabelFormat.Pdf;
     private Feedback? _compFb;
 
+    private const int PageSize = 50;
+    private int _skip, _total;
     private List<PrintJobVm> _jobs = new();
     private bool _loading = true;
     private bool _busy;
@@ -283,16 +287,20 @@
         var zebra = await Api.GetActiveZebraPrintersAsync();
         _pdfPrinters = pdf.Succeeded ? pdf.Value ?? new() : new();
         _zebraPrinters = zebra.Succeeded ? zebra.Value ?? new() : new();
-        _deliverPdfId = _pdfPrinters.FirstOrDefault(p => p.IsDefault)?.Id ?? _pdfPrinters.FirstOrDefault()?.Id ?? 0;
-        _deliverZebraId = _zebraPrinters.FirstOrDefault(p => p.IsDefault)?.Id ?? _zebraPrinters.FirstOrDefault()?.Id ?? 0;
+        await Preferences.EnsureLoadedAsync();
+        var myPdf = Preferences.GetId(UserPreferenceRule.DefaultPdfPrinter);
+        var myZebra = Preferences.GetId(UserPreferenceRule.DefaultZebraPrinter);
+        _deliverPdfId = _pdfPrinters.FirstOrDefault(p => p.Id == myPdf)?.Id ?? _pdfPrinters.FirstOrDefault(p => p.IsDefault)?.Id ?? _pdfPrinters.FirstOrDefault()?.Id ?? 0;
+        _deliverZebraId = _zebraPrinters.FirstOrDefault(p => p.Id == myZebra)?.Id ?? _zebraPrinters.FirstOrDefault(p => p.IsDefault)?.Id ?? _zebraPrinters.FirstOrDefault()?.Id ?? 0;
     }
 
     private async Task LoadJobsAsync()
     {
         _loading = true;
-        var r = await Api.GetPrintJobsAsync();
+        var r = await Api.GetPrintJobsAsync(_skip, PageSize);
         _loading = false;
-        if (r.Succeeded) _jobs = r.Value!;
+        if (r.Succeeded) (_jobs, _total) = (r.Value!.Items.ToList(), r.Value.Total);
+        else _jobsFb = r.ToFeedback();
     }
 
     private async Task OnSpecimenKey(KeyboardEventArgs e)

@@ -453,6 +453,40 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-414 / FRS-BB-449 | Automatic quarantine after a sustained storage excursion | `StorageTemperatureRule`; `StorageTemperatureService`; `AlertScanService` | TEST-BB-304 | D / I | OCD-036 decided 2026-10-31 |
 | URS-BB-415 / FRS-BB-450 | MFA facility option; refused sign-in until enrolled | `MfaRule`; `AuthSessionService`; `Login.razor` | TEST-BB-305 | D / I | OCD-037 decided 2026-10-31 |
 | URS-BB-416 / FRS-BB-451 | PBM ordering criteria and review | `TransfusionIndicationRule`; `TransfusionIndicationService`; `OrderService`; `PbmEndpoints`; `AdminTransfusionCriteria.razor` | TEST-BB-306 | D / I | OCD-038 open: no criteria shipped |
+| URS-BB-417 / FRS-BB-452 | Workspace: Staff can find, reopen, and lay out records quickly without gaining access they do not have. | `RecordSearchService`; `UserPreferenceService`; `ScanTextRule`; `AuthSessionMiddleware`; `LiveRefresh.razor` | TEST-BB-307 | D / A / I |  |
+| URS-BB-418 / FRS-BB-453 | Patient record: Staff can see one patient history, find and safely merge duplicate records, bring in earlier history, and protect transplant patients. | `PatientTimelineService`; `DuplicatePatientService`; `PatientMergeService.PreviewAsync`; `HistoricalImportService`; `PatientTransplantService`; `AntibodyCardService` | TEST-BB-308 | D / A / I |  |
+| URS-BB-419 / FRS-BB-454 | Testing: Enter one test for many specimens and verify several results at once | `BatchResultService` | TEST-BB-309 | Domain/Integration | Items 15, 16 |
+| URS-BB-420 / FRS-BB-455 | Testing: Track antibody titers and their change | `AntibodyTiterService` | TEST-BB-310 | Domain/Integration | Item 17 |
+| URS-BB-421 / FRS-BB-456 | Testing: Track reference laboratory send-outs | `ReferenceSendOutService` | TEST-BB-311 | Integration | Item 18 |
+| URS-BB-422 / FRS-BB-457 | Specimens: Record where specimens are stored and when they may be discarded | `SpecimenStorageService` | TEST-BB-312 | Domain/Integration | Item 19; OCD-045 |
+| URS-BB-423 / FRS-BB-458 | Testing: Show when tests are due and report turnaround | `TurnaroundService` | TEST-BB-313 | Domain/Integration | Item 20; OCD-042 |
+| URS-BB-424 / FRS-BB-459 | Testing: Record critical result calls with read-back | `CriticalResultService` | TEST-BB-314 | Domain/Integration | Item 21; OCD-043 |
+| URS-BB-425 / FRS-BB-460 | Testing: Print bench worksheets and share out the worklist | `BenchAssignmentService` | TEST-BB-315 | Integration | Items 22, 25 |
+| URS-BB-426 / FRS-BB-461 | Orders: Fill in an order from a set | `OrderSetService` | TEST-BB-316 | Integration | Item 23 |
+| URS-BB-427 / FRS-BB-462 | Compatibility: Plan blood for scheduled surgery | `SurgicalCaseService` | TEST-BB-317 | Domain/Integration | Item 24; OCD-044 |
+| URS-BB-428 / FRS-BB-463 | Issue: Follow a massive transfusion event | `MassiveTransfusionService` | TEST-BB-318 | Integration | Item 26 |
+| URS-BB-429 / FRS-BB-464 | Issue: Issue several units for one patient | `IssuingService` | TEST-BB-319 | Integration | Item 27 |
+| URS-BB-430 / FRS-BB-465 | Issue: Queue blood pickup requests | `PickupRequestService` | TEST-BB-320 | Integration | Item 28 |
+| URS-BB-431 / FRS-BB-466 | Issue: Track transport coolers | `CoolerService` | TEST-BB-321 | Domain/Integration | Item 29 |
+| URS-BB-432 / FRS-BB-467 | Transfusion: Record transfusion vital signs | `TransfusionVitalsService` | TEST-BB-322 | Domain/Integration | Item 30 |
+| URS-BB-433 / FRS-BB-468 | Inventory: Find units by antigen typing and list compatible units with reasons | `UnitFinderService` | TEST-BB-323 | Domain/Integration | Items 31, 35 |
+| URS-BB-434 / FRS-BB-469 | Inventory: Count stock by scanning | `InventoryCountService` | TEST-BB-324 | Domain/Integration | Item 32 |
+| URS-BB-435 / FRS-BB-470 | Inventory: Act on several units and recall a supplier list | `DonationListService` | TEST-BB-325 | Domain/Integration | Items 33, 34 |
+| URS-BB-436 / FRS-BB-471 | Inventory: Suggest par levels from use | `ParForecastService` | TEST-BB-326 | Domain/Integration | Item 36; OCD-046 |
+| URS-BB-437 / FRS-BB-472 | Inventory: Keep derivatives by lot and quantity | `DerivativeService` | TEST-BB-327 | Domain/Integration | Item 37 |
+| URS-BB-438 / FRS-BB-473 | Quality: Manage corrective action on a deviation | `DeviationCapaService`, `DeviationService` | TEST-BB-328 | Domain/Integration | Item 38 |
+| URS-BB-439 / FRS-BB-474 | Quality: Keep equipment maintenance dates | `EquipmentService` | TEST-BB-329 | Domain/Integration | Item 39; OCD-047 |
+| URS-BB-440 / FRS-BB-475 | Quality: Track staff competency | `CompetencyService` | TEST-BB-330 | Domain/Integration | Item 40; OCD-047 |
+| URS-BB-441 / FRS-BB-476 | Quality: See reagent QC over time and compare lots | `ReagentTrendService` | TEST-BB-331 | Domain/Integration | Item 41 |
+| URS-BB-442 / FRS-BB-477 | Quality: See monthly quality indicators | `QualityIndicatorService` | TEST-BB-332 | Domain/Integration | Item 42 |
+| URS-BB-443 / FRS-BB-478 | Quality: Summarize reactions for hemovigilance | `HemovigilanceService` | TEST-BB-333 | Integration | Item 43; REQUIRES REGULATORY / SME VERIFICATION |
+| URS-BB-444 / FRS-BB-479 | Reports: Run reports on a schedule | `ReportScheduleService` | TEST-BB-334 | Domain/Integration | Item 44 |
+| URS-BB-445 / FRS-BB-480 | Interfaces: Retry outbound HL7 and show connection health | `Hl7OutboundSender`, `InterfaceHealthService` | TEST-BB-335 | Domain/Integration | Item 45; OCD-047 |
+| URS-BB-446 / FRS-BB-481 | Downtime: Build a downtime packet | `DowntimePacketService` | TEST-BB-336 | Integration | Item 46; OCD-047 |
+| URS-BB-447 / FRS-BB-482 | Audit: Check the audit trail for tampering | `AuditChainService` | TEST-BB-337 | Domain/Integration | Item 47; OCD-047 |
+| URS-BB-448 / FRS-BB-483 | Security: Manage passwords and sessions | `AuthSessionService`, `UserAdminService` | TEST-BB-338 | Domain/Integration/Browser | Item 48; OCD-048 |
+| URS-BB-449 / FRS-BB-484 | Platform: Read long lists one page at a time | `Hl7Endpoints`, `PrintEndpoints`, `InstrumentEndpoints`, `InventoryService` | TEST-BB-339 | API/Domain | Item 49 |
+| URS-BB-450 / FRS-BB-485 | Platform: Monitor and test the running system | `HealthEndpoints` | TEST-BB-340 | API/Browser | Item 50 |
 
 Citations support validation evidence. They are **not** a claim that this software is AABB-accredited or FDA-cleared.
 

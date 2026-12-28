@@ -18,4 +18,4 @@ public sealed record AuthLoginResult(
     public bool SignedIn => Challenge is null && !string.IsNullOrEmpty(SessionToken);
 }
 
-public sealed record MfaChallenge(MfaRequirement Kind, string? SecretBase32 = null, string? ProvisioningUri = null);
+public sealed record MfaChallenge(MfaRequirement Kind, string? SecretBase32 = null, string? ProvisioningUri = null, string? Message = null);

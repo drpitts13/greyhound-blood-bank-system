@@ -7,6 +7,29 @@ namespace BloodBankLIS.Application.Tests;
 public class DashboardQueueCatalogTests
 {
     [Fact]
+    public void ResolveView_SavedChoiceWins_OtherwiseFollowsPermissions()
+    {
+        Assert.Equal("bench", DashboardQueueCatalog.ResolveView("bench", _ => true));
+        Assert.Equal("administrator", DashboardQueueCatalog.ResolveView(null, Has(PermissionCodes.AdminUsersManage)));
+        Assert.Equal("supervisor", DashboardQueueCatalog.ResolveView("auto", Has(PermissionCodes.ImmunoOverride)));
+        Assert.Equal("bench", DashboardQueueCatalog.ResolveView("nonsense", Has(PermissionCodes.ResultEnter)));
+    }
+
+    [Theory]
+    [InlineData("bench")]
+    [InlineData("supervisor")]
+    [InlineData("administrator")]
+    public void Arrange_NeverHidesACard(string view)
+    {
+        var cards = DashboardQueueCatalog.Select(_ => true);
+
+        var (lead, other) = DashboardQueueCatalog.Arrange(cards, view);
+
+        Assert.NotEmpty(lead);
+        Assert.Equal(cards.Select(c => c.Key).Order(), lead.Concat(other).Select(c => c.Key).Order());
+    }
+
+    [Fact]
     public void Select_IssueCreate_IncludesIssueBoards_AndOmitsReactions()
     {
         var cards = DashboardQueueCatalog.Select(Has(PermissionCodes.IssueCreate));

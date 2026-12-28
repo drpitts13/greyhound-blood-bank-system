@@ -1,0 +1,266 @@
+@page "/batch-results"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Batch results &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<div class="flex-between" style="margin-bottom:1rem;">
+    <h1>Batch results</h1>
+    <a class="btn btn-secondary" href="/test-worklist">Test worklist</a>
+</div>
+<div class="flex gap" style="margin-bottom:1rem;">
+    @if (Session.Has(PermissionCodes.ResultEnter)) { <button type="button" class="btn @(_tab == "enter" ? "btn-primary" : "btn-secondary")" @onclick='() => SelectAsync("enter")'>Enter</button> }
+    @if (Session.Has(PermissionCodes.ResultVerify)) { <button type="button" class="btn @(_tab == "verify" ? "btn-primary" : "btn-secondary")" @onclick='() => SelectAsync("verify")'>Verify</button> }
+</div>
+<Outcome Value="_fb" />
+@if (_problems.Count > 0)
+{
+    <div class="alert alert-warning"><strong>Not done:</strong><ul>@foreach (var p in _problems) { <li>@p</li> }</ul></div>
+}
+
+@if (_tab == "enter" && Session.Has(PermissionCodes.ResultEnter))
+{
+    <div class="bb-card">
+        <div class="field" style="max-width:26rem;">
+            <label>Test</label>
+            <select value="@_code" @onchange="e => ChooseAsync(e.Value?.ToString())">
+                <option value="">Choose a test</option>
+                @foreach (var g in _pending.GroupBy(i => i.TestCode).OrderBy(g => g.Key)) { <option value="@g.Key">@g.First().TestName (@g.Key) &middot; @g.Count() waiting</option> }
+            </select>
+        </div>
+        @if (_loading) { <div class="loading">Loading...</div> }
+        else if (_pending.Count == 0) { <p class="muted">Nothing is ready for a first result.</p> }
+        else if (_refusal is not null) { <div class="alert alert-info">@_refusal <a href="/test-worklist">Open the worklist</a></div> }
+        else if (_definition is not null)
+        {
+            <p class="muted">Fill in the specimens you tested. Rows left empty are not saved. Check the accession against the tube on every row.</p>
+            <div style="overflow-x:auto;">
+            <table class="bb">
+                <thead>
+                    <tr>
+                        <th>Specimen</th><th>Patient</th>
+                        @foreach (var c in _columns) { <th>@c.Label@(c.Required ? " *" : "")</th> }
+                        @if (NeedsInterpretation) { <th>Interpretation *</th> }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Rows)
+                    {
+                        var cells = _cells[row.OrderLineId];
+                        <tr @key="row.OrderLineId">
+                            <td class="mono nowrap">@row.AccessionNumber</td>
+                            <td><a href="/patients/@row.PatientId?tab=tests">@row.PatientName</a><span class="sub mono">@row.Mrn</span></td>
+                            @foreach (var c in _columns)
+                            {
+                                <td>
+                                    @if (c.Choices.Count == 0)
+                                    {
+                                        <input style="min-width:5rem;" aria-label="@($"{c.Label} for {row.AccessionNumber}")" value="@cells.GetValueOrDefault(c.Key)" @oninput="e => cells[c.Key] = e.Value?.ToString() ?? string.Empty" />
+                                    }
+                                    else
+                                    {
+                                        <select aria-label="@($"{c.Label} for {row.AccessionNumber}")" value="@cells.GetValueOrDefault(c.Key)" @onchange="e => cells[c.Key] = e.Value?.ToString() ?? string.Empty">
+                                            <option value=""></option>
+                                            @foreach (var (value, label) in c.Choices) { <option value="@value">@label</option> }
+                                        </select>
+                                    }
+                                </td>
+                            }
+                            @if (NeedsInterpretation)
+                            {
+                                <td>
+                                    <select aria-label="@($"Interpretation for {row.AccessionNumber}")" value="@cells.GetValueOrDefault(InterpretationKey)" @onchange="e => cells[InterpretationKey] = e.Value?.ToString() ?? string.Empty">
+                                        <option value=""></option>
+                                        @foreach (var o in _definition.InterpretationOptions) { <option value="@o.Key">@o.Label</option> }
+                                    </select>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div>
+            @if (_definition.ResultValueType == ResultValueType.Numeric)
+            {
+                <div class="field" style="max-width:12rem;"><label>Units for every row</label><input @bind="_units" /></div>
+            }
+            <button type="button" class="btn btn-primary" disabled="@(_busy || Filled.Count == 0)" @onclick="SaveAsync">Save @Filled.Count result@(Filled.Count == 1 ? "" : "s")</button>
+            <span class="muted">Saved results wait for verification.</span>
+        }
+    </div>
+}
+
+@if (_tab == "verify" && Session.Has(PermissionCodes.ResultVerify))
+{
+    <div class="bb-card">
+        <p class="muted">Read each value before you select it. Rules about verifying your own results still apply.</p>
+        @if (_waiting is null) { <div class="loading">Loading...</div> }
+        else if (_waiting.Count == 0) { <p class="muted">Nothing is waiting for verification.</p> }
+        else
+        {
+            <div class="field" style="max-width:20rem;"><label>Test</label>
+                <select @bind="_verifyCode" @bind:after="_selected.Clear">
+                    <option value="">All tests</option>
+                    @foreach (var name in _waiting.Select(w => w.TestCode).Distinct().Order()) { <option value="@name">@name</option> }
+                </select>
+            </div>
+            <table class="bb">
+                <thead><tr><th></th><th>Test</th><th>Specimen</th><th>Patient</th><th>Result</th><th>Entered by</th></tr></thead>
+                <tbody>
+                    @foreach (var w in WaitingShown)
+                    {
+                        <tr @key="w.ResultId">
+                            <td>
+                                @if (w.Hold is null)
+                                {
+                                    <input type="checkbox" aria-label="@($"Verify {w.TestCode} on {w.AccessionNumber}")" checked="@_selected.Contains(w.ResultId)" @onchange="() => Toggle(w.ResultId)" />
+                                }
+                            </td>
+                            <td><strong>@w.TestName</strong> <span class="mono muted">@w.TestCode</span></td>
+                            <td class="mono nowrap">@w.AccessionNumber</td>
+                            <td><a href="/patients/@w.PatientId?tab=tests">@w.PatientName</a><span class="sub mono">@w.Mrn</span></td>
+                            <td><strong>@w.Interpretation</strong><span class="sub">@PanelResultValue.ForReading(w.TestCode, w.Value)</span>@if (w.Hold is not null) { <span class="badge badge-amber">@w.Hold</span> }</td>
+                            <td>@(w.EnteredBy ?? "\u2014")<span class="sub">@w.Source</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <button type="button" class="btn btn-primary" disabled="@(_busy || _selected.Count == 0)" @onclick="VerifyAsync">Verify @_selected.Count selected</button>
+        }
+    </div>
+}
+
+@code {
+    private const string ValueKey = "\u0001value";
+    private const string InterpretationKey = "\u0001interpretation";
+
+    private sealed record Column(string Key, string Label, bool Required, IReadOnlyList<(string Value, string Label)> Choices);
+
+    private string _tab = "enter";
+    private List<TestWorkItemDto> _pending = new();
+    private string _code = string.Empty, _units = string.Empty, _verifyCode = string.Empty;
+    private string? _refusal;
+    private TestDefinitionForEntryDto? _definition;
+    private List<Column> _columns = new();
+    private Dictionary<long, Dictionary<string, string>> _cells = new();
+    private List<AwaitingVerificationDto>? _waiting;
+    private readonly HashSet<long> _selected = new();
+    private List<string> _problems = new();
+    private Feedback? _fb;
+    private bool _loading = true, _busy;
+
+    [SupplyParameterFromQuery(Name = "tab")]
+    public string? TabQuery { get; set; }
+
+    private List<TestWorkItemDto> Rows => _pending.Where(i => i.TestCode == _code).Take(BatchResultRule.MostRows).ToList();
+    private bool NeedsInterpretation => _definition is { ResultValueType: ResultValueType.Subtest, InterpretationOptions.Count: > 0 };
+    private List<TestWorkItemDto> Filled => Rows.Where(r => _cells[r.OrderLineId].Values.Any(v => !string.IsNullOrWhiteSpace(v))).ToList();
+    private IEnumerable<AwaitingVerificationDto> WaitingShown => _waiting!.Where(w => _verifyCode.Length == 0 || w.TestCode == _verifyCode).Take(BatchResultRule.MostRows);
+
+    protected override Task OnInitializedAsync() =>
+        SelectAsync(TabQuery == "verify" || !Session.Has(PermissionCodes.ResultEnter) ? "verify" : "enter");
+
+    private async Task SelectAsync(string tab)
+    {
+        _tab = tab;
+        if (tab == "verify") await LoadWaitingAsync();
+        else await LoadPendingAsync();
+    }
+
+    private async Task LoadPendingAsync()
+    {
+        _loading = true;
+        var r = await Api.GetPendingTestWorklistAsync();
+        _loading = false;
+        if (!r.Succeeded) _fb = r.ToFeedback();
+        _pending = (r.Value ?? new()).Where(i => i is { CanEnterResults: true, CurrentResultStatus: null or ResultStatus.Invalidated, SpecimenId: > 0 }).ToList();
+        foreach (var i in _pending) _cells.TryAdd(i.OrderLineId, new());
+    }
+
+    private async Task ChooseAsync(string? code)
+    {
+        (_code, _definition, _refusal, _fb, _problems) = (code ?? string.Empty, null, null, null, new());
+        _cells = _pending.ToDictionary(i => i.OrderLineId, _ => new Dictionary<string, string>());
+        if (_code.Length == 0) return;
+        var r = await Api.GetTestDefinitionForEntryAsync(_code);
+        if (!r.Succeeded) { _fb = r.ToFeedback(); return; }
+        var d = r.Value!;
+        _refusal = BatchResultRule.NotInBatchReason(d.ResultValueType, d.ContributesToUnitBloodAttributes, d.BloodAttributeScopeKind);
+        if (_refusal is not null) return;
+        _columns = d.ResultValueType == ResultValueType.Subtest
+            ? d.PanelSubtests.OrderBy(s => s.SortOrder).SelectMany(SubtestColumns).ToList()
+            : [new Column(ValueKey, "Result", true, d.ResultValueType == ResultValueType.Coded ? Allowed(d.AllowedResultValues) : [])];
+        _definition = d;
+    }
+
+    private static IEnumerable<Column> SubtestColumns(ResolvedPanelSubtestDto s)
+    {
+        var choices = s.ResultType == SubtestResultType.FreeText ? [] : s.Choices.Select(c => (c.Code, c.Label)).ToList();
+        return s.Phases is { Count: > 0 }
+            ? s.Phases.OrderBy(p => p.SortOrder).Select(p => new Column(PhaseResultKeys.Compose(s.SubtestCode, p.PhaseCode), $"{s.Label} {p.Label}", p.Required, choices))
+            : [new Column(s.SubtestCode, s.Label, s.Required, choices)];
+    }
+
+    private static IReadOnlyList<(string, string)> Allowed(string? values) =>
+        (values ?? "").Split(['\n', '\r', ',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(v => (v, v)).ToList();
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var filled = Filled;
+        var labels = filled.ToDictionary(r => r.OrderLineId, r => $"{r.AccessionNumber} {r.PatientName}");
+        var r = await Api.SaveBatchResultsAsync(filled.Select(ToRequest).ToList());
+        _busy = false;
+        if (!Report(r, labels, "saved")) return;
+        // A refused row keeps what was typed so it can be corrected here.
+        var refused = r.Value!.Where(o => !o.Succeeded).Select(o => o.Id).ToHashSet();
+        _cells = _cells.Where(c => refused.Contains(c.Key)).ToDictionary();
+        await LoadPendingAsync();
+    }
+
+    private SaveTestResultRequest ToRequest(TestWorkItemDto row)
+    {
+        var cells = _cells[row.OrderLineId];
+        var panel = _definition!.ResultValueType == ResultValueType.Subtest;
+        var subtests = panel
+            ? _columns.Where(c => c.Required || !string.IsNullOrWhiteSpace(cells.GetValueOrDefault(c.Key))).ToDictionary(c => c.Key, c => cells.GetValueOrDefault(c.Key) ?? string.Empty)
+            : null;
+        var interpretation = cells.GetValueOrDefault(InterpretationKey);
+        return new SaveTestResultRequest(row.SpecimenId!.Value, row.OrderId, row.OrderLineId, row.TestCode,
+            panel ? null : cells.GetValueOrDefault(ValueKey), string.IsNullOrWhiteSpace(_units) ? null : _units.Trim(),
+            string.IsNullOrWhiteSpace(interpretation) ? null : interpretation, null, null, subtests, false, null, null, null, null, null);
+    }
+
+    private async Task LoadWaitingAsync()
+    {
+        var r = await Api.GetAwaitingVerificationAsync();
+        _waiting = r.Value ?? new();
+        if (!r.Succeeded) _fb = r.ToFeedback();
+        _selected.IntersectWith(_waiting.Select(w => w.ResultId));
+    }
+
+    private void Toggle(long id) { if (!_selected.Remove(id)) _selected.Add(id); }
+
+    private async Task VerifyAsync()
+    {
+        _busy = true;
+        var chosen = _waiting!.Where(w => _selected.Contains(w.ResultId)).ToList();
+        var r = await Api.VerifyBatchAsync(new BatchVerifyRequest(chosen.Select(w => new BatchVerifyItem(w.ResultId, w.Value)).ToList()));
+        _busy = false;
+        if (!Report(r, chosen.ToDictionary(w => w.ResultId, w => $"{w.TestCode} on {w.AccessionNumber}"), "verified")) return;
+        _selected.Clear();
+        await LoadWaitingAsync();
+    }
+
+    private bool Report(ApiResult<List<BatchItemResult>> r, IReadOnlyDictionary<long, string> labels, string verb)
+    {
+        _problems = new();
+        if (!r.Succeeded) { _fb = r.ToFeedback(); return false; }
+        var done = r.Value!.Count(o => o.Succeeded);
+        _problems = r.Value!.Where(o => !o.Succeeded).Select(o => $"{labels.GetValueOrDefault(o.Id)}: {o.Message}").ToList();
+        var notes = r.Value!.Where(o => o.Succeeded && o.Message.Contains(". ")).Select(o => $"{labels.GetValueOrDefault(o.Id)}: {o.Message}").ToList();
+        var text = $"{done} of {r.Value!.Count} {verb}.{(notes.Count > 0 ? " " + string.Join(" ", notes) : "")}";
+        _fb = done > 0 ? Feedback.Succeed(text) : Feedback.Fail(text);
+        return true;
+    }
+}

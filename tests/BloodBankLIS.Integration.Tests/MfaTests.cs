@@ -61,7 +61,7 @@ public class MfaTests : IDisposable
     public async Task MfaOff_NoChallenge_AndSetupIsUnavailable()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
 
         Assert.False((await Mfa(c, "tech1").BeginEnrollmentAsync()).Succeeded);
         await SetAsync(c, FacilityPolicyKeys.RequireAllUsersMfa, true);
@@ -74,7 +74,7 @@ public class MfaTests : IDisposable
     public async Task Enrolled_User_NeedsTheCode_AndAReplayedCodeFails()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
         await SetAsync(c, FacilityPolicyKeys.MfaEnabled, true);
         var secret = await EnrollAsync(c, "tech1");
         var stored = await c.Users.AsNoTracking().SingleAsync(u => u.UserName == "tech1");
@@ -106,7 +106,7 @@ public class MfaTests : IDisposable
     public async Task RequiredPrivileged_IsRefusedSignIn_UntilEnrolledOnTheSignInScreen()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
         await SetAsync(c, FacilityPolicyKeys.MfaEnabled, true);
         await SetAsync(c, FacilityPolicyKeys.RequirePrivilegedMfa, true);
         var admin = Sessions(c, PermissionCodes.AdminUsersManage);
@@ -141,7 +141,7 @@ public class MfaTests : IDisposable
     public async Task RequireAllUsers_RefusesATechnologistWithoutAnAuthenticator()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
         await SetAsync(c, FacilityPolicyKeys.MfaEnabled, true);
         await SetAsync(c, FacilityPolicyKeys.RequireAllUsersMfa, true);
 
@@ -154,7 +154,7 @@ public class MfaTests : IDisposable
     public async Task Disable_IsBlockedWhenRequired_AndAdminResetClearsIt()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
         await SetAsync(c, FacilityPolicyKeys.MfaEnabled, true);
         var secret = await EnrollAsync(c, "supervisor", PermissionCodes.AdminUsersManage);
         await SetAsync(c, FacilityPolicyKeys.RequirePrivilegedMfa, true);

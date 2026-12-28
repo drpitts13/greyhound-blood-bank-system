@@ -8,6 +8,20 @@ namespace BloodBankLIS.Web.Services;
 /// <summary>Presentation helpers: maps domain enums to badge styles and labels.</summary>
 public static class Ui
 {
+    /// <summary>A file size a person can read.</summary>
+    public static string Size(long bytes) => bytes < 1024 * 1024 ? $"{Math.Max(1, bytes / 1024)} KB" : $"{bytes / (1024.0 * 1024):0.0} MB";
+
+    public static string ContentType(string fileName) => Path.GetExtension(fileName).ToLowerInvariant() switch
+    {
+        ".pdf" => "application/pdf",
+        ".xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ".csv" => "text/csv",
+        _ => "application/octet-stream"
+    };
+
+    /// <summary>Puts spaces between the words of an enum name.</summary>
+    public static string Split(string name) => System.Text.RegularExpressions.Regex.Replace(name, "(?<=[a-z])(?=[A-Z])", " ");
+
     public static string Badge(UnitStatus status) => status switch
     {
         UnitStatus.Available => "badge badge-green",

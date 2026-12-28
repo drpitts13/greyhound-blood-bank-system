@@ -9,6 +9,8 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 @inject NavigationManager Nav
+@inject ReportDownloadCache Downloads
+@inject IJSRuntime Js
 
 @* MRN, not the name, so open charts are told apart without putting names in tab titles, history or screen shares. *@
 <PageTitle>@(_patient is null ? "Patient" : $"Chart {_patient.MedicalRecordNumber}") &middot; Greyhound Blood Bank LIS</PageTitle>
@@ -51,6 +53,9 @@ else
         OnToggleMerge="ToggleMerge"
         OnSaveDemo="SaveDemographicsAsync"
         OnCancelEdit="() => _editingDemographics = false"
+        MergePreview="_mergePreview"
+        OnPreviewMerge="PreviewMergeAsync"
+        OnPrintCard="PrintAntibodyCardAsync"
         OnMerge="MergeDuplicateAsync"
         OnCancelMerge="() => _showMerge = false"
         OnUnmerge="UnmergeAsync" />
@@ -109,6 +114,7 @@ else
             OnCancelDeactivateAb="CancelDeactivate"
             OnAddAntibody="AddAntibodyAsync"
             OnSaveAntigen="SaveAntigenProfileAsync" />
+        <PatientTransplantCard PatientId="Id" />
     }
 
     @if (_tab == "visits")
@@ -136,7 +142,7 @@ else
     {
         @if (_deltaFromOrders && _deltaOverrideResultId is not null)
         {
-            <div class="bb-card" style="background:#fff8f0;margin:.5rem 0;border:1px solid #e8c48a;">
+            <div class="bb-card" style="background:var(--bb-warn-soft);margin:.5rem 0;border:1px solid var(--bb-warn-line);">
                 <div style="margin-bottom:.5rem;"><strong>ABO/Rh historical discrepancy</strong></div>
                 <p class="muted" style="margin-bottom:.5rem;">The posted type disagrees with history. Choose whether to retain the historical type or replace it, then authorize the override.</p>
                 @if (!CanOverrideDelta)
@@ -186,6 +192,8 @@ else
             OnAllocUnitPicked="OnAllocUnitChanged"
             OnAllocateFromOrder="AllocateUnitFromOrderAsync"
             Orders="_orders"
+            OrderSets="_orderSets"
+            OnApplyOrderSet="ApplyOrderSet"
             NewOrderTestCodes="_newOrderTestCodes"
             NewOrderGrouperCodes="_newOrderGrouperCodes"
             NewOrderProductTypeIds="_newOrderProductTypeIds"
@@ -311,6 +319,7 @@ else
             @bind-Search="_testHistorySearch"
             Rows="FilteredTestHistory"
             OnRefresh="LoadTestHistoryAsync" />
+        <PatientTiterCard PatientId="Id" Specimens="_specimens" Antibodies="_antibodyHistory.Select(a => a.AntibodySpecificity).ToList()" />
     }
 
     @if (_tab == "products")
@@ -386,6 +395,11 @@ else
             ShowAllocOverride="_showAllocOverride"
             @bind-AllocOverrideReason="_allocOverrideReason"
             @bind-AllocAuthorizedBy="_allocAuthorizedBy" />
+    }
+
+    @if (_tab == "timeline")
+    {
+        <PatientTimelineTab PatientId="Id" />
     }
 
     @if (_tab == "history")
@@ -532,6 +546,7 @@ else
     private long? _srDeactivateId;
     private string _srDeactivateReason = string.Empty;
     private List<SpecimenDto> _specimens = new();
+    private List<OrderSetDto> _orderSets = new();
     private List<SpecimenTypeListItemDto> _specimenTypes = new();
     private string _tab = "overview";
     private List<EncounterDto> _encounters = new();
@@ -745,7 +760,7 @@ else
 
     private static readonly HashSet<string> KnownTabs = new(StringComparer.OrdinalIgnoreCase)
     {
-        "overview", "visits", "orders", "specimens", "tests", "test-history", "dat-elution", "products", "history"
+        "overview", "visits", "orders", "specimens", "tests", "test-history", "dat-elution", "products", "history", "timeline"
     };
 
     private string? _appliedTabQuery;
@@ -765,6 +780,9 @@ else
             _testsLoaded = false;
             _testHistoryLoaded = false;
             _panelFromQueryApplied = false;
+            _showMerge = false;
+            _mergePreview = null;
+            _mergeFromApplied = false;
             _encounters = new();
             _orders = new();
             _allocations = new();
@@ -794,6 +812,12 @@ else
             _panelFromQueryApplied = true;
             await OpenAddOrderWithAccessionAsync();
         }
+
+        if (MergeFrom is long other && !_mergeFromApplied && CanMergePatients)
+        {
+            _mergeFromApplied = true;
+            await OpenMergeWithAsync(other);
+        }
     }
 
     private async Task LoadAsync()
@@ -802,6 +826,7 @@ else
         var p = await Api.GetPatientAsync(Id);
         if (!p.Succeeded) { _patient = null; _error = p.FailureSummary(); _loading = false; return; }
         _patient = p.Value;
+        await Api.RecordOpenedAsync(RecordSearchService.PatientKind, Id);
 
         _currentType = (await Api.GetCurrentBloodTypeAsync(Id)).Value;
         _exm = (await Api.GetPatientElectronicCrossmatchEligibilityAsync(Id)).Value;
@@ -1351,7 +1376,7 @@ else
                 _allocAuthorizedBy = Session.UserName ?? string.Empty;
             }
 
-            _allocFb = Feedback.Fail("An override reason and authorizer are required to reserve a unit that is not antigen-negative.");
+            _allocFb = Feedback.Fail("An override reason and authorizer are required to reserve this unit.");
             return;
         }
 
@@ -1560,6 +1585,7 @@ else
             _orderingLocations = (await Api.GetOrderingLocationsAsync()).Value ?? new();
             if (_newOrderLocationId == 0 && _orderingLocations.Count > 0) _newOrderLocationId = _orderingLocations[0].Id;
         }
+        if (_orderSets.Count == 0) _orderSets = (await Api.GetOrderSetsAsync()).Value ?? new();
         if (_testDefs.Count == 0) _testDefs = (await Api.GetTestDefinitionsListAsync()).Value ?? new();
         if (_testGroupers.Count == 0) _testGroupers = (await Api.GetReferenceTestGroupersAsync()).Value ?? new();
         if (_productTypes.Count == 0) _productTypes = (await Api.GetProductTypesAsync()).Value ?? new();
@@ -1713,6 +1739,20 @@ else
 
     private void OnOrdersToggleEditProduct((long Id, ChangeEventArgs Event) args) =>
         ToggleEditOrderProduct(args.Id, args.Event);
+
+    /// <summary>Replaces the tests, products and priority on the form with the set's. Nothing is saved.</summary>
+    private void ApplyOrderSet(OrderSetDto set)
+    {
+        _newOrderGrouperCodes.Clear();
+        _newOrderTestCodes = new(_testDefs.Select(t => t.Code).Where(c => set.TestCodes.Contains(c, StringComparer.OrdinalIgnoreCase)), StringComparer.OrdinalIgnoreCase);
+        _newOrderProductTypeIds = _productTypes.Where(p => p.IsActive && set.ProductCodes.Contains(p.ProductCode, StringComparer.OrdinalIgnoreCase)).Select(p => p.Id).ToHashSet();
+        _newOrderPriority = set.Priority;
+        if (set.Comment is not null) _newOrderComment = set.Comment;
+        ApplyOrderAccessionDefaultType();
+        _orderFb = set.Unavailable.Count == 0
+            ? Feedback.Succeed($"{set.Name} filled in. Check it, then save the order.")
+            : Feedback.Fail($"{set.Name} filled in without {string.Join(", ", set.Unavailable)}, which can no longer be ordered.");
+    }
 
     private void ToggleNewOrderTest(string code, ChangeEventArgs e)
     {
@@ -2335,15 +2375,65 @@ else
         if (_patient is null) return;
         _showMerge = !_showMerge;
         _mergeFb = null;
+        _mergePreview = null;
         if (_showMerge)
         {
             _editingDemographics = false;
         }
     }
 
+    private MergePreviewDto? _mergePreview;
+    private bool _mergeFromApplied;
+    private string _mergePreviewMrn = string.Empty;
+
+    [SupplyParameterFromQuery(Name = "mergeFrom")] public long? MergeFrom { get; set; }
+
+    private async Task PreviewMergeAsync()
+    {
+        _busy = true;
+        var r = await Api.PreviewMergeAsync(Id, _mergeMrn);
+        _busy = false;
+        _mergePreview = r.Value;
+        _mergePreviewMrn = _mergeMrn;
+        _mergeFb = r.Succeeded ? null : r.ToFeedback();
+    }
+
+    /// <summary>Opens the merge panel already compared, from the possible-duplicates list.</summary>
+    private async Task OpenMergeWithAsync(long other)
+    {
+        var r = await Api.GetPatientAsync(other);
+        if (r.Value is null) return;
+        _mergeMrn = r.Value.MedicalRecordNumber;
+        _showMerge = true;
+        await PreviewMergeAsync();
+    }
+
+    private async Task PrintAntibodyCardAsync()
+    {
+        _busy = true;
+        var r = await Api.PrintAntibodyCardAsync(Id);
+        _busy = false;
+        _antibodyFb = r.Succeeded ? null : r.ToFeedback();
+        if (r.Value is null)
+        {
+            await SelectTab("overview");
+            return;
+        }
+
+        var token = Downloads.Put($"antibody-card-{Id}.pdf", "application/pdf", r.Value);
+        await Js.InvokeVoidAsync("open", $"/downloads/reports/{token}", "_blank");
+    }
+
     private async Task MergeDuplicateAsync()
     {
         if (_patient is null) return;
+        if (_mergePreview is null || !string.Equals(_mergePreviewMrn.Trim(), _mergeMrn.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            // The MRN changed after the comparison: compare again rather than merge an unseen record.
+            await PreviewMergeAsync();
+            return;
+        }
+
         _busy = true;
         var r = await Api.MergePatientAsync(Id, new MergePatientsRequest(_mergeMrn, _mergeReason));
         _busy = false;
@@ -2351,6 +2441,7 @@ else
         if (r.Succeeded)
         {
             _showMerge = false;
+            _mergePreview = null;
             _mergeMrn = string.Empty;
             _mergeReason = string.Empty;
             await LoadAsync();
@@ -2667,7 +2758,7 @@ else
     }
 
     private static string DisplayResultValue(TestResultDto r) =>
-        r.TestCode == "ABORH" ? AboRhResultValue.FormatDisplay(r.Value) : (r.Value ?? "—");
+        PanelResultValue.ForReading(r.TestCode, r.Value);
 
     private List<TestResultDto> PriorVersions(TestResultDto current) =>
         _results
@@ -2894,7 +2985,7 @@ else
             }
             @if (_deltaOverrideResultId is not null)
             {
-                <div class="bb-card" style="background:#fff8f0;margin:.5rem 0;border:1px solid #e8c48a;">
+                <div class="bb-card" style="background:var(--bb-warn-soft);margin:.5rem 0;border:1px solid var(--bb-warn-line);">
                     <div style="margin-bottom:.5rem;"><strong>ABO/Rh historical discrepancy</strong></div>
                     @if (!CanOverrideDelta)
                     {
@@ -3028,7 +3119,7 @@ else
 
             @if (Session.Has(PermissionCodes.ResultEnter) && s.Status == SpecimenStatus.Accepted)
             {
-                <div class="bb-card" style="background:#fafbfe;margin-top:.5rem;">
+                <div class="bb-card" style="background:var(--bb-soft);margin-top:.5rem;">
                     <h4>@_panelTestName <span class="mono muted">(@_panelTestCode)</span></h4>
                     @if (_panelSubtests.Count == 0)
                     {

@@ -28,6 +28,9 @@ public interface IInventoryRepository
 
     Task<IReadOnlyList<BloodUnit>> SearchAsync(InventorySearchCriteria criteria, CancellationToken cancellationToken = default);
 
+    /// <summary>One page of the same search, soonest expiry first, with how many units match in all.</summary>
+    Task<(IReadOnlyList<BloodUnit> Units, int Total)> SearchPageAsync(InventorySearchCriteria criteria, int skip, int take, CancellationToken cancellationToken = default);
+
     void AddStatusHistory(InventoryStatusHistory history);
 
     Task<IReadOnlyList<InventoryStatusHistory>> GetHistoryAsync(long unitId, CancellationToken cancellationToken = default);

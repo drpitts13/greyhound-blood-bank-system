@@ -1,0 +1,101 @@
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<div class="alert alert-info">
+    <strong>@UnitIds.Count selected</strong>
+    <div class="form-row" style="margin-top:.5rem;">
+        <div class="field"><label>Action</label>
+            <select @bind="_action"><option value="">Choose</option>
+                @if (Session.Has(PermissionCodes.InventoryTransfer)) { <option value="transfer">Move to a location</option> }
+                @if (Session.Has(PermissionCodes.InventoryRelease)) { <option value="quarantine">Quarantine</option> }
+                @if (Session.Has(PermissionCodes.InventoryDiscard)) { <option value="discard">Discard</option> }
+            </select>
+        </div>
+        @if (_action == "transfer")
+        {
+            <div class="field"><label>Move to</label><select @bind="_location"><option value="0">Choose</option>@foreach (var l in Locations.Where(l => l.IsActive)) { <option value="@l.Id">@l.Name</option> }</select></div>
+        }
+        else if (_action == "quarantine")
+        {
+            <div class="field"><label>Reason</label><select @bind="_reason"><option value="">Choose</option>@foreach (var r in Reasons) { <option value="@r">@r</option> }</select></div>
+        }
+        else if (_action == "discard")
+        {
+            <div class="field"><label>Reason</label><select @bind="_discard"><option value="">Choose</option>@foreach (var r in _discards) { <option value="@r.Code">@r.Text</option> }</select></div>
+            <div class="field"><label>Second verifier</label><select @bind="_verifier"><option value="">Choose</option>@foreach (var u in _users) { <option value="@u.UserName">@u.Label</option> }</select></div>
+        }
+        @if (_action != "") { <div class="field" style="flex:2;"><label>Note</label><input @bind="_note" maxlength="300" /></div> }
+    </div>
+    @if (_confirm)
+    {
+        <span class="text-error">Discard @UnitIds.Count units? They cannot be used again.</span>
+        <button type="button" class="btn btn-danger btn-sm" disabled="@_busy" @onclick="RunAsync">Yes, discard</button>
+        <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _confirm = false">Cancel</button>
+    }
+    else if (_action != "")
+    {
+        <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || !Ready)" @onclick="BeginAsync">Apply to @UnitIds.Count units</button>
+    }
+    <Outcome Value="_fb" />
+    @if (_problems.Count > 0) { <ul>@foreach (var p in _problems) { <li>@p</li> }</ul> }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<long> UnitIds { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyDictionary<long, string> Numbers { get; set; } = new Dictionary<long, string>();
+    [Parameter, EditorRequired] public IReadOnlyList<InventoryLocationDto> Locations { get; set; } = [];
+    [Parameter] public EventCallback<IReadOnlyList<long>> OnDone { get; set; }
+
+    // The other quarantine reasons are set by the system.
+    private static readonly UnitQuarantineReason[] Reasons = [UnitQuarantineReason.VisualDefect, UnitQuarantineReason.SupervisorReview, UnitQuarantineReason.PendingRelease, UnitQuarantineReason.Other];
+
+    private List<UnitDiscardReasonRefDto> _discards = [];
+    private List<DirectoryUserDto> _users = [];
+    private string _action = string.Empty, _discard = string.Empty, _verifier = string.Empty;
+    private UnitQuarantineReason? _reason;
+    private long _location;
+    private string? _note;
+    private bool _busy, _confirm;
+    private List<string> _problems = [];
+    private Feedback? _fb;
+
+    private bool Ready => _action switch { "transfer" => _location > 0, "quarantine" => _reason is not null, "discard" => _discard != "", _ => false };
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Session.Has(PermissionCodes.InventoryDiscard)) return;
+        var reasons = await Api.GetDiscardReasonsAsync();
+        if (reasons.Succeeded) _discards = reasons.Value!;
+        var users = await Api.GetDirectoryUsersAsync();
+        if (users.Succeeded) _users = users.Value!.Where(u => !string.Equals(u.UserName, Session.UserName, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
+
+    private async Task BeginAsync()
+    {
+        if (_action == "discard") _confirm = true;
+        else await RunAsync();
+    }
+
+    private async Task RunAsync()
+    {
+        (_busy, _confirm) = (true, false);
+        var note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim();
+        var r = _action switch
+        {
+            "transfer" => await Api.BatchTransferAsync(new(UnitIds, _location, note)),
+            "quarantine" => await Api.BatchQuarantineAsync(new(UnitIds, _reason!.Value, note)),
+            _ => await Api.BatchDiscardAsync(new(UnitIds, _discard, note, _verifier == "" ? null : _verifier))
+        };
+        _busy = false;
+        if (!r.Succeeded)
+        {
+            _fb = r.ToFeedback();
+            return;
+        }
+
+        var done = r.Value!.Where(x => x.Succeeded).Select(x => x.Id).ToList();
+        _problems = r.Value!.Where(x => !x.Succeeded).Select(x => $"{Numbers.GetValueOrDefault(x.Id, x.Id.ToString())}: {x.Message}").ToList();
+        _fb = _problems.Count == 0 ? Feedback.Succeed($"{done.Count} done.") : Feedback.Fail($"{done.Count} done, {_problems.Count} not done:");
+        await OnDone.InvokeAsync(done);
+    }
+}

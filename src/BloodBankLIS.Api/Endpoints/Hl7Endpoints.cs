@@ -1,3 +1,4 @@
+using BloodBankLIS.Application.Common;
 using BloodBankLIS.Api.Auth;
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Domain.Entities;
@@ -104,21 +105,44 @@ public static class Hl7Endpoints
             return Results.Text(outcome.AckMessage, "text/plain", statusCode: outcome.Accepted ? 200 : 422);
         });
 
+        // Newest first, one page at a time. The text matches the control id or anything in the message, such as an MRN.
         group.MapGet("/messages", async (
+            string? q,
+            Hl7Direction? direction,
+            Hl7MessageStatus? status,
+            int? skip,
+            int? take,
             IRepository<Hl7MessageLog> repo,
             IRepository<Patient> patients,
             IRepository<InterfaceEndpoint> endpoints,
             CancellationToken ct) =>
         {
-            var messages = await repo.ListAsync(ct);
-            var dtos = messages
-                .OrderByDescending(m => m.ReceivedUtc)
-                .Select(m => Hl7MessageDto.From(m))
-                .ToList();
-            return Results.Ok(MarkControlAlreadyApplied(await AttachPatientIdsAsync(
-                await AttachRetriesExhaustedAsync(await AttachReplayAllowedAsync(dtos, endpoints, ct), endpoints, ct),
-                patients,
-                ct)));
+            var (from, size) = PagedResult<Hl7MessageDto>.Clamp(skip, take);
+            var text = q?.Trim();
+            IQueryable<Hl7MessageLog> Matching(IQueryable<Hl7MessageLog> rows)
+            {
+                if (direction is not null) rows = rows.Where(m => m.Direction == direction);
+                if (status is not null) rows = rows.Where(m => m.Status == status);
+                return string.IsNullOrEmpty(text) ? rows : rows.Where(m => m.MessageControlId.Contains(text) || m.RawMessage.Contains(text));
+            }
+
+            var messages = await repo.PageAsync(rows => Matching(rows).OrderByDescending(m => m.ReceivedUtc).ThenByDescending(m => m.Id), from, size, ct);
+            var dtos = messages.Select(m => Hl7MessageDto.From(m)).ToList();
+
+            // The row that applied a control id may be on another page, so it is looked up rather than read from this one.
+            var controls = messages.Where(m => m.Direction == Hl7Direction.Inbound && m.MessageControlId != "").Select(m => m.MessageControlId).Distinct().ToList();
+            var applied = (await repo.ListAsync(m =>
+                    m.Direction == Hl7Direction.Inbound && controls.Contains(m.MessageControlId)
+                    && (m.Status == Hl7MessageStatus.Processed || m.Status == Hl7MessageStatus.Acked || m.Status == Hl7MessageStatus.Replayed), ct))
+                .Select(m => m.MessageControlId)
+                .ToHashSet(StringComparer.Ordinal);
+
+            return Results.Ok(new PagedResult<Hl7MessageDto>(
+                MarkControlAlreadyApplied(await AttachPatientIdsAsync(
+                    await AttachRetriesExhaustedAsync(await AttachReplayAllowedAsync(dtos, endpoints, ct), endpoints, ct),
+                    patients,
+                    ct), applied),
+                await repo.CountAsync(Matching, ct), from, size));
         });
 
         group.MapGet("/messages/{id:long}", async (long id, IRepository<Hl7MessageLog> repo, CancellationToken ct) =>
@@ -214,7 +238,7 @@ public static class Hl7Endpoints
 
         group.MapPost("/outbound/flush", async (Hl7OutboundSender sender, CancellationToken ct) =>
         {
-            var sent = await sender.SendPendingAsync(ct: ct);
+            var sent = await sender.SendPendingAsync(ignoreWaits: true, ct: ct);
             return Results.Ok(new { sent });
         });
 
@@ -301,15 +325,8 @@ public static class Hl7Endpoints
             .FirstOrDefault();
     }
 
-    private static IReadOnlyList<Hl7MessageDto> MarkControlAlreadyApplied(IReadOnlyList<Hl7MessageDto> rows)
-    {
-        var applied = rows
-            .Where(m => m.Direction == Hl7Direction.Inbound
-                && !string.IsNullOrWhiteSpace(m.MessageControlId)
-                && m.Status is Hl7MessageStatus.Processed or Hl7MessageStatus.Acked or Hl7MessageStatus.Replayed)
-            .Select(m => m.MessageControlId)
-            .ToHashSet(StringComparer.Ordinal);
-        return rows
+    private static IReadOnlyList<Hl7MessageDto> MarkControlAlreadyApplied(IReadOnlyList<Hl7MessageDto> rows, IReadOnlySet<string> applied) =>
+        rows
             .Select(m => m.Direction == Hl7Direction.Inbound
                 && m.Status is not (Hl7MessageStatus.Processed or Hl7MessageStatus.Acked or Hl7MessageStatus.Replayed)
                 && !string.IsNullOrWhiteSpace(m.MessageControlId)
@@ -317,7 +334,6 @@ public static class Hl7Endpoints
                     ? m with { ControlAlreadyApplied = true }
                     : m)
             .ToList();
-    }
 
     private static bool CanSend(InterfaceEndpoint endpoint) => endpoint.Transport switch
     {

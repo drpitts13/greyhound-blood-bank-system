@@ -1,3 +1,4 @@
+using BloodBankLIS.Application.Common;
 using System.Text.Json;
 using BloodBankLIS.Api.Auth;
 using BloodBankLIS.Application.Abstractions;
@@ -36,27 +37,17 @@ public static class InstrumentEndpoints
         });
 
         group.MapGet("/logs", async (long? interfaceId, IRepository<InstrumentInterfaceLog> logs, CancellationToken ct) =>
-        {
-            var rows = interfaceId is long id
-                ? await logs.ListAsync(l => l.InterfaceId == id, ct)
-                : await logs.ListAsync(ct);
-            return Results.Ok(rows
-                .OrderByDescending(l => l.OccurredUtc)
-                .Take(500)
+            Results.Ok((await logs.PageAsync(
+                    q => q.Where(l => interfaceId == null || l.InterfaceId == interfaceId).OrderByDescending(l => l.OccurredUtc).ThenByDescending(l => l.Id), 0, 200, ct))
                 .Select(l => new InstrumentLogDto(l.Id, l.InterfaceId, l.OccurredUtc, l.Level, l.EventType, l.Message))
-                .ToList());
-        });
+                .ToList()));
 
-        group.MapGet("/messages", async (long? interfaceId, IRepository<InstrumentMessageLog> messages, CancellationToken ct) =>
+        group.MapGet("/messages", async (long? interfaceId, int? skip, int? take, IRepository<InstrumentMessageLog> messages, CancellationToken ct) =>
         {
-            var rows = interfaceId is long id
-                ? await messages.ListAsync(m => m.InterfaceId == id, ct)
-                : await messages.ListAsync(ct);
-            return Results.Ok(rows
-                .OrderByDescending(m => m.ReceivedUtc)
-                .Take(200)
-                .Select(ToSummary)
-                .ToList());
+            var (from, size) = PagedResult<InstrumentMessageSummaryDto>.Clamp(skip, take);
+            IQueryable<InstrumentMessageLog> Matching(IQueryable<InstrumentMessageLog> q) => q.Where(m => interfaceId == null || m.InterfaceId == interfaceId);
+            var rows = await messages.PageAsync(q => Matching(q).OrderByDescending(m => m.ReceivedUtc).ThenByDescending(m => m.Id), from, size, ct);
+            return Results.Ok(new PagedResult<InstrumentMessageSummaryDto>(rows.Select(ToSummary).ToList(), await messages.CountAsync(Matching, ct), from, size));
         });
 
         group.MapGet("/messages/{id:long}", async (

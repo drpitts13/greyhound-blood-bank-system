@@ -1,0 +1,63 @@
+using BloodBankLIS.Application.Audit;
+using BloodBankLIS.Application.Reporting;
+
+namespace BloodBankLIS.Api.Hosting;
+
+/// <summary>
+/// Runs work that comes due by the clock: scheduled reports, the downtime packet, and the audit trail
+/// check. Looks every <c>Scheduler:CheckSeconds</c> (default 60; 0 turns it off).
+/// </summary>
+public sealed class ScheduledWorkService(IServiceScopeFactory scopes, IConfiguration configuration, ILogger<ScheduledWorkService> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        var seconds = configuration.GetValue("Scheduler:CheckSeconds", 60);
+        if (seconds <= 0) return;
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(seconds));
+        try
+        {
+            // The first look waits one interval, so startup and seeding finish first.
+            while (await timer.WaitForNextTickAsync(stoppingToken))
+            {
+                await RunAsync("Scheduled reports", async services =>
+                {
+                    var ran = await services.GetRequiredService<ReportScheduleService>().RunDueAsync(stoppingToken);
+                    if (ran > 0) logger.LogInformation("Scheduled reports: {Count} stored.", ran);
+                }, stoppingToken);
+                await RunAsync("Downtime packet", async services =>
+                {
+                    var packet = services.GetRequiredService<DowntimePacketService>();
+                    if (!await packet.IsDueAsync(stoppingToken)) return;
+                    var built = await packet.BuildAsync(stoppingToken);
+                    if (built.Succeeded) logger.LogInformation("Downtime packet built.");
+                    else logger.LogWarning("Downtime packet: {Problem}", built.Error);
+                }, stoppingToken);
+                await RunAsync("Audit trail check", async services =>
+                {
+                    var chain = services.GetRequiredService<AuditChainService>();
+                    if (!await chain.IsDueAsync(stoppingToken)) return;
+                    var check = await chain.CheckAsync(stoppingToken);
+                    if (check.Passed) logger.LogInformation("Audit trail check passed: {Rows} rows.", check.RowsChecked);
+                    else logger.LogCritical("Audit trail check failed: {Message}", check.Message);
+                }, stoppingToken);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Shutting down.
+        }
+    }
+
+    private async Task RunAsync(string name, Func<IServiceProvider, Task> work, CancellationToken stoppingToken)
+    {
+        try
+        {
+            using var scope = scopes.CreateScope();
+            await work(scope.ServiceProvider);
+        }
+        catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+        {
+            logger.LogError(ex, "{Work} failed.", name);
+        }
+    }
+}
