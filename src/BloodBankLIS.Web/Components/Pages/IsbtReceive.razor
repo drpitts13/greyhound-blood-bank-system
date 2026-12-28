@@ -102,7 +102,7 @@
                 <div class="field"><label>Product description code</label><input @bind="_pdc" maxlength="5" /></div>
                 <div class="field"><label>Collection type</label><input @bind="_collection" maxlength="1" /></div>
                 <div class="field"><label>Division</label><input @bind="_division" maxlength="2" /></div>
-                <div class="field"><label>Expiration (local)</label><input type="datetime-local" @bind="_expirationLocal" /></div>
+                <div class="field"><label>Expiration</label><input type="datetime-local" @bind="_expirationLocal" /></div>
                 <div class="field"><label>Appearance</label>
                     <select @bind="_appearance">
                         @foreach (var a in Enum.GetValues<UnitAppearance>()) { <option value="@a">@a</option> }
@@ -194,7 +194,7 @@ Valid: @_session.Validation?.Valid</pre>
     private string _pdc = "E0206";
     private string _collection = "0";
     private string _division = "00";
-    private DateTime _expirationLocal = DateTime.Now.AddDays(30);
+    private DateTime _expirationLocal = UtcForm.Now().AddDays(30);
     private bool _explicitTime;
     private UnitAppearance _appearance = UnitAppearance.Acceptable;
     private decimal? _receiveTemperature = 4.0m;
@@ -294,7 +294,7 @@ Valid: @_session.Validation?.Valid</pre>
         if (!string.IsNullOrWhiteSpace(product.Isbt128ProductCode))
             _pdc = product.Isbt128ProductCode;
         if (product.DefaultShelfLifeHours is int hours && hours > 0)
-            _expirationLocal = DateTime.Now.AddHours(hours);
+            _expirationLocal = FacilityTime.NowMinute(DateTime.UtcNow.AddHours(hours));
     }
 
     private static string NextDin(string current)

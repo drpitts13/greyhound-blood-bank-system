@@ -480,7 +480,7 @@ public sealed class InventoryService
         var productValidation = ProductCodeLookupValidator.Validate(
             request.Isbt128ProductCode,
             productLookup,
-            DateOnly.FromDateTime(_clock.UtcNow));
+            FacilityTime.Day(_clock.UtcNow));
         if (!productValidation.Success)
         {
             return InventoryActionResult.Fail(productValidation.Error!);
@@ -601,7 +601,7 @@ public sealed class InventoryService
         var productValidation = ProductCodeLookupValidator.Validate(
             request.Isbt128ProductCode,
             productLookup,
-            DateOnly.FromDateTime(_clock.UtcNow));
+            FacilityTime.Day(_clock.UtcNow));
         if (!productValidation.Success)
         {
             return InventoryActionResult.Fail(productValidation.Error!);

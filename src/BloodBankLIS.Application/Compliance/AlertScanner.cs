@@ -80,7 +80,7 @@ public sealed class AlertScanner
                 $"NEAREXP:{unit.UnitId}",
                 AlertSeverity.Info,
                 $"Near expiry: {unit.UnitNumber}",
-                $"Expires {unit.ExpiresUtc:yyyy-MM-dd HH:mm} UTC at {unit.LocationLabel}.",
+                $"Expires {unit.ExpiresUtc.FacilityStamp()} at {unit.LocationLabel}.",
                 $"/inventory/units/{unit.UnitId}"))
             .ToList();
         Add(await _alerts.SyncAsync(AlertRule.NearExpiry, nearExpiry, ct));
@@ -104,7 +104,7 @@ public sealed class AlertScanner
                     $"TAT:{item.OrderLineId}",
                     TurnaroundRule.IsRush(item.Priority) ? AlertSeverity.Critical : AlertSeverity.Warning,
                     $"Test overdue: {item.TestCode} on {item.AccessionNumber}",
-                    $"{item.Priority} order {item.OrderNumber} was due {item.DueUtc:yyyy-MM-dd HH:mm} UTC.",
+                    $"{item.Priority} order {item.OrderNumber} was due {item.DueUtc.FacilityStamp()}.",
                     "/test-worklist"))
                 .ToList(), ct));
         }
@@ -117,7 +117,7 @@ public sealed class AlertScanner
                     $"CRIT:{item.SourceType}:{item.SourceId}:{item.RuleName}",
                     AlertSeverity.Critical,
                     $"Critical result not called: {item.RuleName}",
-                    $"MRN {item.Mrn}, resulted {item.ResultUtc:yyyy-MM-dd HH:mm} UTC.",
+                    $"MRN {item.Mrn}, resulted {item.ResultUtc.FacilityStamp()}.",
                     "/critical-results"))
                 .ToList(), ct));
         }
@@ -130,7 +130,7 @@ public sealed class AlertScanner
                     $"SENDOUT:{item.Id}",
                     AlertSeverity.Warning,
                     $"Reference lab report overdue: {item.AccessionNumber}",
-                    $"{item.LaboratoryName} was due {item.DueUtc:yyyy-MM-dd HH:mm} UTC.",
+                    $"{item.LaboratoryName} was due {item.DueUtc.FacilityStamp()}.",
                     "/send-outs"))
                 .ToList(), ct));
         }
@@ -143,7 +143,7 @@ public sealed class AlertScanner
                     $"COOLER:{c.TripId}",
                     AlertSeverity.Critical,
                     $"Cooler {c.Code} is past its hold time",
-                    $"Sent to {c.Destination}. It was due back {c.DueUtc:yyyy-MM-dd HH:mm} UTC.",
+                    $"Sent to {c.Destination}. It was due back {c.DueUtc.FacilityStamp()}.",
                     "/coolers"))
                 .ToList(), ct));
         }
@@ -156,7 +156,7 @@ public sealed class AlertScanner
                     $"PICKUP:{p.Id}",
                     AlertSeverity.Warning,
                     $"Blood pickup is late: {p.Destination}",
-                    $"MRN {p.Mrn}, needed by {p.NeededByUtc:yyyy-MM-dd HH:mm} UTC.",
+                    $"MRN {p.Mrn}, needed by {p.NeededByUtc.FacilityStamp()}.",
                     "/pickups"))
                 .ToList(), ct));
         }
@@ -234,6 +234,6 @@ public sealed class AlertScanner
                 $"EXPIRED:{sweptUtc:yyyyMMddHHmmss}",
                 AlertSeverity.Warning,
                 $"{count} unit(s) expired",
-                $"The scheduled sweep moved {count} unit(s) to Expired at {sweptUtc:yyyy-MM-dd HH:mm} UTC. Remove them from storage.",
+                $"The scheduled sweep moved {count} unit(s) to Expired at {sweptUtc.FacilityStamp()}. Remove them from storage.",
                 "/inventory?status=Expired"), ct);
 }

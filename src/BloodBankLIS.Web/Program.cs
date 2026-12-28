@@ -34,6 +34,7 @@ builder.Services.AddSingleton(desktopHost);
 builder.Services.AddSingleton<DesktopHostLifetime>();
 builder.Services.AddSingleton<CircuitHandler, DesktopShutdownCircuitHandler>();
 
+builder.Services.AddHostedService<FacilityClockSync>();
 builder.Services.AddScoped<UserSession>();
 builder.Services.AddScoped<UserPreferences>();
 builder.Services.AddScoped<IdentityHeaderHandler>();

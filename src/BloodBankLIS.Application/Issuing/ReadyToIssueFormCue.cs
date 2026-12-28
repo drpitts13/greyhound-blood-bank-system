@@ -40,13 +40,13 @@ public static class ReadyToIssueFormCue
     }
 
     public static string? ExpirationNotice(DateTime? expiresUtc) =>
-        expiresUtc is DateTime expires ? $"Unit expires {expires:yyyy-MM-dd HH:mm}" : null;
+        expiresUtc is DateTime expires ? $"Unit expires {expires.FacilityText()}" : null;
 
     public static string? UnitTypeNotice(string? unitBloodType) =>
         string.IsNullOrWhiteSpace(unitBloodType) ? null : $"Unit type {unitBloodType.Trim()}";
 
     public static string? CrossmatchExpirationNotice(DateTime? expiresUtc) =>
-        expiresUtc is DateTime expires ? $"Crossmatch expires {expires:yyyy-MM-dd HH:mm}" : null;
+        expiresUtc is DateTime expires ? $"Crossmatch expires {expires.FacilityText()}" : null;
 
     public static string? CrossmatchResultNotice(CrossmatchResult? result) => result switch
     {

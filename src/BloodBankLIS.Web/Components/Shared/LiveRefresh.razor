@@ -5,7 +5,7 @@
 
 @* Reloads a worklist on a timer. It waits while the tab is hidden or something typed is not saved yet. *@
 <div class="live-refresh no-print">
-    <span class="muted">@(_paused ? "Paused" : "Live") &middot; updated @_updated.ToString("HH:mm:ss")</span>
+    <span class="muted">@(_paused ? "Paused" : "Live") &middot; updated @_updated.FacilitySeconds()[11..]</span>
     <button type="button" class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="RefreshNowAsync">Refresh</button>
     <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _paused = !_paused">@(_paused ? "Resume" : "Pause")</button>
 </div>
@@ -17,7 +17,7 @@
     [Parameter] public int Seconds { get; set; } = 30;
 
     private readonly CancellationTokenSource _cts = new();
-    private DateTime _updated = DateTime.Now;
+    private DateTime _updated = DateTime.UtcNow;
     private bool _paused;
     private bool _busy;
 
@@ -64,7 +64,7 @@
         {
             if (background) await BackgroundRequests.RunAsync(OnRefresh.InvokeAsync);
             else await OnRefresh.InvokeAsync();
-            _updated = DateTime.Now;
+            _updated = DateTime.UtcNow;
         }
         finally
         {

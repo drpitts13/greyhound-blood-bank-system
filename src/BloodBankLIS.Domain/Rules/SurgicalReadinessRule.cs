@@ -29,7 +29,7 @@ public static class SurgicalReadinessRule
             var latest = accepted.Where(s => s.ExpiresUtc is not null).OrderByDescending(s => s.ExpiresUtc).FirstOrDefault();
             missing.Add(latest is null
                 ? "No accepted specimen"
-                : $"Specimen {latest.AccessionNumber} expires {latest.ExpiresUtc:yyyy-MM-dd HH:mm} UTC, before the case");
+                : $"Specimen {latest.AccessionNumber} expires {latest.ExpiresUtc.FacilityStamp()}, before the case");
             missing.Add("Antibody screen on a specimen that covers the case");
         }
         else if (!covering.ScreenVerified)

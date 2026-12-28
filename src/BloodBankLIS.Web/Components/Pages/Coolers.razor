@@ -41,7 +41,7 @@
         else
         {
             <table class="bb">
-                <thead><tr><th>Cooler</th><th>Sent to</th><th>Sent (UTC)</th><th>Due (UTC)</th><th>Returned (UTC)</th><th>Temperature</th></tr></thead>
+                <thead><tr><th>Cooler</th><th>Sent to</th><th>Sent</th><th>Due</th><th>Returned</th><th>Temperature</th></tr></thead>
                 <tbody>
                     @foreach (var t in _trips)
                     {
@@ -61,7 +61,7 @@
     else
     {
         <table class="bb">
-            <thead><tr><th>Cooler</th><th>Where</th><th>Due back (UTC)</th><th>Inside</th><th></th></tr></thead>
+            <thead><tr><th>Cooler</th><th>Where</th><th>Due back</th><th>Inside</th><th></th></tr></thead>
             <tbody>
                 @foreach (var c in _rows)
                 {

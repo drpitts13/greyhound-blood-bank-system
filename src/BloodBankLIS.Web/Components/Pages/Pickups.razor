@@ -28,7 +28,7 @@
         </div>
         <div class="form-row">
             <div class="field"><label>Priority</label><select @bind="_priority"><option value="@OrderPriority.Routine">Routine</option><option value="@OrderPriority.Urgent">Urgent</option><option value="@OrderPriority.Stat">STAT</option></select></div>
-            <div class="field"><label>Needed by (UTC, optional)</label><input type="datetime-local" @bind="_needed" /></div>
+            <div class="field"><label>Needed by (optional)</label><input type="datetime-local" @bind="_needed" /></div>
             <div class="field" style="flex:2;"><label>Note (optional)</label><input @bind="_comment" maxlength="500" /></div>
         </div>
         <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_mrn) || string.IsNullOrWhiteSpace(_by) || string.IsNullOrWhiteSpace(_to))" @onclick="AddAsync">Save</button>
@@ -45,7 +45,7 @@
     else
     {
         <table class="bb">
-            <thead><tr><th>Patient</th><th>Wants</th><th>Deliver to</th><th>Asked (UTC)</th><th>Needed by (UTC)</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Patient</th><th>Wants</th><th>Deliver to</th><th>Asked</th><th>Needed by</th><th>Status</th><th></th></tr></thead>
             <tbody>
                 @foreach (var r in _rows)
                 {
@@ -59,8 +59,8 @@
                             @switch (r.Status)
                             {
                                 case PickupStatus.Waiting: <span class="badge badge-amber">Waiting</span> break;
-                                case PickupStatus.Ready: <span class="badge badge-green">Ready</span><span class="sub">@r.ReadyUtc?.ToString("HH:mm") UTC @r.ReadyBy</span> break;
-                                case PickupStatus.PickedUp: <span>Collected by @r.PickedUpBy</span><span class="sub">@r.PickedUpUtc?.ToString("yyyy-MM-dd HH:mm") UTC</span> break;
+                                case PickupStatus.Ready: <span class="badge badge-green">Ready</span><span class="sub">@r.ReadyUtc?.FacilityHour() @r.ReadyBy</span> break;
+                                case PickupStatus.PickedUp: <span>Collected by @r.PickedUpBy</span><span class="sub">@r.PickedUpUtc?.FacilityStamp()</span> break;
                                 default: <span>Cancelled: @r.CancelReason</span> break;
                             }
                         </td>

@@ -54,7 +54,7 @@
                             <span class="sub mono">@(item.AccessionNumber ?? "—")</span>
                             @if (item.SpecimenExpiresUtc is DateTime expires)
                             {
-                                <span class="@(item.SpecimenExpired ? "badge badge-red" : "sub") nowrap">@expires.ToString("yyyy-MM-dd HH:mm")</span>
+                                <span class="@(item.SpecimenExpired ? "badge badge-red" : "sub") nowrap">@expires.FacilityText()</span>
                             }
                             else
                             {
@@ -96,7 +96,7 @@
                             {
                                 @item.Priority
                             }
-                            <span class="sub nowrap">@item.OrderedUtc.ToString("yyyy-MM-dd HH:mm")</span>
+                            <span class="sub nowrap">@item.OrderedUtc.FacilityText()</span>
                         </td>
                         <td>@(string.IsNullOrWhiteSpace(item.Comment) ? "—" : item.Comment)</td>
                     </tr>

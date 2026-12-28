@@ -58,6 +58,12 @@ else
                                             <option value="false">false</option>
                                         </select>
                                     }
+                                    else if (p.Kind == "TimeZone")
+                                    {
+                                        <input class="mono" list="bb-time-zones" @bind="_draftValue" />
+                                        <datalist id="bb-time-zones">@foreach (var id in FacilityTime.CommonZoneIds) { <option value="@id"></option> }</datalist>
+                                        <div class="muted">Pick from the list or type a zone name, such as America/New_York.</div>
+                                    }
                                     else
                                     {
                                         <input class="mono" @bind="_draftValue" />

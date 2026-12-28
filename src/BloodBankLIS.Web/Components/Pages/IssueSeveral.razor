@@ -52,7 +52,7 @@ else
     @foreach (var u in _units)
     {
         <div class="bb-card" @key="u.Row.BloodUnitId">
-            <label class="flex" style="gap:.5rem;"><input type="checkbox" @bind="u.On" /><strong class="mono">@u.Row.UnitNumber</strong> @u.Row.ProductName <strong>@u.Row.UnitBloodType</strong> <span class="muted">expires @(u.Row.UnitExpiresUtc?.ToString("yyyy-MM-dd HH:mm")) UTC</span></label>
+            <label class="flex" style="gap:.5rem;"><input type="checkbox" @bind="u.On" /><strong class="mono">@u.Row.UnitNumber</strong> @u.Row.ProductName <strong>@u.Row.UnitBloodType</strong> <span class="muted">expires @(u.Row.UnitExpiresUtc?.FacilityText()) UTC</span></label>
             @foreach (var n in Notices(u.Row)) { <div class="text-error">@n</div> }
             @if (u.On)
             {

@@ -49,8 +49,8 @@
                             <a href="@($"/patients/{PatientId}?tab=orders")"><strong>@v.VisitNumber</strong></a>
                         </td>
                         <td>@v.EncounterType</td>
-                        <td class="nowrap">@(v.AdmitUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
-                        <td class="nowrap">@(v.DischargeUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                        <td class="nowrap">@(v.AdmitUtc?.FacilityText() ?? "—")</td>
+                        <td class="nowrap">@(v.DischargeUtc?.FacilityText() ?? "—")</td>
                         <td>@(v.CurrentLocation ?? v.AdmissionLocation ?? "—")</td>
                         <td><span class="@(v.Status == EncounterStatus.Active ? "badge badge-green" : "badge")">@v.Status</span></td>
                         <td class="right nowrap">

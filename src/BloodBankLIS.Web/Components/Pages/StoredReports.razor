@@ -23,7 +23,7 @@
                 <div class="field"><label>Run</label><select @bind="_frequency">@foreach (var f in Enum.GetValues<ReportFrequency>()) { <option value="@f">@f</option> }</select></div>
                 @if (_frequency == ReportFrequency.Weekly) { <div class="field"><label>On</label><select @bind="_weekday">@foreach (var d in Enum.GetValues<DayOfWeek>()) { <option value="@((int)d)">@d</option> }</select></div> }
                 @if (_frequency == ReportFrequency.Monthly) { <div class="field"><label>On day (1 to 28)</label><input type="number" min="1" max="28" @bind="_monthDay" /></div> }
-                <div class="field"><label>At hour (UTC)</label><input type="number" min="0" max="23" @bind="_hour" /></div>
+                <div class="field"><label>At hour</label><input type="number" min="0" max="23" @bind="_hour" /></div>
             </div>
             <div class="form-row">
                 <div class="field"><label>Days to cover, when it asks for dates</label><input type="number" min="1" max="366" @bind="_daysBack" /></div>
@@ -39,7 +39,7 @@
     else
     {
         <table class="bb">
-            <thead><tr><th>Report</th><th>Runs</th><th>Next (UTC)</th><th>Last (UTC)</th><th></th></tr></thead>
+            <thead><tr><th>Report</th><th>Runs</th><th>Next</th><th>Last</th><th></th></tr></thead>
             <tbody>
                 @foreach (var s in _schedules)
                 {
@@ -59,7 +59,7 @@
     else
     {
         <table class="bb">
-            <thead><tr><th>Report</th><th>Made (UTC)</th><th>Size</th><th></th></tr></thead>
+            <thead><tr><th>Report</th><th>Made</th><th>Size</th><th></th></tr></thead>
             <tbody>@foreach (var f in _files) { <tr @key="f.Id"><td>@f.Name<span class="sub mono">@f.FileName</span></td><td class="nowrap">@UtcForm.Text(f.RunUtc)</td><td>@Ui.Size(f.SizeBytes)</td><td class="right"><button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="() => OpenAsync(f)">Open</button></td></tr> }</tbody>
         </table>
     }
@@ -87,9 +87,9 @@
 
     private static string When(ReportScheduleDto s) => s.Frequency switch
     {
-        ReportFrequency.Weekly => $"{(DayOfWeek)s.Day}s at {s.HourUtc:00}:00 UTC",
-        ReportFrequency.Monthly => $"Day {s.Day} of the month at {s.HourUtc:00}:00 UTC",
-        _ => $"Every day at {s.HourUtc:00}:00 UTC"
+        ReportFrequency.Weekly => $"{(DayOfWeek)s.Day}s at {s.Hour:00}:00",
+        ReportFrequency.Monthly => $"Day {s.Day} of the month at {s.Hour:00}:00",
+        _ => $"Every day at {s.Hour:00}:00"
     };
 
     private async Task LoadAsync()
@@ -104,7 +104,7 @@
     private void Edit(ReportScheduleDto? s)
     {
         (_editing, _editId, _reportId, _format, _frequency, _hour, _daysBack, _keep, _active) =
-            (true, s?.Id, s?.ReportId ?? 0, s?.Format ?? "pdf", s?.Frequency ?? ReportFrequency.Daily, s?.HourUtc ?? 6, s?.DaysBack ?? 1, s?.KeepCount ?? 30, s?.IsActive ?? true);
+            (true, s?.Id, s?.ReportId ?? 0, s?.Format ?? "pdf", s?.Frequency ?? ReportFrequency.Daily, s?.Hour ?? 6, s?.DaysBack ?? 1, s?.KeepCount ?? 30, s?.IsActive ?? true);
         if (s?.Frequency == ReportFrequency.Weekly) _weekday = s.Day;
         if (s?.Frequency == ReportFrequency.Monthly) _monthDay = s.Day;
     }

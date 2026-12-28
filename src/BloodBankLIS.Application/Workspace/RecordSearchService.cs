@@ -120,7 +120,7 @@ public sealed class RecordSearchService
         var names = await PatientNamesAsync(rows.Select(s => s.PatientId), ct);
         return rows.Select(s => new SearchHitDto(
             SpecimenKind, s.Id, s.AccessionNumber,
-            $"{names.GetValueOrDefault(s.PatientId, $"Patient {s.PatientId}")} \u00b7 {s.Status} \u00b7 collected {s.CollectedUtc:yyyy-MM-dd HH:mm} UTC",
+            $"{names.GetValueOrDefault(s.PatientId, $"Patient {s.PatientId}")} \u00b7 {s.Status} \u00b7 collected {s.CollectedUtc.FacilityStamp()}",
             $"/patients/{s.PatientId}?tab=specimens",
             string.Equals(s.AccessionNumber, text, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(s.Barcode, text, StringComparison.OrdinalIgnoreCase)));
@@ -175,7 +175,7 @@ public sealed class RecordSearchService
 
     private static SearchHitDto UnitHit(BloodUnit u, bool exact) => new(
         UnitKind, u.Id, u.UnitNumber,
-        $"{BloodTypeText(u)} \u00b7 {u.Status} \u00b7 expires {u.ExpiresUtc:yyyy-MM-dd HH:mm} UTC",
+        $"{BloodTypeText(u)} \u00b7 {u.Status} \u00b7 expires {u.ExpiresUtc.FacilityStamp()}",
         $"/inventory/units/{u.Id}", exact);
 
     private static string BloodTypeText(BloodUnit u) =>

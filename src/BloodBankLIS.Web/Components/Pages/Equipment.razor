@@ -115,7 +115,7 @@
     private string _passed = string.Empty;
     private int? _every;
     private DateOnly? _nextDue;
-    private DateOnly _workOn = DateOnly.FromDateTime(DateTime.UtcNow);
+    private DateOnly _workOn = FacilityTime.Day(DateTime.UtcNow);
     private EquipmentStatus? _status;
     private Feedback? _fb;
 
@@ -140,7 +140,7 @@
 
     private void EditTask(EquipmentTaskDto t) => (_taskId, _taskName, _every, _nextDue, _taskActive) = (t.Id, t.Name, t.IntervalDays, t.NextDueOn, t.IsActive);
 
-    private void ClearWork() => (_workTask, _work, _workBy, _passed, _reference, _notes, _status, _reason, _workOn) = (null, null, null, string.Empty, null, null, null, null, DateOnly.FromDateTime(DateTime.UtcNow));
+    private void ClearWork() => (_workTask, _work, _workBy, _passed, _reference, _notes, _status, _reason, _workOn) = (null, null, null, string.Empty, null, null, null, null, FacilityTime.Day(DateTime.UtcNow));
 
     private async Task OpenAsync(long id)
     {

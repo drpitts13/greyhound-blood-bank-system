@@ -230,6 +230,7 @@ app.MapAdminEndpoints();
 app.MapAuditEndpoints();
 app.MapComplianceEndpoints();
 app.MapReportEndpoints();
+app.MapFacilityClock();
 
 app.Run();
 
@@ -257,6 +258,7 @@ static async Task ApplyMigrationsAndSeedAsync(WebApplication app, bool seedDevAd
 
         await DatabaseSeeder.SeedAsync(context, seedDevAdmin);
         logger.LogInformation("Database seeded.");
+        await FacilityClock.LoadAsync(context);
     }
     catch (Exception ex)
     {

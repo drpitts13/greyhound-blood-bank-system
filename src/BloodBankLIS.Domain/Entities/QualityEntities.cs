@@ -128,7 +128,8 @@ public class ReportSchedule : BaseEntity
 
     /// <summary>Weekly: 0 is Sunday. Monthly: 1 to 28.</summary>
     public int Day { get; set; }
-    public int HourUtc { get; set; }
+    /// <summary>Hour of the day on the facility clock.</summary>
+    public int Hour { get; set; }
 
     /// <summary>Fills any date range the report asks for with this many days up to the run.</summary>
     public int DaysBack { get; set; }

@@ -60,7 +60,7 @@
                     @foreach (var log in _logs.Take(50))
                     {
                         <tr>
-                            <td class="nowrap">@log.OccurredUtc.ToString("HH:mm:ss")</td>
+                            <td class="nowrap">@log.OccurredUtc.FacilitySeconds()[11..]</td>
                             <td>@log.Level</td>
                             <td class="mono">@log.EventType</td>
                             <td>@log.Message</td>
@@ -84,7 +84,7 @@
                     @foreach (var msg in _messages)
                     {
                         <tr class="@(_detail?.Message.Id == msg.Id ? "row-active" : null)">
-                            <td class="nowrap">@msg.ReceivedUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td class="nowrap">@msg.ReceivedUtc.FacilitySeconds()</td>
                             <td>@msg.MessageKind</td>
                             <td>@msg.Status</td>
                             <td class="mono">@msg.SpecimenId</td>

@@ -1,3 +1,4 @@
+using BloodBankLIS.Domain.Rules;
 using BloodBankLIS.Domain.Isbt128;
 using BloodBankLIS.Domain.Isbt128.Parsing;
 
@@ -56,7 +57,7 @@ public static class ProductCodeLookupValidator
                 $"{IsbtErrorCodes.UnknownProductCode}: Unrecognized product description code '{pdc}'.");
         }
 
-        var today = asOf ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = asOf ?? FacilityTime.Day(DateTime.UtcNow);
         if (row.RetiredDate is not null && row.RetiredDate < today)
         {
             return (false, null,

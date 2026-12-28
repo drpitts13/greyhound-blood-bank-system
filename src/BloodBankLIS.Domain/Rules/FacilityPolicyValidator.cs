@@ -9,6 +9,7 @@ public static class FacilityPolicyValidator
     public const string UnknownKeyCode = "POLICY.KEY.UNKNOWN";
     public const string BooleanCode = "POLICY.VALUE.BOOLEAN";
     public const string IntegerCode = "POLICY.VALUE.INTEGER";
+    public const string TimeZoneCode = "POLICY.VALUE.TIME-ZONE";
     public const string RangeCode = "POLICY.VALUE.RANGE";
 
     public static RuleEvaluation Validate(SystemSetting setting, string? newValue, string? changeReason, bool isLegalHold)
@@ -41,6 +42,12 @@ public static class FacilityPolicyValidator
                 if (!bool.TryParse(value, out _))
                 {
                     results.Add(RuleResult.HardStop(BooleanCode, $"{definition.DisplayName} must be true or false."));
+                }
+                break;
+            case FacilityPolicyValueKind.TimeZone:
+                if (!FacilityTime.IsKnown(value))
+                {
+                    results.Add(RuleResult.HardStop(TimeZoneCode, "Choose a time zone this server knows, such as America/New_York."));
                 }
                 break;
             case FacilityPolicyValueKind.Integer:

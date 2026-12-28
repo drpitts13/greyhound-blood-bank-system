@@ -92,7 +92,7 @@ else if (_form == "receive")
         else
         {
             <table class="bb">
-                <thead><tr><th>Patient</th><th>Given</th><th>Returned</th><th>To</th><th>When (UTC)</th><th></th></tr></thead>
+                <thead><tr><th>Patient</th><th>Given</th><th>Returned</th><th>To</th><th>When</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var r in _detail.Recipients)
                     {
@@ -118,7 +118,7 @@ else if (_form == "receive")
         }
         <details class="bb-help"><summary>Every stock change</summary>
             <table class="bb">
-                <thead><tr><th>When (UTC)</th><th>What</th><th>Change</th><th>Left</th><th>Reason</th></tr></thead>
+                <thead><tr><th>When</th><th>What</th><th>Change</th><th>Left</th><th>Reason</th></tr></thead>
                 <tbody>@foreach (var m in _detail.Moves) { <tr><td class="nowrap">@UtcForm.Text(m.MovedUtc)<span class="sub">@m.MovedBy</span></td><td>@(m.Kind == DerivativeMoveKind.SentToWard ? "Ward stock" : m.Kind)</td><td>@m.Change.ToString("+0;-0")</td><td>@m.QuantityAfter</td><td>@m.Reason</td></tr> }</tbody>
             </table>
         </details>

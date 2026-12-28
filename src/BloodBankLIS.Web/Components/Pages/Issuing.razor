@@ -119,7 +119,7 @@
                             <td>
                                 <UnitLink Id="row.BloodUnitId" Number="@row.UnitNumber" />
                                 <span class="sub">@(string.IsNullOrWhiteSpace(row.ProductName) ? "—" : row.ProductName)</span>
-                                <span class="sub nowrap">@(row.UnitExpiresUtc is DateTime unitExpires ? unitExpires.ToString("yyyy-MM-dd HH:mm") : "—")</span>
+                                <span class="sub nowrap">@(row.UnitExpiresUtc is DateTime unitExpires ? unitExpires.FacilityText() : "—")</span>
                             </td>
                             <td><strong>@(string.IsNullOrWhiteSpace(row.UnitBloodType) ? "—" : row.UnitBloodType)</strong></td>
                             <td>@(string.IsNullOrWhiteSpace(row.StorageLocationName) ? "—" : row.StorageLocationName)</td>
@@ -129,7 +129,7 @@
                                 @(row.LatestCrossmatchResult is CrossmatchResult readyXm ? readyXm.ToString() : "—")
                                 @if (row.CrossmatchExpiresUtc is DateTime crossmatchExpires)
                                 {
-                                    <div class="muted">@crossmatchExpires.ToString("yyyy-MM-dd HH:mm")</div>
+                                    <div class="muted">@crossmatchExpires.FacilityText()</div>
                                 }
                                 @if (!string.IsNullOrWhiteSpace(row.ElectronicCrossmatchNotice))
                                 {
@@ -259,7 +259,7 @@
                             <td>
                                 <UnitLink Id="row.BloodUnitId" Number="@row.UnitNumber" />
                                 <span class="sub">@(string.IsNullOrWhiteSpace(row.ProductName) ? "—" : row.ProductName)</span>
-                                <span class="sub nowrap">@(row.UnitExpiresUtc is DateTime retroExpires ? retroExpires.ToString("yyyy-MM-dd HH:mm") : "—")</span>
+                                <span class="sub nowrap">@(row.UnitExpiresUtc is DateTime retroExpires ? retroExpires.FacilityText() : "—")</span>
                             </td>
                             <td class="nowrap">Unit <strong>@(string.IsNullOrWhiteSpace(row.UnitBloodType) ? "—" : row.UnitBloodType)</strong><span class="sub">Patient @(row.CurrentBloodType ?? "—")</span></td>
                             <td>@AntibodyCell(row.HasAntibodyHistory, row.AntibodySummary)</td>
@@ -271,15 +271,15 @@
                                 @(row.LatestCrossmatchResult is CrossmatchResult retroXm ? retroXm.ToString() : "—")
                                 @if (row.CrossmatchExpiresUtc is DateTime retroXmExpires)
                                 {
-                                    <div class="muted">@retroXmExpires.ToString("yyyy-MM-dd HH:mm")</div>
+                                    <div class="muted">@retroXmExpires.FacilityText()</div>
                                 }
                                 <span class="sub">At issue: @Words(row.CrossmatchStatus)</span>
                             </td>
                             <td>@IssueDetailsCell(row.IssueType.ToString(), row.EmergencyReleaseDetails, row.EmergencyReleaseAuthorizer, row.CoolerId, row.IssuedBy, row.SecondVerifier, row.IssueAppearance.ToString(), row.PtagCode)</td>
                             <td>@(string.IsNullOrWhiteSpace(row.IssuedToLocation) ? "—" : row.IssuedToLocation)<span class="sub">@(string.IsNullOrWhiteSpace(row.IssuedTo) ? "—" : row.IssuedTo)</span></td>
                             <td class="nowrap">
-                                @row.IssuedUtc.ToString("yyyy-MM-dd HH:mm")
-                                <span class="sub">Due @(row.DueUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</span>
+                                @row.IssuedUtc.FacilityText()
+                                <span class="sub">Due @(row.DueUtc?.FacilityText() ?? "—")</span>
                                 @if (row.IsOverdue)
                                 {
                                     <span class="badge badge-amber">Overdue</span>
@@ -333,7 +333,7 @@
                             <td>
                                 <UnitLink Id="row.BloodUnitId" Number="@row.UnitNumber" />
                                 <span class="sub">@(string.IsNullOrWhiteSpace(row.ProductName) ? "—" : row.ProductName)</span>
-                                <span class="sub nowrap">@(row.UnitExpiresUtc is DateTime transitExpires ? transitExpires.ToString("yyyy-MM-dd HH:mm") : "—")</span>
+                                <span class="sub nowrap">@(row.UnitExpiresUtc is DateTime transitExpires ? transitExpires.FacilityText() : "—")</span>
                             </td>
                             <td class="nowrap">Unit <strong>@(string.IsNullOrWhiteSpace(row.UnitBloodType) ? "—" : row.UnitBloodType)</strong><span class="sub">Patient @(row.CurrentBloodType ?? "—")</span></td>
                             <td>@AntibodyCell(row.HasAntibodyHistory, row.AntibodySummary)</td>
@@ -348,15 +348,15 @@
                                 @(row.LatestCrossmatchResult is CrossmatchResult transitXm ? transitXm.ToString() : "—")
                                 @if (row.CrossmatchExpiresUtc is DateTime transitXmExpires)
                                 {
-                                    <div class="muted">@transitXmExpires.ToString("yyyy-MM-dd HH:mm")</div>
+                                    <div class="muted">@transitXmExpires.FacilityText()</div>
                                 }
                                 <span class="sub">At issue: @Words(row.CrossmatchStatus)</span>
                             </td>
                             <td>@IssueDetailsCell(row.IssueType.ToString(), row.EmergencyReleaseDetails, row.EmergencyReleaseAuthorizer, row.CoolerId, row.IssuedBy, row.SecondVerifier, row.IssueAppearance.ToString(), row.PtagCode)</td>
                             <td>@(row.IssuedToLocation ?? "—")<span class="sub">@(string.IsNullOrWhiteSpace(row.IssuedTo) ? "—" : row.IssuedTo)</span></td>
                             <td class="nowrap">
-                                @row.IssuedUtc.ToString("yyyy-MM-dd HH:mm")
-                                <span class="sub">Due @(row.DueUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</span>
+                                @row.IssuedUtc.FacilityText()
+                                <span class="sub">Due @(row.DueUtc?.FacilityText() ?? "—")</span>
                                 @if (row.IsOverdue)
                                 {
                                     <span class="badge badge-amber">Overdue</span>
@@ -411,7 +411,7 @@
                             <td>
                                 <UnitLink Id="row.BloodUnitId" Number="@row.UnitNumber" />
                                 <span class="sub">@(string.IsNullOrWhiteSpace(row.ProductName) ? "—" : row.ProductName)</span>
-                                <span class="sub nowrap">@(row.UnitExpiresUtc is DateTime issuedExpires ? issuedExpires.ToString("yyyy-MM-dd HH:mm") : "—")</span>
+                                <span class="sub nowrap">@(row.UnitExpiresUtc is DateTime issuedExpires ? issuedExpires.FacilityText() : "—")</span>
                             </td>
                             <td class="nowrap">Unit <strong>@(string.IsNullOrWhiteSpace(row.UnitBloodType) ? "—" : row.UnitBloodType)</strong><span class="sub">Patient @(row.CurrentBloodType ?? "—")</span></td>
                             <td>@AntibodyCell(row.HasAntibodyHistory, row.AntibodySummary)</td>
@@ -426,7 +426,7 @@
                                 @(row.LatestCrossmatchResult is CrossmatchResult issuedXm ? issuedXm.ToString() : "—")
                                 @if (row.CrossmatchExpiresUtc is DateTime issuedXmExpires)
                                 {
-                                    <div class="muted">@issuedXmExpires.ToString("yyyy-MM-dd HH:mm")</div>
+                                    <div class="muted">@issuedXmExpires.FacilityText()</div>
                                 }
                                 <span class="sub">At issue: @Words(row.CrossmatchStatus)</span>
                             </td>
@@ -434,7 +434,7 @@
                             <td>
                                 @if (row.WardReceivedUtc is DateTime received)
                                 {
-                                    <span>@received.ToString("yyyy-MM-dd HH:mm") @(row.WardReceivedBy ?? "")</span>
+                                    <span>@received.FacilityText() @(row.WardReceivedBy ?? "")</span>
                                 }
                                 else
                                 {
@@ -443,7 +443,7 @@
                                 <span class="sub">Appearance: @(string.IsNullOrWhiteSpace(row.WardAppearance) ? "—" : row.WardAppearance)</span>
                             </td>
                             <td>@(string.IsNullOrWhiteSpace(row.IssuedToLocation) ? "—" : row.IssuedToLocation)<span class="sub">@(string.IsNullOrWhiteSpace(row.IssuedTo) ? "—" : row.IssuedTo)</span></td>
-                            <td><span class="nowrap">@row.IssuedUtc.ToString("yyyy-MM-dd HH:mm")</span><span class="sub">@ReturnReissueRule.TimeOutLabel(row.StorageTimeOutGoverned, row.StorageTimeOutAcceptable)</span></td>
+                            <td><span class="nowrap">@row.IssuedUtc.FacilityText()</span><span class="sub">@ReturnReissueRule.TimeOutLabel(row.StorageTimeOutGoverned, row.StorageTimeOutAcceptable)</span></td>
                             <td class="right nowrap">
                                 @if (row.WardReceivedUtc is null && Session.Has(PermissionCodes.TransfusionDocument))
                                 {
@@ -489,8 +489,8 @@
                         <tr>
                             <td class="mono"><a href="@InventoryUrls.Unit(row.UnitId)">@row.UnitNumber</a></td>
                             <td>@row.PatientLabel</td>
-                            <td>@row.IssuedUtc.ToString("yyyy-MM-dd HH:mm")</td>
-                            <td>@row.DueUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@row.IssuedUtc.FacilityText()</td>
+                            <td>@row.DueUtc.FacilityText()</td>
                         </tr>
                     }
                 </tbody>
@@ -702,7 +702,7 @@
                 Issue <strong>@_wardIssue.Id</strong> · @_wardIssue.Status
                 @if (_wardIssue.WardReceivedUtc is not null)
                 {
-                    <span> · received @_wardIssue.WardReceivedUtc.Value.ToString("yyyy-MM-dd HH:mm") by @_wardIssue.WardReceivedBy · @_wardIssue.WardAppearance</span>
+                    <span> · received @_wardIssue.WardReceivedUtc.Value.FacilityText() by @_wardIssue.WardReceivedBy · @_wardIssue.WardAppearance</span>
                 }
                 else
                 {
@@ -1318,7 +1318,7 @@
         {
             builder.OpenElement(0, "span");
             builder.AddAttribute(1, "class", expired ? "badge badge-red" : "muted");
-            builder.AddContent(2, expires.ToString("yyyy-MM-dd HH:mm"));
+            builder.AddContent(2, expires.FacilityText());
             builder.CloseElement();
         }
         else

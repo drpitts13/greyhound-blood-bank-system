@@ -26,7 +26,7 @@
         else
         {
             <table class="bb">
-                <thead><tr><th>Location</th><th>Started (UTC)</th><th>Closed (UTC)</th><th>Scanned</th><th>Differences</th><th></th></tr></thead>
+                <thead><tr><th>Location</th><th>Started</th><th>Closed</th><th>Scanned</th><th>Differences</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var c in _rows)
                     {
@@ -46,7 +46,7 @@ else
 {
     <div class="bb-card">
         <div class="flex-between"><h2>@_open.LocationName</h2><strong>@_open.Rows.Count(r => r.Outcome == CountOutcome.Found) of @_open.Expected found</strong></div>
-        <p class="muted">Started @UtcForm.Text(_open.StartedUtc) UTC by @_open.StartedBy@(_open.ClosedUtc is DateTime d ? $", closed {UtcForm.Text(d)} UTC by {_open.ClosedBy}" : "")@(_open.Comment is null ? "" : $". {_open.Comment}")</p>
+        <p class="muted">Started @_open.StartedUtc.FacilityStamp() by @_open.StartedBy@(_open.ClosedUtc is DateTime d ? $", closed {d.FacilityStamp()} by {_open.ClosedBy}" : "")@(_open.Comment is null ? "" : $". {_open.Comment}")</p>
         @if (_open.ClosedUtc is null && CanEdit)
         {
             <div class="field" style="max-width:26rem;"><label>Scan a unit</label><input class="mono" @ref="_scanBox" @bind="_scan" @bind:event="oninput" @onkeydown="KeyAsync" placeholder="Scan or type, then Enter" /></div>

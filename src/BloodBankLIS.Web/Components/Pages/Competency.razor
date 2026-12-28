@@ -147,7 +147,7 @@ else
     private int? _months;
     private long? _editId, _assignId, _voidId;
     private bool _busy, _active = true;
-    private DateOnly _on = DateOnly.FromDateTime(DateTime.UtcNow);
+    private DateOnly _on = FacilityTime.Day(DateTime.UtcNow);
     private Feedback? _fb;
 
     private bool Manages => Session.HasAny(PermissionCodes.DeviationManage, PermissionCodes.AdminUsersManage);
@@ -184,7 +184,7 @@ else
         _history = (await Api.GetCompetencyHistoryAsync(userName)).Value;
     }
 
-    private void StartRecord(CompetencyStatusDto s) => (_record, _passed, _notes, _on) = (s, string.Empty, null, DateOnly.FromDateTime(DateTime.UtcNow));
+    private void StartRecord(CompetencyStatusDto s) => (_record, _passed, _notes, _on) = (s, string.Empty, null, FacilityTime.Day(DateTime.UtcNow));
 
     private void StartAssign(long id)
     {

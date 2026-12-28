@@ -1,3 +1,4 @@
+using BloodBankLIS.Web.Services;
 using BloodBankLIS.Application.Admin;
 using BloodBankLIS.Application.Reference;
 using BloodBankLIS.Domain.Enums;
@@ -10,7 +11,7 @@ public sealed class PatientAccessionForm
 {
     public string AccessionNumber { get; set; } = string.Empty;
     public string SpecimenType { get; set; } = "EDTA";
-    public DateTime CollectedLocal { get; set; } = DateTime.UtcNow;
+    public DateTime CollectedLocal { get; set; } = UtcForm.Now();
     public int? ValidityHours { get; set; }
     public string? Identifier1Value { get; set; }
     public string? Identifier2Value { get; set; }
@@ -20,13 +21,14 @@ public sealed class PatientAccessionForm
 
 public sealed class PatientSpecimenEditForm
 {
-    public DateTime CollectedLocal { get; set; } = DateTime.UtcNow;
-    public DateTime ExpiresLocal { get; set; } = DateTime.UtcNow;
+    public DateTime CollectedLocal { get; set; } = UtcForm.Now();
+    public DateTime ExpiresLocal { get; set; } = UtcForm.Now();
     public string SpecimenType { get; set; } = string.Empty;
     public string? Barcode { get; set; }
     public string? DrawLocation { get; set; }
     public string? Collector { get; set; }
     public int PolicyHours { get; set; } = 168;
+    /// <summary>In UTC, unlike the typed times above.</summary>
     public DateTime PolicyExpires { get; set; } = DateTime.UtcNow;
     public bool ExpiryTouched { get; set; }
     public string? Comment { get; set; }

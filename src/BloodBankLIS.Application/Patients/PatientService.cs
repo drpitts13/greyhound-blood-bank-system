@@ -189,7 +189,7 @@ public sealed class PatientService
             return OperationResult<Patient>.Fail("Date of birth is required.");
         }
 
-        var today = DateOnly.FromDateTime(_clock.UtcNow);
+        var today = FacilityTime.Day(_clock.UtcNow);
         if (request.DateOfBirth > today)
         {
             return OperationResult<Patient>.Fail("Date of birth cannot be in the future.");
@@ -287,7 +287,7 @@ public sealed class PatientService
             return OperationResult<Patient>.Fail("Date of birth is required.");
         }
 
-        var today = DateOnly.FromDateTime(_clock.UtcNow);
+        var today = FacilityTime.Day(_clock.UtcNow);
         if (request.DateOfBirth > today)
         {
             return OperationResult<Patient>.Fail("Date of birth cannot be in the future.");

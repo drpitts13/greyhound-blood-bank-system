@@ -22,7 +22,7 @@ public sealed class ReagentTrendService(
 {
     public async Task<ReagentTrendDto> GetAsync(long reagentId, int days, CancellationToken ct = default)
     {
-        var from = clock.UtcNow.Date.AddDays(-Math.Clamp(days, 1, 1100));
+        var from = FacilityTime.StartOfDayUtc(FacilityTime.Day(clock.UtcNow).AddDays(-Math.Clamp(days, 1, 1100)));
         var ours = (await lots.ListAsync(l => l.ReagentId == reagentId, ct)).ToDictionary(l => l.Id);
         var ids = ours.Keys.ToList();
         var runs = (await qc.ListAsync(q => ids.Contains(q.ReagentLotId) && q.QcDateUtc >= from, ct)).OrderBy(q => q.PerformedUtc).ToList();

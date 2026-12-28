@@ -35,7 +35,7 @@ public sealed class DerivativeService(
     IRepository<DerivativeProduct> products, IRepository<DerivativeLot> lots, IRepository<DerivativeMove> moves, IRepository<DerivativeDispense> dispenses, IRepository<Patient> patients,
     IUnitOfWork unitOfWork, IClock clock, ICurrentUser currentUser)
 {
-    private DateOnly Today => DateOnly.FromDateTime(clock.UtcNow);
+    private DateOnly Today => FacilityTime.Day(clock.UtcNow);
 
     public async Task<IReadOnlyList<DerivativeProductDto>> ListAsync(bool includeInactive, CancellationToken ct = default)
     {

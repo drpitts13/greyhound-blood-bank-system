@@ -3,7 +3,8 @@ namespace BloodBankLIS.Domain.Rules;
 public enum FacilityPolicyValueKind
 {
     Integer = 0,
-    Boolean = 1
+    Boolean = 1,
+    TimeZone = 2
 }
 
 public sealed record FacilityPolicyDefinition(
@@ -25,6 +26,9 @@ public static class FacilityPolicyCatalog
 {
     public static IReadOnlyList<FacilityPolicyDefinition> All { get; } =
     [
+        new(FacilityPolicyKeys.TimeZone, "Facility", "Facility time zone",
+            "Every screen, form, printout, and report day uses this clock. Times are stored in UTC either way. Set it before go-live. Changing it later changes the hour shown for units and specimens already on file, because a label that gave only a date was saved as 23:59 on the clock in use at receipt. REQUIRES SME VERIFICATION.",
+            FacilityPolicyValueKind.TimeZone, FacilityTime.DefaultZoneId, "Facility SOP / OCD-049"),
         new(FacilityPolicyKeys.SpecimenAlloimmunizationHours, "Specimen", "Alloimmunization specimen hours",
             "Validity window when the recipient was transfused or pregnant in the lookback period.",
             FacilityPolicyValueKind.Integer, "72", "AABB 5.14.5 / CAP TRM.30550", 24, 72),

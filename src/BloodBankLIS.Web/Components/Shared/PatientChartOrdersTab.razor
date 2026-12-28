@@ -146,11 +146,11 @@
                                 }
                             </select>
                         </div>
-                        <div class="field"><label>Collected (UTC)</label><input type="datetime-local" @bind="OrderAcc.CollectedLocal" /></div>
+                        <div class="field"><label>Collected</label><input type="datetime-local" @bind="OrderAcc.CollectedLocal" /></div>
                         @if (AccessionPreviewExpires is { } preview)
                         {
                             <div class="field"><label>Expires (preview)</label>
-                                <input value="@preview.ToString("yyyy-MM-dd HH:mm")" disabled />
+                                <input value="@preview.FacilityText()" disabled />
                             </div>
                         }
                         <div class="field"><label>Validity hours (optional)</label><input type="number" @bind="OrderAcc.ValidityHours" /></div>
@@ -242,7 +242,7 @@
                     @* One record per tbody: the facts, the row's actions on a line underneath, then any open form. *@
                     <tbody class="record">
                     <tr class="@OrderRowClass(o)">
-                        <td class="nowrap">@o.OrderedUtc.ToString("yyyy-MM-dd HH:mm")<span class="sub mono">@o.VisitNumber</span></td>
+                        <td class="nowrap">@o.OrderedUtc.FacilityText()<span class="sub mono">@o.VisitNumber</span></td>
                         <td>@o.OrderCategory<span class="sub">@o.Source</span></td>
                         <td>
                             <div class="muted mono" style="margin-bottom:.15rem;">@o.OrderNumber</div>
@@ -333,7 +333,7 @@
                                                 <option value="0">— Select —</option>
                                                 @foreach (var s in SpecimensFor(o))
                                                 {
-                                                    <option value="@s.Id">@s.AccessionNumber — @s.SpecimenType (@s.CollectedUtc.ToString("yyyy-MM-dd HH:mm"))</option>
+                                                    <option value="@s.Id">@s.AccessionNumber — @s.SpecimenType (@s.CollectedUtc.FacilityText())</option>
                                                 }
                                             </select>
                                         </div>
@@ -693,7 +693,7 @@
     }
 
     private DateTime? AccessionPreviewExpires =>
-        SpecimenTypeOrderHint.PreviewExpiresUtc(OrderAcc.CollectedLocal, OrderAcc.SpecimenType, SpecimenTypes);
+        SpecimenTypeOrderHint.PreviewExpiresUtc(FacilityTime.ToUtc(OrderAcc.CollectedLocal), OrderAcc.SpecimenType, SpecimenTypes);
 
     private string? AccessionMismatch =>
         SpecimenTypeOrderHint.MismatchWarning(TestDefs, NewOrderTestCodes, OrderAcc.SpecimenType);

@@ -1718,7 +1718,7 @@ public sealed class IssuingService
             return null;
         }
 
-        var today = DateOnly.FromDateTime(nowUtc);
+        var today = FacilityTime.Day(nowUtc);
         var age = today.Year - dateOfBirth.Year;
         if (dateOfBirth > today.AddYears(-age))
         {

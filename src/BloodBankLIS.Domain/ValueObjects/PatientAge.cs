@@ -1,3 +1,4 @@
+using BloodBankLIS.Domain.Rules;
 namespace BloodBankLIS.Domain.ValueObjects;
 
 /// <summary>
@@ -11,7 +12,7 @@ public readonly record struct PatientAge(int Days, int Months, int Years)
 
     public static PatientAge FromDateOfBirth(DateOnly dateOfBirth, DateTime asOfUtc)
     {
-        var today = DateOnly.FromDateTime(asOfUtc);
+        var today = FacilityTime.Day(asOfUtc);
         if (dateOfBirth >= today)
         {
             return Zero;

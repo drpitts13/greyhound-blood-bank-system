@@ -1,3 +1,4 @@
+using BloodBankLIS.Domain.Rules;
 using BloodBankLIS.Application.Patients;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -52,9 +53,9 @@ public sealed class AntibodyCardRenderer : IAntibodyCardRenderer
                 }
 
                 card.Item().PaddingTop(3).Text("Blood bank phone: ______________________").FontSize(9);
-                card.Item().Text($"History record printed {model.PrintedUtc:yyyy-MM-dd}. Not a current test result.").FontSize(7).Italic();
+                card.Item().Text($"History record printed {model.PrintedUtc.FacilityDay()}. Not a current test result.").FontSize(7).Italic();
             });
         });
-        page.Footer().Text($"Printed {model.PrintedUtc:yyyy-MM-dd HH:mm} UTC by {model.PrintedBy}").FontSize(8);
+        page.Footer().Text($"Printed {model.PrintedUtc.FacilityStamp()} by {model.PrintedBy}").FontSize(8);
     })).GeneratePdf();
 }

@@ -9,13 +9,13 @@
         else
         {
             var last = _status.Checks[0];
-            <p><span class="badge @(last.Passed ? "badge-green" : "badge-red")">@(last.Passed ? "Intact" : "Problem found")</span> @last.Message <span class="muted">@last.RowsChecked.ToString("N0") rows, @UtcForm.Text(last.CheckedUtc) UTC, @last.CheckedBy.</span></p>
+            <p><span class="badge @(last.Passed ? "badge-green" : "badge-red")">@(last.Passed ? "Intact" : "Problem found")</span> @last.Message <span class="muted">@last.RowsChecked.ToString("N0") rows, @last.CheckedUtc.FacilityStamp(), @last.CheckedBy.</span></p>
         }
         <p class="muted">Each row carries a hash of the one before it, so a changed or missing row shows. @(_status.EveryHours > 0 ? $"Checked every {_status.EveryHours} hours." : "The automatic check is off.")</p>
         @if (_status.Checks.Count > 1)
         {
             <details><summary>Earlier checks</summary>
-                <table class="bb"><thead><tr><th>Checked (UTC)</th><th>By</th><th>Rows</th><th>Result</th></tr></thead>
+                <table class="bb"><thead><tr><th>Checked</th><th>By</th><th>Rows</th><th>Result</th></tr></thead>
                     <tbody>@foreach (var c in _status.Checks.Skip(1)) { <tr @key="c.Id"><td class="nowrap">@UtcForm.Text(c.CheckedUtc)</td><td>@c.CheckedBy</td><td>@c.RowsChecked.ToString("N0")</td><td>@if (!c.Passed) { <span class="badge badge-red">Problem</span> } @c.Message</td></tr> }</tbody></table>
             </details>
         }

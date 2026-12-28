@@ -1,3 +1,4 @@
+using BloodBankLIS.Domain.Rules;
 using BloodBankLIS.Domain.Enums;
 
 namespace BloodBankLIS.Domain.Isbt128.Parsing;
@@ -51,7 +52,7 @@ public static class AboRhdParser
                 $"Unrecognized ABO/RhD code '{code}'. INSTITUTIONAL_POLICY_REVIEW: historical-code policy.");
         }
 
-        var today = asOf ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = asOf ?? FacilityTime.Day(DateTime.UtcNow);
         if (row.RetiredDate is not null && row.RetiredDate < today && !allowHistoricalRetired)
         {
             return ParseOutcome<AboRhdParseResult>.Fail(

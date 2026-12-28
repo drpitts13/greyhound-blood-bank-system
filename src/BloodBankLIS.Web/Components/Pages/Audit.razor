@@ -46,8 +46,8 @@
         <div class="field"><label>Entity id (optional)</label><input type="number" @bind="_entityId" @bind:event="oninput" @onkeydown="OnFilterKey" /></div>
     </div>
     <div class="form-row">
-        <div class="field"><label>From date (UTC)</label><input type="date" @bind="_fromDate" /></div>
-        <div class="field"><label>To date (UTC, inclusive)</label><input type="date" @bind="_toDate" /></div>
+        <div class="field"><label>From date</label><input type="date" @bind="_fromDate" /></div>
+        <div class="field"><label>To date (inclusive)</label><input type="date" @bind="_toDate" /></div>
         <div class="field">
             <label>Quick range</label>
             <div class="flex gap" style="flex-wrap:wrap;">
@@ -79,12 +79,12 @@
     else
     {
         <table class="bb">
-            <thead><tr><th>When (UTC)</th><th>Action</th><th>Entity</th><th>User</th><th>Workstation</th><th>Reason</th><th>Old / new</th><th>Sig</th></tr></thead>
+            <thead><tr><th>When</th><th>Action</th><th>Entity</th><th>User</th><th>Workstation</th><th>Reason</th><th>Old / new</th><th>Sig</th></tr></thead>
             <tbody>
                 @foreach (var e in _events)
                 {
                     <tr>
-                        <td class="nowrap">@e.OccurredUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td class="nowrap">@e.OccurredUtc.FacilitySeconds()</td>
                         <td><span class="badge badge-blue">@e.EventType</span></td>
                         <td>
                             @if (EntityHref(e) is { } href)
@@ -163,7 +163,7 @@
 
     private async Task SearchRangeAsync(int? days)
     {
-        var today = DateTime.UtcNow.Date;
+        var today = FacilityTime.ToLocal(DateTime.UtcNow).Date;
         _fromDate = days is int d ? today.AddDays(-d) : null;
         _toDate = days is null ? null : today;
         await LoadAsync(0);
@@ -229,8 +229,8 @@
         _busy = true;
         try
         {
-            var fromUtc = _fromDate is DateTime from ? DateTime.SpecifyKind(from.Date, DateTimeKind.Utc) : (DateTime?)null;
-            var toUtc = _toDate is DateTime to ? DateTime.SpecifyKind(to.Date.AddDays(1), DateTimeKind.Utc) : (DateTime?)null;
+            var fromUtc = _fromDate is DateTime from ? FacilityTime.ToUtc(from.Date) : (DateTime?)null;
+            var toUtc = _toDate is DateTime to ? FacilityTime.ToUtc(to.Date.AddDays(1)) : (DateTime?)null;
             var r = await Api.ExportAuditCsvAsync(
                 string.IsNullOrWhiteSpace(_entityType) ? null : _entityType,
                 _entityId is > 0 ? _entityId : null,
@@ -258,8 +258,8 @@
         _loading = true;
         _busy = true;
         _skip = skip;
-        var fromUtc = _fromDate is DateTime from ? DateTime.SpecifyKind(from.Date, DateTimeKind.Utc) : (DateTime?)null;
-        var toUtc = _toDate is DateTime to ? DateTime.SpecifyKind(to.Date.AddDays(1), DateTimeKind.Utc) : (DateTime?)null;
+        var fromUtc = _fromDate is DateTime from ? FacilityTime.ToUtc(from.Date) : (DateTime?)null;
+        var toUtc = _toDate is DateTime to ? FacilityTime.ToUtc(to.Date.AddDays(1)) : (DateTime?)null;
         var r = await Api.GetAuditEventsAsync(
             string.IsNullOrWhiteSpace(_entityType) ? null : _entityType,
             _entityId is > 0 ? _entityId : null,

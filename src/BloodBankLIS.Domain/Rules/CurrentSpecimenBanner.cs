@@ -41,7 +41,7 @@ public static class CurrentSpecimenBanner
         {
             var message = current.ExpiresUtc is null
                 ? $"Specimen {accession} has no expiration."
-                : $"Specimen {accession} expired {current.ExpiresUtc:yyyy-MM-dd HH:mm}.";
+                : $"Specimen {accession} expired {current.ExpiresUtc.FacilityText()}.";
             return new Cue(accession, message, true, false);
         }
 
@@ -49,14 +49,14 @@ public static class CurrentSpecimenBanner
         {
             return new Cue(
                 accession,
-                $"Specimen {accession} expires soon, at {current.ExpiresUtc:yyyy-MM-dd HH:mm}.",
+                $"Specimen {accession} expires soon, at {current.ExpiresUtc.FacilityText()}.",
                 false,
                 true);
         }
 
         return new Cue(
             accession,
-            $"Specimen {accession} expires {current.ExpiresUtc:yyyy-MM-dd HH:mm}.",
+            $"Specimen {accession} expires {current.ExpiresUtc.FacilityText()}.",
             false,
             false);
     }

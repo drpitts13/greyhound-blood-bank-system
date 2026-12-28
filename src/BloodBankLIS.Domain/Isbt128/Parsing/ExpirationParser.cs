@@ -13,8 +13,8 @@ public static class ExpirationParser
         TimeOnly DateOnlyDefaultTime,
         int CenturyBaseYear);
 
-    public static Policy DefaultPolicy { get; } = new(
-        TimezoneId: "UTC",
+    public static Policy DefaultPolicy => new(
+        TimezoneId: Rules.FacilityTime.Zone.Id,
         DateOnlyDefaultTime: new TimeOnly(23, 59),
         CenturyBaseYear: 2000);
 

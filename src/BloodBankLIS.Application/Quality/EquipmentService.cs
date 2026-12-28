@@ -27,7 +27,7 @@ public sealed record EquipmentDto(long Id, string AssetTag, string Name, string?
 public sealed class EquipmentService(
     IRepository<EquipmentItem> items, IRepository<EquipmentTask> tasks, IRepository<EquipmentServiceRecord> work, FacilityPolicyService policy, IUnitOfWork unitOfWork, IClock clock, ICurrentUser currentUser)
 {
-    private DateOnly Today => DateOnly.FromDateTime(clock.UtcNow);
+    private DateOnly Today => FacilityTime.Day(clock.UtcNow);
 
     public async Task<IReadOnlyList<EquipmentDto>> ListAsync(CancellationToken ct = default)
     {

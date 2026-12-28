@@ -126,3 +126,10 @@ The product owner picked all 50 on 2026-12-28. Status values and the "Decision" 
 | 98 | Platform | Scheduled restore test that proves a backup can be opened and read | M | Picked |
 | 99 | Platform | Automated accessibility checks on every page, and fixes for what they find | M | Picked |
 | 100 | Platform | Installation package and upgrade guide, with a check before the database is updated | L | Picked |
+
+### Decisions for the second set (2026-12-28)
+
+- **60 Consent:** missing consent at issue warns and never blocks. A recorded refusal always shows. Facility Policy setting.
+- **63 Platelet response:** the app calculates and trends the corrected count increment. It flags a poor response only after the facility enters its own cutoffs.
+- **72 Unit holds:** lapsing holds are listed with an alert, and staff extend or release them. Automatic release is a setting that starts off.
+- **89 Second-person approval:** covers clinical rules, tests, products, and policies. It is a setting that starts off.

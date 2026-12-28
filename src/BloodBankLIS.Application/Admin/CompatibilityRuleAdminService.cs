@@ -210,7 +210,7 @@ public sealed class CompatibilityRuleAdminService : ConfigAdminServiceBase
             }
 
             other.IsActive = false;
-            other.RetiredDate ??= DateOnly.FromDateTime(Clock.UtcNow);
+            other.RetiredDate ??= FacilityTime.Day(Clock.UtcNow);
         }
 
         var old = await ToDtoAsync(entity, ct);
@@ -248,7 +248,7 @@ public sealed class CompatibilityRuleAdminService : ConfigAdminServiceBase
 
         var old = await ToDtoAsync(entity, ct);
         entity.IsActive = false;
-        entity.RetiredDate ??= DateOnly.FromDateTime(Clock.UtcNow);
+        entity.RetiredDate ??= FacilityTime.Day(Clock.UtcNow);
         _versions.Update(entity);
         var dto = await ToDtoAsync(entity, ct);
         RecordChange(VersionEntity, entity.Id, 1, ConfigChangeAction.Deactivate, AuditEventType.Deactivate, old, dto, reason.Trim());
