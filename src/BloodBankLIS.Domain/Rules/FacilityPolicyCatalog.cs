@@ -156,7 +156,13 @@ public static class FacilityPolicyCatalog
             FacilityPolicyValueKind.Integer, "240", "Facility SOP / OCD-042", 0, 10080),
         new(FacilityPolicyKeys.SpecimenRetentionDays, "Specimen", "Specimen retention days",
             "Days a stored specimen is kept after it expires or after the patient's last issue, whichever is later. The discard list uses this. REQUIRES REGULATORY VERIFICATION.",
-            FacilityPolicyValueKind.Integer, "7", "Facility SOP / OCD-045", 7, 365)
+            FacilityPolicyValueKind.Integer, "7", "Facility SOP / OCD-045", 7, 365),
+        new(FacilityPolicyKeys.ForecastDays, "Inventory", "Days of use in the par forecast",
+            "How many past days of issued units the suggested par level averages.",
+            FacilityPolicyValueKind.Integer, "28", "Facility SOP / OCD-046", 7, 366),
+        new(FacilityPolicyKeys.ParCoverDays, "Inventory", "Days of stock a par level covers",
+            "The suggested par level is average daily use times this number, rounded up. Someone must accept every suggestion.",
+            FacilityPolicyValueKind.Integer, "3", "Facility SOP / OCD-046", 1, 60)
     ];
 
     public static FacilityPolicyDefinition? Find(string key) =>

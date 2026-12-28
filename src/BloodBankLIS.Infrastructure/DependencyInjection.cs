@@ -1,5 +1,6 @@
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Application.Bench;
+using BloodBankLIS.Application.Operations;
 using BloodBankLIS.Application.Billing;
 using BloodBankLIS.Application.Compatibility;
 using BloodBankLIS.Application.Compliance;
@@ -123,6 +124,15 @@ public static class DependencyInjection
         services.AddScoped<CriticalResultService>();
         services.AddScoped<OrderSetService>();
         services.AddScoped<SurgicalCaseService>();
+        services.AddScoped<MassiveTransfusionService>();
+        services.AddScoped<PickupRequestService>();
+        services.AddScoped<CoolerService>();
+        services.AddScoped<TransfusionVitalsService>();
+        services.AddScoped<UnitFinderService>();
+        services.AddScoped<InventoryCountService>();
+        services.AddScoped<ParForecastService>();
+        services.AddScoped<DonationListService>();
+        services.AddScoped<DerivativeService>();
         services.AddScoped<BenchWorksheetService>();
         services.AddScoped<BatchResultService>();
         services.AddScoped<SpecimenService>();

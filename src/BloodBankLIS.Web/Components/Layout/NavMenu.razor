@@ -24,7 +24,10 @@
     {
         <NavLink href="specimen-storage" ActiveClass="active">Specimen Storage</NavLink>
     }
-    <NavLink href="inventory" ActiveClass="active">Inventory</NavLink>
+    <NavLink href="inventory" Match="NavLinkMatch.All" ActiveClass="active">Inventory</NavLink>
+    <NavLink href="inventory/find" ActiveClass="active">Find Units</NavLink>
+    <NavLink href="inventory/counts" ActiveClass="active">Stock Counts</NavLink>
+    <NavLink href="derivatives" ActiveClass="active">Derivatives</NavLink>
     <NavLink href="inventory/par" ActiveClass="active">Stock par</NavLink>
     <NavLink href="inventory/orders" ActiveClass="active">Supplier orders</NavLink>
     <NavLink href="storage-temps" ActiveClass="active">Storage temps</NavLink>
@@ -45,7 +48,14 @@
 
     <div class="group-label">Transfusion</div>
     <NavLink href="compatibility" ActiveClass="active">Compatibility</NavLink>
-    <NavLink href="issuing" ActiveClass="active">Issue &amp; Transfuse</NavLink>
+    <NavLink href="issuing" Match="NavLinkMatch.All" ActiveClass="active">Issue &amp; Transfuse</NavLink>
+    @if (Session.Has(PermissionCodes.IssueCreate))
+    {
+        <NavLink href="issuing/several" ActiveClass="active">Issue Several</NavLink>
+    }
+    <NavLink href="mtp" ActiveClass="active">Massive Transfusion</NavLink>
+    <NavLink href="pickups" ActiveClass="active">Blood Pickups</NavLink>
+    <NavLink href="coolers" ActiveClass="active">Coolers</NavLink>
     @if (Session.Has(PermissionCodes.LookbackManage))
     {
         <NavLink href="lookback" ActiveClass="active">Lookback / Trace</NavLink>
@@ -123,6 +133,7 @@
                 <NavLink href="admin/coded-comments" ActiveClass="active">Coded Comments</NavLink>
                 <NavLink href="admin/order-cancellation-reasons" ActiveClass="active">Order Cancellation Reasons</NavLink>
                 <NavLink href="admin/critical-results" ActiveClass="active">Critical Results</NavLink>
+                <NavLink href="admin/mtp-packs" ActiveClass="active">Massive Transfusion Packs</NavLink>
                 <NavLink href="admin/discard-reasons" ActiveClass="active">Discard Reasons</NavLink>
                 <NavLink href="admin/order-sets" ActiveClass="active">Order Sets</NavLink>
                 <NavLink href="admin/transfusion-criteria" ActiveClass="active">Transfusion Criteria</NavLink>
@@ -197,7 +208,7 @@
 @code {
     private static readonly string[] CatalogPaths =
     [
-        "admin/action-billing", "admin/actions", "admin/antibody-panel-lots", "admin/blood-attributes", "admin/charge-codes", "admin/coded-comments", "admin/order-cancellation-reasons", "admin/discard-reasons", "admin/critical-results", "admin/order-sets", "admin/transfusion-criteria", "admin/locations",
+        "admin/action-billing", "admin/actions", "admin/antibody-panel-lots", "admin/blood-attributes", "admin/charge-codes", "admin/coded-comments", "admin/order-cancellation-reasons", "admin/discard-reasons", "admin/critical-results", "admin/mtp-packs", "admin/order-sets", "admin/transfusion-criteria", "admin/locations",
         "admin/phases", "admin/product-billing", "admin/products", "admin/providers",
         "admin/special-requirements", "admin/specimen-label", "admin/specimen-types", "admin/ptag", "admin/subtests", "admin/test-groupers",
         "admin/test-service-billing", "admin/tests"

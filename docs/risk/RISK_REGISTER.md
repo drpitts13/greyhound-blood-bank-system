@@ -509,5 +509,15 @@ The legacy copy at `docs/risk-register.md` points here.
 | RISK-BB-527 | Testing | Test done twice or not at all | Unclear who has it | Delay | Low | Medium | None | Claim shown on the row; assigning others needs verify | TEST-BB-315 | Low | Implemented |
 | RISK-BB-528 | Orders | Wrong tests ordered | Outdated set | Delay | Low | Low | None | Form is reviewed before saving; inactive codes shown | TEST-BB-316 | Low | Implemented |
 | RISK-BB-529 | Compatibility | Blood not ready for surgery | Gap not seen | Delayed transfusion | High | Medium | None | Missing items listed; dashboard count | TEST-BB-317 | Low | Implemented |
+| RISK-BB-530 | Issue | Blood delayed in massive bleeding | Packs and times not tracked | Harm from delay | High | Medium | None | Shared board, stamps, running totals | TEST-BB-318 | Low | Implemented |
+| RISK-BB-531 | Issue | Wrong unit issued | Checks skipped for speed | Hemolytic reaction | High | Low | None | Same gate per unit; per-unit scan and appearance; identifiers typed, not copied | TEST-BB-319 | Low | Implemented |
+| RISK-BB-532 | Issue | Blood not ready for collection | Request lost | Delayed transfusion | Medium | Medium | None | Queue, late alert, dashboard count | TEST-BB-320 | Low | Implemented |
+| RISK-BB-533 | Issue | Blood stored out of temperature | Cooler kept past validated time | Bacterial growth or hemolysis | High | Medium | None | Due time, critical alert, temperature check on return | TEST-BB-321 | Low | Implemented |
+| RISK-BB-534 | Transfusion | Reaction not recognized | User expects the system to detect it | Harm from delay | High | Low | None | Page states that readings are not judged; change shown as arithmetic only | TEST-BB-322 | Low | Implemented |
+| RISK-BB-535 | Inventory | Antigen-positive unit selected | Untyped unit taken as negative | Hemolytic reaction | High | Low | None | Untyped shown only on request with a caution; allocation and issue checks repeat | TEST-BB-323 | Low | Implemented |
+| RISK-BB-536 | Inventory | Lost or wrongly stored unit | Not noticed | Unsuitable unit used | Medium | Medium | None | Differences listed; comment required to close | TEST-BB-324 | Low | Implemented |
+| RISK-BB-537 | Inventory | Recalled unit left in stock | Line skipped | Unsafe unit transfused | High | Low | None | Unreadable lines listed and must be fixed; result per donation | TEST-BB-325 | Low | Implemented |
+| RISK-BB-538 | Inventory | Stock too low | Suggestion trusted without review | Delayed transfusion | Medium | Low | None | Busiest day shown; nothing saved until accepted | TEST-BB-326 | Low | Implemented |
+| RISK-BB-539 | Inventory | Recalled or expired lot given | Lot not traceable | Harm to patient | High | Low | None | Expired and held lots blocked; trace by lot | TEST-BB-327 | Low | Implemented |
 
 Citations are validation evidence, not certification.

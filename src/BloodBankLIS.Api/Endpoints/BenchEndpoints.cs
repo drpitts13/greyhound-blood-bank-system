@@ -149,13 +149,13 @@ public static class BenchEndpoints
 
     public sealed record StorageSearchRequest(string? Query, bool DiscardDueOnly);
 
-    private static async Task<BatchItemResult> RunAsync(IServiceScopeFactory scopes, long id, Func<IServiceProvider, Task<BatchItemResult>> work)
+    internal static async Task<BatchItemResult> RunAsync(IServiceScopeFactory scopes, long id, Func<IServiceProvider, Task<BatchItemResult>> work)
     {
         await using var scope = scopes.CreateAsyncScope();
         return await work(scope.ServiceProvider);
     }
 
-    private static BatchItemResult ToItem<T>(long id, EvaluationResult<T> result, string success)
+    internal static BatchItemResult ToItem<T>(long id, EvaluationResult<T> result, string success)
     {
         if (result.Succeeded)
         {

@@ -156,6 +156,34 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
     public DbSet<CriticalResultNotice> CriticalResultNotices => Set<CriticalResultNotice>();
     public DbSet<OrderSet> OrderSets => Set<OrderSet>();
     public DbSet<SurgicalCase> SurgicalCases => Set<SurgicalCase>();
+
+    public DbSet<MtpPackDefinition> MtpPackDefinitions => Set<MtpPackDefinition>();
+
+    public DbSet<MassiveTransfusionEvent> MassiveTransfusionEvents => Set<MassiveTransfusionEvent>();
+
+    public DbSet<MtpRound> MtpRounds => Set<MtpRound>();
+
+    public DbSet<BloodPickupRequest> BloodPickupRequests => Set<BloodPickupRequest>();
+
+    public DbSet<TransportCooler> TransportCoolers => Set<TransportCooler>();
+
+    public DbSet<CoolerTrip> CoolerTrips => Set<CoolerTrip>();
+
+    public DbSet<TransfusionVital> TransfusionVitals => Set<TransfusionVital>();
+
+    public DbSet<InventoryCount> InventoryCounts => Set<InventoryCount>();
+
+    public DbSet<InventoryCountScan> InventoryCountScans => Set<InventoryCountScan>();
+
+    public DbSet<InventoryCountLine> InventoryCountLines => Set<InventoryCountLine>();
+
+    public DbSet<DerivativeProduct> DerivativeProducts => Set<DerivativeProduct>();
+
+    public DbSet<DerivativeLot> DerivativeLots => Set<DerivativeLot>();
+
+    public DbSet<DerivativeMove> DerivativeMoves => Set<DerivativeMove>();
+
+    public DbSet<DerivativeDispense> DerivativeDispenses => Set<DerivativeDispense>();
     public DbSet<DatabaseBackup> DatabaseBackups => Set<DatabaseBackup>();
     public DbSet<SupplierOrder> SupplierOrders => Set<SupplierOrder>();
     public DbSet<SupplierOrderLine> SupplierOrderLines => Set<SupplierOrderLine>();

@@ -326,5 +326,15 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-315 | Integration | `BenchWorkflowTests.Assignment_ATechClaimsForThemselfButCannotTakeOrAssign`; `BenchWorksheetRendererTests.ToPdf_FitsShortAndLongWorksheets` | URS-BB-425 / FRS-BB-460 / RISK-BB-527 |
 | TEST-BB-316 | Integration | `BenchWorkflowTests.OrderSet_ListsWhatCanNoLongerBeOrdered` | URS-BB-426 / FRS-BB-461 / RISK-BB-528 |
 | TEST-BB-317 | Domain/Integration | `BenchWorkflowTests.Surgery_BecomesReadyWhenSpecimenScreenAndUnitsAreInPlace`; `BenchWorkflowTests.Merge_MovesBenchRecordsAndUnmergeCanPutThemBack`; `BenchRuleTests.Surgery_IsReadyOnlyWithSpecimenScreenAndUnits` | URS-BB-427 / FRS-BB-462 / RISK-BB-529 |
+| TEST-BB-318 | Integration | `OperationsWorkflowTests.Mtp_ShipsNoPacksAndCountsOnlyWhatWasIssuedDuringTheEvent`; `OperationsWorkflowTests.Mtp_KeepsPackContentsAsRequestedAndNeedsThemClosedBeforeEnding` | URS-BB-428 / FRS-BB-463 / RISK-BB-530 |
+| TEST-BB-319 | Integration | `Phase4IssuingTests.Issue_WithoutCrossmatch_OnRequiredProduct_IsHardStopped`; `Phase4IssuingTests.Issue_MismatchedPatientIdentifiers_IsHardStopped` | URS-BB-429 / FRS-BB-464 / RISK-BB-531 |
+| TEST-BB-320 | Integration | `OperationsWorkflowTests.Pickup_PutsRushFirstMarksLateAndNeedsACollector` | URS-BB-430 / FRS-BB-465 / RISK-BB-532 |
+| TEST-BB-321 | Domain/Integration | `OperationsWorkflowTests.Cooler_ShowsItsOwnContentsAndStartsEmptyAfterAReturn`; `OperationsRuleTests.Cooler_CannotLeaveWhenOutRetiredOrPastValidation` | URS-BB-431 / FRS-BB-466 / RISK-BB-533 |
+| TEST-BB-322 | Domain/Integration | `OperationsWorkflowTests.Vitals_ShowChangeFromTheBeforeReadingAndKeepARemovedOne`; `OperationsRuleTests.Vitals_RefuseOnlyTypingMistakes` | URS-BB-432 / FRS-BB-467 / RISK-BB-534 |
+| TEST-BB-323 | Domain/Integration | `OperationsWorkflowTests.Find_LeavesOutPositiveAndUntypedUnitsUnlessAsked`; `OperationsWorkflowTests.Find_ForAPatientLeavesOutIncompatibleUnitsAndPutsTheirOwnTypeFirst`; `OperationsRuleTests.Suggestions_PutCautionsLastThenOwnTypeThenEarliestExpiry` | URS-BB-433 / FRS-BB-468 / RISK-BB-535 |
+| TEST-BB-324 | Domain/Integration | `OperationsWorkflowTests.Count_ReportsDifferencesAndKeepsThemAfterTheUnitMoves`; `OperationsRuleTests.Count_ComparesTheScanWithTheRecord`; `OperationsRuleTests.Count_FlagsAScanWithNoUnit` | URS-BB-434 / FRS-BB-469 / RISK-BB-536 |
+| TEST-BB-325 | Domain/Integration | `OperationsRuleTests.DonationList_ReadsTheFirstColumnAndReportsTheRest`; `ComplianceWorkflowTests.RecallByDin_RecallsNonTransfusedAndListsRecipients` | URS-BB-435 / FRS-BB-470 / RISK-BB-537 |
+| TEST-BB-326 | Domain/Integration | `OperationsWorkflowTests.Forecast_IgnoresReturnedUnitsAndUsesTheFacilitySettings`; `OperationsRuleTests.ParForecast_RoundsUp` | URS-BB-436 / FRS-BB-471 / RISK-BB-538 |
+| TEST-BB-327 | Domain/Integration | `OperationsWorkflowTests.Derivative_TracesALotToItsPatientAndKeepsEveryStockChange`; `OperationsRuleTests.Derivative_BlocksExpiredHeldAndShortLots` | URS-BB-437 / FRS-BB-472 / RISK-BB-539 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

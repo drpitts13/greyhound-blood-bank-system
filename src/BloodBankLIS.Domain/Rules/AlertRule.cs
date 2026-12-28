@@ -34,9 +34,12 @@ public static class AlertRule
     public const string TestOverdue = "test-overdue";
     public const string CriticalResult = "critical-result";
     public const string SendOutOverdue = "send-out-overdue";
+    public const string CoolerOverdue = "cooler-overdue";
+    public const string PickupLate = "pickup-late";
+    public const string DerivativeLow = "derivative-low";
 
     /// <summary>Sources the scan keeps in step with the current condition.</summary>
-    public static readonly IReadOnlyList<string> ConditionSources = [ParShortage, NearExpiry, ReagentQc, BackupOverdue, TestOverdue, CriticalResult, SendOutOverdue];
+    public static readonly IReadOnlyList<string> ConditionSources = [ParShortage, NearExpiry, ReagentQc, BackupOverdue, TestOverdue, CriticalResult, SendOutOverdue, CoolerOverdue, PickupLate, DerivativeLow];
 
     /// <summary>Still active: the condition has not cleared. An acknowledged alert can still be active.</summary>
     public static bool IsActive(Alert alert) => alert.ResolvedUtc is null;

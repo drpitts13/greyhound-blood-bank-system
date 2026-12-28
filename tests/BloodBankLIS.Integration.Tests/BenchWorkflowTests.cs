@@ -359,7 +359,8 @@ public class BenchWorkflowTests : IClassFixture<SqliteContextFactory>
         var surgery = new SurgicalCase { PatientId = from.Patient.Id, ProcedureName = "x", ScheduledUtc = Now };
         c.AddRange(titer, surgery);
         await c.SaveChangesAsync();
-        var tables = new PatientLinkedTables(Repo<AntibodyTiter>(c), Repo<ReferenceSendOut>(c), Repo<CriticalResultNotice>(c), Repo<SurgicalCase>(c));
+        var tables = new PatientLinkedTables(Repo<AntibodyTiter>(c), Repo<ReferenceSendOut>(c), Repo<CriticalResultNotice>(c), Repo<SurgicalCase>(c),
+            Repo<MassiveTransfusionEvent>(c), Repo<BloodPickupRequest>(c), Repo<TransfusionVital>(c), Repo<DerivativeDispense>(c));
 
         var moved = await tables.MoveAllAsync(from.Patient.Id, to.Patient.Id, default);
         await c.SaveChangesAsync();

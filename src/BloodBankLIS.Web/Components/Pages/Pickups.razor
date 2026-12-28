@@ -1,0 +1,152 @@
+@page "/pickups"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Blood pickups &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<div class="flex-between" style="margin-bottom:1rem;">
+    <h1>Blood pickups</h1>
+    <div class="flex gap">
+        <LiveRefresh OnRefresh="LoadAsync" Seconds="30" />
+        @if (CanAsk && !_adding) { <button type="button" class="btn btn-primary" @onclick="BeginAdd">New request</button> }
+    </div>
+</div>
+<p class="muted">A request tells the blood bank that someone is coming. It does not reserve or issue a unit.</p>
+<Outcome Value="_fb" />
+@if (_adding)
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>New request</h2>
+        <div class="form-row">
+            <div class="field"><label>MRN</label><input class="mono" @bind="_mrn" @bind:event="oninput" placeholder="Scan or type" /></div>
+            <div class="field"><label>Requested by</label><input @bind="_by" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label>Deliver to</label><input @bind="_to" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label>Product</label>
+                <select @bind="_productId"><option value="">Any</option>@foreach (var p in _products) { <option value="@p.Id">@p.ChoiceLabel</option> }</select>
+            </div>
+            <div class="field"><label>Units</label><input type="number" min="1" max="100" @bind="_quantity" /></div>
+        </div>
+        <div class="form-row">
+            <div class="field"><label>Priority</label><select @bind="_priority"><option value="@OrderPriority.Routine">Routine</option><option value="@OrderPriority.Urgent">Urgent</option><option value="@OrderPriority.Stat">STAT</option></select></div>
+            <div class="field"><label>Needed by (UTC, optional)</label><input type="datetime-local" @bind="_needed" /></div>
+            <div class="field" style="flex:2;"><label>Note (optional)</label><input @bind="_comment" maxlength="500" /></div>
+        </div>
+        <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_mrn) || string.IsNullOrWhiteSpace(_by) || string.IsNullOrWhiteSpace(_to))" @onclick="AddAsync">Save</button>
+        <button type="button" class="btn btn-secondary" @onclick="() => _adding = false">Cancel</button>
+    </div>
+}
+<div class="flex gap" style="margin-bottom:1rem;">
+    <button type="button" class="btn @(_closed ? "btn-secondary" : "btn-primary")" @onclick="() => ShowAsync(false)">Open</button>
+    <button type="button" class="btn @(_closed ? "btn-primary" : "btn-secondary")" @onclick="() => ShowAsync(true)">Closed</button>
+</div>
+<div class="bb-card">
+    @if (_rows is null) { <div class="loading">Loading...</div> }
+    else if (_rows.Count == 0) { <p class="muted">@(_closed ? "Nothing closed yet." : "No one is waiting for blood.")</p> }
+    else
+    {
+        <table class="bb">
+            <thead><tr><th>Patient</th><th>Wants</th><th>Deliver to</th><th>Asked (UTC)</th><th>Needed by (UTC)</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var r in _rows)
+                {
+                    <tr @key="r.Id" class="@(r.IsLate ? "row-urgent" : null)">
+                        <td><a href="/patients/@r.PatientId?tab=products">@r.PatientName</a><span class="sub mono">@r.Mrn</span></td>
+                        <td>@r.Quantity &times; @(r.ProductName ?? "any product")<span class="sub">@(r.UnitsReserved == 0 ? "None reserved" : $"{r.UnitsReserved} reserved for this patient")</span></td>
+                        <td>@r.Destination<span class="sub">@r.RequestedBy</span></td>
+                        <td class="nowrap">@UtcForm.Text(r.RequestedUtc) @if (r.Priority != OrderPriority.Routine) { <span class="badge badge-red">@(r.Priority == OrderPriority.Stat ? "STAT" : r.Priority)</span> }<span class="sub">@r.Comment</span></td>
+                        <td class="nowrap">@(r.NeededByUtc is DateTime n ? UtcForm.Text(n) : "—") @if (r.IsLate) { <span class="badge badge-red">Late</span> }</td>
+                        <td>
+                            @switch (r.Status)
+                            {
+                                case PickupStatus.Waiting: <span class="badge badge-amber">Waiting</span> break;
+                                case PickupStatus.Ready: <span class="badge badge-green">Ready</span><span class="sub">@r.ReadyUtc?.ToString("HH:mm") UTC @r.ReadyBy</span> break;
+                                case PickupStatus.PickedUp: <span>Collected by @r.PickedUpBy</span><span class="sub">@r.PickedUpUtc?.ToString("yyyy-MM-dd HH:mm") UTC</span> break;
+                                default: <span>Cancelled: @r.CancelReason</span> break;
+                            }
+                        </td>
+                        <td class="right nowrap">
+                            @if (!_closed && CanMove)
+                            {
+                                <a class="btn btn-ghost btn-sm" href="/issuing/several?mrn=@Uri.EscapeDataString(r.Mrn)">Issue</a>
+                                @if (r.Status == PickupStatus.Waiting) { <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => MoveAsync(r.Id, PickupStatus.Ready, null)">Ready</button> }
+                                <button type="button" class="btn btn-primary btn-sm" @onclick="() => Ask(r.Id, PickupStatus.PickedUp)">Collected</button>
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Ask(r.Id, PickupStatus.Cancelled)">Cancel</button>
+                            }
+                        </td>
+                    </tr>
+                    @if (_askId == r.Id)
+                    {
+                        <tr data-scroll-on-show><td colspan="7">
+                            <div class="field"><label>@(_askStatus == PickupStatus.PickedUp ? "Who collected it?" : "Why is it cancelled?")</label><input @bind="_text" @bind:event="oninput" maxlength="200" /></div>
+                            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_text))" @onclick="() => MoveAsync(r.Id, _askStatus, _text)">Save</button>
+                            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _askId = null">Close</button>
+                        </td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private List<PickupDto>? _rows;
+    private List<ProductTypeDto> _products = [];
+    private bool _closed, _adding, _busy;
+    private string _mrn = string.Empty, _by = string.Empty, _to = string.Empty, _text = string.Empty;
+    private string? _comment;
+    private long? _productId, _askId;
+    private int _quantity = 1;
+    private OrderPriority _priority;
+    private PickupStatus _askStatus;
+    private DateTime? _needed;
+    private Feedback? _fb;
+
+    private bool CanAsk => Session.HasAny(PermissionCodes.IssueCreate, PermissionCodes.TransfusionDocument, PermissionCodes.PatientWrite);
+    private bool CanMove => Session.Has(PermissionCodes.IssueCreate);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var products = await Api.GetProductTypesAsync();
+        if (products.Succeeded) _products = products.Value!;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetPickupsAsync(_closed);
+        if (r.Succeeded) _rows = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private Task ShowAsync(bool closed)
+    {
+        (_closed, _rows, _askId) = (closed, null, null);
+        return LoadAsync();
+    }
+
+    private void BeginAdd() => (_adding, _mrn, _productId, _quantity, _priority, _needed, _comment, _fb) = (true, string.Empty, null, 1, OrderPriority.Routine, null, null, null);
+
+    private void Ask(long id, PickupStatus status) => (_askId, _askStatus, _text, _fb) = (id, status, string.Empty, null);
+
+    private async Task AddAsync()
+    {
+        _busy = true;
+        var r = await Api.CreatePickupAsync(new(_mrn, _by, _to, _productId, _quantity, _priority, UtcForm.ToUtc(_needed), _comment));
+        _busy = false;
+        _fb = r.ToFeedback("Request saved.");
+        if (!r.Succeeded) return;
+        _adding = false;
+        await ShowAsync(false);
+    }
+
+    private async Task MoveAsync(long id, PickupStatus status, string? text)
+    {
+        _busy = true;
+        var r = await Api.MovePickupAsync(id, status, text);
+        _busy = false;
+        _fb = r.ToFeedback("Saved.");
+        if (!r.Succeeded) return;
+        _askId = null;
+        await LoadAsync();
+    }
+}

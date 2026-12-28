@@ -1584,7 +1584,7 @@ public sealed class IssuingService
         return byProduct;
     }
 
-    private static SpecialTransfusionRequirementRule.RequirementRef ToRequirementRef(
+    internal static SpecialTransfusionRequirementRule.RequirementRef ToRequirementRef(
         SpecialTransfusionRequirement row,
         IReadOnlyDictionary<long, SpecialRequirementDefinition> definitions)
     {

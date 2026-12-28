@@ -653,12 +653,19 @@
     }
     else
     {
+        <Outcome Value="_batchFb" />
+        @if (_picked.Count > 0)
+        {
+            <InventoryBatchPanel UnitIds="_picked.ToList()" Numbers="_units.ToDictionary(u => u.Id, u => u.UnitNumber)" Locations="_locations" OnDone="BatchDoneAsync" />
+        }
+        <div style="overflow-x:auto;">
         <table class="bb">
-            <thead><tr><th>Unit #</th><th>Product</th><th>Name</th><th>ABO/Rh</th><th>Expires</th><th>Status</th><th>Location</th><th></th></tr></thead>
+            <thead><tr>@if (CanBatch) { <th><input type="checkbox" aria-label="Select every unit shown" checked="@(_picked.Count == _units.Count)" @onchange="e => PickAll((bool)(e.Value ?? false))" /></th> }<th>Unit #</th><th>Product</th><th>Name</th><th>ABO/Rh</th><th>Expires</th><th>Status</th><th>Location</th><th></th></tr></thead>
             <tbody>
                 @foreach (var u in _units)
                 {
-                    <tr>
+                    <tr @key="u.Id">
+                        @if (CanBatch) { <td><input type="checkbox" aria-label="@($"Select {u.UnitNumber}")" checked="@_picked.Contains(u.Id)" @onchange="e => Pick(u.Id, (bool)(e.Value ?? false))" /></td> }
                         <td><UnitLink Id="u.Id" Number="@u.UnitNumber" /></td>
                         <td class="mono">@ProductCode(u)</td>
                         <td>@ProductName(u.ProductTypeId)</td>
@@ -686,6 +693,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 }
@@ -714,6 +722,32 @@
     private long? _searchProductTypeId;
     private RhType? _searchRh;
     private long? _searchLocationId;
+    private readonly HashSet<long> _picked = [];
+    private Feedback? _batchFb;
+
+    private bool CanBatch => Session.HasAny(PermissionCodes.InventoryTransfer, PermissionCodes.InventoryRelease, PermissionCodes.InventoryDiscard);
+
+    private void Pick(long id, bool on)
+    {
+        _batchFb = null;
+        if (on) _picked.Add(id);
+        else _picked.Remove(id);
+    }
+
+    private void PickAll(bool on)
+    {
+        _picked.Clear();
+        if (on) _picked.UnionWith(_units.Select(u => u.Id));
+    }
+
+    // Units that were not changed stay ticked, so the reason can be fixed and tried again.
+    private async Task BatchDoneAsync(IReadOnlyList<long> done)
+    {
+        _picked.ExceptWith(done);
+        // The panel closes when nothing is left to fix, so the result is shown above the list.
+        _batchFb = _picked.Count == 0 ? Feedback.Succeed($"{done.Count} units done.") : null;
+        await SearchAsync();
+    }
 
     private Dictionary<string, string?> CurrentFilter() => new()
     {
@@ -910,7 +944,11 @@
             ExcludeIssuedAndTransfused: !_showIssuedTransfused && _searchStatus is null);
         var r = await Api.SearchUnitsAsync(criteria);
         _loading = false;
-        if (r.Succeeded) _units = r.Value!;
+        if (r.Succeeded)
+        {
+            _units = r.Value!;
+            _picked.IntersectWith(_units.Select(u => u.Id));
+        }
         else _topFb = r.ToFeedback();
     }
 

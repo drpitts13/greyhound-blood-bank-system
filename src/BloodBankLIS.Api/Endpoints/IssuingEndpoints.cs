@@ -173,7 +173,7 @@ public static class IssuingEndpoints
         return EvaluationResult<Return>.Ok(result.Value, new RuleEvaluation(messages));
     }
 
-    private static bool IsOverrideAttempt(IssueUnitRequest request) =>
+    internal static bool IsOverrideAttempt(IssueUnitRequest request) =>
         !string.IsNullOrWhiteSpace(request.OverrideReason)
         || !string.IsNullOrWhiteSpace(request.AuthorizedBy)
         || request.IssueType == Domain.Enums.IssueType.EmergencyRelease

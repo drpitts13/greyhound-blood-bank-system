@@ -57,3 +57,13 @@ You still need a current specimen for the patient, an in-date unit, acceptable a
 ## What the gate will not do
 
 The gate will not issue the losing chart of a merged patient, a unit allocated to someone else, an autologous or directed unit to the wrong patient, a unit that fails appearance, or a unit that does not meet an enforced special requirement. Fix the record or choose another unit. See [Safety checks](safety) for the list you will see most often.
+
+## Vital signs
+
+The Document transfusion board has **Vital signs**. Record readings before, during, and after. Later readings show the change in temperature from the last one before the transfusion. Remove a wrong reading with a reason. It stays visible.
+
+The system does not judge a reading or detect a reaction. If you suspect one, follow your procedure and tick **Reaction suspected**.
+
+## Several units
+
+**Issue Several** in the menu issues units reserved for one patient together. See [Issue several units](issue-several).

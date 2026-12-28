@@ -1,0 +1,14 @@
+@inject BloodBankApiClient Api
+
+@* Suggestions for a cooler field that has list="cooler-codes". Any other text is still accepted. *@
+<datalist id="cooler-codes">@foreach (var c in _codes) { <option value="@c"></option> }</datalist>
+
+@code {
+    private List<string> _codes = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r = await Api.GetCoolersAsync();
+        if (r.Succeeded) _codes = r.Value!.Where(c => c.IsActive).Select(c => c.Code).ToList();
+    }
+}

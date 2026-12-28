@@ -84,6 +84,8 @@
     </div>
 }
 
+<ParForecastCard OnUse="UseForecastAsync" />
+
 @code {
     private List<StockParBoardRowDto> _rows = new();
 
@@ -120,6 +122,12 @@
         _productId = row.ProductTypeId;
         _abo = row.Abo?.ToString() ?? string.Empty;
         _minimum = row.MinimumAvailable;
+        await Js.ScrollIntoViewAsync("stock-par-form");
+    }
+
+    private async Task UseForecastAsync(ParForecastRowDto row)
+    {
+        (_productId, _abo, _minimum) = (row.ProductTypeId, row.Abo.ToString(), row.SuggestedPar);
         await Js.ScrollIntoViewAsync("stock-par-form");
     }
 

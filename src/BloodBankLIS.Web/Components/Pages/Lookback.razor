@@ -70,9 +70,14 @@ else
     <div class="flex gap" style="margin-bottom:1rem;">
         <button class="@ModeClass(LookbackMode.Din)" @onclick="() => SwitchMode(LookbackMode.Din)">DIN lookback</button>
         <button class="@ModeClass(LookbackMode.Recipient)" @onclick="() => SwitchMode(LookbackMode.Recipient)">Recipient traceback</button>
+        <button class="@ModeClass(LookbackMode.List)" @onclick="() => SwitchMode(LookbackMode.List)">Supplier list</button>
     </div>
 
-    @if (_mode == LookbackMode.Din)
+    @if (_mode == LookbackMode.List)
+    {
+        <DonationListPanel OnOpen="SearchDinFromTrace" OnRecalled="LoadOpenNotificationsAsync" />
+    }
+    else if (_mode == LookbackMode.Din)
     {
         <div class="bb-card">
             <Outcome Value="_fb" />
@@ -365,7 +370,7 @@ else
 }
 
 @code {
-    private enum LookbackMode { Din, Recipient }
+    private enum LookbackMode { Din, Recipient, List }
 
     [SupplyParameterFromQuery]
     public string? Mrn { get; set; }

@@ -22,6 +22,13 @@ public static class AppBreadcrumbTrail
         ["instruments"] = "Instrument Interfaces",
         ["audit"] = "Audit Trail",
         ["downtime"] = "Downtime Snapshot",
+        ["mtp"] = "Massive Transfusion",
+        ["pickups"] = "Blood Pickups",
+        ["issuing/several"] = "Issue Several",
+        ["inventory/find"] = "Find Units",
+        ["inventory/counts"] = "Stock Counts",
+        ["inventory/par"] = "Stock Par",
+        ["inventory/orders"] = "Supplier Orders",
         ["admin"] = "Administration"
     };
 
@@ -36,6 +43,7 @@ public static class AppBreadcrumbTrail
         ["phases"] = "Phases",
         ["product-billing"] = "Product Billing",
         ["products"] = "Products",
+        ["mtp-packs"] = "Massive Transfusion Packs",
         ["providers"] = "Providers",
         ["special-requirements"] = "Special Requirements",
         ["specimen-types"] = "Specimen Types",
@@ -146,6 +154,10 @@ public static class AppBreadcrumbTrail
             {
                 crumbs.Add(new("Modify Products", null));
             }
+            else if (parts.Length == 2 && Exact.TryGetValue(path, out var stockPage))
+            {
+                crumbs.Add(new(stockPage, null));
+            }
             else if (parts.Length >= 2 && parts[1].Equals("units", StringComparison.OrdinalIgnoreCase))
             {
                 crumbs.Add(new("Unit", null));
@@ -184,6 +196,12 @@ public static class AppBreadcrumbTrail
             }
 
             crumbs.Add(new(exact, parts.Length > 1 ? $"/{parts[0]}" : null));
+            if (parts.Length == 2 && Exact.TryGetValue(path, out var childPage))
+            {
+                crumbs.Add(new(childPage, null));
+                return Finalize(crumbs);
+            }
+
             if (parts[0].Equals("instruments", StringComparison.OrdinalIgnoreCase)
                 && parts.Length >= 2 && parts[1].Equals("simulator", StringComparison.OrdinalIgnoreCase))
             {

@@ -431,3 +431,13 @@
 | FRS-BB-460 | PDF with blank boxes per reaction; claim, assign, and release tests | URS-BB-425 | `BenchAssignmentService` | TEST-BB-315 |
 | FRS-BB-461 | Set fills the order form; order checks unchanged; inactive codes are named | URS-BB-426 | `OrderSetService` | TEST-BB-316 |
 | FRS-BB-462 | Case shows ready only with specimen, screen, and units; issue checks unchanged | URS-BB-427 | `SurgicalCaseService` | TEST-BB-317 |
+| FRS-BB-463 | Board shows elapsed time, numbered packs with times, and units issued since the start; pack contents are facility-entered | URS-BB-428 | `MassiveTransfusionService` | TEST-BB-318 |
+| FRS-BB-464 | Each unit runs the full issue gate alone; emergency, massive transfusion, and override issues are refused in a batch | URS-BB-429 | `IssuingService` | TEST-BB-319 |
+| FRS-BB-465 | Requests show rush first, late flag, reserved units, and who collected | URS-BB-430 | `PickupRequestService` | TEST-BB-320 |
+| FRS-BB-466 | Due time from facility-validated hours; contents from issues; overdue alert; expired validation blocks sending | URS-BB-431 | `CoolerService` | TEST-BB-321 |
+| FRS-BB-467 | Structured readings before, during, and after; only impossible values are refused; void keeps the row | URS-BB-432 | `TransfusionVitalsService` | TEST-BB-322 |
+| FRS-BB-468 | Positive units excluded, untyped units flagged, hard stops excluded, order is caution, own type, expiry; no score | URS-BB-433 | `UnitFinderService` | TEST-BB-323 |
+| FRS-BB-469 | Count compares scans with the record and keeps the result; it changes no unit | URS-BB-434 | `InventoryCountService` | TEST-BB-324 |
+| FRS-BB-470 | Each unit or donation runs its normal action alone; unreadable lines stop a recall | URS-BB-435 | `DonationListService` | TEST-BB-325 |
+| FRS-BB-471 | Average daily use times days of stock, rounded up; a person must accept | URS-BB-436 | `ParForecastService` | TEST-BB-326 |
+| FRS-BB-472 | Lot stock with every change, two-identifier dispense, hold, expiry block, and lot-to-patient trace | URS-BB-437 | `DerivativeService` | TEST-BB-327 |

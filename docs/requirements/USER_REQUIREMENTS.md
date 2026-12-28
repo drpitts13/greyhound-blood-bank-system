@@ -433,3 +433,13 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-425 | Print bench worksheets and share out the worklist | P7 | FRS-BB-460 |
 | URS-BB-426 | Fill in an order from a set | P7 | FRS-BB-461 |
 | URS-BB-427 | Plan blood for scheduled surgery | P7 | FRS-BB-462 |
+| URS-BB-428 | Follow a massive transfusion event | P7 | FRS-BB-463 |
+| URS-BB-429 | Issue several units for one patient | P7 | FRS-BB-464 |
+| URS-BB-430 | Queue blood pickup requests | P7 | FRS-BB-465 |
+| URS-BB-431 | Track transport coolers | P7 | FRS-BB-466 |
+| URS-BB-432 | Record transfusion vital signs | P7 | FRS-BB-467 |
+| URS-BB-433 | Find units by antigen typing and list compatible units with reasons | P7 | FRS-BB-468 |
+| URS-BB-434 | Count stock by scanning | P7 | FRS-BB-469 |
+| URS-BB-435 | Act on several units and recall a supplier list | P7 | FRS-BB-470 |
+| URS-BB-436 | Suggest par levels from use | P7 | FRS-BB-471 |
+| URS-BB-437 | Keep derivatives by lot and quantity | P7 | FRS-BB-472 |

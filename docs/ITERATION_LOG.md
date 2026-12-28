@@ -7271,3 +7271,12 @@ First batch from `docs/IMPROVEMENT_BACKLOG.md`.
 ## Iteration 265 (2026-12-27) - Improvement backlog 15-25: bench work
 
 Added batch entry and verification, titers, reference send-outs, specimen storage, turnaround targets, critical result calls, bench worksheets, order sets, surgery schedule, and worklist claims. Also fixed: verifying a result on its own did not update its order line, and the SQLite-to-SQL Server copy listed two patient tables before Patients.
+
+## Iteration 266 (2026-12-27) - Improvement backlog 26-37: transfusion and inventory operations
+
+- Massive transfusion board with facility-entered packs, pickup queue, cooler tracking, and structured vital signs.
+- Issue several units for one patient. Every unit runs the full issue gate; signed issues stay one at a time.
+- Unit finder by antigen typing and attribute. For a patient it lists compatible units with reasons and no score.
+- Stock counts by scanning, batch move, quarantine, and discard, recall from a pasted list, par suggestions, and derivatives by lot.
+- Migration `TransfusionAndInventoryOperations` (14 tables). New alerts: late cooler, late pickup, low derivative stock.
+- OCD-046 awaits facility confirmation.

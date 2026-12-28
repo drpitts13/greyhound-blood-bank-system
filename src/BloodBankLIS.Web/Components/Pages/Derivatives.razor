@@ -1,0 +1,231 @@
+@page "/derivatives"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Derivatives &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<div class="flex-between" style="margin-bottom:1rem;">
+    <h1>Derivatives</h1>
+    <div class="flex gap">
+        @if (Session.Has(PermissionCodes.InventoryReceive)) { <button type="button" class="btn btn-primary" @onclick='() => Begin("receive")'>Receive a lot</button> }
+        @if (Session.Has(PermissionCodes.AdminProductsManage)) { <button type="button" class="btn btn-secondary" @onclick="() => EditProduct(null)">Add a product</button> }
+    </div>
+</div>
+<p class="muted">Products kept by lot and quantity, such as albumin or a factor concentrate. The system does not check a dose.</p>
+<Outcome Value="_fb" />
+@if (_form == "product")
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>@(_productId is null ? "Add a product" : "Edit product")</h2>
+        <div class="form-row">
+            <div class="field"><label>Code</label><input class="mono" @bind="_code" @bind:event="oninput" maxlength="50" /></div>
+            <div class="field" style="flex:2;"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label>One item is</label><input @bind="_each" @bind:event="oninput" maxlength="100" placeholder="For example, 250 mL vial" /></div>
+            <div class="field"><label>Low-stock mark (0 = none)</label><input type="number" min="0" @bind="_minimum" /></div>
+        </div>
+        <label class="checkbox-item"><input type="checkbox" @bind="_active" /> In use</label>
+        <div class="flex gap" style="margin-top:.75rem;">
+            <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_code) || string.IsNullOrWhiteSpace(_name) || string.IsNullOrWhiteSpace(_each))" @onclick="() => RunAsync(Api.SaveDerivativeProductAsync(_productId, new(_code, _name, _each, _minimum, _active)))">Save</button>
+            <button type="button" class="btn btn-secondary" @onclick="CloseForm">Cancel</button>
+        </div>
+    </div>
+}
+else if (_form == "receive")
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>Receive a lot</h2>
+        <div class="form-row">
+            <div class="field"><label>Product</label><select @bind="_receiveProductId"><option value="0">Choose</option>@foreach (var p in _rows.Where(p => p.IsActive)) { <option value="@p.Id">@p.Name (@p.UnitOfIssue)</option> }</select></div>
+            <div class="field"><label>Lot number</label><input class="mono" @bind="_lot" @bind:event="oninput" maxlength="50" /></div>
+            <div class="field"><label>Manufacturer (optional)</label><input @bind="_maker" maxlength="200" /></div>
+            <div class="field"><label>Expires</label><input type="date" @bind="_expires" /></div>
+            <div class="field"><label>How many</label><input type="number" min="1" @bind="_quantity" @bind:event="oninput" /></div>
+        </div>
+        <button type="button" class="btn btn-primary" disabled="@(_busy || _receiveProductId == 0 || string.IsNullOrWhiteSpace(_lot) || _expires is null || _quantity is null or < 1)" @onclick="() => RunAsync(Api.ReceiveDerivativeAsync(new(_receiveProductId, _lot, _maker, _expires!.Value, _quantity!.Value)))">Receive</button>
+        <button type="button" class="btn btn-secondary" @onclick="CloseForm">Cancel</button>
+    </div>
+}
+@if (_detail is not null)
+{
+    var lot = _detail.Lot;
+    <div class="bb-card" data-scroll-on-show>
+        <div class="flex-between"><h2>@_detail.ProductName, lot <span class="mono">@lot.LotNumber</span></h2><button type="button" class="btn btn-secondary btn-sm" @onclick="() => _detail = null">Close</button></div>
+        <p><strong>@lot.QuantityOnHand</strong> on hand (@_detail.UnitOfIssue) &middot; expires @lot.ExpiresOn.ToString("yyyy-MM-dd") @lot.Manufacturer @LotBadge(lot)</p>
+        <div class="flex gap" style="flex-wrap:wrap;">
+            @if (Session.Has(PermissionCodes.IssueCreate) && !lot.IsExpired && lot.HoldReason is null && lot.QuantityOnHand > 0) { <button type="button" class="btn btn-primary btn-sm" @onclick='() => Begin("dispense")'>Give out for a patient</button> }
+            @if (Session.Has(PermissionCodes.InventoryDiscard)) { <button type="button" class="btn btn-secondary btn-sm" @onclick='() => Begin("stock")'>Change stock</button> }
+            @if (Session.Has(PermissionCodes.InventoryRelease))
+            {
+                @if (lot.HoldReason is null) { <button type="button" class="btn btn-secondary btn-sm" @onclick='() => Begin("hold")'>Hold this lot</button> }
+                else { <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => RunAsync(Api.HoldDerivativeAsync(lot.Id, null))">Take off hold</button> }
+            }
+        </div>
+        @if (_form == "dispense")
+        {
+            <div class="form-row" style="margin-top:.75rem;">
+                <div class="field"><label>MRN</label><input class="mono" @bind="_mrn" @bind:event="oninput" /></div>
+                <div class="field"><label>Date of birth</label><input class="mono" @bind="_dob" @bind:event="oninput" placeholder="yyyy-MM-dd" /></div>
+                <div class="field"><label>How many</label><input type="number" min="1" @bind="_quantity" @bind:event="oninput" /></div>
+                <div class="field"><label>Given to (person or place)</label><input @bind="_to" @bind:event="oninput" maxlength="200" /></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _quantity is null or < 1 || string.IsNullOrWhiteSpace(_mrn) || string.IsNullOrWhiteSpace(_dob) || string.IsNullOrWhiteSpace(_to))" @onclick="() => RunAsync(Api.DispenseDerivativeAsync(new(lot.Id, _mrn, _dob, _quantity!.Value, _to)))">Give out</button>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="CloseForm">Cancel</button>
+        }
+        else if (_form == "stock")
+        {
+            <div class="form-row" style="margin-top:.75rem;">
+                <div class="field"><label>What happened</label><select @bind="_kind"><option value="@DerivativeMoveKind.SentToWard">Sent as ward stock</option><option value="@DerivativeMoveKind.Discarded">Discarded</option><option value="@DerivativeMoveKind.Corrected">Counted a different number</option></select></div>
+                <div class="field"><label>@(_kind == DerivativeMoveKind.Corrected ? "Number counted" : "How many")</label><input type="number" min="0" @bind="_quantity" @bind:event="oninput" /></div>
+                <div class="field" style="flex:2;"><label>Reason</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _quantity is null || string.IsNullOrWhiteSpace(_reason))" @onclick="() => RunAsync(Api.AdjustDerivativeAsync(lot.Id, new(_kind, _quantity!.Value, _reason)))">Save</button>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="CloseForm">Cancel</button>
+        }
+        else if (_form == "hold")
+        {
+            <div class="field" style="margin-top:.75rem;"><label>Why is it on hold?</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="() => RunAsync(Api.HoldDerivativeAsync(lot.Id, _reason))">Hold</button>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="CloseForm">Cancel</button>
+        }
+        <h3 style="margin-top:1rem;">Patients who got this lot</h3>
+        @if (_detail.Recipients.Count == 0) { <p class="muted">None.</p> }
+        else
+        {
+            <table class="bb">
+                <thead><tr><th>Patient</th><th>Given</th><th>Returned</th><th>To</th><th>When (UTC)</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in _detail.Recipients)
+                    {
+                        <tr @key="r.DispenseId">
+                            <td><a href="/patients/@r.PatientId">@r.PatientName</a><span class="sub mono">@r.Mrn</span></td><td>@r.Quantity</td><td>@r.QuantityReturned</td><td>@r.DispensedTo</td>
+                            <td class="nowrap">@UtcForm.Text(r.DispensedUtc)<span class="sub">@r.DispensedBy</span></td>
+                            <td class="right">@if (Session.Has(PermissionCodes.IssueReturn) && r.QuantityReturned < r.Quantity) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => BeginReturn(r.DispenseId)">Return</button> }</td>
+                        </tr>
+                        @if (_form == "return" && _returnId == r.DispenseId)
+                        {
+                            <tr><td colspan="6">
+                                <div class="form-row">
+                                    <div class="field"><label>How many came back</label><input type="number" min="1" @bind="_quantity" @bind:event="oninput" /></div>
+                                    <div class="field" style="flex:2;"><label>Why, and how it was stored</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _quantity is null or < 1 || string.IsNullOrWhiteSpace(_reason))" @onclick="() => RunAsync(Api.ReturnDerivativeAsync(r.DispenseId, new(_quantity!.Value, _reason)))">Put back in stock</button>
+                                <button type="button" class="btn btn-secondary btn-sm" @onclick="CloseForm">Cancel</button>
+                            </td></tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        }
+        <details class="bb-help"><summary>Every stock change</summary>
+            <table class="bb">
+                <thead><tr><th>When (UTC)</th><th>What</th><th>Change</th><th>Left</th><th>Reason</th></tr></thead>
+                <tbody>@foreach (var m in _detail.Moves) { <tr><td class="nowrap">@UtcForm.Text(m.MovedUtc)<span class="sub">@m.MovedBy</span></td><td>@(m.Kind == DerivativeMoveKind.SentToWard ? "Ward stock" : m.Kind)</td><td>@m.Change.ToString("+0;-0")</td><td>@m.QuantityAfter</td><td>@m.Reason</td></tr> }</tbody>
+            </table>
+        </details>
+    </div>
+}
+<div class="bb-card">
+    @if (_loading) { <div class="loading">Loading...</div> }
+    else if (_rows.Count == 0) { <p class="muted">No derivative products are set up.</p> }
+    else
+    {
+        <table class="bb">
+            <thead><tr><th>Product</th><th>Usable</th><th>Lots, first to expire first</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var p in _rows)
+                {
+                    <tr @key="p.Id" class="@(p.IsLow ? "row-urgent" : null)">
+                        <td>@p.Name @if (!p.IsActive) { <span class="badge badge-gray">Off</span> }<span class="sub"><span class="mono">@p.Code</span> &middot; @p.UnitOfIssue</span></td>
+                        <td><strong>@p.UsableOnHand</strong> @if (p.IsLow) { <span class="badge badge-red">Low, minimum @p.MinimumOnHand</span> }</td>
+                        <td>@foreach (var l in p.Lots) { <div><button type="button" class="btn btn-ghost btn-sm mono" @onclick="() => OpenLotAsync(l.Id)">@l.LotNumber</button> @l.QuantityOnHand, expires @l.ExpiresOn.ToString("yyyy-MM-dd") @LotBadge(l)</div> }</td>
+                        <td class="right">@if (Session.Has(PermissionCodes.AdminProductsManage)) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => EditProduct(p)">Edit</button> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+<div class="bb-card">
+    <h2>Trace a lot</h2>
+    <div class="form-row">
+        <div class="field"><label>Lot number</label><input class="mono" @bind="_find" @bind:event="oninput" /></div>
+        <div class="field"><label>&nbsp;</label><button type="button" class="btn btn-secondary" disabled="@(_busy || string.IsNullOrWhiteSpace(_find))" @onclick="FindAsync">Find</button></div>
+    </div>
+    @if (_found is not null)
+    {
+        @if (_found.Count == 0) { <p class="muted">No lot matches.</p> }
+        @foreach (var l in _found) { <div><button type="button" class="btn btn-ghost btn-sm mono" @onclick="() => OpenLotAsync(l.Id)">@l.LotNumber</button> @l.QuantityOnHand left, expires @l.ExpiresOn.ToString("yyyy-MM-dd")</div> }
+    }
+</div>
+
+@code {
+    private List<DerivativeProductDto> _rows = [];
+    private List<DerivativeLotDto>? _found;
+    private DerivativeLotDetailDto? _detail;
+    private bool _loading = true, _busy, _active;
+    private string _form = string.Empty, _code = string.Empty, _name = string.Empty, _each = string.Empty, _lot = string.Empty, _mrn = string.Empty, _dob = string.Empty, _to = string.Empty, _reason = string.Empty, _find = string.Empty;
+    private string? _maker;
+    private long? _productId;
+    private long _receiveProductId, _returnId;
+    private int _minimum;
+    private int? _quantity;
+    private DateOnly? _expires;
+    private DerivativeMoveKind _kind = DerivativeMoveKind.SentToWard;
+    private Feedback? _fb;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetDerivativesAsync(Session.Has(PermissionCodes.AdminProductsManage));
+        _loading = false;
+        if (r.Succeeded) _rows = r.Value!;
+        else _fb = r.ToFeedback();
+    }
+
+    private static RenderFragment LotBadge(DerivativeLotDto l) =>
+        @<text>@if (l.IsExpired) { <span class="badge badge-red">Expired</span> } @if (l.HoldReason is not null) { <span class="badge badge-amber">On hold: @l.HoldReason</span> }</text>;
+
+    private void Begin(string form)
+    {
+        (_form, _receiveProductId, _lot, _maker, _expires, _quantity, _fb) = (form, 0, string.Empty, null, null, null, null);
+        (_mrn, _dob, _to, _reason, _kind) = (string.Empty, string.Empty, string.Empty, string.Empty, DerivativeMoveKind.SentToWard);
+    }
+
+    private void BeginReturn(long id)
+    {
+        Begin("return");
+        _returnId = id;
+    }
+
+    private void CloseForm() => _form = string.Empty;
+
+    private void EditProduct(DerivativeProductDto? p) => (_form, _productId, _code, _name, _each, _minimum, _active, _fb) = ("product", p?.Id, p?.Code ?? string.Empty, p?.Name ?? string.Empty, p?.UnitOfIssue ?? string.Empty, p?.MinimumOnHand ?? 0, p?.IsActive ?? true, null);
+
+    private async Task OpenLotAsync(long id)
+    {
+        CloseForm();
+        var r = await Api.GetDerivativeLotAsync(id);
+        if (r.Succeeded) _detail = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private async Task FindAsync()
+    {
+        var r = await Api.FindDerivativeLotsAsync(_find);
+        if (r.Succeeded) _found = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private async Task RunAsync(Task<ApiResult<object>> call)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = r.ToFeedback("Saved.");
+        if (!r.Succeeded) return;
+        CloseForm();
+        await LoadAsync();
+        if (_detail is not null) await OpenLotAsync(_detail.Lot.Id);
+    }
+}

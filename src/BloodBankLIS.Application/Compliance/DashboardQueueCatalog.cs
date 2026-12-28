@@ -25,6 +25,9 @@ public static class DashboardQueueCatalog
     public const string TemperatureExcursions = "temp-excursions";
     public const string CriticalResults = "critical-results";
     public const string Surgery = "surgery";
+    public const string Pickups = "pickups";
+    public const string Coolers = "coolers";
+    public const string MassiveTransfusion = "mtp";
 
     public static IReadOnlyList<Card> Select(Func<string, bool> has)
     {
@@ -35,10 +38,13 @@ public static class DashboardQueueCatalog
             || has(PermissionCodes.IssueReturn)
             || has(PermissionCodes.TransfusionDocument);
 
+        Add(cards, canIssue, MassiveTransfusion, "Massive transfusions running", "/mtp");
         Add(cards, canIssue, Ready, "Ready to issue", "/issuing?desk=ready");
         Add(cards, canIssue, SecondAbo, "Second ABO/Rh", "/issuing?desk=second");
         Add(cards, canIssue, Retrospective, "Retrospective crossmatch", "/issuing?desk=retro");
         Add(cards, canIssue, InTransit, "In transit", "/issuing?desk=transit");
+        Add(cards, canIssue, Pickups, "Blood pickups waiting", "/pickups");
+        Add(cards, canIssue, Coolers, "Coolers out", "/coolers");
         Add(cards, canIssuedBoard, Outstanding, "Outstanding issued", "/issuing?desk=issued");
         Add(cards, canIssuedBoard, Disposition, "Final disposition", "/issuing?desk=disposition");
         Add(cards, has(PermissionCodes.ResultEnter), PendingTests, "Pending tests", "/test-worklist");
@@ -61,7 +67,7 @@ public static class DashboardQueueCatalog
 
     private static readonly Dictionary<string, string[]> LeadCards = new(StringComparer.Ordinal)
     {
-        [BenchView] = [CriticalResults, PendingSpecimens, PendingTests, Ready, SecondAbo, InTransit, Outstanding, Disposition],
+        [BenchView] = [MassiveTransfusion, CriticalResults, PendingSpecimens, PendingTests, Ready, SecondAbo, Pickups, InTransit, Coolers, Outstanding, Disposition],
         [SupervisorView] = [CriticalResults, Supervisor, Retrospective, Reactions, TemperatureExcursions, Disposition, SecondAbo, Handoff],
         [AdministratorView] = [Supervisor, TemperatureExcursions, Handoff]
     };

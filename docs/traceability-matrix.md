@@ -464,6 +464,16 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-425 / FRS-BB-460 | Testing: Print bench worksheets and share out the worklist | `BenchAssignmentService` | TEST-BB-315 | Integration | Items 22, 25 |
 | URS-BB-426 / FRS-BB-461 | Orders: Fill in an order from a set | `OrderSetService` | TEST-BB-316 | Integration | Item 23 |
 | URS-BB-427 / FRS-BB-462 | Compatibility: Plan blood for scheduled surgery | `SurgicalCaseService` | TEST-BB-317 | Domain/Integration | Item 24; OCD-044 |
+| URS-BB-428 / FRS-BB-463 | Issue: Follow a massive transfusion event | `MassiveTransfusionService` | TEST-BB-318 | Integration | Item 26 |
+| URS-BB-429 / FRS-BB-464 | Issue: Issue several units for one patient | `IssuingService` | TEST-BB-319 | Integration | Item 27 |
+| URS-BB-430 / FRS-BB-465 | Issue: Queue blood pickup requests | `PickupRequestService` | TEST-BB-320 | Integration | Item 28 |
+| URS-BB-431 / FRS-BB-466 | Issue: Track transport coolers | `CoolerService` | TEST-BB-321 | Domain/Integration | Item 29 |
+| URS-BB-432 / FRS-BB-467 | Transfusion: Record transfusion vital signs | `TransfusionVitalsService` | TEST-BB-322 | Domain/Integration | Item 30 |
+| URS-BB-433 / FRS-BB-468 | Inventory: Find units by antigen typing and list compatible units with reasons | `UnitFinderService` | TEST-BB-323 | Domain/Integration | Items 31, 35 |
+| URS-BB-434 / FRS-BB-469 | Inventory: Count stock by scanning | `InventoryCountService` | TEST-BB-324 | Domain/Integration | Item 32 |
+| URS-BB-435 / FRS-BB-470 | Inventory: Act on several units and recall a supplier list | `DonationListService` | TEST-BB-325 | Domain/Integration | Items 33, 34 |
+| URS-BB-436 / FRS-BB-471 | Inventory: Suggest par levels from use | `ParForecastService` | TEST-BB-326 | Domain/Integration | Item 36; OCD-046 |
+| URS-BB-437 / FRS-BB-472 | Inventory: Keep derivatives by lot and quantity | `DerivativeService` | TEST-BB-327 | Domain/Integration | Item 37 |
 
 Citations support validation evidence. They are **not** a claim that this software is AABB-accredited or FDA-cleared.
 

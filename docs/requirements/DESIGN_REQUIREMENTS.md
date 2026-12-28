@@ -428,3 +428,13 @@
 | SRS-BB-422 | `BenchWorksheetService`, `BenchAssignmentService` | FRS-BB-460 |
 | SRS-BB-423 | `OrderSet`; seeded examples are off | FRS-BB-461 |
 | SRS-BB-424 | `SurgicalCase`, `SurgicalReadinessRule` | FRS-BB-462 |
+| SRS-BB-425 | `MassiveTransfusionEvent`, `MtpRound`, `MtpPackDefinition`; no pack shipped; issue gate unchanged | FRS-BB-463 |
+| SRS-BB-426 | `POST /api/issues/batch`; one scope per unit | FRS-BB-464 |
+| SRS-BB-427 | `BloodPickupRequest`; reserves nothing | FRS-BB-465 |
+| SRS-BB-428 | `TransportCooler`, `CoolerTrip`, `CoolerRule` | FRS-BB-466 |
+| SRS-BB-429 | `TransfusionVital`, `VitalSignsRule`; no clinical judgement | FRS-BB-467 |
+| SRS-BB-430 | `UnitFinderService`, `UnitSuggestionRule` | FRS-BB-468 |
+| SRS-BB-431 | `InventoryCount`, `InventoryCountRule` | FRS-BB-469 |
+| SRS-BB-432 | `/api/inventory/units/batch/*`, `DonationListService` | FRS-BB-470 |
+| SRS-BB-433 | `ParForecastRule`; policies `Inventory.ForecastDays`, `Inventory.ParCoverDays` | FRS-BB-471 |
+| SRS-BB-434 | `DerivativeLot` (row version), `DerivativeMove`, `DerivativeDispense` | FRS-BB-472 |

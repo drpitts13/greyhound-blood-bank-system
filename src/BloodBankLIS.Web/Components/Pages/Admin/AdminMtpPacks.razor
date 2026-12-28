@@ -1,0 +1,89 @@
+@page "/admin/mtp-packs"
+@inject UserSession Session
+@inject BloodBankApiClient Api
+
+<PageTitle>Massive Transfusion Packs &middot; Admin</PageTitle>
+
+<div class="flex-between">
+    <h1>Massive transfusion packs</h1>
+    @if (CanEdit) { <button type="button" class="btn btn-primary" @onclick="() => Edit(null)">New pack</button> }
+</div>
+<p class="muted">Enter what each pack holds in your facility's approved protocol. The software ships no pack and suggests no contents.</p>
+<Outcome Value="_fb" />
+<div class="bb-card">
+    @if (_rows.Count == 0) { <div class="empty">No packs yet.</div> }
+    else
+    {
+        <table class="bb">
+            <thead><tr><th>Order</th><th>Name</th><th>Holds</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var p in _rows)
+                {
+                    <tr @key="p.Id">
+                        <td>@p.SortOrder</td><td>@p.Name<span class="sub">@p.Comment</span></td><td>@p.Contents</td>
+                        <td><span class="badge @(p.IsActive ? "badge-green" : "badge-gray")">@(p.IsActive ? "On" : "Off")</span></td>
+                        <td class="right">@if (CanEdit) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Edit(p)">Edit</button> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+@if (_editing)
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>@(_id is null ? "New pack" : "Edit pack")</h2>
+        <div class="form-row">
+            <div class="field"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="100" placeholder="Pack 1" /></div>
+            <div class="field"><label>Order in the list</label><input type="number" @bind="_sort" /></div>
+            <div class="field"><label>Red cells</label><input type="number" min="0" max="50" @bind="_red" /></div>
+            <div class="field"><label>Plasma</label><input type="number" min="0" max="50" @bind="_plasma" /></div>
+            <div class="field"><label>Platelets</label><input type="number" min="0" max="50" @bind="_platelets" /></div>
+            <div class="field"><label>Cryo</label><input type="number" min="0" max="50" @bind="_cryo" /></div>
+        </div>
+        <div class="field"><label>Note (optional)</label><input @bind="_comment" maxlength="500" /></div>
+        <label class="checkbox-item"><input type="checkbox" @bind="_active" /> In use</label>
+        <div class="flex gap" style="margin-top:.75rem;">
+            <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_name))" @onclick="SaveAsync">Save</button>
+            <button type="button" class="btn btn-secondary" @onclick="() => _editing = false">Cancel</button>
+        </div>
+    </div>
+}
+
+@code {
+    private List<MtpPackDto> _rows = [];
+    private bool _editing, _busy, _active;
+    private long? _id;
+    private string _name = string.Empty;
+    private string? _comment;
+    private int _sort, _red, _plasma, _platelets, _cryo;
+    private Feedback? _fb;
+
+    private bool CanEdit => Session.Has(PermissionCodes.AdminProductsManage);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetMtpPacksAsync();
+        if (r.Succeeded) _rows = r.Value!;
+        else _fb = r.ToFeedback();
+    }
+
+    private void Edit(MtpPackDto? p)
+    {
+        (_editing, _id, _name, _sort, _comment, _active, _fb) = (true, p?.Id, p?.Name ?? string.Empty, p?.SortOrder ?? _rows.Count + 1, p?.Comment, p?.IsActive ?? true, null);
+        (_red, _plasma, _platelets, _cryo) = (p?.RedCells ?? 0, p?.Plasma ?? 0, p?.Platelets ?? 0, p?.Cryo ?? 0);
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var r = await Api.SaveMtpPackAsync(_id, new(_name, _sort, _red, _plasma, _platelets, _cryo, _comment, _active));
+        _busy = false;
+        _fb = r.ToFeedback("Pack saved.");
+        if (!r.Succeeded) return;
+        _editing = false;
+        await LoadAsync();
+    }
+}

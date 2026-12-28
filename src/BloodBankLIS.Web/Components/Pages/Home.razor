@@ -269,6 +269,18 @@
             }
             case DashboardQueueCatalog.CriticalResults:
                 return await CountList(card.Key, Api.GetCriticalResultsAsync());
+            case DashboardQueueCatalog.MassiveTransfusion:
+                return await CountList(card.Key, Api.GetMtpEventsAsync(ended: false));
+            case DashboardQueueCatalog.Pickups:
+            {
+                var result = await Api.GetPickupsAsync(closed: false);
+                return (card.Key, result.Value?.Count, DashboardQueueCatalog.AttentionNote(result.Value?.Count(p => p.IsLate) ?? 0, "late", "late"));
+            }
+            case DashboardQueueCatalog.Coolers:
+            {
+                var result = await Api.GetCoolersAsync();
+                return (card.Key, result.Value?.Count(c => c.TripId is not null), DashboardQueueCatalog.AttentionNote(result.Value?.Count(c => c.IsOverdue) ?? 0, "past the hold time", "past the hold time"));
+            }
             case DashboardQueueCatalog.Surgery:
             {
                 var result = await Api.GetSurgicalCasesAsync(closed: false);

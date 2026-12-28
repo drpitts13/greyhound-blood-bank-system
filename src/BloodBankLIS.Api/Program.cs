@@ -197,6 +197,7 @@ app.MapSpecimenEndpoints();
 app.MapResultEndpoints();
 app.MapTestWorklistEndpoints();
 app.MapBenchEndpoints();
+app.MapOperationsEndpoints();
 app.MapImmunohematologyEndpoints();
 app.MapAntibodyIdentificationEndpoints();
 app.MapCompatibilityEndpoints();

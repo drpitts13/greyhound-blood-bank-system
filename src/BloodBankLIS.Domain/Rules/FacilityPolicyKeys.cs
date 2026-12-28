@@ -82,4 +82,6 @@ public static class FacilityPolicyKeys
     public const string StatTurnaroundMinutes = "Result.StatTurnaroundMinutes";
     public const string RoutineTurnaroundMinutes = "Result.RoutineTurnaroundMinutes";
     public const string SpecimenRetentionDays = "Specimen.RetentionDays";
+    public const string ForecastDays = "Inventory.ForecastDays";
+    public const string ParCoverDays = "Inventory.ParCoverDays";
 }

@@ -13,9 +13,16 @@ public sealed class PatientLinkedTables
         IRepository<AntibodyTiter> titers,
         IRepository<ReferenceSendOut> sendOuts,
         IRepository<CriticalResultNotice> notices,
-        IRepository<SurgicalCase> surgicalCases)
+        IRepository<SurgicalCase> surgicalCases,
+        IRepository<MassiveTransfusionEvent> mtpEvents,
+        IRepository<BloodPickupRequest> pickups,
+        IRepository<TransfusionVital> vitals,
+        IRepository<DerivativeDispense> derivatives)
     {
-        _tables = new ITable[] { For(titers), For(sendOuts), For(notices), For(surgicalCases) }.ToDictionary(t => t.Name, StringComparer.Ordinal);
+        _tables = new ITable[] 
+        {
+            For(titers), For(sendOuts), For(notices), For(surgicalCases), For(mtpEvents), For(pickups), For(vitals), For(derivatives)
+        }.ToDictionary(t => t.Name, StringComparer.Ordinal);
     }
 
     public bool Handles(string entityType) => _tables.ContainsKey(entityType);

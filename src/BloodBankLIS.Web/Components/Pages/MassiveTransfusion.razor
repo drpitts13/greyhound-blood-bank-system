@@ -1,0 +1,178 @@
+@page "/mtp"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Massive transfusion &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<div class="flex-between" style="margin-bottom:1rem;">
+    <h1>Massive transfusion</h1>
+    <div class="flex gap">
+        <LiveRefresh OnRefresh="LoadAsync" Seconds="30" />
+        @if (CanEdit && !_adding) { <button type="button" class="btn btn-danger" @onclick="BeginAdd">Start an event</button> }
+    </div>
+</div>
+<Outcome Value="_fb" />
+@if (_adding)
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>Start an event</h2>
+        <div class="form-row">
+            <div class="field"><label>MRN</label><input class="mono" @bind="_mrn" @bind:event="oninput" placeholder="Scan or type" /></div>
+            <div class="field"><label>Where is the patient?</label><input @bind="_location" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label>Who to call (optional)</label><input @bind="_contact" maxlength="200" placeholder="Name and phone" /></div>
+        </div>
+        <button type="button" class="btn btn-danger" disabled="@(_busy || string.IsNullOrWhiteSpace(_mrn) || string.IsNullOrWhiteSpace(_location))" @onclick="StartAsync">Start the clock</button>
+        <button type="button" class="btn btn-secondary" @onclick="() => _adding = false">Cancel</button>
+    </div>
+}
+<div class="flex gap" style="margin-bottom:1rem;">
+    <button type="button" class="btn @(_ended ? "btn-secondary" : "btn-primary")" @onclick="() => ShowAsync(false)">Running</button>
+    <button type="button" class="btn @(_ended ? "btn-primary" : "btn-secondary")" @onclick="() => ShowAsync(true)">Ended</button>
+</div>
+@if (_rows is null) { <div class="loading">Loading...</div> }
+else if (_rows.Count == 0) { <div class="bb-card"><p class="muted">@(_ended ? "No event has ended yet." : "No event is running.")</p></div> }
+else
+{
+    @foreach (var e in _rows)
+    {
+        <div class="bb-card" @key="e.Id">
+            <div class="flex-between">
+                <h2><a href="/patients/@e.PatientId">@e.PatientName</a> <span class="mono muted">@e.Mrn</span> <strong>@(e.BloodType ?? "No type")</strong></h2>
+                <strong style="font-size:1.6rem;" title="Time since the event started">@UtcForm.Span((e.EndedUtc ?? DateTime.UtcNow) - e.StartedUtc)</strong>
+            </div>
+            <p>
+                @e.Location@(e.Contact is null ? "" : $" \u00b7 call {e.Contact}")
+                <span class="muted">&middot; started @UtcForm.Text(e.StartedUtc) UTC by @e.StartedBy</span>
+                @if (e.EndedUtc is DateTime end) { <span class="muted">&middot; ended @UtcForm.Text(end) UTC by @e.EndedBy: @e.EndReason</span> }
+            </p>
+            <div class="flex gap" style="flex-wrap:wrap;margin-bottom:.75rem;" aria-label="Units issued since the start">
+                <strong>Issued:</strong>
+                @foreach (var (label, count) in Totals(e.Issued)) { <span class="badge @(count > 0 ? "badge-green" : "badge-gray")">@label @count</span> }
+            </div>
+            @if (e.Rounds.Count > 0)
+            {
+                <table class="bb">
+                    <thead><tr><th>Pack</th><th>Holds</th><th>Asked for (UTC)</th><th>Ready</th><th>Sent</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var r in e.Rounds)
+                        {
+                            <tr @key="r.Id">
+                                <td><strong>@r.Number</strong> @r.PackName</td>
+                                <td>@r.Contents</td>
+                                <td class="nowrap">@UtcForm.Text(r.RequestedUtc)<span class="sub">@r.RequestedBy</span></td>
+                                @if (r.CancelledUtc is not null) { <td colspan="2">Cancelled: @r.CancelReason</td> }
+                                else
+                                {
+                                    <td class="nowrap">@Stamp(r.RequestedUtc, r.ReadyUtc, r.ReadyBy)</td>
+                                    <td class="nowrap">@Stamp(r.RequestedUtc, r.SentUtc, r.SentBy)</td>
+                                }
+                                <td class="right nowrap">
+                                    @if (CanEdit && r.SentUtc is null && r.CancelledUtc is null)
+                                    {
+                                        @if (r.ReadyUtc is null) { <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => RunAsync(Api.MtpRoundReadyAsync(r.Id))">Ready</button> }
+                                        <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="() => RunAsync(Api.MtpRoundSentAsync(r.Id))">Sent</button>
+                                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Ask(null, r.Id)">Cancel</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            @if (CanEdit && e.EndedUtc is null)
+            {
+                <div class="flex gap" style="flex-wrap:wrap;margin-top:.75rem;">
+                    @foreach (var p in _packs.Where(p => p.IsActive)) { <button type="button" class="btn btn-secondary" disabled="@_busy" title="@p.Contents" @onclick="() => RunAsync(Api.RequestMtpPackAsync(e.Id, p.Id))">Ask for @p.Name</button> }
+                    @if (!_packs.Any(p => p.IsActive)) { <span class="muted">No packs are set up. An administrator adds them under Massive Transfusion Packs.</span> }
+                    <a class="btn btn-secondary" href="/issuing">Issue units</a>
+                    <button type="button" class="btn btn-ghost" @onclick="() => Ask(e.Id, null)">End event</button>
+                </div>
+            }
+            @if (_endId == e.Id || e.Rounds.Any(r => r.Id == _cancelId))
+            {
+                <div class="form-row" style="margin-top:.75rem;" data-scroll-on-show>
+                    <div class="field" style="flex:2;"><label>@(_endId is null ? "Why is this pack cancelled?" : "Who ended it, and why?")</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
+                    <div class="field"><label>&nbsp;</label><div class="flex gap">
+                        <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="ConfirmAsync">@(_endId is null ? "Cancel pack" : "End event")</button>
+                        <button type="button" class="btn btn-secondary btn-sm" @onclick="() => Ask(null, null)">Close</button>
+                    </div></div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private List<MtpEventDto>? _rows;
+    private List<MtpPackDto> _packs = [];
+    private bool _ended, _adding, _busy;
+    private string _mrn = string.Empty, _location = string.Empty, _reason = string.Empty;
+    private string? _contact;
+    private long? _endId, _cancelId;
+    private Feedback? _fb;
+
+    private bool CanEdit => Session.Has(PermissionCodes.IssueCreate);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var packs = await Api.GetMtpPacksAsync();
+        if (packs.Succeeded) _packs = packs.Value!;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetMtpEventsAsync(_ended);
+        if (r.Succeeded) _rows = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private Task ShowAsync(bool ended)
+    {
+        (_ended, _rows) = (ended, null);
+        Ask(null, null);
+        return LoadAsync();
+    }
+
+    private static IEnumerable<(string, int)> Totals(MtpTotalsDto t)
+    {
+        yield return ("Red cells", t.RedCells);
+        yield return ("Plasma", t.Plasma);
+        yield return ("Platelets", t.Platelets);
+        yield return ("Cryo", t.Cryo);
+        if (t.WholeBlood > 0) yield return ("Whole blood", t.WholeBlood);
+        if (t.Other > 0) yield return ("Other", t.Other);
+    }
+
+    private static string Stamp(DateTime from, DateTime? at, string? by) => at is DateTime t ? $"{t:HH:mm} ({UtcForm.Span(t - from)}) {by}" : "\u2014";
+
+    private void BeginAdd() => (_adding, _mrn, _location, _contact, _fb) = (true, string.Empty, string.Empty, null, null);
+
+    private void Ask(long? endId, long? cancelId) => (_endId, _cancelId, _reason) = (endId, cancelId, string.Empty);
+
+    private async Task StartAsync()
+    {
+        _busy = true;
+        var r = await Api.StartMtpAsync(new(_mrn, _location, _contact));
+        _busy = false;
+        _fb = r.ToFeedback("Event started.");
+        if (!r.Succeeded) return;
+        _adding = false;
+        await ShowAsync(false);
+    }
+
+    private async Task RunAsync(Task<ApiResult<object>> call)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = r.ToFeedback("Saved.");
+        await LoadAsync();
+    }
+
+    private async Task ConfirmAsync()
+    {
+        await RunAsync(_endId is long id ? Api.EndMtpAsync(id, _reason) : Api.CancelMtpRoundAsync(_cancelId!.Value, _reason));
+        if (_fb!.Success) Ask(null, null);
+    }
+}

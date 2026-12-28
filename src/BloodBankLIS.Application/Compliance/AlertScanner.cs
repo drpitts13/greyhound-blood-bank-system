@@ -1,4 +1,5 @@
 using BloodBankLIS.Application.Bench;
+using BloodBankLIS.Application.Operations;
 using BloodBankLIS.Application.Inventory;
 using BloodBankLIS.Application.Results;
 using BloodBankLIS.Domain.Rules;
@@ -18,9 +19,13 @@ public sealed class AlertScanner
     private readonly TestWorklistService? _worklist;
     private readonly CriticalResultService? _critical;
     private readonly ReferenceSendOutService? _sendOuts;
+    private readonly CoolerService? _coolers;
+    private readonly PickupRequestService? _pickups;
+    private readonly DerivativeService? _derivatives;
 
     public AlertScanner(AlertService alerts, StockParService par, InventoryService inventory, ReagentQcService reagents,
-        TestWorklistService? worklist = null, CriticalResultService? critical = null, ReferenceSendOutService? sendOuts = null)
+        TestWorklistService? worklist = null, CriticalResultService? critical = null, ReferenceSendOutService? sendOuts = null,
+        CoolerService? coolers = null, PickupRequestService? pickups = null, DerivativeService? derivatives = null)
     {
         _alerts = alerts;
         _par = par;
@@ -29,6 +34,9 @@ public sealed class AlertScanner
         _worklist = worklist;
         _critical = critical;
         _sendOuts = sendOuts;
+        _coolers = coolers;
+        _pickups = pickups;
+        _derivatives = derivatives;
     }
 
     public async Task<(int Raised, int Resolved)> ScanAsync(CancellationToken ct = default)
@@ -106,6 +114,45 @@ public sealed class AlertScanner
                     $"Reference lab report overdue: {item.AccessionNumber}",
                     $"{item.LaboratoryName} was due {item.DueUtc:yyyy-MM-dd HH:mm} UTC.",
                     "/send-outs"))
+                .ToList(), ct));
+        }
+
+        if (_coolers is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.CoolerOverdue, (await _coolers.ListAsync(ct)).Where(c => c.IsOverdue)
+                .Select(c => new AlertCandidate(
+                    AlertRule.CoolerOverdue,
+                    $"COOLER:{c.TripId}",
+                    AlertSeverity.Critical,
+                    $"Cooler {c.Code} is past its hold time",
+                    $"Sent to {c.Destination}. It was due back {c.DueUtc:yyyy-MM-dd HH:mm} UTC.",
+                    "/coolers"))
+                .ToList(), ct));
+        }
+
+        if (_pickups is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.PickupLate, (await _pickups.ListAsync(closed: false, ct)).Where(p => p.IsLate)
+                .Select(p => new AlertCandidate(
+                    AlertRule.PickupLate,
+                    $"PICKUP:{p.Id}",
+                    AlertSeverity.Warning,
+                    $"Blood pickup is late: {p.Destination}",
+                    $"MRN {p.Mrn}, needed by {p.NeededByUtc:yyyy-MM-dd HH:mm} UTC.",
+                    "/pickups"))
+                .ToList(), ct));
+        }
+
+        if (_derivatives is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.DerivativeLow, (await _derivatives.ListAsync(includeInactive: false, ct)).Where(p => p.IsLow)
+                .Select(p => new AlertCandidate(
+                    AlertRule.DerivativeLow,
+                    $"DERIV:{p.Id}",
+                    AlertSeverity.Warning,
+                    $"Low stock: {p.Name}",
+                    $"{p.UsableOnHand} on hand, minimum {p.MinimumOnHand}.",
+                    "/derivatives"))
                 .ToList(), ct));
         }
 

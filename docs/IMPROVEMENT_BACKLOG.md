@@ -34,18 +34,18 @@ email/SMS alerts, RhIG candidacy, or multi-facility database) still hold.
 | 23 | Orders | Order sets, such as pre-op or transfusion reaction workup | M | Done |
 | 24 | Orders | Surgical blood schedule: expected case date, units needed, and readiness (Decision) | L | Done |
 | 25 | Orders | Worklist assignment: claim, assign, and release a task | M | Done |
-| 26 | Issue | Massive transfusion event board with pack rounds, timers, and running totals (Decision) | L | Picked |
-| 27 | Issue | Issue several units to one patient in one pass, each through the full issue gate | M | Picked |
-| 28 | Issue | Blood pickup request queue with requester, destination, and status | M | Picked |
-| 29 | Issue | Cooler tracking: contents, validated time, return due, and overdue alert | M | Picked |
-| 30 | Issue | Structured transfusion vital signs in place of free-form data | M | Picked |
-| 31 | Inventory | Unit search by antigen-negative profile and special attribute | M | Picked |
-| 32 | Inventory | Physical inventory count by scanning, with missing and unexpected units reconciled | M | Picked |
-| 33 | Inventory | Batch transfer, quarantine, and discard for selected units | M | Picked |
-| 34 | Inventory | Recall by a pasted or imported list of donation numbers | M | Picked |
-| 35 | Inventory | Oldest-first suggestion that explains why each compatible unit was ranked | M | Picked |
-| 36 | Inventory | Usage-based demand forecast that suggests par levels | M | Picked |
-| 37 | Inventory | Derivatives by lot and quantity, such as albumin and factor products | L | Picked |
+| 26 | Issue | Massive transfusion event board with pack rounds, timers, and running totals (Decision) | L | Done |
+| 27 | Issue | Issue several units to one patient in one pass, each through the full issue gate | M | Done |
+| 28 | Issue | Blood pickup request queue with requester, destination, and status | M | Done |
+| 29 | Issue | Cooler tracking: contents, validated time, return due, and overdue alert | M | Done |
+| 30 | Issue | Structured transfusion vital signs in place of free-form data | M | Done |
+| 31 | Inventory | Unit search by antigen-negative profile and special attribute | M | Done |
+| 32 | Inventory | Physical inventory count by scanning, with missing and unexpected units reconciled | M | Done |
+| 33 | Inventory | Batch transfer, quarantine, and discard for selected units | M | Done |
+| 34 | Inventory | Recall by a pasted or imported list of donation numbers | M | Done |
+| 35 | Inventory | Oldest-first suggestion that explains why each compatible unit was ranked | M | Done |
+| 36 | Inventory | Usage-based demand forecast that suggests par levels | M | Done |
+| 37 | Inventory | Derivatives by lot and quantity, such as albumin and factor products | L | Done |
 | 38 | Quality | Deviation CAPA: owner, root cause, tasks, due dates, and effectiveness check | M | Picked |
 | 39 | Quality | Equipment register with maintenance and calibration due dates | M | Picked |
 | 40 | Quality | Staff competency and training records with expiry alerts | M | Picked |

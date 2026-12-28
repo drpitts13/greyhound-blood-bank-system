@@ -123,6 +123,12 @@ public sealed class FacilityPolicyService
     public Task<int> GetRoutineTurnaroundMinutesAsync(CancellationToken ct = default) =>
         GetIntAsync(FacilityPolicyKeys.RoutineTurnaroundMinutes, TurnaroundRule.DefaultRoutineMinutes, ct);
 
+    public Task<int> GetForecastDaysAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.ForecastDays, ParForecastRule.DefaultDaysOfHistory, ct);
+
+    public Task<int> GetParCoverDaysAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.ParCoverDays, ParForecastRule.DefaultDaysOfStock, ct);
+
     public Task<int> GetSpecimenRetentionDaysAsync(CancellationToken ct = default) =>
         GetIntAsync(FacilityPolicyKeys.SpecimenRetentionDays, SpecimenRetentionRule.DefaultDays, ct);
 
