@@ -7247,3 +7247,23 @@ First batch from `docs/IMPROVEMENT_BACKLOG.md`.
 - TEST-BB-307. Full suite: 2,982 passed, 0 failed. All migrations applied to an empty SQL Server LocalDB.
 - Checked in the running app with DevMode off: sign-in, search and Enter to open, shortcuts, dark theme, the unsaved-entry prompt, and live worklists.
 - Not checked in the running app: a full 30-minute idle sign-out.
+
+## Iteration 264 — Patient record batch: backlog items 9–14 (2026-12-27)
+
+### Implemented
+
+- Patient timeline, possible-duplicate list, side-by-side merge comparison, reviewed history import, transplant phases, and a printable antibody card.
+
+### Defects found and fixed
+
+- **Merging dropped an antibody that differed only by case.** With anti-c on the surviving record, the duplicate's anti-C was skipped. The same applied to antigen-negative requirements for C and c. Both now compare with case.
+- The browser tab title stayed at "Sign in" on every page. `HeadOutlet` is now interactive.
+
+### Requirements / risk
+
+- URS-BB-418, FRS-BB-453, SRS-BB-415, RISK-BB-520. OCD-039 recorded; OCD-040 and OCD-041 await confirmation.
+
+### Tests
+
+- TEST-BB-308. All migrations applied to SQL Server LocalDB.
+- Checked in the running app: import upload and accept, duplicate list, merge comparison, timeline, saving a transplant, and the antibody card download. The transplant override was checked by automated test, not in the running app.

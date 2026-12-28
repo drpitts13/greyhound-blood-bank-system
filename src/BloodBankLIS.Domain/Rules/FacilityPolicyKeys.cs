@@ -78,4 +78,5 @@ public static class FacilityPolicyKeys
     public const string ExcursionQuarantineMinutes = "Inventory.ExcursionQuarantineMinutes";
     public const string PbmEvaluateOrders = "Order.PbmEvaluate";
     public const string PbmRequireJustification = "Order.PbmRequireJustification";
+    public const string HistoricalImportSecondReviewer = "Patient.HistoricalImportSecondReviewer";
 }

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Application.Common;
+using BloodBankLIS.Application.Patients;
 using BloodBankLIS.Application.Compatibility;
 using BloodBankLIS.Application.Compliance;
 using BloodBankLIS.Application.Inventory;
@@ -63,6 +64,7 @@ public sealed class IssuingService
     private readonly ElectronicCrossmatchEligibilityService? _electronicCrossmatch;
     private readonly IRepository<ProductAboCompatibility>? _aboCompatibilities;
     private readonly IRepository<ProductRhCompatibility>? _rhCompatibilities;
+    private readonly IRepository<PatientTransplant>? _transplants;
 
     public IssuingService(
         IInventoryRepository inventory,
@@ -103,7 +105,8 @@ public sealed class IssuingService
         IRepository<AutoThawRequest>? autoThawRequests = null,
         ElectronicCrossmatchEligibilityService? electronicCrossmatch = null,
         IRepository<ProductAboCompatibility>? aboCompatibilities = null,
-        IRepository<ProductRhCompatibility>? rhCompatibilities = null)
+        IRepository<ProductRhCompatibility>? rhCompatibilities = null,
+        IRepository<PatientTransplant>? transplants = null)
     {
         _inventory = inventory;
         _issues = issues;
@@ -144,6 +147,7 @@ public sealed class IssuingService
         _electronicCrossmatch = electronicCrossmatch;
         _aboCompatibilities = aboCompatibilities;
         _rhCompatibilities = rhCompatibilities;
+        _transplants = transplants;
     }
 
     public async Task<EvaluationResult<Issue>> IssueUnitAsync(IssueUnitRequest request, CancellationToken ct = default)
@@ -306,6 +310,7 @@ public sealed class IssuingService
             DonationRestriction = unit.DonationRestriction,
             ReservedPatientId = unit.ReservedPatientId,
             IssuePatientId = request.PatientId,
+            Transplants = await PatientTransplantService.LoadActiveAsync(_transplants, request.PatientId, ct),
             PatientStatus = patient.Status,
             OrderLinked = linkedOrder is not null,
             OrderIsFulfillable = linkedOrder is null || OrderControlRule.IsFulfillable(linkedOrder.Status),
@@ -368,14 +373,12 @@ public sealed class IssuingService
                     new RuleEvaluation(evaluation.Results.Append(overrideAuth).ToList()));
             }
 
-            // Antigen-negative overrides require supervisor+ per ExceptionDefinitions catalog.
-            if (evaluation.Warnings.Any(w => w.Code == BloodAttributeCompatibilityRule.AntigenNegCode))
+            // Antigen-negative and transplant-phase overrides require supervisor+ per the ExceptionDefinitions catalog.
+            foreach (var code in CompatibilityService.CatalogOverrideCodes(evaluation))
             {
-                var antigenDef = await _exceptionDefinitions.FirstOrDefaultAsync(
-                    e => e.RuleCode == BloodAttributeCompatibilityRule.AntigenNegCode && e.IsActive, ct);
+                var definition = await _exceptionDefinitions.FirstOrDefaultAsync(e => e.RuleCode == code && e.IsActive, ct);
                 var userLevel = await _permissions.GetMaxSecurityLevelAsync(_currentUser.UserName, ct);
-                var access = ExceptionOverridePolicy.EvaluateAccess(
-                    userLevel, antigenDef, BloodAttributeCompatibilityRule.AntigenNegCode);
+                var access = ExceptionOverridePolicy.EvaluateAccess(userLevel, definition, code);
                 if (access.Severity == RuleSeverity.HardStop)
                 {
                     return EvaluationResult<Issue>.Blocked(

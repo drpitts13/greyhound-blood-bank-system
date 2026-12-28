@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddSingleton<IPdfDocumentPrinter, UnavailablePdfDocumentPrinter>();
         services.AddSingleton<IZebraLabelSender>(sp => new ZebraLabelSender(sp.GetService<IRawSpooler>()));
         services.AddSingleton<IReportDocumentRenderer, TabularReportRenderer>();
+        services.AddSingleton<BloodBankLIS.Application.Patients.IAntibodyCardRenderer, AntibodyCardRenderer>();
         services.AddScoped<PrintService>();
         services.AddScoped<PrintDeliveryService>();
         return services;

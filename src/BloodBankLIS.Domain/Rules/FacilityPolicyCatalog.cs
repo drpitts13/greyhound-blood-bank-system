@@ -144,7 +144,10 @@ public static class FacilityPolicyCatalog
             FacilityPolicyValueKind.Boolean, "false", "OCD-038 (REQUIRES SME VERIFICATION)"),
         new(FacilityPolicyKeys.PbmRequireJustification, "Order", "Require a reason for orders outside criteria",
             "When true (and evaluation is on), a manual product order outside the criteria needs a selected indication or a written reason before it is saved. Interface orders are recorded, never stopped. Default off.",
-            FacilityPolicyValueKind.Boolean, "false", "OCD-038 (REQUIRES SME VERIFICATION)")
+            FacilityPolicyValueKind.Boolean, "false", "OCD-038 (REQUIRES SME VERIFICATION)"),
+        new(FacilityPolicyKeys.HistoricalImportSecondReviewer, "Patient", "Second person accepts imported history",
+            "When true, imported historical records must be accepted by someone other than the person who uploaded them. Default on.",
+            FacilityPolicyValueKind.Boolean, "true", "Facility SOP / OCD-040")
     ];
 
     public static FacilityPolicyDefinition? Find(string key) =>

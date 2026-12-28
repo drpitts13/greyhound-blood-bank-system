@@ -89,6 +89,69 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<PatientDto>> MergePatientAsync(long survivorId, MergePatientsRequest req, CancellationToken ct = default) =>
         SendAsync<PatientDto>(HttpMethod.Post, $"api/patients/{survivorId}/merge", req, ct);
 
+    public Task<ApiResult<MergePreviewDto>> PreviewMergeAsync(long survivorId, string duplicateMrn, CancellationToken ct = default) =>
+        SendAsync<MergePreviewDto>(HttpMethod.Post, $"api/patients/{survivorId}/merge/preview", new MergePatientsRequest(duplicateMrn, string.Empty), ct);
+
+    public Task<ApiResult<List<DuplicateCandidateDto>>> GetDuplicatePatientsAsync(CancellationToken ct = default) =>
+        SendAsync<List<DuplicateCandidateDto>>(HttpMethod.Get, "api/patients/duplicates", ct: ct);
+
+    public Task<ApiResult<object>> MarkNotDuplicateAsync(NotDuplicateRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/patients/duplicates/not-duplicate", req, ct);
+
+    public Task<ApiResult<List<TimelineEntryDto>>> GetPatientTimelineAsync(long patientId, CancellationToken ct = default) =>
+        SendAsync<List<TimelineEntryDto>>(HttpMethod.Get, $"api/patients/{patientId}/timeline", ct: ct);
+
+    public Task<ApiResult<List<PatientTransplantDto>>> GetTransplantsAsync(long patientId, CancellationToken ct = default) =>
+        SendAsync<List<PatientTransplantDto>>(HttpMethod.Get, $"api/patients/{patientId}/transplants", ct: ct);
+
+    public Task<ApiResult<PatientTransplantDto>> SaveTransplantAsync(long patientId, SaveTransplantRequest req, CancellationToken ct = default) =>
+        SendAsync<PatientTransplantDto>(HttpMethod.Put, $"api/patients/{patientId}/transplants", req, ct);
+
+    public Task<ApiResult<PatientTransplantDto>> EndTransplantAsync(long patientId, long id, EndTransplantRequest req, CancellationToken ct = default) =>
+        SendAsync<PatientTransplantDto>(HttpMethod.Post, $"api/patients/{patientId}/transplants/{id}/end", req, ct);
+
+    public Task<ApiResult<PagedResult<HistoricalImportRowDto>>> GetHistoryImportAsync(HistoricalImportStatus status, int skip, int take, CancellationToken ct = default) =>
+        SendAsync<PagedResult<HistoricalImportRowDto>>(HttpMethod.Get, $"api/history-import?status={status}&skip={skip}&take={take}", ct: ct);
+
+    public Task<ApiResult<object>> UploadHistoryImportAsync(UploadHistoryRequest req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/history-import", req, ct);
+
+    public Task<ApiResult<ReviewHistoryResult>> ReviewHistoryImportAsync(ReviewHistoryRequest req, CancellationToken ct = default) =>
+        SendAsync<ReviewHistoryResult>(HttpMethod.Post, "api/history-import/review", req, ct);
+
+    public Task<ApiResult<byte[]>> PrintAntibodyCardAsync(long patientId, CancellationToken ct = default) =>
+        SendForFileAsync(HttpMethod.Post, $"api/patients/{patientId}/antibody-card", ct);
+
+    private async Task<ApiResult<byte[]>> SendForFileAsync(HttpMethod method, string path, CancellationToken ct)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(method, path);
+            using var response = await _http.SendAsync(request, ct);
+            if (response.IsSuccessStatusCode)
+            {
+                return ApiResult<byte[]>.Ok(await response.Content.ReadAsByteArrayAsync(ct));
+            }
+
+            var error = await response.Content.ReadAsStringAsync(ct);
+            try
+            {
+                using var json = System.Text.Json.JsonDocument.Parse(error);
+                if (json.RootElement.TryGetProperty("error", out var text)) error = text.GetString() ?? error;
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                // Not JSON: show what the server sent.
+            }
+
+            return ApiResult<byte[]>.Fail(string.IsNullOrWhiteSpace(error) ? "The file is not available." : error, (int)response.StatusCode);
+        }
+        catch (HttpRequestException ex)
+        {
+            return ApiResult<byte[]>.Fail($"Could not reach the API: {ex.Message}", 0);
+        }
+    }
+
     public Task<ApiResult<PatientDto>> UnmergePatientAsync(long duplicateId, UnmergePatientRequest req, CancellationToken ct = default) =>
         SendAsync<PatientDto>(HttpMethod.Post, $"api/patients/{duplicateId}/unmerge", req, ct);
 

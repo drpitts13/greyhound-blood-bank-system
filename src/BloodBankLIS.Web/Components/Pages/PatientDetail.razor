@@ -9,6 +9,8 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 @inject NavigationManager Nav
+@inject ReportDownloadCache Downloads
+@inject IJSRuntime Js
 
 @* MRN, not the name, so open charts are told apart without putting names in tab titles, history or screen shares. *@
 <PageTitle>@(_patient is null ? "Patient" : $"Chart {_patient.MedicalRecordNumber}") &middot; Greyhound Blood Bank LIS</PageTitle>
@@ -51,6 +53,9 @@ else
         OnToggleMerge="ToggleMerge"
         OnSaveDemo="SaveDemographicsAsync"
         OnCancelEdit="() => _editingDemographics = false"
+        MergePreview="_mergePreview"
+        OnPreviewMerge="PreviewMergeAsync"
+        OnPrintCard="PrintAntibodyCardAsync"
         OnMerge="MergeDuplicateAsync"
         OnCancelMerge="() => _showMerge = false"
         OnUnmerge="UnmergeAsync" />
@@ -109,6 +114,7 @@ else
             OnCancelDeactivateAb="CancelDeactivate"
             OnAddAntibody="AddAntibodyAsync"
             OnSaveAntigen="SaveAntigenProfileAsync" />
+        <PatientTransplantCard PatientId="Id" />
     }
 
     @if (_tab == "visits")
@@ -386,6 +392,11 @@ else
             ShowAllocOverride="_showAllocOverride"
             @bind-AllocOverrideReason="_allocOverrideReason"
             @bind-AllocAuthorizedBy="_allocAuthorizedBy" />
+    }
+
+    @if (_tab == "timeline")
+    {
+        <PatientTimelineTab PatientId="Id" />
     }
 
     @if (_tab == "history")
@@ -745,7 +756,7 @@ else
 
     private static readonly HashSet<string> KnownTabs = new(StringComparer.OrdinalIgnoreCase)
     {
-        "overview", "visits", "orders", "specimens", "tests", "test-history", "dat-elution", "products", "history"
+        "overview", "visits", "orders", "specimens", "tests", "test-history", "dat-elution", "products", "history", "timeline"
     };
 
     private string? _appliedTabQuery;
@@ -765,6 +776,9 @@ else
             _testsLoaded = false;
             _testHistoryLoaded = false;
             _panelFromQueryApplied = false;
+            _showMerge = false;
+            _mergePreview = null;
+            _mergeFromApplied = false;
             _encounters = new();
             _orders = new();
             _allocations = new();
@@ -793,6 +807,12 @@ else
         {
             _panelFromQueryApplied = true;
             await OpenAddOrderWithAccessionAsync();
+        }
+
+        if (MergeFrom is long other && !_mergeFromApplied && CanMergePatients)
+        {
+            _mergeFromApplied = true;
+            await OpenMergeWithAsync(other);
         }
     }
 
@@ -1352,7 +1372,7 @@ else
                 _allocAuthorizedBy = Session.UserName ?? string.Empty;
             }
 
-            _allocFb = Feedback.Fail("An override reason and authorizer are required to reserve a unit that is not antigen-negative.");
+            _allocFb = Feedback.Fail("An override reason and authorizer are required to reserve this unit.");
             return;
         }
 
@@ -2336,15 +2356,65 @@ else
         if (_patient is null) return;
         _showMerge = !_showMerge;
         _mergeFb = null;
+        _mergePreview = null;
         if (_showMerge)
         {
             _editingDemographics = false;
         }
     }
 
+    private MergePreviewDto? _mergePreview;
+    private bool _mergeFromApplied;
+    private string _mergePreviewMrn = string.Empty;
+
+    [SupplyParameterFromQuery(Name = "mergeFrom")] public long? MergeFrom { get; set; }
+
+    private async Task PreviewMergeAsync()
+    {
+        _busy = true;
+        var r = await Api.PreviewMergeAsync(Id, _mergeMrn);
+        _busy = false;
+        _mergePreview = r.Value;
+        _mergePreviewMrn = _mergeMrn;
+        _mergeFb = r.Succeeded ? null : r.ToFeedback();
+    }
+
+    /// <summary>Opens the merge panel already compared, from the possible-duplicates list.</summary>
+    private async Task OpenMergeWithAsync(long other)
+    {
+        var r = await Api.GetPatientAsync(other);
+        if (r.Value is null) return;
+        _mergeMrn = r.Value.MedicalRecordNumber;
+        _showMerge = true;
+        await PreviewMergeAsync();
+    }
+
+    private async Task PrintAntibodyCardAsync()
+    {
+        _busy = true;
+        var r = await Api.PrintAntibodyCardAsync(Id);
+        _busy = false;
+        _antibodyFb = r.Succeeded ? null : r.ToFeedback();
+        if (r.Value is null)
+        {
+            await SelectTab("overview");
+            return;
+        }
+
+        var token = Downloads.Put($"antibody-card-{Id}.pdf", "application/pdf", r.Value);
+        await Js.InvokeVoidAsync("open", $"/downloads/reports/{token}", "_blank");
+    }
+
     private async Task MergeDuplicateAsync()
     {
         if (_patient is null) return;
+        if (_mergePreview is null || !string.Equals(_mergePreviewMrn.Trim(), _mergeMrn.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            // The MRN changed after the comparison: compare again rather than merge an unseen record.
+            await PreviewMergeAsync();
+            return;
+        }
+
         _busy = true;
         var r = await Api.MergePatientAsync(Id, new MergePatientsRequest(_mergeMrn, _mergeReason));
         _busy = false;
@@ -2352,6 +2422,7 @@ else
         if (r.Succeeded)
         {
             _showMerge = false;
+            _mergePreview = null;
             _mergeMrn = string.Empty;
             _mergeReason = string.Empty;
             await LoadAsync();

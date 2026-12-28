@@ -67,3 +67,15 @@ the history.
 | OCD-036 | A storage excursion lasting more than 30 minutes automatically quarantines the units at that location. | `Inventory.ExcursionQuarantineMinutes` (default 30; 0 disables). Duration = first out-of-range reading of the unbroken run to now. Checked on each reading and every alert scan (5 min). Stored units move to Quarantine with reason `StorageTemperatureExcursion`, history, audit, a critical alert, and a note on the excursion deviation. Consecutive out-of-range readings share one deviation. TEST-BB-304. |
 | OCD-037 | MFA is a facility option; users the facility requires to use MFA are refused sign-in until enrolled. | `Security.MfaEnabled` (default off) is the master switch; `Security.RequirePrivilegedMfa` and `Security.RequireAllUsersMfa` choose who must enroll. No session is issued until a valid code: setup happens on the sign-in screen (key shown after the password, first code enrolls and signs in). TEST-BB-305. |
 
+## Decided 2026-12-27 (product owner, in conversation)
+
+| ID | Decision | Software behavior |
+|---|---|---|
+| OCD-039 | A product that does not match the transplant phase warns and needs an override with a reason. | `TransplantPhaseRule` (`ISS-TRANSPLANT-PHASE`) at allocation and issue. Exception catalog: overridable, level 2. Existing ABO/Rh hard stops still apply. Staff set the phase; nothing changes it automatically. The match per phase (before = recipient, transition = both, established = donor) REQUIRES SME VERIFICATION. TEST-BB-308. |
+
+## Default chosen in software, awaiting facility confirmation
+
+| ID | Question | Current behavior |
+|---|---|---|
+| OCD-040 | Who accepts imported history, and may an imported ABO/Rh count as the second determination? | `Patient.HistoricalImportSecondReviewer` (default true) requires a different person to accept. An imported type is never current. When it matches the current type it satisfies the second-ABO check and computer-crossmatch history, as other historical types already did. REQUIRES SME VERIFICATION. |
+| OCD-041 | Is the wording of the patient antibody letter approved? | Fixed text in `AntibodyCardRenderer`. REQUIRES SME VERIFICATION before it is given to patients. |

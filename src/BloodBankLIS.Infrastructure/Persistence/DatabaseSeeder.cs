@@ -1248,6 +1248,15 @@ public static partial class DatabaseSeeder
 
         changed |= await EnsureExceptionDefinitionAsync(
             context,
+            TransplantPhaseRule.Code,
+            "Product does not suit the transplant phase",
+            "The unit's ABO/Rh does not suit the type or types the patient's transplant phase calls for. Requires authorized override by supervisor or higher.",
+            minSecurityLevel: 2,
+            isOverridable: true,
+            ct);
+
+        changed |= await EnsureExceptionDefinitionAsync(
+            context,
             CrossmatchValidityRule.Code,
             "Compatible crossmatch required",
             "RBC or whole blood (or other crossmatch-required product) requires a compatible, unexpired crossmatch unless emergency release. Not overridable via exception catalog.",

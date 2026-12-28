@@ -108,6 +108,11 @@ public static class DependencyInjection
         services.AddScoped<PatientHistoricalAliasWriter>();
         services.AddScoped<PatientService>();
         services.AddScoped<PatientMergeService>();
+        services.AddScoped<PatientTransplantService>();
+        services.AddScoped<DuplicatePatientService>();
+        services.AddScoped<PatientTimelineService>();
+        services.AddScoped<AntibodyCardService>();
+        services.AddScoped<HistoricalImportService>();
         services.AddScoped<SpecimenService>();
         services.AddScoped<ExpiredSpecimenOrderService>();
         services.AddScoped<OrderingProviderService>();

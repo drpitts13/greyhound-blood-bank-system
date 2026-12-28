@@ -454,6 +454,7 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-415 / FRS-BB-450 | MFA facility option; refused sign-in until enrolled | `MfaRule`; `AuthSessionService`; `Login.razor` | TEST-BB-305 | D / I | OCD-037 decided 2026-10-31 |
 | URS-BB-416 / FRS-BB-451 | PBM ordering criteria and review | `TransfusionIndicationRule`; `TransfusionIndicationService`; `OrderService`; `PbmEndpoints`; `AdminTransfusionCriteria.razor` | TEST-BB-306 | D / I | OCD-038 open: no criteria shipped |
 | URS-BB-417 / FRS-BB-452 | Workspace: Staff can find, reopen, and lay out records quickly without gaining access they do not have. | `RecordSearchService`; `UserPreferenceService`; `ScanTextRule`; `AuthSessionMiddleware`; `LiveRefresh.razor` | TEST-BB-307 | D / A / I |  |
+| URS-BB-418 / FRS-BB-453 | Patient record: Staff can see one patient history, find and safely merge duplicate records, bring in earlier history, and protect transplant patients. | `PatientTimelineService`; `DuplicatePatientService`; `PatientMergeService.PreviewAsync`; `HistoricalImportService`; `PatientTransplantService`; `AntibodyCardService` | TEST-BB-308 | D / A / I |  |
 
 Citations support validation evidence. They are **not** a claim that this software is AABB-accredited or FDA-cleared.
 

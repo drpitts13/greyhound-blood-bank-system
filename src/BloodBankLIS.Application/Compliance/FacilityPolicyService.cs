@@ -114,6 +114,9 @@ public sealed class FacilityPolicyService
     public Task<bool> GetPbmRequireJustificationAsync(CancellationToken ct = default) =>
         GetBoolAsync(FacilityPolicyKeys.PbmRequireJustification, false, ct);
 
+    public Task<bool> GetHistoricalImportSecondReviewerAsync(CancellationToken ct = default) =>
+        GetBoolAsync(FacilityPolicyKeys.HistoricalImportSecondReviewer, true, ct);
+
     public Task<bool> GetAllowElectronicCrossmatchAsync(CancellationToken ct = default) =>
         GetBoolAsync(FacilityPolicyKeys.AllowElectronicCrossmatch, false, ct);
 

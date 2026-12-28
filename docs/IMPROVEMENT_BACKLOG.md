@@ -17,12 +17,12 @@ email/SMS alerts, RhIG candidacy, or multi-facility database) still hold.
 | 6 | Navigation | Dark theme and larger-text option | M | Done |
 | 7 | Navigation | Warn before leaving a form with unsaved entries | S | Done |
 | 8 | Navigation | Live-updating dashboard, worklists, and alert badge without a page refresh | M | Done |
-| 9 | Patient | Single patient timeline of specimens, results, products, reactions, and alerts | M | Picked |
-| 10 | Patient | Possible-duplicate patient finder feeding the existing merge | M | Picked |
-| 11 | Patient | Side-by-side merge preview showing conflicts and what will move | M | Picked |
-| 12 | Patient | Historical record import (type, antibodies, requirements) from a legacy system, with review | L | Picked |
-| 13 | Patient | Transplant record with donor and recipient ABO phases driving product choice (Decision) | L | Picked |
-| 14 | Patient | Printable patient antibody card and letter | S | Picked |
+| 9 | Patient | Single patient timeline of specimens, results, products, reactions, and alerts | M | Done |
+| 10 | Patient | Possible-duplicate patient finder feeding the existing merge | M | Done |
+| 11 | Patient | Side-by-side merge preview showing conflicts and what will move | M | Done |
+| 12 | Patient | Historical record import (type, antibodies, requirements) from a legacy system, with review | L | Done |
+| 13 | Patient | Transplant record with donor and recipient ABO phases driving product choice (Decision) | L | Done |
+| 14 | Patient | Printable patient antibody card and letter | S | Done |
 | 15 | Testing | Batch result entry grid for many specimens on one test | L | Picked |
 | 16 | Testing | Batch verification of selected results, keeping self-verify rules | M | Picked |
 | 17 | Testing | Antibody titer results with prior-titer comparison and trend | M | Picked |

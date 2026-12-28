@@ -1,0 +1,115 @@
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+@if (_rows.Count > 0 || Session.Has(PermissionCodes.ImmunoOverride))
+{
+    <div class="bb-card">
+        <div class="bb-card-title">
+            <h3>Transplant</h3>
+            @if (Session.Has(PermissionCodes.ImmunoOverride) && !_editing)
+            {
+                <button class="btn btn-secondary btn-sm" @onclick="BeginEdit">@(Active is null ? "Record a transplant" : "Change")</button>
+            }
+        </div>
+        <Outcome Value="_fb" />
+        @if (_rows.Count == 0 && !_editing)
+        {
+            <p class="muted">No transplant is recorded.</p>
+        }
+        @foreach (var t in _rows)
+        {
+            <p>
+                <span class="badge @(t.IsActive ? "badge-amber" : "badge-gray")">@(t.IsActive ? t.PhaseLabel : "Ended")</span>
+                Recipient <strong>@t.RecipientType</strong>, donor <strong>@t.DonorType</strong>@(t.TransplantDate is DateOnly d ? $", transplant {d:yyyy-MM-dd}" : "").
+                @if (t.IsActive) { <span>Products must suit <strong>@t.ProductsMustSuit</strong>.</span> }
+                <br /><span class="muted">@t.Reason &middot; phase set by @t.PhaseSetBy @t.PhaseSetUtc.ToString("yyyy-MM-dd HH:mm") UTC</span>
+            </p>
+        }
+        @if (_editing)
+        {
+            <div data-scroll-on-show>
+                <div class="form-row">
+                    <div class="field"><label>Recipient ABO</label><select @bind="_rAbo"><option value="@AboGroup.Unknown">Choose</option>@foreach (var a in Groups) { <option value="@a">@a</option> }</select></div>
+                    <div class="field"><label>Recipient Rh</label><select @bind="_rRh"><option value="@RhType.Unknown">Choose</option><option value="@RhType.Positive">Positive</option><option value="@RhType.Negative">Negative</option></select></div>
+                    <div class="field"><label>Donor ABO</label><select @bind="_dAbo"><option value="@AboGroup.Unknown">Choose</option>@foreach (var a in Groups) { <option value="@a">@a</option> }</select></div>
+                    <div class="field"><label>Donor Rh</label><select @bind="_dRh"><option value="@RhType.Unknown">Choose</option><option value="@RhType.Positive">Positive</option><option value="@RhType.Negative">Negative</option></select></div>
+                    <div class="field"><label>Transplant date</label><input type="date" @bind="_date" /></div>
+                    <div class="field"><label>Phase</label><select @bind="_phase">@foreach (var p in Enum.GetValues<TransplantPhase>()) { <option value="@p">@TransplantPhaseRule.Label(p)</option> }</select></div>
+                </div>
+                <div class="field"><label>Reason or source</label><input @bind="_reason" @bind:event="oninput" placeholder="Such as the transplant service's request" /></div>
+                <p class="muted">Before transplant: products suit the recipient type. Transition: both types. Donor type established: the donor type. A product that does not suit needs an authorized override with a reason. The usual ABO/Rh stops against the current type always apply.</p>
+                <div class="flex gap">
+                    <button class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="SaveAsync">Save</button>
+                    @if (Active is not null)
+                    {
+                        <button class="btn btn-danger" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="EndAsync">End phase checks</button>
+                    }
+                    <button class="btn btn-secondary" @onclick="() => _editing = false">Cancel</button>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private static readonly AboGroup[] Groups = [AboGroup.O, AboGroup.A, AboGroup.B, AboGroup.AB];
+    private List<PatientTransplantDto> _rows = new();
+    private Feedback? _fb;
+    private bool _editing, _busy;
+    private AboGroup _rAbo, _dAbo;
+    private RhType _rRh, _dRh;
+    private DateOnly? _date;
+    private TransplantPhase _phase;
+    private string _reason = string.Empty;
+    private long _loadedFor;
+
+    [Parameter, EditorRequired] public long PatientId { get; set; }
+
+    private PatientTransplantDto? Active => _rows.FirstOrDefault(r => r.IsActive);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor == PatientId) return;
+        _loadedFor = PatientId;
+        _editing = false;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetTransplantsAsync(PatientId);
+        _rows = r.Value ?? new();
+        if (!r.Succeeded) _fb = r.ToFeedback();
+    }
+
+    private void BeginEdit()
+    {
+        var a = Active;
+        (_rAbo, _rRh, _dAbo, _dRh) = a is null
+            ? (AboGroup.Unknown, RhType.Unknown, AboGroup.Unknown, RhType.Unknown)
+            : (a.RecipientAbo, a.RecipientRh, a.DonorAbo, a.DonorRh);
+        (_date, _phase, _reason, _fb, _editing) = (a?.TransplantDate, a?.Phase ?? TransplantPhase.BeforeTransplant, string.Empty, null, true);
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var r = await Api.SaveTransplantAsync(PatientId, new SaveTransplantRequest(_rAbo, _rRh, _dAbo, _dRh, _date, _phase, _reason));
+        await FinishAsync(r, "Transplant saved.");
+    }
+
+    private async Task EndAsync()
+    {
+        _busy = true;
+        await FinishAsync(await Api.EndTransplantAsync(PatientId, Active!.Id, new EndTransplantRequest(_reason)), "Phase checks ended.");
+    }
+
+    private async Task FinishAsync(ApiResult<PatientTransplantDto> r, string done)
+    {
+        _busy = false;
+        _fb = r.ToFeedback(done);
+        if (!r.Succeeded) return;
+        _editing = false;
+        await LoadAsync();
+    }
+}

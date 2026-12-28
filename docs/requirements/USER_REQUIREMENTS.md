@@ -423,3 +423,4 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-415 | The facility decides whether MFA is used and who must use it; required users cannot sign in without it. | P6 | FRS-BB-450 |
 | URS-BB-416 | The transfusion service can compare product orders with facility-approved transfusion criteria and review orders outside them. | P7 | FRS-BB-451 |
 | URS-BB-417 | Staff can find, reopen, and lay out records quickly without gaining access they do not have. | P7 | FRS-BB-452 |
+| URS-BB-418 | Staff can see one patient history, find and safely merge duplicate records, bring in earlier history, and protect transplant patients. | P7 | FRS-BB-453 |

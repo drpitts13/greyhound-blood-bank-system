@@ -7,10 +7,20 @@
 
 <div class="flex-between" style="margin-bottom:1rem;">
     <h1>Patients</h1>
+    <div class="flex gap">
+    @if (Session.Has(PermissionCodes.PatientMerge))
+    {
+        <a class="btn btn-secondary" href="/patients/duplicates">Possible duplicates</a>
+    }
+    @if (Session.Has(PermissionCodes.ImmunoOverride))
+    {
+        <a class="btn btn-secondary" href="/patients/history-import">Import history</a>
+    }
     @if (Session.Has(PermissionCodes.PatientWrite))
     {
         <button class="btn btn-primary" @onclick="ToggleCreate">@(_showCreate ? "Cancel" : "Register patient")</button>
     }
+    </div>
 </div>
 
 @if (_showCreate)

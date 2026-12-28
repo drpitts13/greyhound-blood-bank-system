@@ -46,6 +46,59 @@ public static class PatientEndpoints
             return EndpointResults.From(result, p => PatientDto.From(p));
         }).RequirePermission(PermissionCodes.PatientWrite);
 
+        group.MapGet("/{id:long}/timeline", async (long id, PatientTimelineService service, CancellationToken ct) =>
+            Results.Ok(await service.GetAsync(id, ct)));
+
+        group.MapGet("/{id:long}/transplants", async (long id, PatientTransplantService service, CancellationToken ct) =>
+            Results.Ok(await service.ListAsync(id, ct)));
+
+        group.MapPut("/{id:long}/transplants", async (
+            long id, SaveTransplantRequest request, PatientTransplantService service, CancellationToken ct) =>
+            EndpointResults.From(await service.SaveAsync(id, request, ct), t => t))
+            .RequirePermission(PermissionCodes.ImmunoOverride);
+
+        group.MapPost("/{id:long}/transplants/{transplantId:long}/end", async (
+            long id, long transplantId, EndTransplantRequest request, PatientTransplantService service, CancellationToken ct) =>
+            EndpointResults.From(await service.EndAsync(id, transplantId, request.Reason, ct), t => t))
+            .RequirePermission(PermissionCodes.ImmunoOverride);
+
+        group.MapPost("/{id:long}/antibody-card", async (long id, AntibodyCardService service, CancellationToken ct) =>
+        {
+            var result = await service.PrintAsync(id, ct);
+            return result.Succeeded
+                ? Results.File(result.Value!, "application/pdf", $"antibody-card-{id}.pdf")
+                : Results.BadRequest(new { error = result.Error });
+        }).RequirePermission(PermissionCodes.PrintLabel);
+
+        group.MapGet("/duplicates", async (DuplicatePatientService service, CancellationToken ct) =>
+            Results.Ok(await service.FindAsync(ct))).RequirePermission(PermissionCodes.PatientMerge);
+
+        group.MapPost("/duplicates/not-duplicate", async (
+            NotDuplicateRequest request, DuplicatePatientService service, CancellationToken ct) =>
+            EndpointResults.From(await service.MarkNotDuplicateAsync(request, ct), ok => new { ok }))
+            .RequirePermission(PermissionCodes.PatientMerge);
+
+        var history = app.MapGroup("/api/history-import").WithTags("Patients").RequireAuthenticatedUser();
+        history.MapGet("/", async (
+            Domain.Enums.HistoricalImportStatus? status, int? skip, int? take, HistoricalImportService service, CancellationToken ct) =>
+            Results.Ok(await service.ListAsync(status ?? Domain.Enums.HistoricalImportStatus.Pending, skip, take, ct)))
+            .RequirePermission(PermissionCodes.ImmunoOverride);
+        history.MapPost("/", async (UploadHistoryRequest request, HistoricalImportService service, CancellationToken ct) =>
+            EndpointResults.From(await service.UploadAsync(request, ct), rows => new { rows }))
+            .RequirePermission(PermissionCodes.ImmunoOverride);
+        history.MapPost("/review", async (ReviewHistoryRequest request, HistoricalImportService service, CancellationToken ct) =>
+            EndpointResults.From(await service.ReviewAsync(request, ct), r => r))
+            .RequirePermission(PermissionCodes.ImmunoOverride);
+
+        group.MapPost("/{id:long}/merge/preview", async (
+            long id, MergePatientsRequest request, PatientMergeService merges, CancellationToken ct) =>
+        {
+            var duplicate = await merges.FindByMrnAsync(request.DuplicateMrn, followMerge: false, ct);
+            return duplicate is null
+                ? Results.NotFound(new { error = "No patient has that MRN." })
+                : EndpointResults.From(await merges.PreviewAsync(id, duplicate.Id, ct), p => p);
+        }).RequirePermission(PermissionCodes.PatientMerge);
+
         group.MapPost("/{id:long}/merge", async (
             long id,
             MergePatientsRequest request,
