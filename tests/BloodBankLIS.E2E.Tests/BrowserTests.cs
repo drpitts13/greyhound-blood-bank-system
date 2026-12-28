@@ -28,6 +28,20 @@ public class BrowserTests(AppFixture app) : IClassFixture<AppFixture>
         await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/login"));
     }
 
+    /// <summary>On a slow network the page shows before it can respond. The form must wait, not lose the click.</summary>
+    [BrowserFact]
+    public async Task SignIn_WaitsUntilThePageIsConnected()
+    {
+        var page = await app.OpenAsync("/login?returnUrl=%2Fpatients", async p =>
+            await p.RouteAsync("**/_framework/blazor.web*.js", async route => { await Task.Delay(2500); await route.ContinueAsync(); }), WaitUntilState.Commit);
+        await Expect(page.GetByPlaceholder("e.g. tech1")).ToBeDisabledAsync();
+        await Expect(Button(page, "Connecting...")).ToBeDisabledAsync();
+        await page.GetByPlaceholder("e.g. tech1").FillAsync("tech1");
+        await page.GetByPlaceholder("Demo password is demo").FillAsync("demo");
+        await Button(page, "Sign in").ClickAsync();
+        await Expect(page).ToHaveURLAsync(app.Site + "/patients", new() { Timeout = 15000 });
+    }
+
     [BrowserFact]
     public async Task PagesNeedASession()
     {
