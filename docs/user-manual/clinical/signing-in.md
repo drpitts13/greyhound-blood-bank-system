@@ -33,3 +33,7 @@ The session ends after 30 minutes without activity, and it ends 12 hours after s
 ## Training database
 
 A training or development database may show demo accounts on the sign-in screen. Those accounts are described in [Training data](training-data). Do not use a demo password on a clinical system.
+
+## A temporary password
+
+When an administrator gives you a temporary password, sign in with it. The page then asks for a new one, twice. You are signed in once the new password is accepted, and the temporary one stops working.

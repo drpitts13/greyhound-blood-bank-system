@@ -145,3 +145,26 @@ $env:BLOODBANK_CONNECTION = "Server=localhost\SQLEXPRESS02;Database=BloodBankLIS
 dotnet tool restore
 dotnet ef database update --project src/BloodBankLIS.Infrastructure --startup-project src/BloodBankLIS.Infrastructure
 ```
+
+## Health checks and logs
+
+| Address | Healthy when |
+|---|---|
+| API `/health/live` | the program answers |
+| API `/health/ready` | it can also read its database |
+| Web `/health/live` | the site answers |
+| Web `/health/ready` | the API and its database answer too |
+
+They need no sign-in and return only `Healthy` or `Unhealthy`.
+
+Outside Development, both programs write one JSON log line for each event. The API writes one line for each request: method, route pattern, status, time taken, user, and a request id, which is also in the `X-Request-Id` response header. Addresses and search text are left out because they can identify a patient.
+
+## Tests
+
+`dotnet test BloodBankLIS.slnx` runs everything except the browser tests. To run those too, on a computer with Microsoft Edge:
+
+```powershell
+$env:BLOODBANK_E2E = "1"; $env:BLOODBANK_E2E_BROWSER = "msedge"; dotnet test tests/BloodBankLIS.E2E.Tests
+```
+
+They start the API and the site on free ports with a temporary database. `.github/workflows/ci.yml` runs all of it on each pull request, and fails when a package has a known vulnerability.

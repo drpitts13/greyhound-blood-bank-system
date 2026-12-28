@@ -80,55 +80,13 @@ public static class AuditHashChainRule
     public static RuleResult Verify(IReadOnlyList<AuditEvent> events)
     {
         ArgumentNullException.ThrowIfNull(events);
-
-        var hashed = events.Where(e => !string.IsNullOrWhiteSpace(e.RecordHash)).ToList();
-        if (hashed.Count == 0)
+        var trail = new AuditChainReader();
+        foreach (var row in events)
         {
-            return RuleResult.Pass(OkCode, "No hashed audit rows to verify.");
+            trail.Add(row);
         }
 
-        var byPrevious = hashed.ToLookup(e => e.PreviousHash, StringComparer.Ordinal);
-        var roots = byPrevious[GenesisPreviousHash].ToList();
-        if (roots.Count != 1)
-        {
-            return RuleResult.HardStop(
-                LinkCode,
-                "Audit hash chain must have exactly one GENESIS root.");
-        }
-
-        var current = roots[0];
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        while (current is not null)
-        {
-            if (!seen.Add(current.RecordHash!))
-            {
-                return RuleResult.HardStop(LinkCode, "Audit hash chain contains a cycle.");
-            }
-
-            if (!string.Equals(current.RecordHash, ComputeRecordHash(current), StringComparison.Ordinal))
-            {
-                return RuleResult.HardStop(
-                    PayloadCode,
-                    "Audit record hash does not match the stored payload.");
-            }
-
-            var children = byPrevious[current.RecordHash].ToList();
-            if (children.Count > 1)
-            {
-                return RuleResult.HardStop(LinkCode, "Audit hash chain has a fork.");
-            }
-
-            current = children.Count == 0 ? null : children[0];
-        }
-
-        if (seen.Count != hashed.Count)
-        {
-            return RuleResult.HardStop(
-                LinkCode,
-                "Audit hash chain has hashed rows that are not reachable from GENESIS.");
-        }
-
-        return RuleResult.Pass(OkCode, "Hashed audit rows form a contiguous chain.");
+        return trail.Result();
     }
 
     private static DateTime NormalizeUtc(DateTime value)

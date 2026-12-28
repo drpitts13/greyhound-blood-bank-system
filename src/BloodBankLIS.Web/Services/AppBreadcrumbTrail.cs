@@ -7,6 +7,7 @@ public static class AppBreadcrumbTrail
 
     private static readonly Dictionary<string, string> Exact = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["account/security"] = "Password and Sessions",
         ["patients"] = "Patients",
         ["test-worklist"] = "Test Worklist",
         ["antibody-id"] = "Antibody ID",
@@ -192,6 +193,13 @@ public static class AppBreadcrumbTrail
                 crumbs.Add(new(label, href));
             }
 
+            return Finalize(crumbs);
+        }
+
+        // A page whose first segment has no page of its own, such as account/security.
+        if (parts.Length == 2 && !Exact.ContainsKey(parts[0]) && Exact.TryGetValue(path, out var alone))
+        {
+            crumbs.Add(new(alone, null));
             return Finalize(crumbs);
         }
 

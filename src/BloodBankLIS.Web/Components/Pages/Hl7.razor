@@ -140,13 +140,22 @@
         </div>
     </div>
     <Outcome Value="_logFb" />
+    <div class="form-row">
+        <div class="field"><label>Find</label><input type="search" placeholder="MRN, name, order, or control id" @bind="_find" @bind:after="FilterAsync" /></div>
+        <div class="field"><label>Direction</label>
+            <select @bind="_direction" @bind:after="FilterAsync"><option value="">Both</option><option value="@Hl7Direction.Inbound">Inbound</option><option value="@Hl7Direction.Outbound">Outbound</option></select>
+        </div>
+        <div class="field"><label>Status</label>
+            <select @bind="_status" @bind:after="FilterAsync"><option value="">Any</option>@foreach (var s in Enum.GetValues<Hl7MessageStatus>()) { <option value="@s">@s</option> }</select>
+        </div>
+    </div>
     @if (_loading)
     {
         <div class="loading">Loading messages...</div>
     }
     else if (_messages.Count == 0)
     {
-        <div class="empty">No messages logged.</div>
+        <div class="empty">@(Filtered ? "No messages match." : "No messages logged.")</div>
     }
     else
     {
@@ -228,6 +237,7 @@
             </tbody>
         </table>
     }
+    <Pager Skip="_skip" Take="PageSize" Total="_total" OnPage="s => { _skip = s; return LoadAsync(); }" />
     @if (_detail is not null && _viewId is long viewedId && !_messages.Any(m => m.Id == viewedId))
     {
         @* The message is not in the loaded page of the log (e.g. opened from the error queue). *@
@@ -250,6 +260,12 @@
     private Feedback? _queueFb;
     private string? _resolveLabel;
 
+    private const int PageSize = 50;
+    private int _skip, _total;
+    private string? _find;
+    private Hl7Direction? _direction;
+    private Hl7MessageStatus? _status;
+    private bool Filtered => !string.IsNullOrWhiteSpace(_find) || _direction is not null || _status is not null;
     private List<Hl7MessageVm> _messages = new();
     private List<Hl7ErrorVm> _errors = new();
     private bool _loading = true;
@@ -272,13 +288,20 @@
         }
     }
 
+    private Task FilterAsync()
+    {
+        _skip = 0;
+        return LoadAsync();
+    }
+
     private async Task LoadAsync()
     {
         _loading = true;
         _busy = true;
-        var messages = await Api.GetHl7MessagesAsync();
+        var messages = await Api.GetHl7MessagesAsync(_find, _direction, _status, _skip, PageSize);
         var errors = await Api.GetHl7ErrorsAsync();
-        _messages = messages.Value ?? new();
+        _messages = messages.Value?.Items.ToList() ?? new();
+        _total = messages.Value?.Total ?? 0;
         _errors = errors.Value ?? new();
         // A refused or failed load must not look like an empty log.
         _logFb = !messages.Succeeded ? messages.ToFeedback() : !errors.Succeeded ? errors.ToFeedback() : null;

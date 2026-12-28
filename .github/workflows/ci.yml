@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  test:
+    # Windows because label printing uses Windows drivers.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore BloodBankLIS.slnx
+      - name: Stop on packages with a known vulnerability
+        shell: pwsh
+        run: |
+          $report = dotnet list BloodBankLIS.slnx package --vulnerable --include-transitive | Out-String
+          Write-Host $report
+          if ($LASTEXITCODE -ne 0 -or $report -match '\s>\s') { exit 1 }
+      - run: dotnet build BloodBankLIS.slnx --no-restore
+      - run: dotnet test BloodBankLIS.slnx --no-build --logger trx --results-directory TestResults
+      - name: Browser tests
+        shell: pwsh
+        env:
+          BLOODBANK_E2E: "1"
+          BLOODBANK_E2E_BROWSER: msedge
+        run: dotnet test tests/BloodBankLIS.E2E.Tests --no-build --logger trx --results-directory TestResults
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-results
+          path: TestResults

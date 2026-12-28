@@ -33,3 +33,7 @@ Each row shows what is waiting, what has stopped, and when something was last se
 - A connection that is turned off holds its messages.
 
 An alert is raised when a message stops, or when one has waited longer than the time in Facility Policy.
+
+## Finding a message
+
+The log shows 50 messages at a time, newest first. **Find** matches the control id or anything in the message, such as an MRN, a name, or an order number. You can also narrow it by direction and status.

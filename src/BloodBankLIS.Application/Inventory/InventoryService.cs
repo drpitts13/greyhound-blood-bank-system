@@ -100,6 +100,13 @@ public sealed class InventoryService
     public Task<IReadOnlyList<BloodUnit>> SearchAsync(InventorySearchCriteria criteria, CancellationToken ct = default) =>
         _repository.SearchAsync(criteria, ct);
 
+    public async Task<PagedResult<BloodUnitDto>> SearchPageAsync(InventorySearchCriteria criteria, int? skip, int? take, CancellationToken ct = default)
+    {
+        var (from, size) = PagedResult<BloodUnitDto>.Clamp(skip, take);
+        var (units, total) = await _repository.SearchPageAsync(criteria, from, size, ct);
+        return new PagedResult<BloodUnitDto>(units.Select(BloodUnitDto.From).ToList(), total, from, size);
+    }
+
     /// <summary>
     /// SoftBank/SafeTrace packing-list worklist: units still in Expected status,
     /// flagged overdue after <see cref="FacilityPolicyKeys.ExpectedArrivalDueHours"/>.

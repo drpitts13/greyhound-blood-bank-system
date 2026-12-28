@@ -28,16 +28,20 @@ public sealed class AuditChainService(IAuditQuery trail, IRepository<AuditChainC
 
     public async Task<AuditChainCheckDto> CheckAsync(CancellationToken ct = default)
     {
-        var hashed = (await trail.ListAsync(ct)).Where(e => !string.IsNullOrWhiteSpace(e.RecordHash)).ToList();
-        var chain = AuditHashChainRule.Verify(hashed);
+        var read = new AuditChainReader();
+        await foreach (var e in trail.ReadAllAsync().WithCancellation(ct))
+        {
+            read.Add(e);
+        }
+
+        var chain = read.Result();
         var lastGood = (await checks.PageAsync(q => q.Where(c => c.Passed).OrderByDescending(c => c.Id), 0, 1, ct)).FirstOrDefault();
-        var loss = AuditTrailLossRule.Problem(lastGood, hashed.Count, hashed.Any(e => e.RecordHash == lastGood?.TipHash));
-        var followed = hashed.Select(e => e.PreviousHash).ToHashSet(StringComparer.Ordinal);
+        var loss = AuditTrailLossRule.Problem(lastGood, read.Hashed, read.Contains(lastGood?.TipHash));
         var row = new AuditChainCheck
         {
-            CheckedUtc = clock.UtcNow, CheckedBy = currentUser.UserName, RowsChecked = hashed.Count, Passed = chain.Severity == RuleSeverity.Pass && loss is null,
+            CheckedUtc = clock.UtcNow, CheckedBy = currentUser.UserName, RowsChecked = read.Hashed, Passed = chain.Severity == RuleSeverity.Pass && loss is null,
             Message = chain.Severity != RuleSeverity.Pass ? chain.Message : loss ?? "Every row matches its hash and follows the one before it.",
-            TipHash = hashed.FirstOrDefault(e => !followed.Contains(e.RecordHash))?.RecordHash
+            TipHash = read.Tip()
         };
         await checks.AddAsync(row, ct);
         await unitOfWork.SaveChangesAsync(ct);

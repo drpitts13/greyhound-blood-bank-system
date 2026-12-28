@@ -1,5 +1,6 @@
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Application.Common;
+using BloodBankLIS.Application.Identity;
 using BloodBankLIS.Domain.Entities.Identity;
 using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Domain.Rules;
@@ -292,6 +293,12 @@ public sealed class UserAdminService : ConfigAdminServiceBase
         }
 
         user.IsLocked = locked;
+        if (!locked)
+        {
+            // Otherwise the next single typing mistake would lock the account again.
+            user.FailedSignInCount = 0;
+        }
+
         _users.Update(user);
 
         var dto = await GetUserAsync(id, ct);
@@ -305,27 +312,22 @@ public sealed class UserAdminService : ConfigAdminServiceBase
         return OperationResult<AdminUserDto>.Ok(dto!);
     }
 
-    /// <summary>Password reset placeholder: records the request for audit; no credential store yet.</summary>
-    public async Task<OperationResult<AdminUserDto>> RequestPasswordResetAsync(long id, string? reason, CancellationToken ct = default)
+    /// <summary>
+    /// Sets a random one-time password and returns it, to be given to the person directly.
+    /// A new account cannot sign in until this is done.
+    /// </summary>
+    public async Task<OperationResult<TemporaryPasswordDto>> SetTemporaryPasswordAsync(long id, string? reason, CancellationToken ct = default)
     {
-        var denied = await RejectUnauthorizedAsync<AdminUserDto>(
+        var denied = await RejectUnauthorizedAsync<TemporaryPasswordDto>(
             PermissionCodes.AdminUsersManage, AdminAuthorizationRule.EvaluatePasswordReset, ct);
         if (denied is not null)
         {
             return denied;
         }
 
-        var user = await _users.GetByIdAsync(id, ct);
-        if (user is null)
-        {
-            return OperationResult<AdminUserDto>.Fail("User not found.");
-        }
-
-        Audit.Record(AuditEventType.UserRole, UserEntity, user.Id, reason: reason ?? "Password reset requested (placeholder).");
-        await UnitOfWork.SaveChangesAsync(ct);
-
-        var dto = await GetUserAsync(id, ct);
-        return OperationResult<AdminUserDto>.Ok(dto!);
+        return _sessions is null
+            ? OperationResult<TemporaryPasswordDto>.Fail("Passwords are not managed here.")
+            : await _sessions.SetTemporaryPasswordAsync(id, reason, CurrentUser.UserName, ct);
     }
 
     // ---- Role mutations ----
@@ -536,7 +538,7 @@ public sealed class UserAdminService : ConfigAdminServiceBase
         var names = rolesByUser.TryGetValue(u.Id, out var ids)
             ? ids.Where(roleNames.ContainsKey).Select(id => roleNames[id]).OrderBy(n => n).ToList()
             : new List<string>();
-        return new AdminUserDto(u.Id, u.UserName, u.DisplayName, u.Email, u.IsActive, u.IsLocked, u.IsServiceAccount, u.LastLoginUtc, names);
+        return new AdminUserDto(u.Id, u.UserName, u.DisplayName, u.Email, u.IsActive, u.IsLocked, u.IsServiceAccount, u.LastLoginUtc, names, !string.IsNullOrEmpty(u.PasswordHash), u.MustChangePassword);
     }
 
     private async Task<OperationResult<T>?> RejectUnauthorizedAsync<T>(

@@ -1,6 +1,7 @@
 @page "/admin/users"
 @inject UserSession Session
 @inject BloodBankApiClient Api
+@inject IJSRuntime JS
 
 <PageTitle>Users &middot; Admin</PageTitle>
 
@@ -14,6 +15,16 @@
 <p class="muted">Role definitions live on Roles &amp; Permissions. Privilege escalation here still requires a reason.</p>
 
 <Outcome Value="_feedback" />
+@if (_temporary is { } temp)
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>Temporary password for @temp.UserName</h2>
+        <p class="mono" style="font-size:1.35rem;letter-spacing:.04em;user-select:all;">@temp.TemporaryPassword</p>
+        <p>Give it to the person yourself. It is shown only now. When they sign in with it, they choose their own.</p>
+        @if (temp.Locked) { <p><span class="badge badge-amber">Locked</span> Unlock the account too, or they cannot sign in.</p> }
+        <button class="btn btn-secondary" @onclick="() => _temporary = null">Done</button>
+    </div>
+}
 
 <div class="bb-card" style="margin-top:1rem;">
     <div class="flex gap" style="margin-bottom:.6rem;">
@@ -47,6 +58,8 @@
                             @if (!u.IsActive) { <span class="badge badge-amber">Inactive</span> }
                             else if (u.IsLocked) { <span class="badge badge-amber">Locked</span> }
                             else { <span class="badge badge-green">Active</span> }
+                            @if (!u.IsServiceAccount && !u.HasPassword) { <span class="badge badge-gray">No password yet</span> }
+                            else if (u.MustChangePassword) { <span class="badge badge-gray">Temporary password</span> }
                         </td>
                         <td class="right nowrap">
                             <button class="btn btn-ghost btn-sm" @onclick="() => EditAsync(u.Id)">Manage</button>
@@ -57,6 +70,8 @@
         </table>
     }
 </div>
+
+<SessionListCard Everyone="true" />
 
 @if (_editing is not null)
 {
@@ -105,7 +120,10 @@
                 {
                     <button class="btn btn-secondary" disabled="@_busy" @onclick="() => SetLockedAsync(true)">Lock</button>
                 }
-                <button class="btn btn-ghost" disabled="@_busy" @onclick="ResetPasswordAsync">Reset password</button>
+                @if (!_current.IsServiceAccount)
+                {
+                    <button class="btn btn-ghost" disabled="@_busy" @onclick="ResetPasswordAsync" title="Replaces the password, signs the person out, and shows a new one once">Set temporary password</button>
+                }
                 <button class="btn btn-ghost" disabled="@_busy" @onclick="ResetMfaAsync" title="Removes the user's authenticator so they can set it up again">Reset authenticator</button>
             }
             <button class="btn btn-ghost" @onclick="() => _editing = null">Cancel</button>
@@ -129,6 +147,7 @@
     private Feedback? _feedback;
     private bool _busy;
 
+    private TemporaryPasswordDto? _temporary;
     private EditModel? _editing;
     private long? _editId;
     private AdminUserDto? _current;
@@ -157,6 +176,7 @@
         _editId = null; _current = null; _changeReason = null;
         _editing = new EditModel();
         _feedback = null;
+        _temporary = null;
     }
 
     private async Task EditAsync(long id)
@@ -166,6 +186,7 @@
         _current = r.Value; _editId = r.Value.Id; _changeReason = null;
         _editing = EditModel.From(r.Value);
         _feedback = null;
+        _temporary = null;
     }
 
     private void ToggleRole(string name)
@@ -181,7 +202,9 @@
         var req = _editing.ToRequest(_changeReason);
         var r = _editId is null ? await Api.CreateAdminUserAsync(req) : await Api.UpdateAdminUserAsync(_editId.Value, req);
         _busy = false;
-        _feedback = r.ToFeedback(_editId is null ? "User created." : "Saved.");
+        _feedback = r.ToFeedback(_editId is null
+            ? _editing.IsServiceAccount ? "User created." : "User created. Set a temporary password below so they can sign in."
+            : "Saved.");
         if (r.Succeeded) { _current = r.Value; _editId = r.Value!.Id; await LoadAsync(); }
     }
 
@@ -207,11 +230,20 @@
 
     private async Task ResetPasswordAsync()
     {
-        if (_editId is null) return;
+        if (_editId is null || _current is null) return;
+        if (_current.HasPassword && !await JS.InvokeAsync<bool>("confirm", $"Replace the password for {_current.UserName}? Their old one stops working and they are signed out everywhere."))
+        {
+            return;
+        }
+
         _busy = true;
-        var r = await Api.ResetUserPasswordAsync(_editId.Value, _changeReason);
+        var r = await Api.SetTemporaryPasswordAsync(_editId.Value, _changeReason);
         _busy = false;
-        _feedback = r.ToFeedback("Password reset recorded (placeholder).");
+        if (!r.Succeeded) { _feedback = r.ToFeedback(); return; }
+        _feedback = null;
+        _temporary = r.Value;
+        _editing = null;
+        await LoadAsync();
     }
 
     private async Task ResetMfaAsync()

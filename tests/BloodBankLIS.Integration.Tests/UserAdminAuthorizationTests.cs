@@ -1,5 +1,6 @@
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Application.Admin;
+using BloodBankLIS.Application.Identity;
 using BloodBankLIS.Domain.Entities.Identity;
 using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Domain.Rules;
@@ -32,7 +33,11 @@ public class UserAdminAuthorizationTests : IClassFixture<SqliteContextFactory>
             _factory.CurrentUser,
             new AuditWriter(c, _factory.Clock, _factory.CurrentUser, env),
             new ConfigurationHistoryWriter(c, _factory.Clock, _factory.CurrentUser, env),
-            permissionEvaluator: permissions);
+            permissionEvaluator: permissions,
+            sessions: new AuthSessionService(
+                new EfRepository<User>(c), new EfRepository<AuthSession>(c), c, _factory.Clock,
+                new AuditWriter(c, _factory.Clock, _factory.CurrentUser, env),
+                permissions ?? new FixedPermissionEvaluator(1), new AuthSessionOptions()));
     }
 
     [Fact]
@@ -157,19 +162,19 @@ public class UserAdminAuthorizationTests : IClassFixture<SqliteContextFactory>
     }
 
     [Fact]
-    public async Task RequestPasswordReset_WithoutAdminUsersManage_IsRejected()
+    public async Task SetTemporaryPassword_WithoutAdminUsersManage_IsRejected()
     {
         await using var c = _factory.Create();
         await _factory.SeedAsync();
         var tech = await c.Users.SingleAsync(u => u.UserName == "tech1");
 
         var denied = await Users(c, new FixedPermissionEvaluator(1, PermissionCodes.AdminConfigView))
-            .RequestPasswordResetAsync(tech.Id, "Forgot.");
+            .SetTemporaryPasswordAsync(tech.Id, "Forgot.");
         Assert.False(denied.Succeeded);
         Assert.Contains("admin.users.manage", denied.Error, StringComparison.OrdinalIgnoreCase);
 
         var allowed = await Users(c, new FixedPermissionEvaluator(1, PermissionCodes.AdminUsersManage))
-            .RequestPasswordResetAsync(tech.Id, "Forgot.");
+            .SetTemporaryPasswordAsync(tech.Id, "Forgot.");
         Assert.True(allowed.Succeeded, allowed.Error);
     }
 
@@ -216,7 +221,7 @@ public class UserAdminAuthorizationTests : IClassFixture<SqliteContextFactory>
             && a.EventType == AuditEventType.UserRole
             && a.Reason == "Lockout."));
 
-        var reset = await svc.RequestPasswordResetAsync(tech.Id, "Forgot.");
+        var reset = await svc.SetTemporaryPasswordAsync(tech.Id, "Forgot.");
         Assert.True(reset.Succeeded, reset.Error);
         Assert.True(await c.AuditEvents.AnyAsync(a =>
             a.EntityType == nameof(User)

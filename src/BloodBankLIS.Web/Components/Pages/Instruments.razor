@@ -84,7 +84,7 @@
                     @foreach (var msg in _messages)
                     {
                         <tr class="@(_detail?.Message.Id == msg.Id ? "row-active" : null)">
-                            <td class="nowrap">@msg.ReceivedUtc.ToString("HH:mm:ss")</td>
+                            <td class="nowrap">@msg.ReceivedUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
                             <td>@msg.MessageKind</td>
                             <td>@msg.Status</td>
                             <td class="mono">@msg.SpecimenId</td>
@@ -93,6 +93,7 @@
                     }
                 </tbody>
             </table>
+            <Pager Skip="_skip" Take="PageSize" Total="_total" OnPage="s => { _skip = s; return LoadAsync(); }" />
         }
     </div>
 </div>
@@ -159,6 +160,8 @@
 @code {
     private List<InstrumentStatusDto> _status = new();
     private List<InstrumentLogDto> _logs = new();
+    private const int PageSize = 50;
+    private int _skip, _total;
     private List<InstrumentMessageSummaryDto> _messages = new();
     private InstrumentMessageDetailDto? _detail;
     private Feedback? _feedback;
@@ -171,10 +174,11 @@
         _busy = true;
         var status = await Api.GetInstrumentStatusAsync();
         var logs = await Api.GetInstrumentLogsAsync();
-        var messages = await Api.GetInstrumentMessagesAsync();
+        var messages = await Api.GetInstrumentMessagesAsync(_skip, PageSize);
         _status = status.Value ?? new();
         _logs = logs.Value ?? new();
-        _messages = messages.Value ?? new();
+        _messages = messages.Value?.Items.ToList() ?? new();
+        _total = messages.Value?.Total ?? 0;
         if (!status.Succeeded) _feedback = status.ToFeedback();
         _busy = false;
     }

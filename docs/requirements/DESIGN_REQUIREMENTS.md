@@ -448,3 +448,6 @@
 | SRS-BB-442 | `InterfaceRetryRule`, `InterfaceHealthService`; `InterfaceErrorQueueItem.NextRetryUtc` | FRS-BB-480 |
 | SRS-BB-443 | `StoredReport` kind `DowntimePacket`, `DowntimePacketRenderer`; `Downtime:PacketFolder` | FRS-BB-481 |
 | SRS-BB-444 | `AuditChainCheck`, `AuditTrailLossRule`; `BloodBankDbContext` hidden properties | FRS-BB-482 |
+| SRS-BB-445 | `PasswordRule`, `AuthSessionService` (account part); `User.MustChangePassword`, `PasswordChangedUtc`; policy `Security.PasswordMinLength` | FRS-BB-483 |
+| SRS-BB-446 | `PagedResult`, `Pager`, `AuditChainReader` | FRS-BB-484 |
+| SRS-BB-447 | `HealthEndpoints`, `RequestLogMiddleware`, `ApiHealthCheck`, `.github/workflows/ci.yml` | FRS-BB-485 |

@@ -135,6 +135,9 @@ public sealed class FacilityPolicyService
     public Task<int> GetDowntimePacketHoursAsync(CancellationToken ct = default) =>
         GetIntAsync(FacilityPolicyKeys.DowntimePacketHours, 12, ct);
 
+    public Task<int> GetPasswordMinLengthAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.PasswordMinLength, PasswordRule.DefaultMinLength, ct);
+
     public Task<int> GetAuditCheckHoursAsync(CancellationToken ct = default) =>
         GetIntAsync(FacilityPolicyKeys.AuditCheckHours, 24, ct);
 

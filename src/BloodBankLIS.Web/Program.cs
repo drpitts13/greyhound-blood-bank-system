@@ -40,7 +40,7 @@ builder.Services.AddScoped<IdentityHeaderHandler>();
 
 // Typed client over the HTTP API. Default to the API's HTTP endpoint to avoid dev-cert
 // friction for server-to-server calls; override with Api:BaseUrl in configuration.
-var apiBaseUrl = builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5177/";
+var apiBaseUrl = builder.Configuration["Api:BaseUrl"] ?? BloodBankApiClient.DefaultBaseUrl;
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<ReportDownloadCache>();
 var manualDirectory = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "..", "docs", "user-manual"));
@@ -65,6 +65,8 @@ builder.Services.AddScoped(services =>
     });
 });
 
+builder.Services.AddHealthChecks().AddCheck<ApiHealthCheck>("api");
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -79,6 +81,9 @@ app.UseHttpsRedirection();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
 app.UseAntiforgery();
+// "live": this process answers. "ready": the API behind it, and its database, answer too.
+app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
+app.MapHealthChecks("/health/ready");
 app.MapGet("/help-figures/{name}", (string name, HelpCatalog catalog) =>
 {
     if (!catalog.TryGetFigure(name, out var bytes))

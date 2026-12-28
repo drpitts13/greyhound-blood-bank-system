@@ -34,6 +34,18 @@
                 <details><summary>Setup link</summary><div class="mono" style="word-break:break-all;">@setup.ProvisioningUri</div></details>
             </div>
         }
+        @if (_choosePassword)
+        {
+            <div class="alert alert-info" style="margin-bottom:.75rem;" role="status">@_passwordMessage</div>
+            <div class="field">
+                <label>New password</label>
+                <input @ref="_newPasswordInput" type="password" maxlength="128" @bind="_newPassword" @bind:event="oninput" autocomplete="new-password" @onkeydown="OnKey" />
+            </div>
+            <div class="field">
+                <label>New password again</label>
+                <input type="password" maxlength="128" @bind="_newPasswordAgain" @bind:event="oninput" autocomplete="new-password" @onkeydown="OnKey" />
+            </div>
+        }
         @if (_challenge is not null)
         {
             <div class="field">
@@ -81,6 +93,13 @@
     private string? _error;
     private LoginChallengeVm? _challenge;
     private string _oneTimeCode = string.Empty;
+
+    /// <summary>The password was temporary. Stays on while a code is asked for, because every try sends the new password.</summary>
+    private bool _choosePassword;
+    private string _passwordMessage = string.Empty;
+    private string _newPassword = string.Empty;
+    private string _newPasswordAgain = string.Empty;
+    private ElementReference _newPasswordInput;
     private ElementReference _codeInput;
     private bool _busy;
 
@@ -145,9 +164,15 @@
             return;
         }
 
+        if (_choosePassword && _newPassword != _newPasswordAgain)
+        {
+            _error = "The two new passwords are not the same.";
+            return;
+        }
+
         _busy = true;
         var login = await Api.LoginAsync(new LoginRequestVm(
-            _userName.Trim(), _password, _workstation, _challenge is not null ? _oneTimeCode.Trim() : null));
+            _userName.Trim(), _password, _workstation, _challenge is not null ? _oneTimeCode.Trim() : null, _choosePassword ? _newPassword : null));
         _busy = false;
 
         if (!login.Succeeded || login.Value is null)
@@ -158,6 +183,16 @@
                     ? "Sign-in failed. Check the password and the current code."
                     : "Sign-in failed. Check the username and password."
                 : login.FailureSummary();
+            return;
+        }
+
+        if (login.Value.Challenge is { Kind: "PasswordChange" } change)
+        {
+            _choosePassword = true;
+            _passwordMessage = change.Message ?? "Choose a new password.";
+            _newPassword = _newPasswordAgain = string.Empty;
+            StateHasChanged();
+            await _newPasswordInput.FocusAsync();
             return;
         }
 

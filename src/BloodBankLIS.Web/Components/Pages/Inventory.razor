@@ -694,12 +694,15 @@
             </tbody>
         </table>
         </div>
+        <Pager Skip="_skip" Take="PageSize" Total="_total" OnPage="s => { _skip = s; return LoadPageAsync(); }" />
     }
 </div>
 }
 
 @code {
+    private const int PageSize = 50;
     private List<BloodUnitDto> _units = new();
+    private int _skip, _total;
     private List<ExpectedInboundWorkItemDto> _expectedItems = new();
     private List<NearExpiryWorkItemDto> _nearExpiryItems = new();
     private List<QuarantineWorkItemDto> _quarantineItems = new();
@@ -928,13 +931,20 @@
     {
         if (e.Key != "Enter") return;
         await SearchAsync();
-        if (!string.IsNullOrWhiteSpace(_searchUnit) && _units.Count == 1)
+        if (!string.IsNullOrWhiteSpace(_searchUnit) && _total == 1)
         {
             Nav.NavigateTo(InventoryUrls.Unit(_units[0].Id));
         }
     }
 
-    private async Task SearchAsync()
+    /// <summary>A new search starts at its first page; paging and refreshing keep the place.</summary>
+    private Task SearchAsync()
+    {
+        _skip = 0;
+        return LoadPageAsync();
+    }
+
+    private async Task LoadPageAsync()
     {
         _loading = true;
         var criteria = new InventorySearchCriteria(
@@ -942,11 +952,18 @@
             ProductTypeId: _searchProductTypeId,
             LocationId: _searchLocationId,
             ExcludeIssuedAndTransfused: !_showIssuedTransfused && _searchStatus is null);
-        var r = await Api.SearchUnitsAsync(criteria);
+        var r = await Api.SearchUnitPageAsync(criteria, _skip, PageSize);
+        // Units may have left the list since: step back rather than show an empty page.
+        if (r.Succeeded && r.Value!.Items.Count == 0 && _skip > 0)
+        {
+            _skip = 0;
+            r = await Api.SearchUnitPageAsync(criteria, _skip, PageSize);
+        }
         _loading = false;
         if (r.Succeeded)
         {
-            _units = r.Value!;
+            _units = r.Value!.Items.ToList();
+            _total = r.Value.Total;
             _picked.IntersectWith(_units.Select(u => u.Id));
         }
         else _topFb = r.ToFeedback();

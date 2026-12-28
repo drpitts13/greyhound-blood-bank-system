@@ -70,6 +70,7 @@ builder.Services.AddSingleton(new BloodBankLIS.Application.Reporting.DowntimePac
 builder.Services.AddSingleton<IIccbbaExtractDirectory>(
     IccbbaExtractDirectory.FromConfiguration(builder.Configuration, builder.Environment.ContentRootPath));
 
+builder.Services.AddBloodBankHealth();
 builder.Services.AddHl7Interfaces();
 builder.Services.AddAstmInterfaces();
 builder.Services.AddPrinting();
@@ -119,6 +120,9 @@ else if (corsOrigins.Length > 0)
 
 var app = builder.Build();
 
+// First, so it also sees failures that the handlers below turn into responses.
+app.UseMiddleware<RequestLogMiddleware>();
+
 if (effectiveDevMode)
 {
     app.Logger.LogWarning(
@@ -134,6 +138,14 @@ if (app.Environment.IsDevelopment())
         exceptionHandlerApp.Run(async context =>
         {
             var ex = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>()?.Error;
+            if (ex is BadHttpRequestException unreadable)
+            {
+                // A request that cannot be read is the caller's mistake, as it is outside Development.
+                context.Response.StatusCode = unreadable.StatusCode;
+                await context.Response.WriteAsJsonAsync(new { error = "The request could not be read.", detail = unreadable.InnerException?.Message ?? unreadable.Message });
+                return;
+            }
+
             if (ex is Microsoft.Data.SqlClient.SqlException or Microsoft.Data.Sqlite.SqliteException)
             {
                 context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
@@ -181,6 +193,7 @@ if (allowAnyCors || corsOrigins.Length > 0)
     app.UseCors("BloodBank");
 app.UseMiddleware<AuthSessionMiddleware>();
 
+app.MapBloodBankHealth();
 app.MapPatientEndpoints();
 app.MapPatientWorkspaceEndpoints();
 app.MapInventoryEndpoints();

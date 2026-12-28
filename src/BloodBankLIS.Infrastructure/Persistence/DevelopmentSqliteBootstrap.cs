@@ -111,6 +111,8 @@ public static class DevelopmentSqliteBootstrap
         ("Users", "TotpSecretProtected", """ALTER TABLE "Users" ADD COLUMN "TotpSecretProtected" TEXT NULL"""),
         ("Users", "TotpPendingSecretProtected", """ALTER TABLE "Users" ADD COLUMN "TotpPendingSecretProtected" TEXT NULL"""),
         ("Users", "TotpEnrolledUtc", """ALTER TABLE "Users" ADD COLUMN "TotpEnrolledUtc" TEXT NULL"""),
+        ("Users", "MustChangePassword", """ALTER TABLE "Users" ADD COLUMN "MustChangePassword" INTEGER NOT NULL DEFAULT 0"""),
+        ("Users", "PasswordChangedUtc", """ALTER TABLE "Users" ADD COLUMN "PasswordChangedUtc" TEXT NULL"""),
         ("Users", "TotpLastStep", """ALTER TABLE "Users" ADD COLUMN "TotpLastStep" INTEGER NULL"""),
         ("ElectronicSignatures", "AuthenticationMethod", """ALTER TABLE "ElectronicSignatures" ADD COLUMN "AuthenticationMethod" INTEGER NOT NULL DEFAULT 2"""),
         ("ElectronicSignatures", "SignatureHash", """ALTER TABLE "ElectronicSignatures" ADD COLUMN "SignatureHash" TEXT NULL"""),

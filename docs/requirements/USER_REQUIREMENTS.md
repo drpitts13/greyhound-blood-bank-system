@@ -453,3 +453,6 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-445 | Retry outbound HL7 and show connection health | P7 | FRS-BB-480 |
 | URS-BB-446 | Build a downtime packet | P7 | FRS-BB-481 |
 | URS-BB-447 | Check the audit trail for tampering | P7 | FRS-BB-482 |
+| URS-BB-448 | Manage passwords and sessions | P7 | FRS-BB-483 |
+| URS-BB-449 | Read long lists one page at a time | P7 | FRS-BB-484 |
+| URS-BB-450 | Monitor and test the running system | P7 | FRS-BB-485 |

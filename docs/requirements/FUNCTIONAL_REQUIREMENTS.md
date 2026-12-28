@@ -451,3 +451,6 @@
 | FRS-BB-480 | Doubling waits up to an hour; one failure pauses the connection for that cycle; stopped messages can be queued again | URS-BB-445 | `Hl7OutboundSender`, `InterfaceHealthService` | TEST-BB-335 |
 | FRS-BB-481 | Patients with current work, shelf stock with who held units are for, and blank forms; optional copy to a folder | URS-BB-446 | `DowntimePacketService` | TEST-BB-336 |
 | FRS-BB-482 | Hash chain verified by hand and on a schedule, with the end compared to the last good check; password and PIN hashes are kept out of audit rows | URS-BB-447 | `AuditChainService` | TEST-BB-337 |
+| FRS-BB-483 | Own password change with current password; one-time temporary password from an administrator; list and end sessions | URS-BB-448 | `AuthSessionService`, `UserAdminService` | TEST-BB-338 |
+| FRS-BB-484 | Message log, print jobs, instrument messages, and inventory search page in the database; the audit check reads row by row | URS-BB-449 | `Hl7Endpoints`, `PrintEndpoints`, `InstrumentEndpoints`, `InventoryService` | TEST-BB-339 |
+| FRS-BB-485 | Health addresses, one log line for each request without patient data, API and browser tests, and a CI workflow | URS-BB-450 | `HealthEndpoints` | TEST-BB-340 |

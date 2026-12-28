@@ -43,6 +43,28 @@ public static class InventoryEndpoints
             return Results.Ok(units.Select(BloodUnitDto.From));
         });
 
+        // The same search, one page at a time, for the inventory screen.
+        group.MapGet("/units/page", async (
+            string? unitNumber,
+            UnitStatus? status,
+            AboGroup? abo,
+            RhType? rh,
+            long? productTypeId,
+            long? locationId,
+            DateTime? expiringBeforeUtc,
+            UnitStatus[]? statuses,
+            bool? excludeIssuedAndTransfused,
+            int? skip,
+            int? take,
+            InventoryService service,
+            CancellationToken ct) =>
+        {
+            var criteria = new InventorySearchCriteria(
+                unitNumber, status, abo, rh, productTypeId, locationId, expiringBeforeUtc, statuses,
+                excludeIssuedAndTransfused == true);
+            return Results.Ok(await service.SearchPageAsync(criteria, skip, take, ct));
+        });
+
         group.MapGet("/units/expected", async (InventoryService service, CancellationToken ct) =>
             Results.Ok(await service.ListExpectedAsync(ct)))
             .RequirePermission(PermissionCodes.InventoryReceive);

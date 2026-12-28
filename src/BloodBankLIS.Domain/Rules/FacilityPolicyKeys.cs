@@ -86,6 +86,7 @@ public static class FacilityPolicyKeys
     public const string ParCoverDays = "Inventory.ParCoverDays";
     public const string DueSoonDays = "Quality.DueSoonDays";
     public const string DowntimePacketHours = "Quality.DowntimePacketHours";
+    public const string PasswordMinLength = "Security.PasswordMinLength";
     public const string AuditCheckHours = "Security.AuditCheckHours";
     public const string InterfaceQueueAlertMinutes = "Interfaces.QueueAlertMinutes";
 }

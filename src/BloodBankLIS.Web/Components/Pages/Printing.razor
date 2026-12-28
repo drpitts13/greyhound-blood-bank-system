@@ -172,6 +172,7 @@
                 }
             </tbody>
         </table>
+        <Pager Skip="_skip" Take="PageSize" Total="_total" OnPage="s => { _skip = s; return LoadJobsAsync(); }" />
     }
 </div>
 
@@ -204,6 +205,8 @@
     private LabelFormat _compFormat = LabelFormat.Pdf;
     private Feedback? _compFb;
 
+    private const int PageSize = 50;
+    private int _skip, _total;
     private List<PrintJobVm> _jobs = new();
     private bool _loading = true;
     private bool _busy;
@@ -294,9 +297,10 @@
     private async Task LoadJobsAsync()
     {
         _loading = true;
-        var r = await Api.GetPrintJobsAsync();
+        var r = await Api.GetPrintJobsAsync(_skip, PageSize);
         _loading = false;
-        if (r.Succeeded) _jobs = r.Value!;
+        if (r.Succeeded) (_jobs, _total) = (r.Value!.Items.ToList(), r.Value.Total);
+        else _jobsFb = r.ToFeedback();
     }
 
     private async Task OnSpecimenKey(KeyboardEventArgs e)

@@ -25,3 +25,15 @@ Status is active, locked, or inactive. Lock is what you do after five failed pas
 Adding a role that grants more permission, especially emergency release, result correction, user administration, or configuration edit, requires a reason. The reason is audited. Removing a role should also say why. After you change roles, tell the person to sign out and sign in. The session they already have keeps the old permissions until it ends.
 
 > Warning. An administrator account can change every clinical rule. Do not use it for routine bench work. The audit trail will attribute those results and issues to the administrator.
+
+## Passwords
+
+A new account has no password, so nobody can sign in with it yet. Open the account and choose **Set temporary password**. The password shows once. Give it to the person yourself. At sign-in they choose their own.
+
+Do the same when someone forgets their password. Their old one stops working and they are signed out everywhere. If the account is locked, unlock it too.
+
+You cannot set a temporary password for yourself. Use [Password and sessions](account-security).
+
+## Who is signed in
+
+**Signed in now** lists every open session with its workstation and when it was last used. **Sign out** ends one at once. Anything the person had not saved is lost.

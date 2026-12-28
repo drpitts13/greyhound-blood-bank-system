@@ -1296,7 +1296,7 @@ public static class AdminEndpoints
             .RequirePermission(PermissionCodes.AdminUsersManage);
 
         users.MapPost("/{id:long}/reset-password", async (long id, ReasonOnlyRequest? req, UserAdminService svc, CancellationToken ct) =>
-            EndpointResults.From(await svc.RequestPasswordResetAsync(id, req?.Reason, ct), d => d))
+            EndpointResults.From(await svc.SetTemporaryPasswordAsync(id, req?.Reason, ct), d => d))
             .RequirePermission(PermissionCodes.AdminUsersManage);
 
         var roles = app.MapGroup("/api/admin/roles").WithTags("Admin: Roles").RequireAuthenticatedUser();

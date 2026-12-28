@@ -529,5 +529,8 @@ The legacy copy at `docs/risk-register.md` points here.
 | RISK-BB-547 | Interfaces | Result or charge not delivered | Queue stopped without notice | Clinician acts without a result | High | Medium | None | Health view, critical alert, stopped messages no longer block later ones | TEST-BB-335 | Low | Implemented |
 | RISK-BB-548 | Downtime | Wrong blood given during downtime | History or a held unit not known | Hemolytic reaction | High | Low | None | All antibodies listed, including past and suspected; held units marked; time built on every page | TEST-BB-336 | Low | Implemented |
 | RISK-BB-549 | Audit | Audit record altered | No regular check | Loss of evidence | High | Low | None | Scheduled check; critical alert; limit stated in help | TEST-BB-337 | Low | Implemented |
+| RISK-BB-550 | Security | Someone acts as another user | Shared, guessed, or never-changed password; session left open | Wrong person on the record | High | Medium | None | Length and common-password check, no session on a temporary password, guesses lock, other sessions end on change | TEST-BB-338 | Low | Implemented |
+| RISK-BB-551 | Platform | Work delayed | Screens slow down as records grow | Delayed transfusion | Medium | Medium | None | Paging in the database; totals shown | TEST-BB-339 | Low | Implemented |
+| RISK-BB-552 | Platform | Outage or fault not noticed | No health signal or test of the whole app | Delayed care | Medium | Medium | None | Ready check reads the database; tests run on each pull request | TEST-BB-340 | Low | Implemented |
 
 Citations are validation evidence, not certification.

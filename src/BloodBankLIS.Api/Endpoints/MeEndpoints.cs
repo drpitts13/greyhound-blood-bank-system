@@ -20,7 +20,7 @@ public static class MeEndpoints
             IAuthSessionService sessions,
             CancellationToken ct) =>
         {
-            var result = await sessions.LoginAsync(request.UserName, request.Password, request.Workstation, request.OneTimeCode, ct);
+            var result = await sessions.LoginAsync(request.UserName, request.Password, request.Workstation, request.OneTimeCode, request.NewPassword, ct);
             if (!result.Succeeded || result.Value is null)
             {
                 return Results.Unauthorized();
@@ -67,6 +67,28 @@ public static class MeEndpoints
         })
         .RequireAuthenticatedUser()
         .WithTags("Identity");
+
+        var account = app.MapGroup("/api/account").WithTags("Identity").RequireAuthenticatedUser();
+
+        account.MapGet("/password", async (ICurrentUser me, IAuthSessionService service, CancellationToken ct) =>
+            EndpointResults.From(await service.GetPasswordRulesAsync(me.UserName, ct), d => d));
+
+        account.MapPost("/password", async (ChangePasswordRequest request, HttpContext http, ICurrentUser me, IAuthSessionService service, CancellationToken ct) =>
+            EndpointResults.From(await service.ChangePasswordAsync(me.UserName, AuthHttpContext.GetSessionId(http), request, ct), d => d));
+
+        account.MapGet("/sessions", async (HttpContext http, ICurrentUser me, IAuthSessionService service, CancellationToken ct) =>
+            Results.Ok(await service.ListOpenSessionsAsync(me.UserName, AuthHttpContext.GetSessionId(http), ct)));
+
+        account.MapPost("/sessions/{id:long}/end", async (long id, ICurrentUser me, IAuthSessionService service, CancellationToken ct) =>
+            EndpointResults.From(await service.RevokeSessionAsync(id, me.UserName, "Ended by the user", me.UserName, ct), d => d));
+
+        var admin = app.MapGroup("/api/admin/sessions").WithTags("Admin: Users").RequireAuthenticatedUser().RequirePermission(PermissionCodes.AdminUsersManage);
+
+        admin.MapGet("", async (HttpContext http, IAuthSessionService service, CancellationToken ct) =>
+            Results.Ok(await service.ListOpenSessionsAsync(null, AuthHttpContext.GetSessionId(http), ct)));
+
+        admin.MapPost("/{id:long}/end", async (long id, ICurrentUser me, IAuthSessionService service, CancellationToken ct) =>
+            EndpointResults.From(await service.RevokeSessionAsync(id, null, "Ended by an administrator", me.UserName, ct), d => d));
     }
 
     private static object ToLoginResponse(AuthLoginResult login) => new
@@ -83,9 +105,10 @@ public static class MeEndpoints
             {
                 kind = login.Challenge.Kind.ToString(),
                 secretBase32 = login.Challenge.SecretBase32,
-                provisioningUri = login.Challenge.ProvisioningUri
+                provisioningUri = login.Challenge.ProvisioningUri,
+                message = login.Challenge.Message
             }
     };
 }
 
-public sealed record LoginRequest(string UserName, string? Password = null, string? Workstation = null, string? OneTimeCode = null);
+public sealed record LoginRequest(string UserName, string? Password = null, string? Workstation = null, string? OneTimeCode = null, string? NewPassword = null);

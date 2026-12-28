@@ -40,6 +40,8 @@ namespace BloodBankLIS.Web.Services;
 /// </summary>
 public sealed class BloodBankApiClient
 {
+    public const string DefaultBaseUrl = "http://localhost:5177/";
+
     private readonly HttpClient _http;
 
     private static readonly JsonSerializerOptions Json = ClinicalJson.WebOptions;
@@ -844,9 +846,15 @@ public sealed class BloodBankApiClient
         SendAsync<AntibodyIdWorkupDetailDto>(HttpMethod.Post, $"api/antibody-id/{workupId}/void", req, ct);
 
     // ---- Inventory ----
-    public Task<ApiResult<List<BloodUnitDto>>> SearchUnitsAsync(InventorySearchCriteria c, CancellationToken ct = default)
+    public Task<ApiResult<List<BloodUnitDto>>> SearchUnitsAsync(InventorySearchCriteria c, CancellationToken ct = default) =>
+        SendAsync<List<BloodUnitDto>>(HttpMethod.Get, $"api/inventory/units{UnitQuery(c)}", ct: ct);
+
+    public Task<ApiResult<PagedResult<BloodUnitDto>>> SearchUnitPageAsync(InventorySearchCriteria c, int skip, int take, CancellationToken ct = default) =>
+        SendAsync<PagedResult<BloodUnitDto>>(HttpMethod.Get, $"api/inventory/units/page{UnitQuery(c, $"skip={skip}", $"take={take}")}", ct: ct);
+
+    private static string UnitQuery(InventorySearchCriteria c, params string[] more)
     {
-        var q = new List<string>();
+        var q = new List<string>(more);
         if (!string.IsNullOrWhiteSpace(c.UnitNumber)) q.Add($"unitNumber={Uri.EscapeDataString(c.UnitNumber)}");
         if (c.Status is not null) q.Add($"status={c.Status}");
         if (c.Statuses is { Count: > 0 })
@@ -862,8 +870,7 @@ public sealed class BloodBankApiClient
         if (c.LocationId is not null) q.Add($"locationId={c.LocationId}");
         if (c.ExpiringBeforeUtc is not null) q.Add($"expiringBeforeUtc={Uri.EscapeDataString(c.ExpiringBeforeUtc.Value.ToString("o"))}");
         if (c.ExcludeIssuedAndTransfused) q.Add("excludeIssuedAndTransfused=true");
-        var query = q.Count > 0 ? "?" + string.Join("&", q) : string.Empty;
-        return SendAsync<List<BloodUnitDto>>(HttpMethod.Get, $"api/inventory/units{query}", ct: ct);
+        return q.Count > 0 ? "?" + string.Join("&", q) : string.Empty;
     }
 
     public Task<ApiResult<BloodUnitDto>> GetUnitAsync(long id, CancellationToken ct = default) =>
@@ -1077,8 +1084,9 @@ public sealed class BloodBankApiClient
         }
     }
 
-    public Task<ApiResult<List<Hl7MessageVm>>> GetHl7MessagesAsync(CancellationToken ct = default) =>
-        SendAsync<List<Hl7MessageVm>>(HttpMethod.Get, "api/hl7/messages", ct: ct);
+    public Task<ApiResult<PagedResult<Hl7MessageVm>>> GetHl7MessagesAsync(string? text, Hl7Direction? direction, Hl7MessageStatus? status, int skip, int take, CancellationToken ct = default) =>
+        SendAsync<PagedResult<Hl7MessageVm>>(HttpMethod.Get,
+            $"api/hl7/messages?skip={skip}&take={take}&q={Uri.EscapeDataString(text ?? "")}{(direction is null ? "" : $"&direction={direction}")}{(status is null ? "" : $"&status={status}")}", ct: ct);
 
     public Task<ApiResult<Hl7MessageDetailVm>> GetHl7MessageAsync(long id, CancellationToken ct = default) =>
         SendAsync<Hl7MessageDetailVm>(HttpMethod.Get, $"api/hl7/messages/{id}", ct: ct);
@@ -1125,8 +1133,8 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<PrintJobVm>> ReprintJobAsync(long id, string reason, CancellationToken ct = default) =>
         SendAsync<PrintJobVm>(HttpMethod.Post, $"api/print/jobs/{id}/reprint", new ReasonRequestVm(reason), ct);
 
-    public Task<ApiResult<List<PrintJobVm>>> GetPrintJobsAsync(CancellationToken ct = default) =>
-        SendAsync<List<PrintJobVm>>(HttpMethod.Get, "api/print/jobs", ct: ct);
+    public Task<ApiResult<PagedResult<PrintJobVm>>> GetPrintJobsAsync(int skip, int take, CancellationToken ct = default) =>
+        SendAsync<PagedResult<PrintJobVm>>(HttpMethod.Get, $"api/print/jobs?skip={skip}&take={take}", ct: ct);
 
     public Task<ApiResult<PrintJobVm>> GetPrintJobAsync(long id, CancellationToken ct = default) =>
         SendAsync<PrintJobVm>(HttpMethod.Get, $"api/print/jobs/{id}", ct: ct);
@@ -2286,8 +2294,8 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<List<InstrumentLogDto>>> GetInstrumentLogsAsync(long? interfaceId = null, CancellationToken ct = default) =>
         SendAsync<List<InstrumentLogDto>>(HttpMethod.Get, interfaceId is long id ? $"api/instruments/logs?interfaceId={id}" : "api/instruments/logs", ct: ct);
 
-    public Task<ApiResult<List<InstrumentMessageSummaryDto>>> GetInstrumentMessagesAsync(long? interfaceId = null, CancellationToken ct = default) =>
-        SendAsync<List<InstrumentMessageSummaryDto>>(HttpMethod.Get, interfaceId is long id ? $"api/instruments/messages?interfaceId={id}" : "api/instruments/messages", ct: ct);
+    public Task<ApiResult<PagedResult<InstrumentMessageSummaryDto>>> GetInstrumentMessagesAsync(int skip, int take, CancellationToken ct = default) =>
+        SendAsync<PagedResult<InstrumentMessageSummaryDto>>(HttpMethod.Get, $"api/instruments/messages?skip={skip}&take={take}", ct: ct);
 
     public Task<ApiResult<InstrumentMessageDetailDto>> GetInstrumentMessageAsync(long id, CancellationToken ct = default) =>
         SendAsync<InstrumentMessageDetailDto>(HttpMethod.Get, $"api/instruments/messages/{id}", ct: ct);
@@ -2326,8 +2334,21 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<AdminUserDto>> SetUserLockedAsync(long id, bool locked, string? reason, CancellationToken ct = default) =>
         SendAsync<AdminUserDto>(HttpMethod.Post, $"api/admin/users/{id}/lock", new SetActiveRequest(locked, reason), ct);
 
-    public Task<ApiResult<AdminUserDto>> ResetUserPasswordAsync(long id, string? reason, CancellationToken ct = default) =>
-        SendAsync<AdminUserDto>(HttpMethod.Post, $"api/admin/users/{id}/reset-password", new ReasonOnlyRequest(reason), ct);
+    public Task<ApiResult<PasswordRulesDto>> GetPasswordRulesAsync(CancellationToken ct = default) =>
+        SendAsync<PasswordRulesDto>(HttpMethod.Get, "api/account/password", ct: ct);
+
+    public Task<ApiResult<bool>> ChangePasswordAsync(ChangePasswordRequest req, CancellationToken ct = default) =>
+        SendAsync<bool>(HttpMethod.Post, "api/account/password", req, ct);
+
+    /// <summary>Your own open sessions, or everyone's for an administrator.</summary>
+    public Task<ApiResult<List<SessionDto>>> GetSessionsAsync(bool everyone, CancellationToken ct = default) =>
+        SendAsync<List<SessionDto>>(HttpMethod.Get, everyone ? "api/admin/sessions" : "api/account/sessions", ct: ct);
+
+    public Task<ApiResult<bool>> EndSessionAsync(long id, bool asAdmin, CancellationToken ct = default) =>
+        SendAsync<bool>(HttpMethod.Post, $"{(asAdmin ? "api/admin/sessions" : "api/account/sessions")}/{id}/end", ct: ct);
+
+    public Task<ApiResult<TemporaryPasswordDto>> SetTemporaryPasswordAsync(long id, string? reason, CancellationToken ct = default) =>
+        SendAsync<TemporaryPasswordDto>(HttpMethod.Post, $"api/admin/users/{id}/reset-password", new ReasonOnlyRequest(reason), ct);
 
     public Task<ApiResult<List<AdminRoleDto>>> GetAdminRolesAsync(CancellationToken ct = default) =>
         SendAsync<List<AdminRoleDto>>(HttpMethod.Get, "api/admin/roles", ct: ct);

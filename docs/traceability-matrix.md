@@ -484,6 +484,9 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-445 / FRS-BB-480 | Interfaces: Retry outbound HL7 and show connection health | `Hl7OutboundSender`, `InterfaceHealthService` | TEST-BB-335 | Domain/Integration | Item 45; OCD-047 |
 | URS-BB-446 / FRS-BB-481 | Downtime: Build a downtime packet | `DowntimePacketService` | TEST-BB-336 | Integration | Item 46; OCD-047 |
 | URS-BB-447 / FRS-BB-482 | Audit: Check the audit trail for tampering | `AuditChainService` | TEST-BB-337 | Domain/Integration | Item 47; OCD-047 |
+| URS-BB-448 / FRS-BB-483 | Security: Manage passwords and sessions | `AuthSessionService`, `UserAdminService` | TEST-BB-338 | Domain/Integration/Browser | Item 48; OCD-048 |
+| URS-BB-449 / FRS-BB-484 | Platform: Read long lists one page at a time | `Hl7Endpoints`, `PrintEndpoints`, `InstrumentEndpoints`, `InventoryService` | TEST-BB-339 | API/Domain | Item 49 |
+| URS-BB-450 / FRS-BB-485 | Platform: Monitor and test the running system | `HealthEndpoints` | TEST-BB-340 | API/Browser | Item 50 |
 
 Citations support validation evidence. They are **not** a claim that this software is AABB-accredited or FDA-cleared.
 

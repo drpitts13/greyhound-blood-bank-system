@@ -7288,3 +7288,13 @@ Added batch entry and verification, titers, reference send-outs, specimen storag
 - Outbound HL7 retries with doubling waits and a health view. Fixed: messages that were out of tries used up the send batch and could block newer ones, and a connection that was turned off still sent messages already assigned to it.
 - Audit chain check on a schedule. Fixed: password, PIN, and authenticator secrets were copied into audit rows; new rows hide them. Rows written before this change keep them, because the trail is never edited.
 - Migration `QualityAndReporting` (13 tables, 10 columns). OCD-047 awaits facility confirmation.
+
+## Iteration 268 (2026-12-27) - Improvement backlog 48-50: accounts, long lists, and operations
+
+- People change their own password and end their own sessions. Administrators set a one-time password and end any session. Before this, "Reset password" only wrote an audit row, and a new account had no way to get a password in the app.
+- Fixed: unlocking an account left the failed count at five, so one typing mistake locked it again.
+- The HL7 log, print jobs, instrument messages, and inventory search page in the database. The HL7 log can be searched. The audit check no longer loads the whole trail into memory, and product history loads only the patient's own units.
+- Not paged: deviations, reactions, supplier orders, and the charge review queue still load in full.
+- Health addresses, request logs, 12 API tests, 5 browser tests, and a CI workflow.
+- Patched packages with known vulnerabilities: SQLitePCLRaw.lib.e_sqlite3, System.Security.Cryptography.Pkcs, Microsoft.OpenApi.
+- Migration `PasswordAndSessions` (2 columns). OCD-048 awaits facility confirmation. All 50 backlog items are done.

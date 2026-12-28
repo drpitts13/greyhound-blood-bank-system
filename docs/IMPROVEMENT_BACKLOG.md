@@ -56,9 +56,9 @@ email/SMS alerts, RhIG candidacy, or multi-facility database) still hold.
 | 45 | Interfaces | Automatic retry with backoff for failed outbound HL7, plus a queue health view | M | Done |
 | 46 | Interfaces | Downtime packet: printable patient histories and blank forms, refreshed on a schedule | M | Done |
 | 47 | Security | Audit hash-chain verification on demand and on schedule, with an alert on a break | M | Done |
-| 48 | Security | Self-service password change, password rules, and an active session list with revoke | M | Picked |
-| 49 | Platform | Server-side paging and search for patients and other full-table lists | L | Picked |
-| 50 | Platform | Browser end-to-end tests, a CI workflow, health checks, and structured logs | L | Picked |
+| 48 | Security | Self-service password change, password rules, and an active session list with revoke | M | Done |
+| 49 | Platform | Server-side paging and search for patients and other full-table lists | L | Done |
+| 50 | Platform | Browser end-to-end tests, a CI workflow, health checks, and structured logs | L | Done |
 
 ## Decisions made by the product owner (2026-12-27)
 

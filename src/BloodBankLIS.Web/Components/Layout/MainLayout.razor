@@ -20,6 +20,7 @@
                 <div class="role">@Session.UserName &middot; @Session.Workstation</div>
                 <a class="btn btn-ghost btn-sm" style="padding-left:0;" href="/account/preferences">Preferences</a>
                 <a class="btn btn-ghost btn-sm" style="padding-left:0;" href="/account/mfa">Authenticator</a>
+                <a class="btn btn-ghost btn-sm" style="padding-left:0;" href="/account/security">Password and sessions</a>
                 @if (!Dev.Enabled)
                 {
                     <button class="btn btn-ghost btn-sm" style="padding-left:0;" @onclick="SignOut">Sign out</button>
