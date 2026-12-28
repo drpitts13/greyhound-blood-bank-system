@@ -336,5 +336,15 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-325 | Domain/Integration | `OperationsRuleTests.DonationList_ReadsTheFirstColumnAndReportsTheRest`; `ComplianceWorkflowTests.RecallByDin_RecallsNonTransfusedAndListsRecipients` | URS-BB-435 / FRS-BB-470 / RISK-BB-537 |
 | TEST-BB-326 | Domain/Integration | `OperationsWorkflowTests.Forecast_IgnoresReturnedUnitsAndUsesTheFacilitySettings`; `OperationsRuleTests.ParForecast_RoundsUp` | URS-BB-436 / FRS-BB-471 / RISK-BB-538 |
 | TEST-BB-327 | Domain/Integration | `OperationsWorkflowTests.Derivative_TracesALotToItsPatientAndKeepsEveryStockChange`; `OperationsRuleTests.Derivative_BlocksExpiredHeldAndShortLots` | URS-BB-437 / FRS-BB-472 / RISK-BB-539 |
+| TEST-BB-328 | Domain/Integration | `QualityWorkflowTests.Deviation_ClosesAfterItsTasks_AndComesBackWhenTheActionDidNotWork`; `QualityRuleTests.Deviation_CannotCloseWithOpenTasks_AndLateOnesShow` | URS-BB-438 / FRS-BB-473 / RISK-BB-540 |
+| TEST-BB-329 | Domain/Integration | `QualityWorkflowTests.Equipment_PassMovesTheDueDate_FailureTakesItOutOfService`; `QualityRuleTests.Due_CountsTheDueDayAsStillOnTime` | URS-BB-439 / FRS-BB-474 / RISK-BB-541 |
+| TEST-BB-330 | Domain/Integration | `QualityWorkflowTests.Competency_SomeoneElseAssesses_AndExpiryShows`; `QualityRuleTests.Competency_NewestAssessmentDecides` | URS-BB-440 / FRS-BB-475 / RISK-BB-542 |
+| TEST-BB-331 | Domain/Integration | `QualityWorkflowTests.ReagentTrend_AndLotComparison`; `QualityRuleTests.QcGrade_ReadsUsualReactionsOnly` | URS-BB-441 / FRS-BB-476 / RISK-BB-543 |
+| TEST-BB-332 | Domain/Integration | `QualityWorkflowTests.Indicators_AndHemovigilance_CountTheSameTransfusions`; `QualityRuleTests.Indicator_TargetsReadInTheRightDirection` | URS-BB-442 / FRS-BB-477 / RISK-BB-544 |
+| TEST-BB-333 | Integration | `QualityWorkflowTests.Indicators_AndHemovigilance_CountTheSameTransfusions` | URS-BB-443 / FRS-BB-478 / RISK-BB-545 |
+| TEST-BB-334 | Domain/Integration | `QualityWorkflowTests.Schedule_StoresFiles_KeepsOnlyTheNewest_AndMovesOn`; `QualityWorkflowTests.Schedule_OfADeletedReport_SaysSo`; `QualityRuleTests.Schedule_NextRun` | URS-BB-444 / FRS-BB-479 / RISK-BB-546 |
+| TEST-BB-335 | Domain/Integration | `QualityWorkflowTests.Interface_OneFailureStopsTheCycle_ThenWaitsLongerEachTime`; `QualityWorkflowTests.Interface_TurnedOff_HoldsMessages`; `QualityRuleTests.InterfaceRetry_DoublesUpToAnHour` | URS-BB-445 / FRS-BB-480 / RISK-BB-547 |
+| TEST-BB-336 | Integration | `QualityWorkflowTests.DowntimePacket_ListsPatientsWithWork_AndEveryAntibody` | URS-BB-446 / FRS-BB-481 / RISK-BB-548 |
+| TEST-BB-337 | Domain/Integration | `QualityWorkflowTests.AuditCheck_FindsAChangedRow_AndMissingNewestRows`; `QualityWorkflowTests.Audit_NeverHoldsPasswordHashes`; `QualityRuleTests.AuditLoss_NoticesRowsMissingFromTheEnd` | URS-BB-447 / FRS-BB-482 / RISK-BB-549 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

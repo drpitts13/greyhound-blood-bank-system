@@ -1,0 +1,12 @@
+@if (State != DueState.Current || ShowCurrent)
+{
+    <span class="badge @(State switch { DueState.Overdue => "badge-red", DueState.DueSoon => "badge-amber", DueState.Missing => "badge-gray", _ => "badge-green" })">
+        @(State switch { DueState.Overdue => OverdueText, DueState.DueSoon => "Due soon", DueState.Missing => "Not done", _ => "Current" })
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired] public DueState State { get; set; }
+    [Parameter] public bool ShowCurrent { get; set; } = true;
+    [Parameter] public string OverdueText { get; set; } = "Overdue";
+}

@@ -474,6 +474,16 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-435 / FRS-BB-470 | Inventory: Act on several units and recall a supplier list | `DonationListService` | TEST-BB-325 | Domain/Integration | Items 33, 34 |
 | URS-BB-436 / FRS-BB-471 | Inventory: Suggest par levels from use | `ParForecastService` | TEST-BB-326 | Domain/Integration | Item 36; OCD-046 |
 | URS-BB-437 / FRS-BB-472 | Inventory: Keep derivatives by lot and quantity | `DerivativeService` | TEST-BB-327 | Domain/Integration | Item 37 |
+| URS-BB-438 / FRS-BB-473 | Quality: Manage corrective action on a deviation | `DeviationCapaService`, `DeviationService` | TEST-BB-328 | Domain/Integration | Item 38 |
+| URS-BB-439 / FRS-BB-474 | Quality: Keep equipment maintenance dates | `EquipmentService` | TEST-BB-329 | Domain/Integration | Item 39; OCD-047 |
+| URS-BB-440 / FRS-BB-475 | Quality: Track staff competency | `CompetencyService` | TEST-BB-330 | Domain/Integration | Item 40; OCD-047 |
+| URS-BB-441 / FRS-BB-476 | Quality: See reagent QC over time and compare lots | `ReagentTrendService` | TEST-BB-331 | Domain/Integration | Item 41 |
+| URS-BB-442 / FRS-BB-477 | Quality: See monthly quality indicators | `QualityIndicatorService` | TEST-BB-332 | Domain/Integration | Item 42 |
+| URS-BB-443 / FRS-BB-478 | Quality: Summarize reactions for hemovigilance | `HemovigilanceService` | TEST-BB-333 | Integration | Item 43; REQUIRES REGULATORY / SME VERIFICATION |
+| URS-BB-444 / FRS-BB-479 | Reports: Run reports on a schedule | `ReportScheduleService` | TEST-BB-334 | Domain/Integration | Item 44 |
+| URS-BB-445 / FRS-BB-480 | Interfaces: Retry outbound HL7 and show connection health | `Hl7OutboundSender`, `InterfaceHealthService` | TEST-BB-335 | Domain/Integration | Item 45; OCD-047 |
+| URS-BB-446 / FRS-BB-481 | Downtime: Build a downtime packet | `DowntimePacketService` | TEST-BB-336 | Integration | Item 46; OCD-047 |
+| URS-BB-447 / FRS-BB-482 | Audit: Check the audit trail for tampering | `AuditChainService` | TEST-BB-337 | Domain/Integration | Item 47; OCD-047 |
 
 Citations support validation evidence. They are **not** a claim that this software is AABB-accredited or FDA-cleared.
 

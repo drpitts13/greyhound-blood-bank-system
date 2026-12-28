@@ -129,6 +129,18 @@ public sealed class FacilityPolicyService
     public Task<int> GetParCoverDaysAsync(CancellationToken ct = default) =>
         GetIntAsync(FacilityPolicyKeys.ParCoverDays, ParForecastRule.DefaultDaysOfStock, ct);
 
+    public Task<int> GetDueSoonDaysAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.DueSoonDays, DueRule.DefaultSoonDays, ct);
+
+    public Task<int> GetDowntimePacketHoursAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.DowntimePacketHours, 12, ct);
+
+    public Task<int> GetAuditCheckHoursAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.AuditCheckHours, 24, ct);
+
+    public Task<int> GetInterfaceQueueAlertMinutesAsync(CancellationToken ct = default) =>
+        GetIntAsync(FacilityPolicyKeys.InterfaceQueueAlertMinutes, 30, ct);
+
     public Task<int> GetSpecimenRetentionDaysAsync(CancellationToken ct = default) =>
         GetIntAsync(FacilityPolicyKeys.SpecimenRetentionDays, SpecimenRetentionRule.DefaultDays, ct);
 

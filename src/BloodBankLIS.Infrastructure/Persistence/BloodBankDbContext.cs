@@ -183,6 +183,32 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
 
     public DbSet<DerivativeMove> DerivativeMoves => Set<DerivativeMove>();
 
+    public DbSet<DeviationTask> DeviationTasks => Set<DeviationTask>();
+
+    public DbSet<EquipmentItem> EquipmentItems => Set<EquipmentItem>();
+
+    public DbSet<EquipmentTask> EquipmentTasks => Set<EquipmentTask>();
+
+    public DbSet<EquipmentServiceRecord> EquipmentServiceRecords => Set<EquipmentServiceRecord>();
+
+    public DbSet<CompetencyDefinition> CompetencyDefinitions => Set<CompetencyDefinition>();
+
+    public DbSet<CompetencyAssignment> CompetencyAssignments => Set<CompetencyAssignment>();
+
+    public DbSet<CompetencyRecord> CompetencyRecords => Set<CompetencyRecord>();
+
+    public DbSet<ReagentLotComparison> ReagentLotComparisons => Set<ReagentLotComparison>();
+
+    public DbSet<QualityTarget> QualityTargets => Set<QualityTarget>();
+
+    public DbSet<HemovigilanceTerm> HemovigilanceTerms => Set<HemovigilanceTerm>();
+
+    public DbSet<ReportSchedule> ReportSchedules => Set<ReportSchedule>();
+
+    public DbSet<StoredReport> StoredReports => Set<StoredReport>();
+
+    public DbSet<AuditChainCheck> AuditChainChecks => Set<AuditChainCheck>();
+
     public DbSet<DerivativeDispense> DerivativeDispenses => Set<DerivativeDispense>();
     public DbSet<DatabaseBackup> DatabaseBackups => Set<DatabaseBackup>();
     public DbSet<SupplierOrder> SupplierOrders => Set<SupplierOrder>();
@@ -493,13 +519,24 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
         }
     }
 
+    /// <summary>Never copied into the audit trail, where anyone who reads the trail could see them.</summary>
+    private static readonly HashSet<string> SecretProperties =
+        [nameof(User.PasswordHash), nameof(User.PinHash), nameof(User.TotpSecretProtected), nameof(User.TotpPendingSecretProtected)];
+
     private static string SerializeValues(PropertyValues values)
     {
         var snapshot = new Dictionary<string, object?>();
         foreach (var property in values.Properties)
         {
-            if (property.Name == nameof(BaseEntity.RowVersion))
+            // Stored files are too big for the trail, and their size and name are recorded anyway.
+            if (property.Name == nameof(BaseEntity.RowVersion) || property.ClrType == typeof(byte[]))
             {
+                continue;
+            }
+
+            if (SecretProperties.Contains(property.Name))
+            {
+                snapshot[property.Name] = values[property.Name] is null ? null : "(hidden)";
                 continue;
             }
 

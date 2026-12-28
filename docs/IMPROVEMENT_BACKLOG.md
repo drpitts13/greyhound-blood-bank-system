@@ -46,16 +46,16 @@ email/SMS alerts, RhIG candidacy, or multi-facility database) still hold.
 | 35 | Inventory | Oldest-first suggestion that explains why each compatible unit was ranked | M | Done |
 | 36 | Inventory | Usage-based demand forecast that suggests par levels | M | Done |
 | 37 | Inventory | Derivatives by lot and quantity, such as albumin and factor products | L | Done |
-| 38 | Quality | Deviation CAPA: owner, root cause, tasks, due dates, and effectiveness check | M | Picked |
-| 39 | Quality | Equipment register with maintenance and calibration due dates | M | Picked |
-| 40 | Quality | Staff competency and training records with expiry alerts | M | Picked |
-| 41 | Quality | Reagent QC trends and lot-to-lot comparison | M | Picked |
-| 42 | Quality | Quality indicator dashboard: wastage, C:T, deviations, turnaround, reactions | M | Picked |
-| 43 | Quality | Hemovigilance summary export of reactions, with facility-entered categories | M | Picked |
-| 44 | Reports | Scheduled reports kept as dated files in the app | M | Picked |
-| 45 | Interfaces | Automatic retry with backoff for failed outbound HL7, plus a queue health view | M | Picked |
-| 46 | Interfaces | Downtime packet: printable patient histories and blank forms, refreshed on a schedule | M | Picked |
-| 47 | Security | Audit hash-chain verification on demand and on schedule, with an alert on a break | M | Picked |
+| 38 | Quality | Deviation CAPA: owner, root cause, tasks, due dates, and effectiveness check | M | Done |
+| 39 | Quality | Equipment register with maintenance and calibration due dates | M | Done |
+| 40 | Quality | Staff competency and training records with expiry alerts | M | Done |
+| 41 | Quality | Reagent QC trends and lot-to-lot comparison | M | Done |
+| 42 | Quality | Quality indicator dashboard: wastage, C:T, deviations, turnaround, reactions | M | Done |
+| 43 | Quality | Hemovigilance summary export of reactions, with facility-entered categories | M | Done |
+| 44 | Reports | Scheduled reports kept as dated files in the app | M | Done |
+| 45 | Interfaces | Automatic retry with backoff for failed outbound HL7, plus a queue health view | M | Done |
+| 46 | Interfaces | Downtime packet: printable patient histories and blank forms, refreshed on a schedule | M | Done |
+| 47 | Security | Audit hash-chain verification on demand and on schedule, with an alert on a break | M | Done |
 | 48 | Security | Self-service password change, password rules, and an active session list with revoke | M | Picked |
 | 49 | Platform | Server-side paging and search for patients and other full-table lists | L | Picked |
 | 50 | Platform | Browser end-to-end tests, a CI workflow, health checks, and structured logs | L | Picked |

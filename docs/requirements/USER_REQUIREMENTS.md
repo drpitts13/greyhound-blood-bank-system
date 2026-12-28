@@ -443,3 +443,13 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-435 | Act on several units and recall a supplier list | P7 | FRS-BB-470 |
 | URS-BB-436 | Suggest par levels from use | P7 | FRS-BB-471 |
 | URS-BB-437 | Keep derivatives by lot and quantity | P7 | FRS-BB-472 |
+| URS-BB-438 | Manage corrective action on a deviation | P7 | FRS-BB-473 |
+| URS-BB-439 | Keep equipment maintenance dates | P7 | FRS-BB-474 |
+| URS-BB-440 | Track staff competency | P7 | FRS-BB-475 |
+| URS-BB-441 | See reagent QC over time and compare lots | P7 | FRS-BB-476 |
+| URS-BB-442 | See monthly quality indicators | P7 | FRS-BB-477 |
+| URS-BB-443 | Summarize reactions for hemovigilance | P7 | FRS-BB-478 |
+| URS-BB-444 | Run reports on a schedule | P7 | FRS-BB-479 |
+| URS-BB-445 | Retry outbound HL7 and show connection health | P7 | FRS-BB-480 |
+| URS-BB-446 | Build a downtime packet | P7 | FRS-BB-481 |
+| URS-BB-447 | Check the audit trail for tampering | P7 | FRS-BB-482 |

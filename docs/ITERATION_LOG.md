@@ -7280,3 +7280,11 @@ Added batch entry and verification, titers, reference send-outs, specimen storag
 - Stock counts by scanning, batch move, quarantine, and discard, recall from a pasted list, par suggestions, and derivatives by lot.
 - Migration `TransfusionAndInventoryOperations` (14 tables). New alerts: late cooler, late pickup, low derivative stock.
 - OCD-046 awaits facility confirmation.
+
+## Iteration 267 (2026-12-27) - Improvement backlog 38-47: quality, reports, and monitoring
+
+- Corrective action plans on deviations, equipment register, staff competency, reagent trends, quality indicators, and a hemovigilance summary.
+- Scheduled reports and a downtime packet kept in the app; the packet can also be copied to a folder.
+- Outbound HL7 retries with doubling waits and a health view. Fixed: messages that were out of tries used up the send batch and could block newer ones, and a connection that was turned off still sent messages already assigned to it.
+- Audit chain check on a schedule. Fixed: password, PIN, and authenticator secrets were copied into audit rows; new rows hide them. Rows written before this change keep them, because the trail is never edited.
+- Migration `QualityAndReporting` (13 tables, 10 columns). OCD-047 awaits facility confirmation.

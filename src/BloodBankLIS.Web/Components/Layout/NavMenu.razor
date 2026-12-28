@@ -12,8 +12,9 @@
         <NavLink href="test-worklist" ActiveClass="active">Test Worklist</NavLink>
         <NavLink href="batch-results" ActiveClass="active">Batch Results</NavLink>
         <NavLink href="critical-results" ActiveClass="active">Critical Results</NavLink>
-        <NavLink href="reagents" ActiveClass="active">Reagent QC</NavLink>
+        <NavLink href="reagents" Match="NavLinkMatch.All" ActiveClass="active">Reagent QC</NavLink>
     }
+    <NavLink href="reagents/trends" ActiveClass="active">Reagent Trends</NavLink>
     @if (Session.Has(PermissionCodes.ImmunoRecord) || Session.Has(PermissionCodes.ImmunoOverride))
     {
         <NavLink href="antibody-id" ActiveClass="active">Antibody ID</NavLink>
@@ -62,13 +63,20 @@
     }
     @if (Session.Has(PermissionCodes.ReactionInvestigate))
     {
-        <NavLink href="reactions" ActiveClass="active">Reactions</NavLink>
+        <NavLink href="reactions" Match="NavLinkMatch.All" ActiveClass="active">Reactions</NavLink>
+        <NavLink href="reactions/summary" ActiveClass="active">Hemovigilance Summary</NavLink>
     }
 
     <div class="group-label">Operations</div>
     @if (Session.Has(PermissionCodes.DeviationManage))
     {
         <NavLink href="deviations" ActiveClass="active">Deviations</NavLink>
+    }
+    <NavLink href="equipment" ActiveClass="active">Equipment</NavLink>
+    <NavLink href="competency" ActiveClass="active">Competency</NavLink>
+    @if (Session.HasAny(PermissionCodes.ReportRun, PermissionCodes.DeviationManage))
+    {
+        <NavLink href="quality" ActiveClass="active">Quality Indicators</NavLink>
     }
     @if (Session.Has(PermissionCodes.PrintLabel))
     {
@@ -80,7 +88,8 @@
     }
     @if (Session.HasAny(PermissionCodes.ReportRun, PermissionCodes.ReportDesign))
     {
-        <NavLink href="reports" ActiveClass="active">Reports</NavLink>
+        <NavLink href="reports" Match="NavLinkMatch.All" ActiveClass="active">Reports</NavLink>
+        <NavLink href="reports/stored" ActiveClass="active">Scheduled Reports</NavLink>
         <NavLink href="utilization" ActiveClass="active">Utilization</NavLink>
         <NavLink href="turnaround" ActiveClass="active">Turnaround</NavLink>
     }
@@ -106,7 +115,10 @@
     {
         <NavLink href="handoff" ActiveClass="active">Shift Handoff</NavLink>
         <NavLink href="audit" ActiveClass="active">Audit Trail</NavLink>
-        <NavLink href="downtime" ActiveClass="active">Downtime Snapshot</NavLink>
+    }
+    @if (Session.HasAny(PermissionCodes.AuditRead, PermissionCodes.ResultEnter, PermissionCodes.IssueCreate))
+    {
+        <NavLink href="downtime" ActiveClass="active">Downtime</NavLink>
     }
 
     @* Report designers and audit reviewers need this group too, even without other admin rights. *@

@@ -13,7 +13,85 @@
 }
 else
 {
-    <div class="bb-grid cols-2">
+    <div>
+        <div class="bb-card">
+            <div class="bb-card-title"><h3>Open items</h3>
+                <div class="flex gap">
+                    @if (ClosedCount > 0)
+                    {
+                        <label class="muted" style="font-size:.85rem;"><input type="checkbox" @bind="_showClosed" /> Show closed (@ClosedCount)</label>
+                    }
+                    <button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="LoadAsync">Refresh</button>
+                </div>
+            </div>
+            <Outcome Value="_fb" />
+            @if (_rows.Count == 0)
+            {
+                <div class="empty">No deviations recorded.</div>
+            }
+            else if (!VisibleRows.Any())
+            {
+                <div class="empty">No open deviations.</div>
+            }
+            else
+            {
+                <table class="bb">
+                    <thead><tr><th>Id</th><th>Title</th><th>Severity</th><th>Status</th><th>Owner / due</th><th>Context</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var d in VisibleRows)
+                        {
+                            <tr>
+                                <td>@d.Id</td>
+                                <td>@d.Title</td>
+                                <td>@d.Severity</td>
+                                <td>@d.Status</td>
+                                <td>@(PlanFor(d.Id)?.Owner ?? "—")<span class="sub">@PlanFor(d.Id)?.DueOn?.ToString("yyyy-MM-dd")</span>@if (PlanFor(d.Id)?.Overdue is { } late) { <span class="badge badge-red" title="@late">Overdue</span> }</td>
+                                <td class="mono">
+                                    @if (string.IsNullOrWhiteSpace(d.ContextType) && d.ContextId is null)
+                                    {
+                                        <span class="muted">—</span>
+                                    }
+                                    else
+                                    {
+                                        @if (ContextHref(d) is { } href)
+                                        {
+                                            <a href="@href">@ContextLabel(d.ContextType)@(d.ContextId is long linkedId ? $" #{linkedId}" : "")</a>
+                                        }
+                                        else
+                                        {
+                                            @ContextLabel(d.ContextType)
+                                            @if (d.ContextId is long contextId)
+                                            {
+                                                <span> #@contextId</span>
+                                            }
+                                        }
+                                    }
+                                </td>
+                                <td class="right">
+                                    <button class="btn btn-ghost btn-sm" @onclick="() => BeginStatus(d)">Open</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+
+            @if (_statusId is not null)
+            {
+                @* Keyed so switching rows re-adds the panel and it scrolls into view again. *@
+                <div @key="_statusId" class="alert alert-info" style="margin-top:1rem;" data-scroll-on-show>
+                    <strong>Deviation #@_statusId: @_rows.FirstOrDefault(r => r.Id == _statusId)?.Title</strong>
+                    <div class="field" style="margin-top:.5rem;"><label>Status</label>
+                        <select @bind="_newStatus">@foreach (var s in Enum.GetValues<DeviationStatus>()) { <option value="@s">@s</option> }</select>
+                    </div>
+                    <div class="field"><label>Corrective action</label><textarea rows="2" @bind="_capa"></textarea></div>
+                    <button class="btn btn-primary btn-sm" disabled="@_busy" @onclick="SaveStatusAsync">Save</button>
+                    <button class="btn btn-ghost btn-sm" @onclick="() => _statusId = null">Cancel</button>
+                    @if (PlanFor(_statusId.Value) is { } plan) { <DeviationPlanPanel Plan="plan" Users="_users" OnChanged="PlanChangedAsync" /> }
+                </div>
+            }
+        </div>
+
         <div class="bb-card">
             <div class="bb-card-title"><h3>Record deviation</h3></div>
             <Outcome Value="_createFb" />
@@ -37,87 +115,13 @@ else
             </div>
             <button class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_title) || string.IsNullOrWhiteSpace(_description))" @onclick="CreateAsync">Create</button>
         </div>
-
-        <div class="bb-card">
-            <div class="bb-card-title"><h3>Open items</h3>
-                <div class="flex gap">
-                    @if (ClosedCount > 0)
-                    {
-                        <label class="muted" style="font-size:.85rem;"><input type="checkbox" @bind="_showClosed" /> Show closed (@ClosedCount)</label>
-                    }
-                    <button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="LoadAsync">Refresh</button>
-                </div>
-            </div>
-            <Outcome Value="_fb" />
-            @if (_rows.Count == 0)
-            {
-                <div class="empty">No deviations recorded.</div>
-            }
-            else if (!VisibleRows.Any())
-            {
-                <div class="empty">No open deviations.</div>
-            }
-            else
-            {
-                <table class="bb">
-                    <thead><tr><th>Id</th><th>Title</th><th>Severity</th><th>Status</th><th>Context</th><th></th></tr></thead>
-                    <tbody>
-                        @foreach (var d in VisibleRows)
-                        {
-                            <tr>
-                                <td>@d.Id</td>
-                                <td>@d.Title</td>
-                                <td>@d.Severity</td>
-                                <td>@d.Status</td>
-                                <td class="mono">
-                                    @if (string.IsNullOrWhiteSpace(d.ContextType) && d.ContextId is null)
-                                    {
-                                        <span class="muted">—</span>
-                                    }
-                                    else
-                                    {
-                                        @if (ContextHref(d) is { } href)
-                                        {
-                                            <a href="@href">@ContextLabel(d.ContextType)@(d.ContextId is long linkedId ? $" #{linkedId}" : "")</a>
-                                        }
-                                        else
-                                        {
-                                            @ContextLabel(d.ContextType)
-                                            @if (d.ContextId is long contextId)
-                                            {
-                                                <span> #@contextId</span>
-                                            }
-                                        }
-                                    }
-                                </td>
-                                <td class="right">
-                                    <button class="btn btn-ghost btn-sm" @onclick="() => BeginStatus(d)">Update</button>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
-
-            @if (_statusId is not null)
-            {
-                @* Keyed so switching rows re-adds the panel and it scrolls into view again. *@
-                <div @key="_statusId" class="alert alert-info" style="margin-top:1rem;" data-scroll-on-show>
-                    <strong>Update deviation #@_statusId: @_rows.FirstOrDefault(r => r.Id == _statusId)?.Title</strong>
-                    <div class="field" style="margin-top:.5rem;"><label>Status</label>
-                        <select @bind="_newStatus">@foreach (var s in Enum.GetValues<DeviationStatus>()) { <option value="@s">@s</option> }</select>
-                    </div>
-                    <div class="field"><label>Corrective action</label><textarea rows="2" @bind="_capa"></textarea></div>
-                    <button class="btn btn-primary btn-sm" disabled="@_busy" @onclick="SaveStatusAsync">Save</button>
-                    <button class="btn btn-ghost btn-sm" @onclick="() => _statusId = null">Cancel</button>
-                </div>
-            }
-        </div>
     </div>
 }
 
 @code {
     private List<DeviationDto> _rows = new();
+    private List<DeviationPlanDto> _plans = [];
+    private List<DirectoryUserDto> _users = [];
     private bool _busy;
     private Feedback? _fb;
     private Feedback? _createFb;
@@ -141,6 +145,7 @@ else
     protected override async Task OnInitializedAsync()
     {
         await LoadAsync();
+        _users = (await Api.GetDirectoryUsersAsync()).Value ?? [];
         if (DeviationId is long id && Session.Has(PermissionCodes.DeviationManage))
         {
             if (_rows.FirstOrDefault(r => r.Id == id) is { } row)
@@ -159,7 +164,17 @@ else
         _busy = false;
         if (r.Succeeded) _rows = r.Value ?? new();
         else _fb = r.ToFeedback();
+        _plans = (await Api.GetDeviationPlansAsync()).Value ?? [];
     }
+
+    /// <summary>The status message may no longer be true once the plan changes, such as "a task is still open".</summary>
+    private Task PlanChangedAsync()
+    {
+        _fb = null;
+        return LoadAsync();
+    }
+
+    private DeviationPlanDto? PlanFor(long id) => _plans.FirstOrDefault(p => p.DeviationId == id);
 
     private async Task CreateAsync()
     {

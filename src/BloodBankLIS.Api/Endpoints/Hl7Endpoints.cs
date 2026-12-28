@@ -214,7 +214,7 @@ public static class Hl7Endpoints
 
         group.MapPost("/outbound/flush", async (Hl7OutboundSender sender, CancellationToken ct) =>
         {
-            var sent = await sender.SendPendingAsync(ct: ct);
+            var sent = await sender.SendPendingAsync(ignoreWaits: true, ct: ct);
             return Results.Ok(new { sent });
         });
 

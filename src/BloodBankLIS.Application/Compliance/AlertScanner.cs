@@ -1,4 +1,9 @@
+using BloodBankLIS.Application.Abstractions;
+using BloodBankLIS.Application.Audit;
 using BloodBankLIS.Application.Bench;
+using BloodBankLIS.Application.Quality;
+using BloodBankLIS.Application.Reporting;
+using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Application.Operations;
 using BloodBankLIS.Application.Inventory;
 using BloodBankLIS.Application.Results;
@@ -22,10 +27,17 @@ public sealed class AlertScanner
     private readonly CoolerService? _coolers;
     private readonly PickupRequestService? _pickups;
     private readonly DerivativeService? _derivatives;
+    private readonly DeviationCapaService? _capa;
+    private readonly EquipmentService? _equipment;
+    private readonly CompetencyService? _competency;
+    private readonly ReportScheduleService? _schedules;
+    private readonly IInterfaceHealth? _interfaces;
+    private readonly AuditChainService? _chain;
 
     public AlertScanner(AlertService alerts, StockParService par, InventoryService inventory, ReagentQcService reagents,
         TestWorklistService? worklist = null, CriticalResultService? critical = null, ReferenceSendOutService? sendOuts = null,
-        CoolerService? coolers = null, PickupRequestService? pickups = null, DerivativeService? derivatives = null)
+        CoolerService? coolers = null, PickupRequestService? pickups = null, DerivativeService? derivatives = null,
+        DeviationCapaService? capa = null, EquipmentService? equipment = null, CompetencyService? competency = null, ReportScheduleService? schedules = null, IInterfaceHealth? interfaces = null, AuditChainService? chain = null)
     {
         _alerts = alerts;
         _par = par;
@@ -37,6 +49,12 @@ public sealed class AlertScanner
         _coolers = coolers;
         _pickups = pickups;
         _derivatives = derivatives;
+        _capa = capa;
+        _equipment = equipment;
+        _competency = competency;
+        _schedules = schedules;
+        _interfaces = interfaces;
+        _chain = chain;
     }
 
     public async Task<(int Raised, int Resolved)> ScanAsync(CancellationToken ct = default)
@@ -153,6 +171,48 @@ public sealed class AlertScanner
                     $"Low stock: {p.Name}",
                     $"{p.UsableOnHand} on hand, minimum {p.MinimumOnHand}.",
                     "/derivatives"))
+                .ToList(), ct));
+        }
+
+        if (_capa is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.CapaOverdue, (await _capa.ListOverdueAsync(ct))
+                .Select(p => new AlertCandidate(AlertRule.CapaOverdue, $"CAPA:{p.DeviationId}", AlertSeverity.Warning, $"Corrective action overdue: {p.Title}", p.Overdue!, $"/deviations?id={p.DeviationId}"))
+                .ToList(), ct));
+        }
+
+        if (_equipment is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.EquipmentDue, ((await _equipment.ListAsync(ct)).Where(e => e.State is DueState.Overdue))
+                .Select(e => new AlertCandidate(AlertRule.EquipmentDue, $"EQUIP:{e.Id}:{e.NextDueOn:yyyyMMdd}", AlertSeverity.Warning, $"Equipment work overdue: {e.Name}", $"{e.AssetTag} was due {e.NextDueOn:yyyy-MM-dd}.", "/equipment"))
+                .ToList(), ct));
+        }
+
+        if (_competency is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.CompetencyExpired, ((await _competency.StatusAsync(null, ct)).Where(c => c.State is DueState.Overdue or DueState.DueSoon))
+                .Select(c => new AlertCandidate(AlertRule.CompetencyExpired, $"COMP:{c.UserName}:{c.CompetencyId}:{c.State}", c.State == DueState.Overdue ? AlertSeverity.Warning : AlertSeverity.Info, c.State == DueState.Overdue ? $"Assessment expired: {c.DisplayName}" : $"Assessment expires soon: {c.DisplayName}", $"{c.Competency}, {c.ExpiresOn:yyyy-MM-dd}.", "/competency"))
+                .ToList(), ct));
+        }
+
+        if (_schedules is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.ReportFailed, ((await _schedules.ListAsync(ct)).Where(s => s.IsActive && s.LastError is not null))
+                .Select(s => new AlertCandidate(AlertRule.ReportFailed, $"REPORT:{s.Id}:{s.LastRunUtc:yyyyMMddHHmm}", AlertSeverity.Warning, $"Scheduled report failed: {s.ReportName}", s.LastError!, "/reports/stored"))
+                .ToList(), ct));
+        }
+
+        if (_interfaces is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.InterfaceStopped, (await _interfaces.ListProblemsAsync(ct))
+                .Select(h => new AlertCandidate(AlertRule.InterfaceStopped, $"HL7:{h.EndpointId}", h.EndpointId is null ? AlertSeverity.Warning : AlertSeverity.Critical, $"HL7 messages are not going out: {h.Name}", h.Problem + ".", "/hl7"))
+                .ToList(), ct));
+        }
+
+        if (_chain is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.AuditChainBroken, (new[] { await _chain.LastAsync(ct) }.Where(c => c is { Passed: false }))
+                .Select(c => new AlertCandidate(AlertRule.AuditChainBroken, "AUDITCHAIN", AlertSeverity.Critical, "The audit trail check failed", c!.Message, "/audit"))
                 .ToList(), ct));
         }
 

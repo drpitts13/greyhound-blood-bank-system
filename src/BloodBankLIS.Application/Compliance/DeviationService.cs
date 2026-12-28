@@ -38,6 +38,7 @@ public sealed class DeviationService
     private readonly ICurrentUser _currentUser;
     private readonly IAuditWriter _audit;
     private readonly IPermissionEvaluator? _permissions;
+    private readonly IRepository<DeviationTask>? _tasks;
 
     public DeviationService(
         IRepository<Deviation> deviations,
@@ -45,7 +46,8 @@ public sealed class DeviationService
         IClock clock,
         ICurrentUser currentUser,
         IAuditWriter audit,
-        IPermissionEvaluator? permissions = null)
+        IPermissionEvaluator? permissions = null,
+        IRepository<DeviationTask>? tasks = null)
     {
         _deviations = deviations;
         _unitOfWork = unitOfWork;
@@ -53,6 +55,7 @@ public sealed class DeviationService
         _currentUser = currentUser;
         _audit = audit;
         _permissions = permissions;
+        _tasks = tasks;
     }
 
     public Task<IReadOnlyList<Deviation>> ListAsync(CancellationToken ct = default) =>
@@ -110,6 +113,12 @@ public sealed class DeviationService
             return OperationResult<Deviation>.Fail("Deviation not found.");
         }
 
+        if (status == DeviationStatus.Closed && row.Status != DeviationStatus.Closed && _tasks is not null
+            && DeviationCapaRule.CloseProblem(await _tasks.ListAsync(t => t.DeviationId == id, ct)) is { } openTasks)
+        {
+            return OperationResult<Deviation>.Fail(openTasks);
+        }
+
         var oldStatus = row.Status;
         var oldAction = row.CorrectiveAction;
         row.Status = status;
@@ -122,6 +131,11 @@ public sealed class DeviationService
         {
             row.ClosedBy = _currentUser.UserName;
             row.ClosedUtc = _clock.UtcNow;
+            // A deviation closed again after its action did not work gets a new effectiveness check.
+            if (oldStatus != DeviationStatus.Closed && row.Effectiveness == EffectivenessResult.NotEffective)
+            {
+                row.Effectiveness = EffectivenessResult.NotChecked;
+            }
         }
 
         _audit.Record(

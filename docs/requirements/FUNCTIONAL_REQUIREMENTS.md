@@ -441,3 +441,13 @@
 | FRS-BB-470 | Each unit or donation runs its normal action alone; unreadable lines stop a recall | URS-BB-435 | `DonationListService` | TEST-BB-325 |
 | FRS-BB-471 | Average daily use times days of stock, rounded up; a person must accept | URS-BB-436 | `ParForecastService` | TEST-BB-326 |
 | FRS-BB-472 | Lot stock with every change, two-identifier dispense, hold, expiry block, and lot-to-patient trace | URS-BB-437 | `DerivativeService` | TEST-BB-327 |
+| FRS-BB-473 | Owner, cause, due date, tasks, and an effectiveness check; a deviation cannot close with open tasks and reopens when the action did not work | URS-BB-438 | `DeviationCapaService`, `DeviationService` | TEST-BB-328 |
+| FRS-BB-474 | Facility-entered intervals; a pass moves the date, a failure takes the item out of service; overdue work alerts and does not block | URS-BB-439 | `EquipmentService` | TEST-BB-329 |
+| FRS-BB-475 | Newest assessment decides; nobody assesses themselves; expiry alerts and never blocks work | URS-BB-440 | `CompetencyService` | TEST-BB-330 |
+| FRS-BB-476 | Runs by lot with graded reactions drawn; a person records whether two lots agree | URS-BB-441 | `ReagentTrendService` | TEST-BB-331 |
+| FRS-BB-477 | Six figures counted from records against facility targets; no target supplied | URS-BB-442 | `QualityIndicatorService` | TEST-BB-332 |
+| FRS-BB-478 | Facility-entered categories and imputability; files without patient or unit identifiers; nothing sent | URS-BB-443 | `HemovigilanceService` | TEST-BB-333 |
+| FRS-BB-479 | Files kept in the app with a limit; each opening audited; failures alert | URS-BB-444 | `ReportScheduleService` | TEST-BB-334 |
+| FRS-BB-480 | Doubling waits up to an hour; one failure pauses the connection for that cycle; stopped messages can be queued again | URS-BB-445 | `Hl7OutboundSender`, `InterfaceHealthService` | TEST-BB-335 |
+| FRS-BB-481 | Patients with current work, shelf stock with who held units are for, and blank forms; optional copy to a folder | URS-BB-446 | `DowntimePacketService` | TEST-BB-336 |
+| FRS-BB-482 | Hash chain verified by hand and on a schedule, with the end compared to the last good check; password and PIN hashes are kept out of audit rows | URS-BB-447 | `AuditChainService` | TEST-BB-337 |

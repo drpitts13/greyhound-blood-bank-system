@@ -19,3 +19,14 @@ Describe what happened, when it was discovered, and what the immediate risk is. 
 Status moves from open toward closure as the corrective action is done. Closure requires the outcome, not a blank completion. The record stays in the audit trail. You cannot delete a deviation to remove an uncomfortable event.
 
 Use a deviation in addition to an issue override, not instead of it. The override explains why the gate allowed the issue. The deviation explains the process failure if there was one.
+
+## Corrective action plan
+
+Choose **Open** on a deviation to see its plan.
+
+- **Owner**, **Finish by**, and **Root cause** describe the plan.
+- **Tasks** give one step to one person with a due date. Finish or cancel each with a note.
+- A deviation cannot be closed while a task is open.
+- **Did it work?** is recorded after closing. If it did not work, the deviation opens again so you can plan something else.
+
+A late task, a late deviation, or a late check raises an alert.

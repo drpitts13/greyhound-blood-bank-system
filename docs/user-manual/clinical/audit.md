@@ -19,3 +19,9 @@ Filter by time, user, patient, or unit. Open the row to see the detail. The log 
 Use the audit trail to answer a specific question. It is not a report designer. For a table you need to export on a schedule, use Reports.
 
 Configuration changes also appear in **Configuration History** under Administration, which compares versions. The audit trail is the broader record, including bench actions.
+
+## Has the trail been changed?
+
+Every row carries a hash of the row before it. **Check now** reads the whole trail and reports a changed row, a missing row, or a missing end. It also runs by itself every 24 hours; the hours are in Facility Policy. A failed check raises a critical alert.
+
+The end of the trail is compared with the last good check. Rows added and then removed between two checks leave nothing to compare, so a check cannot find those.

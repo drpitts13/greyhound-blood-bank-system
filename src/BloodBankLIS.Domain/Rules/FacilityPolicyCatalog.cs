@@ -162,7 +162,19 @@ public static class FacilityPolicyCatalog
             FacilityPolicyValueKind.Integer, "28", "Facility SOP / OCD-046", 7, 366),
         new(FacilityPolicyKeys.ParCoverDays, "Inventory", "Days of stock a par level covers",
             "The suggested par level is average daily use times this number, rounded up. Someone must accept every suggestion.",
-            FacilityPolicyValueKind.Integer, "3", "Facility SOP / OCD-046", 1, 60)
+            FacilityPolicyValueKind.Integer, "3", "Facility SOP / OCD-046", 1, 60),
+        new(FacilityPolicyKeys.DueSoonDays, "Quality", "Days before a due date to show due soon",
+            "Equipment work and staff assessments show as due soon this many days ahead.",
+            FacilityPolicyValueKind.Integer, "30", "Facility SOP / OCD-047", 0, 365),
+        new(FacilityPolicyKeys.DowntimePacketHours, "Quality", "Hours between downtime packets",
+            "How often the system builds a new downtime packet. 0 stops the schedule; the packet can still be built by hand.",
+            FacilityPolicyValueKind.Integer, "12", "Facility SOP / OCD-047", 0, 168),
+        new(FacilityPolicyKeys.AuditCheckHours, "Security", "Hours between audit trail checks",
+            "How often the system checks that no audit row was changed or removed. 0 stops the schedule; the check can still be run by hand.",
+            FacilityPolicyValueKind.Integer, "24", "Facility security policy / OCD-047", 0, 720),
+        new(FacilityPolicyKeys.InterfaceQueueAlertMinutes, "Interfaces", "Minutes a message may wait before an alert",
+            "Raises an alert when an outbound HL7 message has waited this long. 0 turns this alert off. Messages that ran out of tries always raise one.",
+            FacilityPolicyValueKind.Integer, "30", "Facility SOP / OCD-047", 0, 1440)
     ];
 
     public static FacilityPolicyDefinition? Find(string key) =>

@@ -84,3 +84,4 @@ the history.
 | OCD-041 | Is the wording of the patient antibody letter approved? | Fixed text in `AntibodyCardRenderer`. REQUIRES SME VERIFICATION before it is given to patients. |
 | OCD-045 | How long must specimens be kept? | `Specimen.RetentionDays` default 7, counted from the later of specimen expiry and the last issue to the patient. REQUIRES REGULATORY VERIFICATION. |
 | OCD-046 | How many days of past use and days of stock should suggested par levels use? | `Inventory.ForecastDays` default 28 and `Inventory.ParCoverDays` default 3. A suggestion is never saved without a person. |
+| OCD-047 | Are the quality and monitoring intervals right for this facility, and may lapsed competency or overdue equipment leave work open? | `Quality.DueSoonDays` default 30, `Quality.DowntimePacketHours` 12, `Security.AuditCheckHours` 24, `Interfaces.QueueAlertMinutes` 30. Lapsed competency and overdue equipment alert and never block. |

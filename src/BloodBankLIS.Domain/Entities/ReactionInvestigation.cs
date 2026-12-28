@@ -77,4 +77,10 @@ public class ReactionInvestigation : BaseEntity
     public string? ClosedBy { get; set; }
 
     public DateTime? ClosedUtc { get; set; }
+
+    /// <summary>The facility's hemovigilance category for this reaction (see <see cref="HemovigilanceTerm"/>).</summary>
+    public long? HemovigilanceCategoryId { get; set; }
+
+    /// <summary>How likely the transfusion caused it, from the facility's own list.</summary>
+    public long? ImputabilityId { get; set; }
 }

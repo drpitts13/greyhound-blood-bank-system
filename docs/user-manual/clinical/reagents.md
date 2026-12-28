@@ -19,3 +19,7 @@ The worklist shows lots with no QC for the current day, rows that failed, and ro
 > Facility policy. Patient resulting stays available while this worklist has rows. An administrator can turn on **Block results when reagent QC is open**. That policy ships off. It is not a CLIA hold.
 
 This screen does not decide that a reagent is acceptable for a patient. It records what the bench did and who reviewed it.
+
+## Trends
+
+[Reagent trends](reagent-trends) shows QC over time for each lot, and records a new lot tested against the one in use.

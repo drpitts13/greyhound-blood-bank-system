@@ -65,6 +65,8 @@ builder.Services.AddSingleton(new DatabaseBackupOptions(
     backupSection.GetValue("KeepCount", 14),
     backupSection.GetValue("IntervalHours", 24),
     backupSection.GetValue("OverdueHours", 48)));
+builder.Services.AddSingleton(new BloodBankLIS.Application.Reporting.DowntimePacketOptions(
+    builder.Configuration.GetValue<string>("Downtime:PacketFolder") is { } packetFolder && !string.IsNullOrWhiteSpace(packetFolder) ? packetFolder.Trim() : null));
 builder.Services.AddSingleton<IIccbbaExtractDirectory>(
     IccbbaExtractDirectory.FromConfiguration(builder.Configuration, builder.Environment.ContentRootPath));
 
@@ -83,6 +85,7 @@ builder.Services.AddHostedService<AstmClientService>();
 builder.Services.AddHostedService<ExpiredSpecimenOrderSweepService>();
 builder.Services.AddHostedService<ExpiredUnitSweepService>();
 builder.Services.AddHostedService<AlertScanService>();
+builder.Services.AddHostedService<ScheduledWorkService>();
 builder.Services.AddHostedService<DatabaseBackupScheduleService>();
 
 // Real environment descriptor for audit stamping (overrides the infrastructure default).
@@ -190,6 +193,7 @@ app.MapAlertEndpoints();
 app.MapWorkspaceEndpoints();
 app.MapSupplierOrderEndpoints();
 app.MapBackupEndpoints();
+app.MapQualityEndpoints();
 app.MapMfaEndpoints();
 app.MapPbmEndpoints();
 app.MapIsbtEndpoints();

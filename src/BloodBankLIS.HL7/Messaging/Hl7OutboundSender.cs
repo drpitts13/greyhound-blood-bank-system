@@ -4,6 +4,7 @@ using BloodBankLIS.Application.Common;
 using BloodBankLIS.Domain.Entities;
 using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Domain.Interfaces;
+using BloodBankLIS.Domain.Rules;
 using BloodBankLIS.HL7.Mllp;
 using BloodBankLIS.HL7.Parsing;
 
@@ -43,23 +44,55 @@ public sealed class Hl7OutboundSender
     public static bool RetriesExhausted(Hl7Direction direction, int retryCount, InterfaceEndpoint? endpoint) =>
         direction == Hl7Direction.Outbound && retryCount >= EffectiveMaxRetries(endpoint);
 
-    public async Task<int> SendPendingAsync(int maxBatch = 20, CancellationToken ct = default)
+    /// <summary>A charge message held back because the charge was cancelled. It is never sent.</summary>
+    public static bool IsWithheld(Hl7MessageLog message) => message.ErrorDetail == BillingService.UnsentDftWithheldDetail;
+
+    /// <param name="ignoreWaits">Try now even when the next try is planned for later. A person asked for this.</param>
+    public async Task<int> SendPendingAsync(int maxBatch = 20, bool ignoreWaits = false, CancellationToken ct = default)
     {
         var pending = await _logs.ListAsync(
             m => m.Direction == Hl7Direction.Outbound
                  && (m.Status == Hl7MessageStatus.Received || m.Status == Hl7MessageStatus.Errored),
             ct);
 
+        var now = _clock.UtcNow;
+        var failedIds = pending.Where(m => m.Status == Hl7MessageStatus.Errored).Select(m => m.Id).ToList();
+        var waiting = ignoreWaits || failedIds.Count == 0
+            ? []
+            : (await _errors.ListAsync(e => !e.Resolved && failedIds.Contains(e.Hl7MessageId) && e.NextRetryUtc > now, ct))
+                .Select(e => e.Hl7MessageId)
+                .ToHashSet();
+
         var sent = 0;
-        foreach (var row in pending.OrderBy(m => m.ReceivedUtc).Take(maxBatch))
+        var tried = 0;
+        // One failed connection is enough to know. The rest of that endpoint's queue waits in order and keeps its tries.
+        var down = new HashSet<long>();
+        foreach (var row in pending.OrderBy(m => m.ReceivedUtc))
         {
+            if (tried >= maxBatch)
+                break;
+
+            // Messages that gave up, or whose next try is later, do not use up the batch.
             var endpoint = await ResolveEndpointAsync(row, ct);
-            if (RetriesExhausted(row.Direction, row.RetryCount, endpoint))
+            if (endpoint is not { IsEnabled: true } || IsWithheld(row) || RetriesExhausted(row.Direction, row.RetryCount, endpoint))
                 continue;
 
+            if (waiting.Contains(row.Id))
+            {
+                down.Add(endpoint.Id);
+                continue;
+            }
+
+            if (down.Contains(endpoint.Id))
+                continue;
+
+            tried++;
             var result = await SendOneAsync(row.Id, ct);
             if (result.Succeeded)
                 sent++;
+
+            if (result.Value?.Status == Hl7MessageStatus.Errored)
+                down.Add(endpoint.Id);
         }
 
         return sent;
@@ -120,7 +153,7 @@ public sealed class Hl7OutboundSender
         {
             row.Status = Hl7MessageStatus.Errored;
             row.ErrorDetail = $"Endpoint '{endpoint.Name}' is missing a file-drop path.";
-            await EnqueueErrorAsync(row, "FILE_SEND", row.ErrorDetail, ct);
+            await EnqueueErrorAsync(row, endpoint, "FILE_SEND", row.ErrorDetail, ct);
             return;
         }
 
@@ -137,7 +170,7 @@ public sealed class Hl7OutboundSender
         {
             row.Status = Hl7MessageStatus.Errored;
             row.ErrorDetail = ex.Message;
-            await EnqueueErrorAsync(row, "FILE_SEND", row.ErrorDetail, ct);
+            await EnqueueErrorAsync(row, endpoint, "FILE_SEND", row.ErrorDetail, ct);
         }
     }
 
@@ -147,7 +180,7 @@ public sealed class Hl7OutboundSender
         {
             row.Status = Hl7MessageStatus.Errored;
             row.ErrorDetail = $"Endpoint '{endpoint.Name}' is missing host or port.";
-            await EnqueueErrorAsync(row, "MLLP_SEND", row.ErrorDetail, ct);
+            await EnqueueErrorAsync(row, endpoint, "MLLP_SEND", row.ErrorDetail, ct);
             return;
         }
 
@@ -158,7 +191,7 @@ public sealed class Hl7OutboundSender
         {
             row.Status = Hl7MessageStatus.Errored;
             row.ErrorDetail = send.Error ?? "No MLLP ACK received.";
-            await EnqueueErrorAsync(row, "MLLP_SEND", row.ErrorDetail, ct);
+            await EnqueueErrorAsync(row, endpoint, "MLLP_SEND", row.ErrorDetail, ct);
         }
         else if (string.Equals(send.AckCode, AckCode.Accept, StringComparison.OrdinalIgnoreCase))
         {
@@ -172,7 +205,7 @@ public sealed class Hl7OutboundSender
             row.Status = Hl7MessageStatus.Nacked;
             row.AckCode = send.AckCode;
             row.ErrorDetail = send.AckRaw;
-            await EnqueueErrorAsync(row, "MLLP_NACK", send.AckRaw, ct);
+            await EnqueueErrorAsync(row, endpoint, "MLLP_NACK", send.AckRaw, ct);
         }
     }
 
@@ -219,15 +252,19 @@ public sealed class Hl7OutboundSender
         }
     }
 
-    private async Task EnqueueErrorAsync(Hl7MessageLog row, string type, string detail, CancellationToken ct)
+    private async Task EnqueueErrorAsync(Hl7MessageLog row, InterfaceEndpoint endpoint, string type, string detail, CancellationToken ct)
     {
+        // Nothing is planned for a refused message or one that is out of tries.
+        DateTime? next = row.Status == Hl7MessageStatus.Errored && !RetriesExhausted(row.Direction, row.RetryCount, endpoint)
+            ? _clock.UtcNow.Add(InterfaceRetryRule.Delay(row.RetryCount, endpoint.RetryDelaySeconds))
+            : null;
         var existing = await _errors.FirstOrDefaultAsync(e => e.Hl7MessageId == row.Id && !e.Resolved, ct);
         if (existing is not null)
         {
             existing.ErrorType = type;
             existing.ErrorDetail = detail;
             existing.RetryCount = row.RetryCount;
-            existing.NextRetryUtc = _clock.UtcNow.AddSeconds(30);
+            existing.NextRetryUtc = next;
             return;
         }
 
@@ -237,7 +274,7 @@ public sealed class Hl7OutboundSender
             ErrorType = type,
             ErrorDetail = detail,
             RetryCount = row.RetryCount,
-            NextRetryUtc = _clock.UtcNow.AddSeconds(30)
+            NextRetryUtc = next
         }, ct);
     }
 }

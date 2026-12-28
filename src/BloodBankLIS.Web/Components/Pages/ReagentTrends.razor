@@ -1,0 +1,121 @@
+@page "/reagents/trends"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Reagent trends &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<h1>Reagent trends and lot comparison</h1>
+<p class="muted">Every QC run of one reagent, lot by lot, and side-by-side testing of a new lot.</p>
+<div class="bb-card form-row">
+    <div class="field"><label>Reagent</label><select value="@_reagentId" @onchange="PickAsync"><option value="0">Choose</option>@foreach (var r in _reagents) { <option value="@r.Id">@r.Code — @r.Name</option> }</select></div>
+    <div class="field"><label>Show</label><select value="@_days" @onchange="DaysAsync"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option><option value="1095">Last 3 years</option></select></div>
+</div>
+<Outcome Value="_fb" />
+@if (_loaded && _reagents.Count == 0) { <p class="muted">No reagents are set up. Add one on <a href="/reagents">Reagent QC</a>.</p> }
+@if (_trend is { } t)
+{
+    @if (t.Runs.Count == 0) { <div class="bb-card"><p class="muted">No QC was recorded in this time.</p></div> }
+    <div class="bb-grid cols-2">
+        @foreach (var lot in t.Lots.Where(l => l.Runs > 0))
+        {
+            var runs = t.Runs.Where(r => r.LotId == lot.LotId).ToList();
+            <div class="bb-card" @key="lot.LotId">
+                <div class="bb-card-title"><h3>Lot @lot.LotNumber</h3><span class="muted">@lot.Passed of @lot.Runs passed, expires @lot.ExpiresUtc.ToString("yyyy-MM-dd")</span></div>
+                @if (runs.Any(r => r.ObservedGrade is not null))
+                {
+                    <TrendChart Label="@($"Observed reaction strength for lot {lot.LotNumber}, 0 to 4")" Top="4" Points="@runs.Select(r => new TrendChart.Point(r.QcDateUtc.ToString("MM-dd"), r.ObservedGrade, $"{UtcForm.Text(r.QcDateUtc)} UTC: observed {r.Observed}, expected {r.Expected}{(r.Passed ? "" : ", failed")}", !r.Passed)).ToList()" />
+                    <p class="muted">Observed reaction, 0 to 4+. A red point is a failed run.@(runs.Any(r => r.ObservedGrade is null) ? " Results that are not a grade are only in the table." : "")</p>
+                }
+                else { <p class="muted">These results are not reaction grades, so there is no line to draw.</p> }
+                <details><summary>All @runs.Count runs</summary>
+                    <table class="bb"><thead><tr><th>Date (UTC)</th><th>Expected</th><th>Observed</th><th></th></tr></thead>
+                        <tbody>@foreach (var r in runs.AsEnumerable().Reverse()) { <tr><td class="nowrap">@UtcForm.Text(r.QcDateUtc)</td><td>@r.Expected</td><td>@r.Observed</td><td><span class="badge @(r.Passed ? "badge-green" : "badge-red")">@(r.Passed ? "Passed" : "Failed")</span></td></tr> }</tbody></table>
+                </details>
+            </div>
+        }
+    </div>
+    <div class="bb-card">
+        <h2>Lot comparison</h2>
+        @if (t.Lots.Count < 2) { <p class="muted">Receive a second lot of this reagent to compare them.</p> }
+        else if (Session.Has(PermissionCodes.ResultEnter))
+        {
+            <div class="form-row">
+                <div class="field"><label>Lot in use</label><select @bind="_current"><option value="0">Choose</option>@foreach (var l in t.Lots) { <option value="@l.LotId">@l.LotNumber</option> }</select></div>
+                <div class="field"><label>New lot</label><select @bind="_new"><option value="0">Choose</option>@foreach (var l in t.Lots.Where(l => l.LotId != _current)) { <option value="@l.LotId">@l.LotNumber</option> }</select></div>
+                <div class="field"><label>Sample</label><input @bind="_sample" @bind:event="oninput" maxlength="200" /></div>
+            </div>
+            <div class="form-row">
+                <div class="field"><label>Result, lot in use</label><input @bind="_currentResult" @bind:event="oninput" maxlength="200" /></div>
+                <div class="field"><label>Result, new lot</label><input @bind="_newResult" @bind:event="oninput" maxlength="200" /></div>
+                <div class="field"><label>Do they agree?</label><select @bind="_ok"><option value="">Choose</option><option value="true">Acceptable</option><option value="false">Not acceptable</option></select></div>
+                <div class="field"><label>@(_ok == "false" ? "Comment" : "Comment (optional)")</label><input @bind="_comment" @bind:event="oninput" maxlength="500" /></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _current == 0 || _new == 0 || _current == _new || _ok == "" || new[] { _sample, _currentResult, _newResult }.Any(string.IsNullOrWhiteSpace) || (_ok == "false" && string.IsNullOrWhiteSpace(_comment)))" @onclick="CompareAsync">Record comparison</button>
+        }
+        @if (t.Comparisons.Count > 0)
+        {
+            <table class="bb" style="margin-top:1rem;">
+                <thead><tr><th>Tested (UTC)</th><th>Sample</th><th>Lot in use</th><th>New lot</th><th></th></tr></thead>
+                <tbody>@foreach (var c in t.Comparisons) { <tr><td class="nowrap">@UtcForm.Text(c.TestedUtc)<span class="sub">@c.TestedBy</span></td><td>@c.Sample</td><td><strong>@c.CurrentResult</strong><span class="sub mono">@c.CurrentLot</span></td><td><strong>@c.NewResult</strong><span class="sub mono">@c.NewLot</span></td><td><span class="badge @(c.Acceptable ? "badge-green" : "badge-red")">@(c.Acceptable ? "Acceptable" : "Not acceptable")</span><span class="sub">@c.Comment</span></td></tr> }</tbody>
+            </table>
+        }
+        else if (t.Lots.Count > 1) { <p class="muted" style="margin-top:1rem;">No comparisons recorded.</p> }
+    </div>
+}
+
+@code {
+    private List<ReagentDto> _reagents = [];
+    private ReagentTrendDto? _trend;
+    private long _reagentId, _current, _new;
+    private int _days = 90;
+    private bool _busy, _loaded;
+    private string _ok = string.Empty;
+    private string? _sample, _currentResult, _newResult, _comment;
+    private Feedback? _fb;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r = await Api.GetReagentsAsync();
+        _loaded = r.Succeeded;
+        if (r.Succeeded) _reagents = r.Value!;
+        else _fb = r.ToFeedback();
+        if (_reagents.Count == 1)
+        {
+            _reagentId = _reagents[0].Id;
+            await LoadAsync();
+        }
+    }
+
+    private Task PickAsync(ChangeEventArgs e)
+    {
+        (_reagentId, _current, _new) = (long.Parse((string)e.Value!), 0, 0);
+        return LoadAsync();
+    }
+
+    private Task DaysAsync(ChangeEventArgs e)
+    {
+        _days = int.Parse((string)e.Value!);
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _trend = null;
+        if (_reagentId == 0) return;
+        var r = await Api.GetReagentTrendAsync(_reagentId, _days);
+        _trend = r.Value;
+        if (!r.Succeeded) _fb = r.ToFeedback();
+    }
+
+    private async Task CompareAsync()
+    {
+        _busy = true;
+        var r = await Api.RecordLotComparisonAsync(new(_current, _new, _sample!, _currentResult!, _newResult!, _ok == "true", _comment));
+        _busy = false;
+        _fb = r.ToFeedback("Comparison recorded.");
+        if (!r.Succeeded) return;
+        // The lots stay chosen, because several samples are usually tested in a row.
+        (_sample, _currentResult, _newResult, _ok, _comment) = (null, null, null, string.Empty, null);
+        await LoadAsync();
+    }
+}

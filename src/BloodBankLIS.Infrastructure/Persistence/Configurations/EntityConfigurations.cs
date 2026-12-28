@@ -1728,6 +1728,8 @@ public sealed class ReactionInvestigationConfiguration : IEntityTypeConfiguratio
         b.Property(x => x.CreatedBy).HasMaxLength(100).IsRequired();
         b.Property(x => x.ModifiedBy).HasMaxLength(100);
         b.HasOne(x => x.TransfusionEvent).WithMany().HasForeignKey(x => x.TransfusionEventId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<HemovigilanceTerm>().WithMany().HasForeignKey(x => x.HemovigilanceCategoryId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<HemovigilanceTerm>().WithMany().HasForeignKey(x => x.ImputabilityId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => x.TransfusionEventId);
         b.HasIndex(x => x.PatientId);
     }
@@ -1761,6 +1763,10 @@ public sealed class DeviationConfiguration : IEntityTypeConfiguration<Deviation>
         b.Property(x => x.Description).HasMaxLength(4000).IsRequired();
         b.Property(x => x.ContextType).HasMaxLength(100);
         b.Property(x => x.CorrectiveAction).HasMaxLength(4000);
+        b.Property(x => x.Owner).HasMaxLength(100);
+        b.Property(x => x.RootCause).HasMaxLength(4000);
+        b.Property(x => x.EffectivenessNotes).HasMaxLength(2000);
+        b.Property(x => x.EffectivenessCheckedBy).HasMaxLength(100);
         b.Property(x => x.ReportedBy).HasMaxLength(100).IsRequired();
         b.Property(x => x.ClosedBy).HasMaxLength(100);
         b.Property(x => x.CreatedBy).HasMaxLength(100).IsRequired();

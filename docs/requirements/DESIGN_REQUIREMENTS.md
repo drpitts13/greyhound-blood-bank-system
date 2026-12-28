@@ -438,3 +438,13 @@
 | SRS-BB-432 | `/api/inventory/units/batch/*`, `DonationListService` | FRS-BB-470 |
 | SRS-BB-433 | `ParForecastRule`; policies `Inventory.ForecastDays`, `Inventory.ParCoverDays` | FRS-BB-471 |
 | SRS-BB-434 | `DerivativeLot` (row version), `DerivativeMove`, `DerivativeDispense` | FRS-BB-472 |
+| SRS-BB-435 | `DeviationTask`, `DeviationCapaRule` | FRS-BB-473 |
+| SRS-BB-436 | `EquipmentItem`, `EquipmentTask`, `EquipmentServiceRecord`, `EquipmentRule` | FRS-BB-474 |
+| SRS-BB-437 | `CompetencyDefinition`, `CompetencyAssignment`, `CompetencyRecord`, `CompetencyRule` | FRS-BB-475 |
+| SRS-BB-438 | `ReagentLotComparison`, `QcGradeRule` | FRS-BB-476 |
+| SRS-BB-439 | `QualityTarget`, `QualityIndicatorRule` | FRS-BB-477 |
+| SRS-BB-440 | `HemovigilanceTerm`; `ReactionInvestigation.HemovigilanceCategoryId`, `ImputabilityId` | FRS-BB-478 |
+| SRS-BB-441 | `ReportSchedule`, `StoredReport`, `ScheduledWorkService` | FRS-BB-479 |
+| SRS-BB-442 | `InterfaceRetryRule`, `InterfaceHealthService`; `InterfaceErrorQueueItem.NextRetryUtc` | FRS-BB-480 |
+| SRS-BB-443 | `StoredReport` kind `DowntimePacket`, `DowntimePacketRenderer`; `Downtime:PacketFolder` | FRS-BB-481 |
+| SRS-BB-444 | `AuditChainCheck`, `AuditTrailLossRule`; `BloodBankDbContext` hidden properties | FRS-BB-482 |

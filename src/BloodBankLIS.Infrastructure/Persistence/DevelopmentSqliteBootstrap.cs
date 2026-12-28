@@ -166,7 +166,17 @@ public static class DevelopmentSqliteBootstrap
         ("UnitBloodAttributes", "TypingSource", """ALTER TABLE "UnitBloodAttributes" ADD COLUMN "TypingSource" INTEGER NOT NULL DEFAULT 1"""),
         ("Orders", "CancellationReasonCode", """ALTER TABLE "Orders" ADD COLUMN "CancellationReasonCode" TEXT NULL"""),
         ("OrderSpecimens", "UnlinkedUtc", """ALTER TABLE "OrderSpecimens" ADD COLUMN "UnlinkedUtc" TEXT NULL"""),
-        ("OrderSpecimens", "UnlinkReason", """ALTER TABLE "OrderSpecimens" ADD COLUMN "UnlinkReason" TEXT NULL""")
+        ("OrderSpecimens", "UnlinkReason", """ALTER TABLE "OrderSpecimens" ADD COLUMN "UnlinkReason" TEXT NULL"""),
+        ("Deviations", "Owner", """ALTER TABLE "Deviations" ADD COLUMN "Owner" TEXT NULL;"""),
+        ("Deviations", "RootCause", """ALTER TABLE "Deviations" ADD COLUMN "RootCause" TEXT NULL;"""),
+        ("Deviations", "DueOn", """ALTER TABLE "Deviations" ADD COLUMN "DueOn" TEXT NULL;"""),
+        ("Deviations", "EffectivenessDueOn", """ALTER TABLE "Deviations" ADD COLUMN "EffectivenessDueOn" TEXT NULL;"""),
+        ("Deviations", "Effectiveness", """ALTER TABLE "Deviations" ADD COLUMN "Effectiveness" INTEGER NOT NULL DEFAULT 0;"""),
+        ("Deviations", "EffectivenessNotes", """ALTER TABLE "Deviations" ADD COLUMN "EffectivenessNotes" TEXT NULL;"""),
+        ("Deviations", "EffectivenessCheckedBy", """ALTER TABLE "Deviations" ADD COLUMN "EffectivenessCheckedBy" TEXT NULL;"""),
+        ("Deviations", "EffectivenessCheckedUtc", """ALTER TABLE "Deviations" ADD COLUMN "EffectivenessCheckedUtc" TEXT NULL;"""),
+        ("ReactionInvestigations", "HemovigilanceCategoryId", """ALTER TABLE "ReactionInvestigations" ADD COLUMN "HemovigilanceCategoryId" INTEGER NULL;"""),
+        ("ReactionInvestigations", "ImputabilityId", """ALTER TABLE "ReactionInvestigations" ADD COLUMN "ImputabilityId" INTEGER NULL;"""),
     ];
 
     public static async Task InitializeAsync(

@@ -1,0 +1,55 @@
+@inject BloodBankApiClient Api
+
+<div class="bb-card">
+    <div class="bb-card-title"><h3>Outgoing connections</h3><LiveRefresh OnRefresh="LoadAsync" Seconds="30" /></div>
+    <Outcome Value="_fb" />
+    @if (_rows is null) { <div class="loading">Loading...</div> }
+    else if (_rows.Count == 0) { <div class="empty">No outgoing connections are set up.</div> }
+    else
+    {
+        <table class="bb">
+            <thead><tr><th>Connection</th><th>Waiting</th><th>Stopped</th><th>Sent in 24 h</th><th>Last sent (UTC)</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var h in _rows)
+                {
+                    <tr @key="h.EndpointId ?? 0">
+                        <td><strong>@h.Name</strong> <span class="badge @(h.Problem is not null ? "badge-red" : h.IsEnabled ? "badge-green" : "badge-gray")">@(h.Problem is not null ? "Needs attention" : h.IsEnabled ? "OK" : "Off")</span>@if (h.Problem is not null) { <span class="sub">@h.Problem</span> }</td>
+                        <td>@h.Waiting@if (h.OldestWaitingUtc is DateTime old) { <span class="sub">Oldest @UtcForm.Span(DateTime.UtcNow - old)</span> }@if (h.Retrying > 0) { <span class="sub">Next try @(h.NextRetryUtc is DateTime next && next > DateTime.UtcNow ? $"in {UtcForm.Span(next - DateTime.UtcNow)}" : "soon")</span> }</td>
+                        <td>@(h.GaveUp + h.Refused)@if (h.GaveUp > 0) { <span class="sub">@h.GaveUp out of tries</span> }@if (h.Refused > 0) { <span class="sub">@h.Refused refused</span> }</td>
+                        <td>@h.SentLastDay</td>
+                        <td class="nowrap">@(h.LastSentUtc is DateTime sent ? UtcForm.Text(sent) : "—")</td>
+                        <td class="right">@if (h.GaveUp + h.Refused > 0) { <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => AgainAsync(h.EndpointId)">Send stopped again</button> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p class="muted">A message that cannot get through is tried again after 30 seconds, then after longer and longer waits, up to an hour, until the connection's retry limit. A message the other system refused waits for you, because sending the same thing again is usually refused again.</p>
+    }
+</div>
+
+@code {
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private List<InterfaceHealthDto>? _rows;
+    private bool _busy;
+    private Feedback? _fb;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetInterfaceHealthAsync();
+        if (r.Succeeded) _rows = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private async Task AgainAsync(long? id)
+    {
+        _busy = true;
+        var r = await Api.SendStoppedAgainAsync(id);
+        _busy = false;
+        _fb = r.ToFeedback("Back in the queue.");
+        await LoadAsync();
+        await OnChanged.InvokeAsync();
+    }
+}

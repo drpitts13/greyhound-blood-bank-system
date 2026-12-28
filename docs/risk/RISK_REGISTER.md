@@ -519,5 +519,15 @@ The legacy copy at `docs/risk-register.md` points here.
 | RISK-BB-537 | Inventory | Recalled unit left in stock | Line skipped | Unsafe unit transfused | High | Low | None | Unreadable lines listed and must be fixed; result per donation | TEST-BB-325 | Low | Implemented |
 | RISK-BB-538 | Inventory | Stock too low | Suggestion trusted without review | Delayed transfusion | Medium | Low | None | Busiest day shown; nothing saved until accepted | TEST-BB-326 | Low | Implemented |
 | RISK-BB-539 | Inventory | Recalled or expired lot given | Lot not traceable | Harm to patient | High | Low | None | Expired and held lots blocked; trace by lot | TEST-BB-327 | Low | Implemented |
+| RISK-BB-540 | Quality | Problem repeats | Corrective action not finished or not checked | Repeated error reaches a patient | Medium | Medium | None | Close blocked by open tasks; overdue alert; effectiveness check | TEST-BB-328 | Low | Implemented |
+| RISK-BB-541 | Quality | Equipment used past calibration | Date missed | Wrong result | Medium | Medium | None | Due state, alert, append-only history | TEST-BB-329 | Low | Implemented |
+| RISK-BB-542 | Quality | Lapsed competency not noticed | No record of expiry | Testing error | Medium | Medium | None | Due state, alert; page states that nothing is blocked | TEST-BB-330 | Low | Implemented |
+| RISK-BB-543 | Quality | Reagent losing strength not noticed | QC seen one day at a time | False negative | High | Low | None | Trend by lot; failed runs marked; ungraded text listed, not guessed | TEST-BB-331 | Low | Implemented |
+| RISK-BB-544 | Quality | Wrong conclusion from a figure | Partial month or no data read as zero | Poor decision | Low | Medium | None | Gaps shown as gaps; page says the month is not finished | TEST-BB-332 | Low | Implemented |
+| RISK-BB-545 | Quality | Patient identity disclosed | Identifiers in the export | Privacy breach | Medium | Low | None | No names, MRNs, or unit numbers in files; export audited | TEST-BB-333 | Low | Implemented |
+| RISK-BB-546 | Reports | Report missing | Run failed without notice | Work missed | Low | Medium | None | Last error shown; alert | TEST-BB-334 | Low | Implemented |
+| RISK-BB-547 | Interfaces | Result or charge not delivered | Queue stopped without notice | Clinician acts without a result | High | Medium | None | Health view, critical alert, stopped messages no longer block later ones | TEST-BB-335 | Low | Implemented |
+| RISK-BB-548 | Downtime | Wrong blood given during downtime | History or a held unit not known | Hemolytic reaction | High | Low | None | All antibodies listed, including past and suspected; held units marked; time built on every page | TEST-BB-336 | Low | Implemented |
+| RISK-BB-549 | Audit | Audit record altered | No regular check | Loss of evidence | High | Low | None | Scheduled check; critical alert; limit stated in help | TEST-BB-337 | Low | Implemented |
 
 Citations are validation evidence, not certification.

@@ -1,0 +1,113 @@
+@inject BloodBankApiClient Api
+
+@* Owner, cause, dates, tasks, and the effectiveness check for one deviation. *@
+<div style="margin-top:1rem;">
+    <h4>Corrective action plan</h4>
+    @if (Plan.Overdue is not null) { <div class="alert alert-warning">@Plan.Overdue</div> }
+    <Outcome Value="_fb" />
+    <div class="form-row">
+        <div class="field"><label>Owner</label><select @bind="_owner"><option value="">Nobody yet</option>@foreach (var u in Users) { <option value="@u.UserName">@u.Label</option> }</select></div>
+        <div class="field"><label>Finish by</label><input type="date" @bind="_due" /></div>
+        <div class="field"><label>Check that it worked on</label><input type="date" @bind="_checkOn" /></div>
+    </div>
+    <div class="field"><label>Root cause</label><textarea rows="2" @bind="_cause" maxlength="4000"></textarea></div>
+    <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="SavePlanAsync">Save plan</button>
+
+    <h4 style="margin-top:1rem;">Tasks</h4>
+    @if (Plan.Tasks.Count == 0) { <p class="muted">No tasks yet.</p> }
+    else
+    {
+        <table class="bb">
+            <thead><tr><th>Task</th><th>Who</th><th>Due</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var t in Plan.Tasks)
+                {
+                    <tr @key="t.Id">
+                        <td>@t.Description<span class="sub">@t.Note</span></td><td>@t.AssignedTo</td>
+                        <td class="nowrap">@t.DueOn.ToString("yyyy-MM-dd") @if (t.IsLate) { <span class="badge badge-red">Late</span> }</td>
+                        <td class="right nowrap">
+                            @if (!t.IsOpen) { <span class="badge @(t.CompletedUtc is null ? "badge-gray" : "badge-green")">@(t.CompletedUtc is null ? "Cancelled" : "Done")</span> }
+                            else
+                            {
+                                <button type="button" class="btn btn-secondary btn-sm" @onclick="() => Ask(t.Id, false)">Finish</button>
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Ask(t.Id, true)">Cancel task</button>
+                            }
+                        </td>
+                    </tr>
+                    @if (_taskId == t.Id)
+                    {
+                        <tr><td colspan="4">
+                            <div class="field"><label>@(_cancel ? "Why is it cancelled?" : "What was done?")</label><input @bind="_note" @bind:event="oninput" maxlength="@(_cancel ? 500 : 1000)" /></div>
+                            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_note))" @onclick="EndTaskAsync">@(_cancel ? "Cancel this task" : "Mark done")</button>
+                            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _taskId = null">Back</button>
+                        </td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+    }
+    @if (Plan.Status != DeviationStatus.Closed)
+    {
+        <div class="form-row" style="margin-top:.5rem;">
+            <div class="field" style="flex:2;"><label>New task</label><input @bind="_task" @bind:event="oninput" maxlength="1000" /></div>
+            <div class="field"><label>Who</label><select @bind="_who"><option value="">Choose</option>@foreach (var u in Users) { <option value="@u.UserName">@u.Label</option> }</select></div>
+            <div class="field"><label>Due</label><input type="date" @bind="_taskDue" /></div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_task) || _who == "" || _taskDue is null)" @onclick="AddTaskAsync">Add task</button>
+    }
+
+    <h4 style="margin-top:1rem;">Did it work?</h4>
+    @if (Plan.Effectiveness != EffectivenessResult.NotChecked)
+    {
+        <p><span class="badge @(Plan.Effectiveness == EffectivenessResult.Effective ? "badge-green" : "badge-red")">@(Plan.Effectiveness == EffectivenessResult.Effective ? "It worked" : "It did not work")</span> @Plan.EffectivenessNotes <span class="muted">@Plan.EffectivenessCheckedBy, @(Plan.EffectivenessCheckedUtc is DateTime at ? UtcForm.Text(at) + " UTC" : "")</span></p>
+    }
+    else if (Plan.Status != DeviationStatus.Closed) { <p class="muted">Record this after the deviation is closed.</p> }
+    else
+    {
+        <div class="field"><label>What did you look at?</label><input @bind="_checkNote" @bind:event="oninput" maxlength="2000" /></div>
+        <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_checkNote))" @onclick="() => CheckAsync(true)">It worked</button>
+        <button type="button" class="btn btn-secondary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_checkNote))" @onclick="() => CheckAsync(false)">It did not work, reopen</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DeviationPlanDto Plan { get; set; } = default!;
+    [Parameter] public IReadOnlyList<DirectoryUserDto> Users { get; set; } = [];
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private long _loadedId;
+    private bool _busy, _cancel;
+    private long? _taskId;
+    private string _owner = string.Empty, _who = string.Empty;
+    private string? _cause, _note, _task, _checkNote;
+    private DateOnly? _due, _checkOn, _taskDue;
+    private Feedback? _fb;
+
+    protected override void OnParametersSet()
+    {
+        // Only a different deviation resets the form, so adding a task keeps what is typed in the plan.
+        if (_loadedId == Plan.DeviationId) return;
+        (_loadedId, _owner, _cause, _due, _checkOn, _fb) = (Plan.DeviationId, Plan.Owner ?? string.Empty, Plan.RootCause, Plan.DueOn, Plan.EffectivenessDueOn, null);
+    }
+
+    private void Ask(long id, bool cancel) => (_taskId, _cancel, _note) = (id, cancel, null);
+
+    private Task SavePlanAsync() => RunAsync(() => Api.SaveDeviationPlanAsync(Plan.DeviationId, new(_owner, _cause, _due, _checkOn)), "Plan saved.", () => { });
+
+    private Task AddTaskAsync() => RunAsync(() => Api.AddDeviationTaskAsync(Plan.DeviationId, new(_task!, _who, _taskDue!.Value)), "Task added.", () => (_task, _who, _taskDue) = (null, string.Empty, null));
+
+    private Task EndTaskAsync() => RunAsync(() => Api.EndDeviationTaskAsync(_taskId!.Value, _cancel, _note!), _cancel ? "Task cancelled." : "Task done.", () => _taskId = null);
+
+    private Task CheckAsync(bool effective) => RunAsync(() => Api.RecordDeviationEffectivenessAsync(Plan.DeviationId, new(effective, _checkNote!)), effective ? "Recorded." : "Recorded. The deviation is open again.", () => _checkNote = null);
+
+    private async Task RunAsync(Func<Task<ApiResult<object>>> call, string message, Action reset)
+    {
+        _busy = true;
+        var r = await call();
+        _busy = false;
+        _fb = r.ToFeedback(message);
+        if (!r.Succeeded) return;
+        reset();
+        await OnChanged.InvokeAsync();
+    }
+}
