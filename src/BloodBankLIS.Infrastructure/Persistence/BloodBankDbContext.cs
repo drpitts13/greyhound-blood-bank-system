@@ -361,7 +361,8 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
 
     /// <summary>
     /// Reads the committed (or same-transaction) tip via SQL so Added tracker
-    /// rows with Id 0 cannot hide the real last hash.
+    /// rows with Id 0 cannot hide the real last hash. Newest first: the tip is the
+    /// last row written, so a save does not scan the whole audit trail to find it.
     /// </summary>
     private string LoadPersistedChainTip()
     {
@@ -376,6 +377,7 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
               WHERE a.RecordHash IS NOT NULL AND a.RecordHash <> ''
                 AND NOT EXISTS (
                     SELECT 1 FROM AuditEvents c WHERE c.PreviousHash = a.RecordHash)
+              ORDER BY a.Id DESC
               LIMIT 1
               """
             : """
@@ -384,6 +386,7 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
               WHERE a.RecordHash IS NOT NULL AND a.RecordHash <> ''
                 AND NOT EXISTS (
                     SELECT 1 FROM AuditEvents c WHERE c.PreviousHash = a.RecordHash)
+              ORDER BY a.Id DESC
               """;
 
         var connection = Database.GetDbConnection();

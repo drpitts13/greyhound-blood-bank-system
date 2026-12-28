@@ -37,7 +37,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var service = Sessions(c, factory);
 
         var login = await service.LoginAsync("supervisor", "demo", "BB-1");
@@ -60,7 +60,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
 
         var login = await Sessions(c, factory).LoginAsync("supervisor", "wrong", "BB-1");
         Assert.False(login.Succeeded);
@@ -91,7 +91,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var user = await c.Users.SingleAsync(u => u.UserName == "tech1");
         user.IsLocked = true;
         await c.SaveChangesAsync();
@@ -106,7 +106,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var service = Sessions(c, factory);
         var first = await service.LoginAsync("tech1", "demo", "BB-1");
         Assert.True(first.Succeeded, first.Error);
@@ -128,7 +128,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var service = Sessions(c, factory);
         var login = await service.LoginAsync("tech1", "demo", "BB-1");
         Assert.True(login.Succeeded, login.Error);
@@ -144,7 +144,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var options = new AuthSessionOptions { IdleTimeoutMinutes = 30, AbsoluteTimeoutHours = 12 };
         var service = Sessions(c, factory, options);
         var login = await service.LoginAsync("tech1", "demo", "BB-1");
@@ -159,7 +159,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var options = new AuthSessionOptions { IdleTimeoutMinutes = 30, AbsoluteTimeoutHours = 1 };
         var service = Sessions(c, factory, options);
         var login = await service.LoginAsync("tech1", "demo", "BB-1");
@@ -174,7 +174,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var service = Sessions(c, factory);
         var login = await service.LoginAsync("tech1", "demo", "BB-1");
         Assert.True(login.Succeeded, login.Error);
@@ -198,7 +198,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var sessions = Sessions(c, factory);
         var login = await sessions.LoginAsync("tech1", "demo", "BB-1");
         Assert.True(login.Succeeded, login.Error);
@@ -216,7 +216,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var sessions = Sessions(c, factory);
         var login = await sessions.LoginAsync("tech1", "demo", "BB-1");
         Assert.True(login.Succeeded, login.Error);
@@ -233,7 +233,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var sessions = Sessions(c, factory);
         var login = await sessions.LoginAsync("tech1", "demo", "BB-1");
         Assert.True(login.Succeeded, login.Error);
