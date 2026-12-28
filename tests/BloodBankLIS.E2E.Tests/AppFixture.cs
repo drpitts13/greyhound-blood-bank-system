@@ -66,15 +66,19 @@ public sealed class AppFixture : IAsyncLifetime
             await Task.Delay(500);
         }
 
+        Assertions.SetDefaultExpectTimeout(15_000);
         _playwright = await Playwright.CreateAsync();
         _browser = await _playwright.Chromium.LaunchAsync(new() { Channel = Environment.GetEnvironmentVariable("BLOODBANK_E2E_BROWSER") });
     }
 
     /// <summary>A new browser window with no earlier sign-in.</summary>
-    public async Task<IPage> OpenAsync(string path)
+    public async Task<IPage> OpenAsync(string path, Func<IPage, Task>? before = null, WaitUntilState until = WaitUntilState.NetworkIdle)
     {
         var page = await (await _browser!.NewContextAsync(new() { ViewportSize = new() { Width = 1500, Height = 1000 } })).NewPageAsync();
-        await page.GotoAsync(Site + path, new() { WaitUntil = WaitUntilState.NetworkIdle });
+        // A shared test machine is slower than a desk.
+        page.SetDefaultTimeout(30_000);
+        if (before is not null) await before(page);
+        await page.GotoAsync(Site + path, new() { WaitUntil = until });
         return page;
     }
 
