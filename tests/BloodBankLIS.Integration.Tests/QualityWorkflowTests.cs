@@ -39,7 +39,7 @@ public sealed class QualityWorkflowTests : IDisposable
 
     private DeviationService Deviations(BloodBankDbContext c) => new(Repo<Deviation>(c), c, _factory.Clock, _factory.CurrentUser, Audit(c), tasks: Repo<DeviationTask>(c));
 
-    private EquipmentService Equipment(BloodBankDbContext c) => new(Repo<EquipmentItem>(c), Repo<EquipmentTask>(c), Repo<EquipmentServiceRecord>(c), Policy(c), c, _factory.Clock, _factory.CurrentUser);
+    private AssetService Equipment(BloodBankDbContext c) => new(Repo<EquipmentItem>(c), Repo<EquipmentTask>(c), Repo<EquipmentServiceRecord>(c), Policy(c), c, _factory.Clock, _factory.CurrentUser);
 
     private CompetencyService Competency(BloodBankDbContext c) => new(
         Repo<CompetencyDefinition>(c), Repo<CompetencyAssignment>(c), Repo<CompetencyRecord>(c), Repo<User>(c), Policy(c), c, _factory.Clock, _factory.CurrentUser);

@@ -54,8 +54,8 @@ public sealed class AntibodyTiterService
             foreach (var t in group.OrderBy(t => t.TestedUtc).ThenBy(t => t.Id))
             {
                 var voided = t.VoidedUtc is not null;
-                ordered.Add(new(t.Id, t.AntibodyName, t.Titer, TiterRule.Label(t.Titer),
-                    voided ? "Voided" : TiterRule.Change(previous, t.Titer), TiterRule.Step(t.Titer), t.SpecimenId,
+                ordered.Add(new(t.Id, t.AntibodyName, t.Titer, AntibodyTiterRule.Label(t.Titer),
+                    voided ? "Voided" : AntibodyTiterRule.Change(previous, t.Titer), AntibodyTiterRule.Step(t.Titer), t.SpecimenId,
                     t.SpecimenId is long id ? accessions.GetValueOrDefault(id) : null,
                     t.Method, t.TestedUtc, t.RecordedBy, t.Comment, voided, t.VoidReason));
                 if (!voided) previous = t.Titer;
@@ -75,7 +75,7 @@ public sealed class AntibodyTiterService
         var use = PatientMergeRule.EvaluateClinicalUse(patient.Status);
         if (use.Severity == RuleSeverity.HardStop) return OperationResult<AntibodyTiter>.Fail(use.Message);
         if (string.IsNullOrWhiteSpace(request.AntibodyName)) return OperationResult<AntibodyTiter>.Fail("Enter the antibody.");
-        if (!TiterRule.IsValid(request.Titer)) return OperationResult<AntibodyTiter>.Fail("Enter a doubling titer: 0, 1, 2, 4, 8 and so on.");
+        if (!AntibodyTiterRule.IsValid(request.Titer)) return OperationResult<AntibodyTiter>.Fail("Enter a doubling titer: 0, 1, 2, 4, 8 and so on.");
         if (request.TestedUtc > _clock.UtcNow.AddMinutes(5)) return OperationResult<AntibodyTiter>.Fail("The test time is in the future.");
         if (request.SpecimenId is long specimenId)
         {

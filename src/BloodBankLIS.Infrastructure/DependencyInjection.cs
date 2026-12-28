@@ -116,14 +116,14 @@ public static class DependencyInjection
         services.AddScoped<PatientMergeService>();
         services.AddScoped<PatientTransplantService>();
         services.AddScoped<DuplicatePatientService>();
-        services.AddScoped<PatientTimelineService>();
+        services.AddScoped<PatientStoryService>();
         services.AddScoped<AntibodyCardService>();
         services.AddScoped<HistoricalImportService>();
         services.AddScoped<PatientLinkedTables>();
         services.AddScoped<BenchAssignmentService>();
         services.AddScoped<AntibodyTiterService>();
         services.AddScoped<ReferenceSendOutService>();
-        services.AddScoped<SpecimenStorageService>();
+        services.AddScoped<SpecimenRackService>();
         services.AddScoped<TurnaroundService>();
         services.AddScoped<CriticalResultService>();
         services.AddScoped<OrderSetService>();
@@ -138,7 +138,7 @@ public static class DependencyInjection
         services.AddScoped<DonationListService>();
         services.AddScoped<DerivativeService>();
         services.AddScoped<DeviationCapaService>();
-        services.AddScoped<EquipmentService>();
+        services.AddScoped<AssetService>();
         services.AddScoped<CompetencyService>();
         services.AddScoped<ReagentTrendService>();
         services.AddScoped<QualityIndicatorService>();
@@ -164,7 +164,7 @@ public static class DependencyInjection
         services.AddScoped<HoldService>();
         services.AddScoped<PreparationService>();
         services.AddScoped<WardStatusService>();
-        services.AddScoped<OverrideReviewService>();
+        services.AddScoped<OverrideSignOffService>();
         services.AddScoped<ShelfService>();
         services.AddScoped<UnitOfferService>();
         services.AddScoped<DeliveryDiscrepancyService>();

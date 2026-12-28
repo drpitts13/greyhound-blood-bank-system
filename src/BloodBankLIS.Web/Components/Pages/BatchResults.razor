@@ -245,7 +245,7 @@
     {
         _busy = true;
         var chosen = _waiting!.Where(w => _selected.Contains(w.ResultId)).ToList();
-        var r = await Api.VerifyBatchAsync(new BatchVerifyRequest(chosen.Select(w => new BatchVerifyItem(w.ResultId, w.Value)).ToList()));
+        var r = await Api.VerifyBatchAsync(new VerifyManyRequest(chosen.Select(w => new BatchVerifyItem(w.ResultId, w.Value)).ToList()));
         _busy = false;
         if (!Report(r, chosen.ToDictionary(w => w.ResultId, w => $"{w.TestCode} on {w.AccessionNumber}"), "verified")) return;
         _selected.Clear();

@@ -100,7 +100,7 @@ public sealed class SqliteToSqlServerMigrator
         "SpecimenStorage",
         "CriticalResultNotices",
         "SurgicalCases",
-        "MtpPackDefinitions",
+        "MtpRoundPacks",
         "TransportCoolers",
         "DerivativeProducts",
         "EquipmentItems",

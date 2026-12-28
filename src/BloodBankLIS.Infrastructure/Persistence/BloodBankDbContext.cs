@@ -157,7 +157,7 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
     public DbSet<OrderSet> OrderSets => Set<OrderSet>();
     public DbSet<SurgicalCase> SurgicalCases => Set<SurgicalCase>();
 
-    public DbSet<MtpPackDefinition> MtpPackDefinitions => Set<MtpPackDefinition>();
+    public DbSet<MtpRoundPack> MtpRoundPacks => Set<MtpRoundPack>();
 
     public DbSet<MassiveTransfusionEvent> MassiveTransfusionEvents => Set<MassiveTransfusionEvent>();
 

@@ -28,7 +28,7 @@ public sealed class SupervisorQueueService
     private readonly AntibodyIdentificationService? _abid;
     private readonly TestWorklistService? _tests;
     private readonly InventoryService? _inventory;
-    private readonly OverrideReviewService? _overrides;
+    private readonly OverrideSignOffService? _overrides;
     private readonly ICurrentUser _currentUser;
     private readonly IPermissionEvaluator? _permissions;
 
@@ -38,7 +38,7 @@ public sealed class SupervisorQueueService
         TestWorklistService? tests = null,
         InventoryService? inventory = null,
         IPermissionEvaluator? permissions = null,
-        OverrideReviewService? overrides = null)
+        OverrideSignOffService? overrides = null)
     {
         _currentUser = currentUser;
         _abid = abid;

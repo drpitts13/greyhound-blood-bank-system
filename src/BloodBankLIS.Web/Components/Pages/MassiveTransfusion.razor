@@ -115,7 +115,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        var packs = await Api.GetMtpPacksAsync();
+        var packs = await Api.GetMtpRoundPacksAsync();
         if (packs.Succeeded) _packs = packs.Value!;
         await LoadAsync();
     }

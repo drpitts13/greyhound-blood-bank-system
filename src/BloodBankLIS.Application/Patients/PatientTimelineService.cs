@@ -10,7 +10,7 @@ public sealed record TimelineEntryDto(
     DateTime OccurredUtc, string Category, string Title, string? Detail, string? By, string? Link, bool NeedsAttention);
 
 /// <summary>Everything recorded for one patient, newest first. Reads only.</summary>
-public sealed class PatientTimelineService
+public sealed class PatientStoryService
 {
     private readonly IRepository<Specimen> _specimens;
     private readonly IRepository<TestResult> _results;
@@ -29,7 +29,7 @@ public sealed class PatientTimelineService
     private readonly IRepository<CriticalResultNotice>? _notices;
     private readonly IRepository<BloodUnit> _units;
 
-    public PatientTimelineService(
+    public PatientStoryService(
         IRepository<Specimen> specimens,
         IRepository<TestResult> results,
         IRepository<Order> orders,
@@ -168,7 +168,7 @@ public sealed class PatientTimelineService
 
         foreach (var t in _titers is null ? [] : await _titers.ListAsync(t => t.PatientId == patientId, ct))
         {
-            entries.Add(new(t.TestedUtc, "Results", $"{t.AntibodyName} titer {TiterRule.Label(t.Titer)}",
+            entries.Add(new(t.TestedUtc, "Results", $"{t.AntibodyName} titer {AntibodyTiterRule.Label(t.Titer)}",
                 t.VoidedUtc is null ? t.Method ?? "" : $"Voided: {t.VoidReason}", t.RecordedBy, $"{chart}?tab=test-history", t.VoidedUtc is not null));
         }
 

@@ -8,7 +8,7 @@ using BloodBankLIS.Domain.Rules;
 
 namespace BloodBankLIS.Application.Quality;
 
-public sealed record SaveEquipmentRequest(string AssetTag, string Name, string? SerialNumber, string? Location);
+public sealed record SaveAssetRequest(string AssetTag, string Name, string? SerialNumber, string? Location);
 
 public sealed record SaveEquipmentTaskRequest(string Name, int IntervalDays, DateOnly NextDueOn, bool IsActive);
 
@@ -21,15 +21,15 @@ public sealed record EquipmentTaskDto(long Id, string Name, int IntervalDays, Da
 
 public sealed record EquipmentWorkDto(long Id, string Work, DateOnly PerformedOn, string PerformedBy, bool Passed, string? Reference, string? Notes, string RecordedBy);
 
-public sealed record EquipmentDto(long Id, string AssetTag, string Name, string? SerialNumber, string? Location, EquipmentStatus Status, string? StatusReason, DateOnly? NextDueOn, DueState State, IReadOnlyList<EquipmentTaskDto> Tasks);
+public sealed record AssetDto(long Id, string AssetTag, string Name, string? SerialNumber, string? Location, EquipmentStatus Status, string? StatusReason, DateOnly? NextDueOn, DueState State, IReadOnlyList<EquipmentTaskDto> Tasks);
 
 /// <summary>Equipment with its maintenance and calibration dates. The facility enters every interval.</summary>
-public sealed class EquipmentService(
+public sealed class AssetService(
     IRepository<EquipmentItem> items, IRepository<EquipmentTask> tasks, IRepository<EquipmentServiceRecord> work, FacilityPolicyService policy, IUnitOfWork unitOfWork, IClock clock, ICurrentUser currentUser)
 {
     private DateOnly Today => FacilityTime.Day(clock.UtcNow);
 
-    public async Task<IReadOnlyList<EquipmentDto>> ListAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<AssetDto>> ListAsync(CancellationToken ct = default)
     {
         var soon = await policy.GetDueSoonDaysAsync(ct);
         var byItem = (await tasks.ListAsync(ct)).ToLookup(t => t.EquipmentId);
@@ -37,7 +37,7 @@ public sealed class EquipmentService(
         {
             var rows = byItem[i.Id].OrderBy(t => t.NextDueOn).Select(t => new EquipmentTaskDto(t.Id, t.Name, t.IntervalDays, t.NextDueOn, t.IsActive, t.IsActive ? DueRule.State(t.NextDueOn, Today, soon) : DueState.Current)).ToList();
             var next = i.Status == EquipmentStatus.Retired ? null : rows.FirstOrDefault(t => t.IsActive);
-            return new EquipmentDto(i.Id, i.AssetTag, i.Name, i.SerialNumber, i.Location, i.Status, i.StatusReason, next?.NextDueOn, next?.State ?? DueState.Current, rows);
+            return new AssetDto(i.Id, i.AssetTag, i.Name, i.SerialNumber, i.Location, i.Status, i.StatusReason, next?.NextDueOn, next?.State ?? DueState.Current, rows);
         }).OrderBy(e => e.Status == EquipmentStatus.Retired).ThenBy(e => e.NextDueOn ?? DateOnly.MaxValue).ThenBy(e => e.Name).ToList();
     }
 
@@ -45,7 +45,7 @@ public sealed class EquipmentService(
         (await work.ListAsync(w => w.EquipmentId == id, ct)).OrderByDescending(w => w.PerformedOn).ThenByDescending(w => w.Id)
             .Select(w => new EquipmentWorkDto(w.Id, w.Work, w.PerformedOn, w.PerformedBy, w.Passed, w.Reference, w.Notes, w.RecordedBy)).ToList();
 
-    public async Task<OperationResult<EquipmentItem>> SaveAsync(long? id, SaveEquipmentRequest request, CancellationToken ct = default)
+    public async Task<OperationResult<EquipmentItem>> SaveAsync(long? id, SaveAssetRequest request, CancellationToken ct = default)
     {
         var tag = request.AssetTag?.Trim().ToUpperInvariant() ?? string.Empty;
         if (tag.Length == 0 || string.IsNullOrWhiteSpace(request.Name)) return OperationResult<EquipmentItem>.Fail("Enter an asset tag and a name.");

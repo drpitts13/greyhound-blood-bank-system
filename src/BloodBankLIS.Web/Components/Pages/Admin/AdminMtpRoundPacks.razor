@@ -1,4 +1,4 @@
-@page "/admin/mtp-packs"
+@page "/admin/mtp-round-packs"
 @inject UserSession Session
 @inject BloodBankApiClient Api
 
@@ -65,7 +65,7 @@
 
     private async Task LoadAsync()
     {
-        var r = await Api.GetMtpPacksAsync();
+        var r = await Api.GetMtpRoundPacksAsync();
         if (r.Succeeded) _rows = r.Value!;
         else _fb = r.ToFeedback();
     }
@@ -79,7 +79,7 @@
     private async Task SaveAsync()
     {
         _busy = true;
-        var r = await Api.SaveMtpPackAsync(_id, new(_name, _sort, _red, _plasma, _platelets, _cryo, _comment, _active));
+        var r = await Api.SaveMtpRoundPackAsync(_id, new(_name, _sort, _red, _plasma, _platelets, _cryo, _comment, _active));
         _busy = false;
         _fb = r.ToFeedback("Pack saved.");
         if (!r.Succeeded) return;

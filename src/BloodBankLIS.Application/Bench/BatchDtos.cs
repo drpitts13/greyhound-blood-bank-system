@@ -14,7 +14,7 @@ public sealed record BatchOutcome(int Done, IReadOnlyList<string> NotDone);
 
 public sealed record BatchVerifyItem(long ResultId, string? SeenValue);
 
-public sealed record BatchVerifyRequest(IReadOnlyList<BatchVerifyItem> Items);
+public sealed record VerifyManyRequest(IReadOnlyList<BatchVerifyItem> Items);
 
 public sealed record BatchItemResult(long Id, bool Succeeded, string Message);
 

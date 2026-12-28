@@ -57,7 +57,7 @@
     private Feedback? _fb;
     private bool _busy;
     private List<RunDto> _rows = [];
-    private List<EquipmentDto> _devices = [];
+    private List<AssetDto> _devices = [];
     private List<string> _lots = [];
     private ModificationType _type = ModificationType.Irradiate;
     private long _device;
@@ -73,7 +73,7 @@
     protected override async Task OnInitializedAsync()
     {
         _operator = Session.DisplayName ?? "";
-        _devices = (await Api.GetEquipmentAsync()).Value ?? [];
+        _devices = (await Api.GetAssetsAsync()).Value ?? [];
         _lots = ((await Api.GetSuppliesAsync()).Value ?? []).SelectMany(i => i.Lots).Where(l => l.HoldReason is null && l.State != DueState.Overdue).Select(l => l.LotNumber).Distinct().ToList();
         await LoadAsync();
     }

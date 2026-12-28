@@ -86,7 +86,7 @@ public class PreparationTask : BaseEntity
 public class OverrideReview : BaseEntity
 {
     public long OverrideId { get; set; }
-    public OverrideReviewOutcome Outcome { get; set; }
+    public OverrideSignOffOutcome Outcome { get; set; }
     public string? Comment { get; set; }
     public long? DeviationId { get; set; }
     public string ReviewedBy { get; set; } = string.Empty;

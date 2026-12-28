@@ -1,5 +1,5 @@
 ---
-slug: equipment
+slug: assets
 title: Equipment
 order: 291
 chapter: Quality and operations

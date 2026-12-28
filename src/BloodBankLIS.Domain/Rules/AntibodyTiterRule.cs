@@ -6,7 +6,7 @@ namespace BloodBankLIS.Domain.Rules;
 /// Doubling-dilution arithmetic for antibody titers. It reports how many dilutions a titer moved
 /// and gives no opinion on whether the change matters.
 /// </summary>
-public static class TiterRule
+public static class AntibodyTiterRule
 {
     public const int Highest = 65536;
 

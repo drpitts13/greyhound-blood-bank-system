@@ -1,5 +1,5 @@
 ---
-slug: mtp-packs
+slug: mtp-round-packs
 title: Massive transfusion packs
 order: 183
 chapter: Catalog

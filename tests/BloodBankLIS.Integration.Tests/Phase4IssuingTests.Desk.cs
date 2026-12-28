@@ -34,7 +34,7 @@ public partial class Phase4IssuingTests
     private BloodProductModificationService Modify(BloodBankDbContext c) => new(new InventoryRepository(c), Repo<ModificationRule>(c), Repo<ProductType>(c), Repo<ExpirationModificationCode>(c), Repo<UnitModification>(c), Repo<UnitModificationUnit>(c),
         c, _factory.Clock, _factory.CurrentUser, new AuditWriter(c, _factory.Clock, _factory.CurrentUser), locations: Repo<InventoryLocation>(c));
 
-    private OverrideReviewService Reviews(BloodBankDbContext c, string user) => new(Repo<Override>(c), Repo<OverrideReview>(c), Repo<Allocation>(c), Repo<BloodUnit>(c), Repo<Specimen>(c), Repo<TestResult>(c), Repo<Order>(c), Repo<Patient>(c),
+    private OverrideSignOffService Reviews(BloodBankDbContext c, string user) => new(Repo<Override>(c), Repo<OverrideReview>(c), Repo<Allocation>(c), Repo<BloodUnit>(c), Repo<Specimen>(c), Repo<TestResult>(c), Repo<Order>(c), Repo<Patient>(c),
         new DeviationService(Repo<Deviation>(c), c, _factory.Clock, new TestCurrentUser(user, null), new AuditWriter(c, _factory.Clock, _factory.CurrentUser)), c, _factory.Clock, new TestCurrentUser(user, null));
 
     private SaveDowntimeEntryRequest Paper(Scenario s, DowntimeEntryKind kind, double hoursAgo, string form = "F-1") => new(form, kind, Now.AddHours(-hoursAgo), s.UnitNumber, "RN Paper",
@@ -239,12 +239,12 @@ public partial class Phase4IssuingTests
         var row = Assert.Single(await Reviews(c, "lead").ListAsync(false, Now.AddDays(-1), Now.AddDays(1)));
         Assert.Equal((OverrideAction.EmergencyRelease, "Issue of unit U-REVIEW-1"), (row.Action, row.What));
 
-        Assert.False((await Reviews(c, "dr-authorizer").ReviewAsync(new([row.Id], OverrideReviewOutcome.Accepted, null))).Succeeded);
-        Assert.False((await Reviews(c, row.EnteredBy).ReviewAsync(new([row.Id], OverrideReviewOutcome.Accepted, null))).Succeeded);
-        Assert.False((await Reviews(c, "lead").ReviewAsync(new([row.Id], OverrideReviewOutcome.NeedsFollowUp, " "))).Succeeded);
+        Assert.False((await Reviews(c, "dr-authorizer").ReviewAsync(new([row.Id], OverrideSignOffOutcome.Accepted, null))).Succeeded);
+        Assert.False((await Reviews(c, row.EnteredBy).ReviewAsync(new([row.Id], OverrideSignOffOutcome.Accepted, null))).Succeeded);
+        Assert.False((await Reviews(c, "lead").ReviewAsync(new([row.Id], OverrideSignOffOutcome.NeedsFollowUp, " "))).Succeeded);
         Assert.Equal(1, await Reviews(c, "lead").CountWaitingAsync());
-        Assert.True((await Reviews(c, "lead").ReviewAsync(new([row.Id], OverrideReviewOutcome.NeedsFollowUp, "No physician signature"))).Succeeded);
-        Assert.False((await Reviews(c, "lead").ReviewAsync(new([row.Id], OverrideReviewOutcome.Accepted, null))).Succeeded);
+        Assert.True((await Reviews(c, "lead").ReviewAsync(new([row.Id], OverrideSignOffOutcome.NeedsFollowUp, "No physician signature"))).Succeeded);
+        Assert.False((await Reviews(c, "lead").ReviewAsync(new([row.Id], OverrideSignOffOutcome.Accepted, null))).Succeeded);
         var reviewed = Assert.Single(await Reviews(c, "lead").ListAsync(true, Now.AddDays(-1), Now.AddDays(1)));
         Assert.Equal(reviewed.DeviationId, (await c.Deviations.SingleAsync()).Id);
         Assert.Equal(0, await Reviews(c, "lead").CountWaitingAsync());

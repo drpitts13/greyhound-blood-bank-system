@@ -89,11 +89,11 @@ public sealed class ConsentService(IRepository<TransfusionConsent> consents, IRe
 
 // ---- Mother and newborn, cord blood ----
 
-public sealed record FamilyMemberDto(long LinkId, long PatientId, string Mrn, string Name, string BloodType, IReadOnlyList<string> Antibodies, string LinkedBy);
+public sealed record FamilyChartDto(long LinkId, long PatientId, string Mrn, string Name, string BloodType, IReadOnlyList<string> Antibodies, string LinkedBy);
 
-public sealed record FamilyDto(FamilyMemberDto? Mother, IReadOnlyList<FamilyMemberDto> Newborns);
+public sealed record FamilyDto(FamilyChartDto? Mother, IReadOnlyList<FamilyChartDto> Newborns);
 
-public sealed record LinkMotherRequest(string MotherMrn);
+public sealed record LinkFamilyRequest(string MotherMrn);
 
 public sealed record SaveCordWorkupRequest(long? SpecimenId, AboGroup Abo, RhType Rh, DatWorkupResult Dat, string? DatDetail, string? Comment);
 
@@ -109,7 +109,7 @@ public sealed class MaternalService(
         // A mother whose chart was merged is found through the chart that survived.
         var merged = (await patients.ListAsync(p => p.MergedIntoPatientId == patientId, ct)).Select(p => p.Id).Append(patientId).ToList();
         var newborns = await links.ListAsync(l => merged.Contains(l.MotherPatientId) && l.EndedUtc == null, ct);
-        var rows = new List<FamilyMemberDto>();
+        var rows = new List<FamilyChartDto>();
         foreach (var n in newborns.OrderBy(n => n.Id)) if (await MemberAsync(n, n.PatientId, ct) is { } m) rows.Add(m);
         return new FamilyDto(mother is null ? null : await MemberAsync(mother, mother.MotherPatientId, ct), rows);
     }
@@ -185,13 +185,13 @@ public sealed class MaternalService(
         return OperationResult<CordBloodWorkup>.Ok(row);
     }
 
-    private async Task<FamilyMemberDto?> MemberAsync(MaternalLink link, long patientId, CancellationToken ct)
+    private async Task<FamilyChartDto?> MemberAsync(MaternalLink link, long patientId, CancellationToken ct)
     {
         var patient = await PatientMergeFollow.ResolveClinicalRecordAsync(patients, await patients.GetByIdAsync(patientId, ct), ct);
         if (patient is null) return null;
         var type = (await types.ListAsync(t => t.PatientId == patient.Id && t.IsCurrent, ct)).OrderBy(t => t.Id).LastOrDefault();
         var found = (await antibodies.ListAsync(a => a.PatientId == patient.Id && a.IsActive, ct)).Select(a => a.AntibodySpecificity).Distinct(StringComparer.Ordinal).ToList();
-        return new FamilyMemberDto(link.Id, patient.Id, patient.MedicalRecordNumber, $"{patient.LastName}, {patient.FirstName}", type?.BloodType.ToString() ?? "No type on file", found, link.LinkedBy);
+        return new FamilyChartDto(link.Id, patient.Id, patient.MedicalRecordNumber, $"{patient.LastName}, {patient.FirstName}", type?.BloodType.ToString() ?? "No type on file", found, link.LinkedBy);
     }
 }
 

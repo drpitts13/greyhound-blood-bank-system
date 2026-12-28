@@ -11,7 +11,7 @@
     {
         <div class="flex gap" data-scroll-on-show style="align-items:flex-end;flex-wrap:wrap;margin-bottom:.75rem;">
             <div class="field" style="margin:0;"><label>Mother's record number</label><input @bind="_mrn" @bind:event="oninput" maxlength="50" /></div>
-            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_mrn))" @onclick="() => ActAsync(Api.LinkMotherAsync(PatientId, _mrn), Linked)">Link</button>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_mrn))" @onclick="() => ActAsync(Api.LinkFamilyAsync(PatientId, _mrn), Linked)">Link</button>
             <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _open = false">Cancel</button>
         </div>
     }
@@ -142,7 +142,7 @@
         _ => r.ToString()
     };
 
-    private IEnumerable<(string, FamilyMemberDto)> Members() =>
+    private IEnumerable<(string, FamilyChartDto)> Members() =>
         (_family.Mother is { } m ? new[] { ("Mother", m) } : []).Concat(_family.Newborns.Select(n => ("Newborn", n)));
 
     private async Task LoadAsync()

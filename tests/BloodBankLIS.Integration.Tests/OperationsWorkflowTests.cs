@@ -24,7 +24,7 @@ public class OperationsWorkflowTests : IClassFixture<SqliteContextFactory>
     private static EfRepository<T> Repo<T>(BloodBankDbContext c) where T : Domain.Common.BaseEntity => new(c);
 
     private MassiveTransfusionService Mtp(BloodBankDbContext c) => new(
-        Repo<MassiveTransfusionEvent>(c), Repo<MtpRound>(c), Repo<MtpPackDefinition>(c), Repo<Patient>(c), Repo<PatientBloodTypeHistory>(c), Repo<Issue>(c), Repo<BloodUnit>(c),
+        Repo<MassiveTransfusionEvent>(c), Repo<MtpRound>(c), Repo<MtpRoundPack>(c), Repo<Patient>(c), Repo<PatientBloodTypeHistory>(c), Repo<Issue>(c), Repo<BloodUnit>(c),
         Repo<ProductType>(c), c, _factory.Clock, _factory.CurrentUser);
 
     private PickupRequestService Pickups(BloodBankDbContext c) => new(

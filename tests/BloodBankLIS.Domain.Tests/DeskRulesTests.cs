@@ -67,9 +67,9 @@ public sealed class DeskRulesTests
     public void OverrideReview_IsNeverByTheOneWhoEnteredOrAuthorizedIt()
     {
         var row = new Override { AuthorizedBy = "Dr.A", CreatedBy = "tech" };
-        Assert.NotNull(OverrideReviewRule.Problem(row, OverrideReviewOutcome.Accepted, null, "dr.a"));
-        Assert.NotNull(OverrideReviewRule.Problem(row, OverrideReviewOutcome.Accepted, null, "TECH"));
-        Assert.Null(OverrideReviewRule.Problem(row, OverrideReviewOutcome.Accepted, null, "lead"));
-        Assert.NotNull(OverrideReviewRule.Problem(row, OverrideReviewOutcome.NeedsFollowUp, " ", "lead"));
+        Assert.NotNull(OverrideSignOffRule.Problem(row, OverrideSignOffOutcome.Accepted, null, "dr.a"));
+        Assert.NotNull(OverrideSignOffRule.Problem(row, OverrideSignOffOutcome.Accepted, null, "TECH"));
+        Assert.Null(OverrideSignOffRule.Problem(row, OverrideSignOffOutcome.Accepted, null, "lead"));
+        Assert.NotNull(OverrideSignOffRule.Problem(row, OverrideSignOffOutcome.NeedsFollowUp, " ", "lead"));
     }
 }

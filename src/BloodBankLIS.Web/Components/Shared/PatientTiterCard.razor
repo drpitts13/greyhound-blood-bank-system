@@ -14,7 +14,7 @@
                 <div class="field"><label>Antibody</label><input @bind="_name" @bind:event="oninput" list="titer-antibodies" placeholder="Such as anti-D" maxlength="100" />
                     <datalist id="titer-antibodies">@foreach (var n in KnownNames) { <option value="@n"></option> }</datalist>
                 </div>
-                <div class="field"><label>Titer</label><select @bind="_titer"><option value="-1">Choose</option>@foreach (var t in Choices) { <option value="@t">@TiterRule.Label(t)</option> }</select></div>
+                <div class="field"><label>Titer</label><select @bind="_titer"><option value="-1">Choose</option>@foreach (var t in Choices) { <option value="@t">@AntibodyTiterRule.Label(t)</option> }</select></div>
                 <div class="field"><label>Specimen</label><select @bind="_specimenId"><option value="0">Not listed</option>@foreach (var s in Specimens.Where(s => s.Status == SpecimenStatus.Accepted)) { <option value="@s.Id">@s.AccessionNumber</option> }</select></div>
                 <div class="field"><label>Method</label><input @bind="_method" maxlength="100" /></div>
                 <div class="field"><label>Tested</label><input type="datetime-local" @bind="_tested" /></div>

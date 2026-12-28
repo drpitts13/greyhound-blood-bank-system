@@ -75,10 +75,10 @@
     private AccountDecision _decision;
     private string _password = "";
 
-    private AccessReviewDto? Open => _board?.Reviews.FirstOrDefault(IsOpen);
-    private List<AccessReviewDto> Past => _board?.Reviews.Where(r => !IsOpen(r)).ToList() ?? [];
+    private AccessReviewSheetDto? Open => _board?.Reviews.FirstOrDefault(IsOpen);
+    private List<AccessReviewSheetDto> Past => _board?.Reviews.Where(r => !IsOpen(r)).ToList() ?? [];
 
-    private static bool IsOpen(AccessReviewDto r) => r.FinishedUtc is null && r.CancelReason is null;
+    private static bool IsOpen(AccessReviewSheetDto r) => r.FinishedUtc is null && r.CancelReason is null;
 
     protected override Task OnInitializedAsync() => LoadAsync();
 

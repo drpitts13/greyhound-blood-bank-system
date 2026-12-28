@@ -46,7 +46,7 @@ public static class PatientEndpoints
             return EndpointResults.From(result, p => PatientDto.From(p));
         }).RequirePermission(PermissionCodes.PatientWrite);
 
-        group.MapGet("/{id:long}/timeline", async (long id, PatientTimelineService service, CancellationToken ct) =>
+        group.MapGet("/{id:long}/timeline", async (long id, PatientStoryService service, CancellationToken ct) =>
             Results.Ok(await service.GetAsync(id, ct)));
 
         group.MapGet("/{id:long}/transplants", async (long id, PatientTransplantService service, CancellationToken ct) =>

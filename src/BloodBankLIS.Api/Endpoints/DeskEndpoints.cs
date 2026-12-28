@@ -35,8 +35,8 @@ public static class DeskEndpoints
         app.MapGet("/api/ward-status", async (string? location, string? mrn, WardStatusService service, CancellationToken ct) => Results.Ok(await service.GetAsync(location, mrn, ct))).WithTags("Desk").RequireAuthenticatedUser();
 
         var reviews = app.MapGroup("/api/override-reviews").WithTags("Desk").RequireAuthenticatedUser().RequirePermission(PermissionCodes.OverrideApprove);
-        reviews.MapGet("/", async (bool reviewed, DateTime from, DateTime to, OverrideReviewService service, CancellationToken ct) => Results.Ok(await service.ListAsync(reviewed, from.ToUniversalTime(), to.ToUniversalTime(), ct)));
-        reviews.MapPost("/", async (ReviewOverridesRequest request, OverrideReviewService service, CancellationToken ct) => EndpointResults.From(await service.ReviewAsync(request, ct), x => x));
+        reviews.MapGet("/", async (bool reviewed, DateTime from, DateTime to, OverrideSignOffService service, CancellationToken ct) => Results.Ok(await service.ListAsync(reviewed, from.ToUniversalTime(), to.ToUniversalTime(), ct)));
+        reviews.MapPost("/", async (ReviewOverridesRequest request, OverrideSignOffService service, CancellationToken ct) => EndpointResults.From(await service.ReviewAsync(request, ct), x => x));
     }
 
     private static object Map(Domain.Entities.DowntimeEntry e) => new { e.Id, e.Status, e.Problem };

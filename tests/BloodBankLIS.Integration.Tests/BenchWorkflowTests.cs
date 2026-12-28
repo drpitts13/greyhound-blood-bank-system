@@ -45,7 +45,7 @@ public class BenchWorkflowTests : IClassFixture<SqliteContextFactory>
         Repo<SurgicalCase>(c), Repo<Patient>(c), Repo<Specimen>(c), Repo<TestResult>(c), Repo<TestDefinition>(c), Repo<Allocation>(c), Repo<BloodUnit>(c),
         Repo<ProductType>(c), c, _factory.Clock);
 
-    private SpecimenStorageService Storage(BloodBankDbContext c) => new(
+    private SpecimenRackService Storage(BloodBankDbContext c) => new(
         Repo<SpecimenStorage>(c), Repo<Specimen>(c), Repo<Patient>(c), Repo<Issue>(c), Policy(c), c, _factory.Clock, _factory.CurrentUser);
 
     private sealed class Grants(params string[] codes) : IPermissionEvaluator

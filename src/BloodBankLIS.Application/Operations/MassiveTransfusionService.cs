@@ -14,7 +14,7 @@ public sealed record MtpPackDto(long Id, string Name, int SortOrder, int RedCell
     public string Contents => MassiveTransfusionService.Describe(RedCells, Plasma, Platelets, Cryo);
 }
 
-public sealed record SaveMtpPackRequest(string Name, int SortOrder, int RedCells, int Plasma, int Platelets, int Cryo, string? Comment, bool IsActive);
+public sealed record SaveMtpRoundPackRequest(string Name, int SortOrder, int RedCells, int Plasma, int Platelets, int Cryo, string? Comment, bool IsActive);
 
 public sealed record MtpRoundDto(
     long Id, int Number, string PackName, string Contents, DateTime RequestedUtc, string RequestedBy, DateTime? ReadyUtc, string? ReadyBy,
@@ -32,7 +32,7 @@ public sealed record MtpEventDto(
 /// been issued. It issues nothing. Pack contents come only from what the facility entered.
 /// </summary>
 public sealed class MassiveTransfusionService(
-    IRepository<MassiveTransfusionEvent> events, IRepository<MtpRound> rounds, IRepository<MtpPackDefinition> packs, IRepository<Patient> patients,
+    IRepository<MassiveTransfusionEvent> events, IRepository<MtpRound> rounds, IRepository<MtpRoundPack> packs, IRepository<Patient> patients,
     IRepository<PatientBloodTypeHistory> types, IRepository<Issue> issues, IRepository<BloodUnit> units, IRepository<ProductType> products,
     IUnitOfWork unitOfWork, IClock clock, ICurrentUser currentUser)
 {
@@ -159,21 +159,21 @@ public sealed class MassiveTransfusionService(
         (await packs.ListAsync(ct)).OrderBy(p => p.SortOrder).ThenBy(p => p.Name)
         .Select(p => new MtpPackDto(p.Id, p.Name, p.SortOrder, p.RedCells, p.Plasma, p.Platelets, p.Cryo, p.Comment, p.IsActive)).ToList();
 
-    public async Task<OperationResult<MtpPackDefinition>> SavePackAsync(long? id, SaveMtpPackRequest request, CancellationToken ct = default)
+    public async Task<OperationResult<MtpRoundPack>> SavePackAsync(long? id, SaveMtpRoundPackRequest request, CancellationToken ct = default)
     {
         var name = request.Name?.Trim() ?? string.Empty;
-        if (name.Length == 0) return OperationResult<MtpPackDefinition>.Fail("Name the pack.");
+        if (name.Length == 0) return OperationResult<MtpRoundPack>.Fail("Name the pack.");
         int[] counts = [request.RedCells, request.Plasma, request.Platelets, request.Cryo];
-        if (counts.Any(c => c is < 0 or > 50) || counts.Sum() == 0) return OperationResult<MtpPackDefinition>.Fail("Enter what the pack holds, from 0 to 50 of each.");
-        if ((await packs.ListAsync(ct)).Any(p => p.Id != id && string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))) return OperationResult<MtpPackDefinition>.Fail("Another pack has that name.");
-        var row = id is null ? new MtpPackDefinition() : await packs.GetByIdAsync(id.Value, ct);
-        if (row is null) return OperationResult<MtpPackDefinition>.Fail("Pack not found.");
+        if (counts.Any(c => c is < 0 or > 50) || counts.Sum() == 0) return OperationResult<MtpRoundPack>.Fail("Enter what the pack holds, from 0 to 50 of each.");
+        if ((await packs.ListAsync(ct)).Any(p => p.Id != id && string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))) return OperationResult<MtpRoundPack>.Fail("Another pack has that name.");
+        var row = id is null ? new MtpRoundPack() : await packs.GetByIdAsync(id.Value, ct);
+        if (row is null) return OperationResult<MtpRoundPack>.Fail("Pack not found.");
         (row.Name, row.SortOrder, row.RedCells, row.Plasma, row.Platelets, row.Cryo) = (name, request.SortOrder, request.RedCells, request.Plasma, request.Platelets, request.Cryo);
         (row.Comment, row.IsActive) = (Optional.Text(request.Comment), request.IsActive);
         if (id is null) await packs.AddAsync(row, ct);
         else packs.Update(row);
         await unitOfWork.SaveChangesAsync(ct);
-        return OperationResult<MtpPackDefinition>.Ok(row);
+        return OperationResult<MtpRoundPack>.Ok(row);
     }
 }
 

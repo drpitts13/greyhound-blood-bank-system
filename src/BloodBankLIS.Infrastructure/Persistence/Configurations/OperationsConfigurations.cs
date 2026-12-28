@@ -4,11 +4,11 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BloodBankLIS.Infrastructure.Persistence.Configurations;
 
-public sealed class MtpPackDefinitionConfiguration : IEntityTypeConfiguration<MtpPackDefinition>
+public sealed class MtpRoundPackConfiguration : IEntityTypeConfiguration<MtpRoundPack>
 {
-    public void Configure(EntityTypeBuilder<MtpPackDefinition> b)
+    public void Configure(EntityTypeBuilder<MtpRoundPack> b)
     {
-        b.ToTable("MtpPackDefinitions");
+        b.ToTable("MtpRoundPacks");
         ActorColumns.Map(b);
         b.Property(x => x.Name).HasMaxLength(100).IsRequired();
         b.Property(x => x.Comment).HasMaxLength(500);

@@ -12,9 +12,9 @@ namespace BloodBankLIS.Application.Governance;
 
 public sealed record AccessReviewItemDto(long Id, long UserId, string UserName, string DisplayName, string Roles, DateTime? LastLoginUtc, bool IsUnused, AccountDecision Decision, string? Note, string? DecidedBy, bool IsMe);
 
-public sealed record AccessReviewDto(long Id, string StartedBy, DateTime StartedUtc, string? FinishedBy, DateTime? FinishedUtc, string? CancelReason, IReadOnlyList<AccessReviewItemDto> Items);
+public sealed record AccessReviewSheetDto(long Id, string StartedBy, DateTime StartedUtc, string? FinishedBy, DateTime? FinishedUtc, string? CancelReason, IReadOnlyList<AccessReviewItemDto> Items);
 
-public sealed record AccessReviewBoardDto(DateOnly? DueOn, DueState State, int UnusedDays, IReadOnlyList<AccessReviewDto> Reviews);
+public sealed record AccessReviewBoardDto(DateOnly? DueOn, DueState State, int UnusedDays, IReadOnlyList<AccessReviewSheetDto> Reviews);
 
 public sealed record DecideAccessRequest(AccountDecision Decision, string? Note);
 
@@ -31,7 +31,7 @@ public sealed class AccessReviewService(
         var created = (await users.ListAsync(ct)).ToDictionary(u => u.Id, u => u.CreatedUtc);
         var rows = (await items.ListAsync(ct)).ToLookup(i => i.AccessReviewId);
         var (due, state) = await DueAsync(ct);
-        return new(due, state, unused, (await reviews.ListAsync(ct)).OrderByDescending(r => r.StartedUtc).Take(20).Select(r => new AccessReviewDto(r.Id, r.StartedBy, r.StartedUtc, r.FinishedBy, r.FinishedUtc, r.CancelReason,
+        return new(due, state, unused, (await reviews.ListAsync(ct)).OrderByDescending(r => r.StartedUtc).Take(20).Select(r => new AccessReviewSheetDto(r.Id, r.StartedBy, r.StartedUtc, r.FinishedBy, r.FinishedUtc, r.CancelReason,
             rows[r.Id].OrderBy(i => i.DisplayName, StringComparer.CurrentCultureIgnoreCase).Select(i => new AccessReviewItemDto(i.Id, i.UserId, i.UserName, i.DisplayName, i.Roles, i.LastLoginUtc,
                 AccessReviewRule.IsUnused(i.LastLoginUtc, created.GetValueOrDefault(i.UserId, r.StartedUtc), r.StartedUtc, unused), i.Decision, i.Note, i.DecidedBy, IsMe(i.UserName))).ToList())).ToList());
     }

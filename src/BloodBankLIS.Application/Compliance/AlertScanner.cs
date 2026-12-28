@@ -32,7 +32,7 @@ public sealed class AlertScanner
     private readonly PickupRequestService? _pickups;
     private readonly DerivativeService? _derivatives;
     private readonly DeviationCapaService? _capa;
-    private readonly EquipmentService? _equipment;
+    private readonly AssetService? _equipment;
     private readonly CompetencyService? _competency;
     private readonly ReportScheduleService? _schedules;
     private readonly IInterfaceHealth? _interfaces;
@@ -48,7 +48,7 @@ public sealed class AlertScanner
     public AlertScanner(AlertService alerts, StockParService par, InventoryService inventory, ReagentQcService reagents,
         TestWorklistService? worklist = null, CriticalResultService? critical = null, ReferenceSendOutService? sendOuts = null,
         CoolerService? coolers = null, PickupRequestService? pickups = null, DerivativeService? derivatives = null,
-        DeviationCapaService? capa = null, EquipmentService? equipment = null, CompetencyService? competency = null, ReportScheduleService? schedules = null, IInterfaceHealth? interfaces = null, AuditChainService? chain = null, StaffTaskService? staffTasks = null, SpecimenFollowUpService? specimens = null, HoldService? holds = null, SupplyService? supplies = null, StandingOrderService? standing = null, QualityWatchService? quality = null,
+        DeviationCapaService? capa = null, AssetService? equipment = null, CompetencyService? competency = null, ReportScheduleService? schedules = null, IInterfaceHealth? interfaces = null, AuditChainService? chain = null, StaffTaskService? staffTasks = null, SpecimenFollowUpService? specimens = null, HoldService? holds = null, SupplyService? supplies = null, StandingOrderService? standing = null, QualityWatchService? quality = null,
         Governance.AdminWatchService? admin = null)
     {
         _alerts = alerts;

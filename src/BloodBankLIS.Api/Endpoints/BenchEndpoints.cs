@@ -57,7 +57,7 @@ public static class BenchEndpoints
         bench.MapGet("/awaiting-verification", async (BatchResultService service, CancellationToken ct) =>
             Results.Ok(await service.ListAwaitingVerificationAsync(ct))).RequirePermission(PermissionCodes.ResultVerify);
 
-        bench.MapPost("/verify", async (BatchVerifyRequest request, IServiceScopeFactory scopes, CancellationToken ct) =>
+        bench.MapPost("/verify", async (VerifyManyRequest request, IServiceScopeFactory scopes, CancellationToken ct) =>
         {
             if (request.Items is not { Count: > 0 and <= BatchResultRule.MostRows }) return Results.BadRequest(new { error = $"Choose between 1 and {BatchResultRule.MostRows} results." });
             var outcomes = new List<BatchItemResult>();
@@ -106,13 +106,13 @@ public static class BenchEndpoints
             EndpointResults.From(await service.CancelAsync(id, request.Reason, ct), s => new { s.Id })).RequirePermission(PermissionCodes.ResultEnter);
 
         var storage = app.MapGroup("/api/specimen-storage").WithTags("Bench").RequireAuthenticatedUser().RequirePermission(PermissionCodes.SpecimenAccession);
-        storage.MapPost("/search", async (StorageSearchRequest request, SpecimenStorageService service, CancellationToken ct) =>
+        storage.MapPost("/search", async (StorageSearchRequest request, SpecimenRackService service, CancellationToken ct) =>
             Results.Ok(await service.ListAsync(request.Query, request.DiscardDueOnly, ct)));
-        storage.MapPost("/", async (StoreSpecimenRequest request, SpecimenStorageService service, CancellationToken ct) =>
+        storage.MapPost("/", async (RackSpecimenRequest request, SpecimenRackService service, CancellationToken ct) =>
             EndpointResults.From(await service.StoreAsync(request, ct), s => new { s.SpecimenId }));
-        storage.MapPost("/{specimenId:long}/retrieve", async (long specimenId, SpecimenStorageService service, CancellationToken ct) =>
+        storage.MapPost("/{specimenId:long}/retrieve", async (long specimenId, SpecimenRackService service, CancellationToken ct) =>
             EndpointResults.From(await service.RetrieveAsync(specimenId, ct), s => new { s.SpecimenId }));
-        storage.MapPost("/discard", async (IReadOnlyList<long> specimenIds, SpecimenStorageService service, CancellationToken ct) =>
+        storage.MapPost("/discard", async (IReadOnlyList<long> specimenIds, SpecimenRackService service, CancellationToken ct) =>
             EndpointResults.From(await service.DiscardAsync(specimenIds, ct), o => o));
 
         var critical = app.MapGroup("/api/critical-results").WithTags("Bench").RequireAuthenticatedUser();

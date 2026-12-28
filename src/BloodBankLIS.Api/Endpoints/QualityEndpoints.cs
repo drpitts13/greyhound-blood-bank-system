@@ -29,19 +29,19 @@ public static class QualityEndpoints
             EndpointResults.From(await service.RecordEffectivenessAsync(id, request, ct), d => new { d.Id }));
 
         var equipment = app.MapGroup("/api/equipment").WithTags("Quality").RequireAuthenticatedUser();
-        equipment.MapGet("/", async (EquipmentService service, CancellationToken ct) => Results.Ok(await service.ListAsync(ct)));
-        equipment.MapGet("/{id:long}/work", async (long id, EquipmentService service, CancellationToken ct) => Results.Ok(await service.HistoryAsync(id, ct)));
-        equipment.MapPost("/{id:long}/work", async (long id, RecordEquipmentWorkRequest request, EquipmentService service, CancellationToken ct) =>
+        equipment.MapGet("/", async (AssetService service, CancellationToken ct) => Results.Ok(await service.ListAsync(ct)));
+        equipment.MapGet("/{id:long}/work", async (long id, AssetService service, CancellationToken ct) => Results.Ok(await service.HistoryAsync(id, ct)));
+        equipment.MapPost("/{id:long}/work", async (long id, RecordEquipmentWorkRequest request, AssetService service, CancellationToken ct) =>
             EndpointResults.From(await service.RecordAsync(id, request, ct), w => new { w.Id })).RequireAnyPermission(PermissionCodes.ResultEnter, PermissionCodes.DeviationManage, PermissionCodes.AdminConfigEdit);
-        equipment.MapPost("/", async (SaveEquipmentRequest request, EquipmentService service, CancellationToken ct) =>
+        equipment.MapPost("/", async (SaveAssetRequest request, AssetService service, CancellationToken ct) =>
             EndpointResults.From(await service.SaveAsync(null, request, ct), i => new { i.Id })).RequireAnyPermission(PermissionCodes.DeviationManage, PermissionCodes.AdminConfigEdit);
-        equipment.MapPut("/{id:long}", async (long id, SaveEquipmentRequest request, EquipmentService service, CancellationToken ct) =>
+        equipment.MapPut("/{id:long}", async (long id, SaveAssetRequest request, AssetService service, CancellationToken ct) =>
             EndpointResults.From(await service.SaveAsync(id, request, ct), i => new { i.Id })).RequireAnyPermission(PermissionCodes.DeviationManage, PermissionCodes.AdminConfigEdit);
-        equipment.MapPost("/{id:long}/tasks", async (long id, SaveEquipmentTaskRequest request, EquipmentService service, CancellationToken ct) =>
+        equipment.MapPost("/{id:long}/tasks", async (long id, SaveEquipmentTaskRequest request, AssetService service, CancellationToken ct) =>
             EndpointResults.From(await service.SaveTaskAsync(id, null, request, ct), t => new { t.Id })).RequireAnyPermission(PermissionCodes.DeviationManage, PermissionCodes.AdminConfigEdit);
-        equipment.MapPut("/{id:long}/tasks/{taskId:long}", async (long id, long taskId, SaveEquipmentTaskRequest request, EquipmentService service, CancellationToken ct) =>
+        equipment.MapPut("/{id:long}/tasks/{taskId:long}", async (long id, long taskId, SaveEquipmentTaskRequest request, AssetService service, CancellationToken ct) =>
             EndpointResults.From(await service.SaveTaskAsync(id, taskId, request, ct), t => new { t.Id })).RequireAnyPermission(PermissionCodes.DeviationManage, PermissionCodes.AdminConfigEdit);
-        equipment.MapPost("/{id:long}/status", async (long id, SetEquipmentStatusRequest request, EquipmentService service, CancellationToken ct) =>
+        equipment.MapPost("/{id:long}/status", async (long id, SetEquipmentStatusRequest request, AssetService service, CancellationToken ct) =>
             EndpointResults.From(await service.SetStatusAsync(id, request, ct), i => new { i.Id })).RequireAnyPermission(PermissionCodes.DeviationManage, PermissionCodes.AdminConfigEdit);
 
         // Everyone sees their own assessments. Seeing or changing other people's needs one of these.

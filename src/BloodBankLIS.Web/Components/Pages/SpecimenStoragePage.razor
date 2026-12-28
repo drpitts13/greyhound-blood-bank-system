@@ -71,7 +71,7 @@ else
 
 @code {
     private const int Most = 200;
-    private List<StoredSpecimenDto>? _rows;
+    private List<RackedSpecimenDto>? _rows;
     private readonly HashSet<long> _selected = new();
     private string _rack = string.Empty, _position = "1", _accession = string.Empty, _query = string.Empty;
     private bool _discardOnly, _busy;
@@ -99,7 +99,7 @@ else
     {
         _busy = true;
         var where = $"{_rack.Trim().ToUpperInvariant()} {_position.Trim().ToUpperInvariant()}";
-        var r = await Api.StoreSpecimenAsync(new StoreSpecimenRequest(_accession, _rack, _position));
+        var r = await Api.RackSpecimenAsync(new RackSpecimenRequest(_accession, _rack, _position));
         _busy = false;
         _fb = r.ToFeedback($"{_accession.Trim()} is in {where}.");
         if (!r.Succeeded) return;
@@ -116,7 +116,7 @@ else
         return digits is > 0 and < 9 ? $"{text[..^digits]}{(int.Parse(text[^digits..]) + 1).ToString().PadLeft(digits, '0')}" : text;
     }
 
-    private async Task RetrieveAsync(StoredSpecimenDto s)
+    private async Task RetrieveAsync(RackedSpecimenDto s)
     {
         _busy = true;
         var r = await Api.RetrieveSpecimenAsync(s.SpecimenId);

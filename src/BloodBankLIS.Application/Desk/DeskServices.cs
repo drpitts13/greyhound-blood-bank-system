@@ -247,11 +247,11 @@ public sealed class WardStatusService(
 
 // ---- Override review ----
 
-public sealed record OverrideReviewRowDto(long Id, OverrideAction Action, string RuleCodes, string Reason, string AuthorizedBy, string EnteredBy, DateTime OverriddenUtc, string What, string? Link, OverrideReviewOutcome? Outcome, string? Comment, long? DeviationId, string? ReviewedBy, DateTime? ReviewedUtc);
+public sealed record OverrideReviewRowDto(long Id, OverrideAction Action, string RuleCodes, string Reason, string AuthorizedBy, string EnteredBy, DateTime OverriddenUtc, string What, string? Link, OverrideSignOffOutcome? Outcome, string? Comment, long? DeviationId, string? ReviewedBy, DateTime? ReviewedUtc);
 
-public sealed record ReviewOverridesRequest(IReadOnlyList<long> OverrideIds, OverrideReviewOutcome Outcome, string? Comment);
+public sealed record ReviewOverridesRequest(IReadOnlyList<long> OverrideIds, OverrideSignOffOutcome Outcome, string? Comment);
 
-public sealed class OverrideReviewService(
+public sealed class OverrideSignOffService(
     IRepository<Override> overrides, IRepository<OverrideReview> reviews, IRepository<Allocation> allocations, IRepository<BloodUnit> units, IRepository<Specimen> specimens, IRepository<TestResult> results, IRepository<Order> orders, IRepository<Patient> patients,
     DeviationService deviations, IUnitOfWork unitOfWork, IClock clock, ICurrentUser user)
 {
@@ -281,15 +281,15 @@ public sealed class OverrideReviewService(
     public async Task<OperationResult<IReadOnlyList<string>>> ReviewAsync(ReviewOverridesRequest request, CancellationToken ct = default)
     {
         if (request.OverrideIds.Count is 0 or > 200) return OperationResult<IReadOnlyList<string>>.Fail("Choose from 1 to 200 overrides.");
-        if (request.Outcome == OverrideReviewOutcome.NeedsFollowUp && request.OverrideIds.Count > 1) return OperationResult<IReadOnlyList<string>>.Fail("Send one override for follow-up at a time.");
+        if (request.Outcome == OverrideSignOffOutcome.NeedsFollowUp && request.OverrideIds.Count > 1) return OperationResult<IReadOnlyList<string>>.Fail("Send one override for follow-up at a time.");
         var (problems, signed) = (new List<string>(), 0);
         foreach (var id in request.OverrideIds.Distinct())
         {
             if (await overrides.GetByIdAsync(id, ct) is not { } row) { problems.Add($"Override {id}: not found."); continue; }
             if (await reviews.AnyAsync(r => r.OverrideId == id, ct)) { problems.Add($"Override {id}: already reviewed."); continue; }
-            if (OverrideReviewRule.Problem(row, request.Outcome, request.Comment, user.UserName) is { } problem) { problems.Add($"Override {id}: {problem}"); continue; }
+            if (OverrideSignOffRule.Problem(row, request.Outcome, request.Comment, user.UserName) is { } problem) { problems.Add($"Override {id}: {problem}"); continue; }
             long? deviationId = null;
-            if (request.Outcome == OverrideReviewOutcome.NeedsFollowUp)
+            if (request.Outcome == OverrideSignOffOutcome.NeedsFollowUp)
             {
                 var opened = await deviations.CreateAsync(new CreateDeviationRequest($"Override {id} needs follow-up", $"{request.Comment!.Trim()}\n\nOverride reason: {row.Reason}\nRules: {row.RuleCode}", DeviationSeverity.Minor, nameof(Override), id), ct);
                 if (!opened.Succeeded) return OperationResult<IReadOnlyList<string>>.Fail(opened.Error!);

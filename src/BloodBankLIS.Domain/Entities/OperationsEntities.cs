@@ -4,7 +4,7 @@ using BloodBankLIS.Domain.Enums;
 namespace BloodBankLIS.Domain.Entities;
 
 /// <summary>What the facility puts in one massive transfusion pack. The software ships none.</summary>
-public class MtpPackDefinition : BaseEntity
+public class MtpRoundPack : BaseEntity
 {
     public string Name { get; set; } = string.Empty;
     public int SortOrder { get; set; }

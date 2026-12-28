@@ -22,7 +22,7 @@ public static class PatientCareEndpoints
         care.MapPost("/consents/{id:long}/end", async (long id, ReasonBody body, ConsentService service, CancellationToken ct) => EndpointResults.From(await service.EndAsync(id, body.Reason, ct), x => new { x.Id })).RequirePermission(PermissionCodes.PatientWrite);
 
         chart.MapGet("/family", async (long patientId, MaternalService service, CancellationToken ct) => Results.Ok(await service.GetAsync(patientId, ct)));
-        chart.MapPost("/family/mother", async (long patientId, LinkMotherRequest request, MaternalService service, CancellationToken ct) => EndpointResults.From(await service.LinkAsync(patientId, request.MotherMrn, ct), x => new { x.Id })).RequirePermission(PermissionCodes.PatientWrite);
+        chart.MapPost("/family/mother", async (long patientId, LinkFamilyRequest request, MaternalService service, CancellationToken ct) => EndpointResults.From(await service.LinkAsync(patientId, request.MotherMrn, ct), x => new { x.Id })).RequirePermission(PermissionCodes.PatientWrite);
         care.MapPost("/family/{id:long}/end", async (long id, ReasonBody body, MaternalService service, CancellationToken ct) => EndpointResults.From(await service.UnlinkAsync(id, body.Reason, ct), x => new { x.Id })).RequirePermission(PermissionCodes.PatientWrite);
         chart.MapGet("/cord-blood", async (long patientId, MaternalService service, CancellationToken ct) => Results.Ok(await service.ListCordAsync(patientId, ct)));
         chart.MapPost("/cord-blood", async (long patientId, SaveCordWorkupRequest request, MaternalService service, CancellationToken ct) => EndpointResults.From(await service.SaveCordAsync(patientId, null, request, ct), x => new { x.Id })).RequirePermission(PermissionCodes.ImmunoRecord);

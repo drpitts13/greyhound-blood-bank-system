@@ -70,7 +70,7 @@
         if (_loadedFor == PatientId) return;
         _loadedFor = PatientId;
         _entries = null;
-        var r = await Api.GetPatientTimelineAsync(PatientId);
+        var r = await Api.GetPatientStoryAsync(PatientId);
         _entries = r.Value;
         _error = r.Succeeded ? null : r.FailureSummary();
     }

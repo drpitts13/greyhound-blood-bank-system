@@ -29,9 +29,9 @@ public static class OperationsEndpoints
         mtp.MapPost("/rounds/{id:long}/cancel", async (long id, VoidRequest request, MassiveTransfusionService service, CancellationToken ct) =>
             EndpointResults.From(await service.CancelPackAsync(id, request.Reason, ct), r => new { r.Id })).RequirePermission(PermissionCodes.IssueCreate);
         mtp.MapGet("/packs", async (MassiveTransfusionService service, CancellationToken ct) => Results.Ok(await service.ListPacksAsync(ct)));
-        mtp.MapPost("/packs", async (SaveMtpPackRequest request, MassiveTransfusionService service, CancellationToken ct) =>
+        mtp.MapPost("/packs", async (SaveMtpRoundPackRequest request, MassiveTransfusionService service, CancellationToken ct) =>
             EndpointResults.From(await service.SavePackAsync(null, request, ct), p => new { p.Id })).RequirePermission(PermissionCodes.AdminProductsManage);
-        mtp.MapPut("/packs/{id:long}", async (long id, SaveMtpPackRequest request, MassiveTransfusionService service, CancellationToken ct) =>
+        mtp.MapPut("/packs/{id:long}", async (long id, SaveMtpRoundPackRequest request, MassiveTransfusionService service, CancellationToken ct) =>
             EndpointResults.From(await service.SavePackAsync(id, request, ct), p => new { p.Id })).RequirePermission(PermissionCodes.AdminProductsManage);
 
         var pickups = app.MapGroup("/api/pickups").WithTags("Operations").RequireAuthenticatedUser();

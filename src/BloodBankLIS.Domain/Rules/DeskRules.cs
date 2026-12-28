@@ -55,12 +55,12 @@ public static class DowntimeEntryRule
 }
 
 /// <summary>Who may sign off an override.</summary>
-public static class OverrideReviewRule
+public static class OverrideSignOffRule
 {
-    public static string? Problem(Override row, OverrideReviewOutcome outcome, string? comment, string reviewer) =>
+    public static string? Problem(Override row, OverrideSignOffOutcome outcome, string? comment, string reviewer) =>
         string.Equals(row.AuthorizedBy, reviewer, StringComparison.OrdinalIgnoreCase) || string.Equals(row.CreatedBy, reviewer, StringComparison.OrdinalIgnoreCase)
             ? "Someone who did not enter or authorize the override must review it."
-            : outcome == OverrideReviewOutcome.NeedsFollowUp && string.IsNullOrWhiteSpace(comment) ? "Say what needs follow-up." : null;
+            : outcome == OverrideSignOffOutcome.NeedsFollowUp && string.IsNullOrWhiteSpace(comment) ? "Say what needs follow-up." : null;
 }
 
 /// <summary>Where a unit being prepared stands.</summary>

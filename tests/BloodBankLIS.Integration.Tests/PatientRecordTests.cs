@@ -195,7 +195,7 @@ public class PatientRecordTests : IClassFixture<SqliteContextFactory>
             new AntibodyHistory { PatientId = p.Id, AntibodySpecificity = "anti-K" },
             new AntibodyHistory { PatientId = other.Id, AntibodySpecificity = "anti-Jka" });
         await c.SaveChangesAsync();
-        var service = new PatientTimelineService(
+        var service = new PatientStoryService(
             new EfRepository<Specimen>(c), new EfRepository<TestResult>(c), new EfRepository<Order>(c), new EfRepository<Crossmatch>(c),
             new EfRepository<Issue>(c), new EfRepository<Return>(c), new EfRepository<TransfusionEvent>(c), new EfRepository<ReactionInvestigation>(c),
             new EfRepository<AntibodyHistory>(c), new EfRepository<PatientBloodTypeHistory>(c), new EfRepository<SpecialTransfusionRequirement>(c),

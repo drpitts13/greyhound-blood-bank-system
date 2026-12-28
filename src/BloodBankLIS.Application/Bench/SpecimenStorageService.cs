@@ -9,15 +9,15 @@ using BloodBankLIS.Domain.Rules;
 
 namespace BloodBankLIS.Application.Bench;
 
-public sealed record StoreSpecimenRequest(string AccessionNumber, string Rack, string Position);
+public sealed record RackSpecimenRequest(string AccessionNumber, string Rack, string Position);
 
-public sealed record StoredSpecimenDto(
+public sealed record RackedSpecimenDto(
     long SpecimenId, long PatientId, string PatientName, string Mrn, string AccessionNumber, string SpecimenType, SpecimenStatus Status,
     string Rack, string Position, DateTime StoredUtc, string StoredBy, DateTime? RetrievedUtc, string? RetrievedBy,
     DateTime DiscardFromUtc, bool DiscardDue);
 
 /// <summary>Rack positions for specimens, taking them out, and the list that may be discarded.</summary>
-public sealed class SpecimenStorageService
+public sealed class SpecimenRackService
 {
     private readonly IRepository<SpecimenStorage> _storage;
     private readonly IRepository<Specimen> _specimens;
@@ -28,7 +28,7 @@ public sealed class SpecimenStorageService
     private readonly IClock _clock;
     private readonly ICurrentUser _currentUser;
 
-    public SpecimenStorageService(
+    public SpecimenRackService(
         IRepository<SpecimenStorage> storage, IRepository<Specimen> specimens, IRepository<Patient> patients, IRepository<Issue> issues,
         FacilityPolicyService policy, IUnitOfWork unitOfWork, IClock clock, ICurrentUser currentUser)
     {
@@ -43,7 +43,7 @@ public sealed class SpecimenStorageService
     }
 
     /// <summary>Specimens in a rack or checked out. Text matches the rack, accession, name or MRN.</summary>
-    public async Task<IReadOnlyList<StoredSpecimenDto>> ListAsync(string? search, bool discardDueOnly, CancellationToken ct = default)
+    public async Task<IReadOnlyList<RackedSpecimenDto>> ListAsync(string? search, bool discardDueOnly, CancellationToken ct = default)
     {
         var rows = await _storage.ListAsync(s => s.DiscardedUtc == null, ct);
         var ids = rows.Select(r => r.SpecimenId).ToList();
@@ -61,7 +61,7 @@ public sealed class SpecimenStorageService
                 var s = specimens[r.SpecimenId];
                 var p = patients.GetValueOrDefault(s.PatientId);
                 var from = SpecimenRetentionRule.DiscardFrom(s.CollectedUtc, s.ExpiresUtc, lastIssue.GetValueOrDefault(s.PatientId), days);
-                return new StoredSpecimenDto(s.Id, s.PatientId, PatientText.Name(p), p?.MedicalRecordNumber ?? "\u2014", s.AccessionNumber, s.SpecimenType,
+                return new RackedSpecimenDto(s.Id, s.PatientId, PatientText.Name(p), p?.MedicalRecordNumber ?? "\u2014", s.AccessionNumber, s.SpecimenType,
                     s.Status, r.Rack, r.Position, r.StoredUtc, r.StoredBy, r.RetrievedUtc, r.RetrievedBy, from, from <= now);
             })
             .Where(d => !discardDueOnly || d.DiscardDue)
@@ -72,7 +72,7 @@ public sealed class SpecimenStorageService
     }
 
     /// <summary>Puts a specimen in a position. Moving it, or putting it back, is the same action.</summary>
-    public async Task<OperationResult<SpecimenStorage>> StoreAsync(StoreSpecimenRequest request, CancellationToken ct = default)
+    public async Task<OperationResult<SpecimenStorage>> StoreAsync(RackSpecimenRequest request, CancellationToken ct = default)
     {
         var accession = request.AccessionNumber?.Trim() ?? string.Empty;
         var specimen = accession.Length == 0

@@ -15,7 +15,7 @@ public enum DowntimeEntryStatus
     SetAside = 2
 }
 
-public enum OverrideReviewOutcome
+public enum OverrideSignOffOutcome
 {
     Accepted = 0,
 
