@@ -1,6 +1,7 @@
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Application.Audit;
 using BloodBankLIS.Application.Bench;
+using BloodBankLIS.Application.Desk;
 using BloodBankLIS.Application.Quality;
 using BloodBankLIS.Application.Reporting;
 using BloodBankLIS.Domain.Enums;
@@ -37,11 +38,12 @@ public sealed class AlertScanner
     private readonly AuditChainService? _chain;
     private readonly StaffTaskService? _staffTasks;
     private readonly SpecimenFollowUpService? _specimens;
+    private readonly HoldService? _holds;
 
     public AlertScanner(AlertService alerts, StockParService par, InventoryService inventory, ReagentQcService reagents,
         TestWorklistService? worklist = null, CriticalResultService? critical = null, ReferenceSendOutService? sendOuts = null,
         CoolerService? coolers = null, PickupRequestService? pickups = null, DerivativeService? derivatives = null,
-        DeviationCapaService? capa = null, EquipmentService? equipment = null, CompetencyService? competency = null, ReportScheduleService? schedules = null, IInterfaceHealth? interfaces = null, AuditChainService? chain = null, StaffTaskService? staffTasks = null, SpecimenFollowUpService? specimens = null)
+        DeviationCapaService? capa = null, EquipmentService? equipment = null, CompetencyService? competency = null, ReportScheduleService? schedules = null, IInterfaceHealth? interfaces = null, AuditChainService? chain = null, StaffTaskService? staffTasks = null, SpecimenFollowUpService? specimens = null, HoldService? holds = null)
     {
         _alerts = alerts;
         _par = par;
@@ -61,6 +63,7 @@ public sealed class AlertScanner
         _chain = chain;
         _staffTasks = staffTasks;
         _specimens = specimens;
+        _holds = holds;
     }
 
     public async Task<(int Raised, int Resolved)> ScanAsync(CancellationToken ct = default)
@@ -234,6 +237,14 @@ public sealed class AlertScanner
             Add(await _alerts.SyncAsync(AlertRule.SpecimenExpiring, (await _specimens.ExpiringAsync(ct))
                 .Select(s => new AlertCandidate(AlertRule.SpecimenExpiring, $"SPEC:{s.SpecimenId}", AlertSeverity.Warning, $"Specimen about to expire: {s.AccessionNumber}",
                     $"It expires at {s.ExpiresUtc.FacilityStamp()} with {s.HeldUnits.Count} unit(s) held and {s.OpenOrders.Count} order(s) open.", "/specimen-follow-up"))
+                .ToList(), ct));
+        }
+
+        if (_holds is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.HoldEnding, (await _holds.ListAsync(ct)).Holds.Where(h => h.State != HoldState.Current)
+                .Select(h => new AlertCandidate(AlertRule.HoldEnding, $"HOLD:{h.AllocationId}:{h.State}", h.State == HoldState.Ended ? AlertSeverity.Warning : AlertSeverity.Info,
+                    h.State == HoldState.Ended ? $"Hold ended: {h.UnitNumber}" : $"Hold ends soon: {h.UnitNumber}", $"MRN {h.Mrn}, {h.EndsUtc.FacilityStamp()}. Keep the unit or release it.", "/holds"))
                 .ToList(), ct));
         }
 

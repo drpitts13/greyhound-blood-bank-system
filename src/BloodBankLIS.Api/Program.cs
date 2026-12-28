@@ -209,6 +209,7 @@ app.MapBackupEndpoints();
 app.MapQualityEndpoints();
 app.MapTeamworkEndpoints();
 app.MapPatientCareEndpoints();
+app.MapDeskEndpoints();
 app.MapMfaEndpoints();
 app.MapPbmEndpoints();
 app.MapIsbtEndpoints();

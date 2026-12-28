@@ -7314,3 +7314,9 @@ Added batch entry and verification, titers, reference send-outs, specimen storag
 - Laboratory values arrive in HL7 result messages for orders not held here, show beside orders, and feed the ordering criteria.
 - Specimen follow-up lists specimens about to expire with units held, and rejected ones waiting for a new draw, with a report by reason, place, and collector.
 - A merge moves all nine new kinds of record. Migration `PatientCare` (10 tables). OCD-050 to OCD-053 recorded.
+
+## Iteration 271 (2026-12-28) - Improvement backlog 69-74: issue desk and downtime
+
+- Downtime forms: an outage, its paper forms filed through the live checks at the time on the form, a second-person check, and a form count before it closes. Expiration, return time, and crossmatch are judged at the paper time.
+- Preparation board, ward status page, unit holds with an alert and optional automatic release (off), override review with a supervisor queue row, and printing many labels with one PDF.
+- Migration `DeskWork` (4 tables). OCD-054 and OCD-055 recorded.

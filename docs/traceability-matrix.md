@@ -503,6 +503,12 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-464 / FRS-BB-499 | Adsorption: Record adsorptions beside DAT and elution work | PR-004 | TEST-BB-354 | Integration |  |
 | URS-BB-465 / FRS-BB-500 | Specimen follow-up: Follow rejected specimens until a new one arrives and report why they were rejected | PR-004 | TEST-BB-355 | Integration |  |
 | URS-BB-466 / FRS-BB-501 | Specimen follow-up: Warn about specimens expiring while units are held or orders are open | PR-004 | TEST-BB-356 | Integration | OCD-053 |
+| URS-BB-467 / FRS-BB-502 | Downtime: Enter paper downtime forms in one guided pass and reconcile them | PR-004 | TEST-BB-357 | Integration | OCD-055 |
+| URS-BB-468 / FRS-BB-503 | Preparation: Show units waiting to be prepared, with timers | PR-004 | TEST-BB-358 | Integration |  |
+| URS-BB-469 / FRS-BB-504 | Ward status: Show wards the state of specimen, testing, and blood | PR-004 | TEST-BB-359 | Integration |  |
+| URS-BB-470 / FRS-BB-505 | Unit holds: List holds that end and let staff keep or release them | PR-004 | TEST-BB-360 | Integration | OCD-054 |
+| URS-BB-471 / FRS-BB-506 | Override review: Give supervisors every override and emergency release to sign off | PR-004 | TEST-BB-361 | Integration |  |
+| URS-BB-472 / FRS-BB-507 | Printing: Print labels and tags for many specimens or units at once | PR-004 | TEST-BB-362 | Integration |  |
 
 Citations support validation evidence. They are **not** a claim that this software is AABB-accredited or FDA-cleared.
 

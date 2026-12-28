@@ -53,6 +53,8 @@
 
     <div class="group-label">Transfusion</div>
     <NavLink href="compatibility" ActiveClass="active">Compatibility</NavLink>
+    <NavLink href="holds" ActiveClass="active">Unit Holds</NavLink>
+    <NavLink href="preparation" ActiveClass="active">Preparation Board</NavLink>
     <NavLink href="issuing" Match="NavLinkMatch.All" ActiveClass="active">Issue &amp; Transfuse</NavLink>
     @if (Session.Has(PermissionCodes.IssueCreate))
     {
@@ -61,6 +63,7 @@
     <NavLink href="mtp" ActiveClass="active">Massive Transfusion</NavLink>
     <NavLink href="pickups" ActiveClass="active">Blood Pickups</NavLink>
     <NavLink href="coolers" ActiveClass="active">Coolers</NavLink>
+    <NavLink href="ward-status" ActiveClass="active">Ward Status</NavLink>
     @if (Session.Has(PermissionCodes.LookbackManage))
     {
         <NavLink href="lookback" ActiveClass="active">Lookback / Trace</NavLink>
@@ -84,7 +87,8 @@
     }
     @if (Session.Has(PermissionCodes.PrintLabel))
     {
-        <NavLink href="printing" ActiveClass="active">Printing</NavLink>
+        <NavLink href="printing" Match="NavLinkMatch.All" ActiveClass="active">Printing</NavLink>
+        <NavLink href="printing/many" ActiveClass="active">Print Many Labels</NavLink>
     }
     @if (Session.Has(PermissionCodes.BillingReview))
     {
@@ -111,9 +115,14 @@
     }
     @if (Session.Has(PermissionCodes.ImmunoOverride)
         || Session.Has(PermissionCodes.ResultVerify)
-        || Session.Has(PermissionCodes.InventoryRelease))
+        || Session.Has(PermissionCodes.InventoryRelease)
+        || Session.Has(PermissionCodes.OverrideApprove))
     {
         <NavLink href="supervisor" ActiveClass="active">Supervisor Queue</NavLink>
+    }
+    @if (Session.Has(PermissionCodes.OverrideApprove))
+    {
+        <NavLink href="override-reviews" ActiveClass="active">Override Review</NavLink>
     }
     @if (Session.Has(PermissionCodes.AuditRead))
     {
@@ -122,7 +131,8 @@
     }
     @if (Session.HasAny(PermissionCodes.AuditRead, PermissionCodes.ResultEnter, PermissionCodes.IssueCreate))
     {
-        <NavLink href="downtime" ActiveClass="active">Downtime</NavLink>
+        <NavLink href="downtime" Match="NavLinkMatch.All" ActiveClass="active">Downtime</NavLink>
+        <NavLink href="downtime/forms" ActiveClass="active">Downtime Forms</NavLink>
     }
 
     @* Report designers and audit reviewers need this group too, even without other admin rights. *@

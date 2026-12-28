@@ -470,3 +470,9 @@
 | FRS-BB-499 | Cells, treatment, times, and the adsorbed plasma result are kept; no antibody is posted | URS-BB-464 | PR-004 | TEST-BB-354 |
 | FRS-BB-500 | Each rejection stays listed until replaced or closed; counts by reason, place, and collector | URS-BB-465 | PR-004 | TEST-BB-355 |
 | FRS-BB-501 | Listed and alerted within the facility hours | URS-BB-466 | PR-004 | TEST-BB-356 |
+| FRS-BB-502 | Each form is kept, filed through the live checks at the time written on it, checked by a second person, and counted before the outage closes | URS-BB-467 | PR-004 | TEST-BB-357 |
+| FRS-BB-503 | Requests and order actions are listed by time needed; a row leaves only when the modification is recorded | URS-BB-468 | PR-004 | TEST-BB-358 |
+| FRS-BB-504 | Read only, by location or record number; ready means no issue notice is present | URS-BB-469 | PR-004 | TEST-BB-359 |
+| FRS-BB-505 | Ends after the facility hours or a set time; automatic release is off unless turned on | URS-BB-470 | PR-004 | TEST-BB-360 |
+| FRS-BB-506 | One review each, never by the person who entered or authorized it; follow-up opens a deviation | URS-BB-471 | PR-004 | TEST-BB-361 |
+| FRS-BB-507 | Each number is its own print job; failures are listed and do not stop the rest; one combined PDF | URS-BB-472 | PR-004 | TEST-BB-362 |

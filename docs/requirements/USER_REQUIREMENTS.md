@@ -472,3 +472,9 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-464 | Record adsorptions beside DAT and elution work | P7 | FRS-BB-499 |
 | URS-BB-465 | Follow rejected specimens until a new one arrives and report why they were rejected | P7 | FRS-BB-500 |
 | URS-BB-466 | Warn about specimens expiring while units are held or orders are open | P7 | FRS-BB-501 |
+| URS-BB-467 | Enter paper downtime forms in one guided pass and reconcile them | P7 | FRS-BB-502 |
+| URS-BB-468 | Show units waiting to be prepared, with timers | P7 | FRS-BB-503 |
+| URS-BB-469 | Show wards the state of specimen, testing, and blood | P7 | FRS-BB-504 |
+| URS-BB-470 | List holds that end and let staff keep or release them | P7 | FRS-BB-505 |
+| URS-BB-471 | Give supervisors every override and emergency release to sign off | P7 | FRS-BB-506 |
+| URS-BB-472 | Print labels and tags for many specimens or units at once | P7 | FRS-BB-507 |

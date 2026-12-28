@@ -365,5 +365,11 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-354 | Integration | `PatientCareTests.Adsorption_NeedsAResultToComplete_AndRefusesAnotherPatientsSpecimen` | URS-BB-464 / FRS-BB-499 / RISK-BB-566 |
 | TEST-BB-355 | Integration | `PatientCareTests.Rejection_WaitsForANewSpecimen_AndIsCountedByPlaceAndReason`, `PatientCareRulesTests.RejectionReasons_AreCountedUnderTheOfferedOnes` | URS-BB-465 / FRS-BB-500 / RISK-BB-567 |
 | TEST-BB-356 | Integration | `PatientCareTests.Expiring_ListsOnlySpecimensWithUnitsHeldOrOpenOrders` | URS-BB-466 / FRS-BB-501 / RISK-BB-568 |
+| TEST-BB-357 | Integration | `Phase4IssuingTests.Downtime_FilesAnIssueAndTransfusionAtThePaperTime_EvenAfterTheUnitExpired`, `Phase4IssuingTests.Downtime_KeepsARefusedForm_AndAnUnsafeIssueIsNeverFiled`, `Phase4IssuingTests.Downtime_ClosesOnlyWhenFormsAreFiledCheckedByAnother_AndCounted`, `Phase4IssuingTests.Downtime_ReturnUsesTheTimeOutOnPaper`, `DeskRulesTests.DowntimeForm_NeedsWhatEachKindOfWorkNeeds` | URS-BB-467 / FRS-BB-502 / RISK-BB-569 |
+| TEST-BB-358 | Integration | `Phase4IssuingTests.Preparation_LeavesTheBoardOnlyWhenTheChangeIsRecorded`, `DeskRulesTests.Preparation_IsLateWhenItCannotBeReadyInTime` | URS-BB-468 / FRS-BB-503 / RISK-BB-570 |
+| TEST-BB-359 | Integration | `Phase4IssuingTests.WardStatus_ShowsAUnitReadyOnlyWhenNothingHoldsItBack` | URS-BB-469 / FRS-BB-504 / RISK-BB-571 |
+| TEST-BB-360 | Integration | `Phase4IssuingTests.Holds_AreListedAndExtended_AndReleasedAloneOnlyWhenTurnedOn`, `DeskRulesTests.Hold_EndsAtItsOwnTime_OrAfterTheUsualHours`, `DeskRulesTests.Hold_StateFollowsTheNoticeHours` | URS-BB-470 / FRS-BB-505 / RISK-BB-572 |
+| TEST-BB-361 | Integration | `Phase4IssuingTests.OverrideReview_NeedsSomeoneElse_AndFollowUpOpensADeviation`, `DeskRulesTests.OverrideReview_IsNeverByTheOneWhoEnteredOrAuthorizedIt` | URS-BB-471 / FRS-BB-506 / RISK-BB-573 |
+| TEST-BB-362 | Integration | `Phase6PrintingTests.PrintMany_PrintsEachNumberOnce_AndNamesTheOnesItCannot` | URS-BB-472 / FRS-BB-507 / RISK-BB-574 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

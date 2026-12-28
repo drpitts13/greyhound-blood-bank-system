@@ -94,12 +94,12 @@ The product owner picked all 50 on 2026-12-28. Status values and the "Decision" 
 | 66 | Testing | Adsorption workup alongside the DAT and elution workup | M | Done |
 | 67 | Testing | Specimen rejection report by reason, location, and collector, with recollection follow-up | S | Done |
 | 68 | Testing | List of specimens about to expire for patients who still have units held or orders open | S | Done |
-| 69 | Issue | Enter downtime paper records in one guided pass: issues, returns, and transfusions, with a reconciliation list | L | Picked |
-| 70 | Issue | Product preparation board: thaw, wash, irradiate, and divide requests with timers and ready times | M | Picked |
-| 71 | Issue | Read-only status page for wards: specimen, crossmatch, and units ready | M | Picked |
-| 72 | Issue | Allocation expiry: list of holds about to lapse, with extend and automatic release (Decision) | M | Picked |
-| 73 | Issue | Supervisor review queue for every override and emergency release, with sign-off | M | Picked |
-| 74 | Issue | Print labels and forms for many units or specimens at once | S | Picked |
+| 69 | Issue | Enter downtime paper records in one guided pass: issues, returns, and transfusions, with a reconciliation list | L | Done |
+| 70 | Issue | Product preparation board: thaw, wash, irradiate, and divide requests with timers and ready times | M | Done |
+| 71 | Issue | Read-only status page for wards: specimen, crossmatch, and units ready | M | Done |
+| 72 | Issue | Allocation expiry: list of holds about to lapse, with extend and automatic release (Decision) | M | Done |
+| 73 | Issue | Supervisor review queue for every override and emergency release, with sign-off | M | Done |
+| 74 | Issue | Print labels and forms for many units or specimens at once | S | Done |
 | 75 | Inventory | Shelf and position for each unit, with a printed location barcode | M | Picked |
 | 76 | Inventory | Short-dated units offered for transfer to another hospital or return to the supplier | M | Picked |
 | 77 | Inventory | Delivery discrepancies and supplier credit claims, with a supplier scorecard | M | Picked |

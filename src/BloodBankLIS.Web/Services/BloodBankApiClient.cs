@@ -27,6 +27,7 @@ using BloodBankLIS.Application.Results;
 using BloodBankLIS.Application.Specimens;
 using BloodBankLIS.Application.Common;
 using BloodBankLIS.Application.Workspace;
+using BloodBankLIS.Application.Desk;
 using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Domain.Rules;
 using BloodBankLIS.Domain.ValueObjects;
@@ -555,11 +556,38 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<object>> CloseRecollectionAsync(long id, string reason, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/specimen-follow-up/recollections/{id}/close", new ReasonRequestVm(reason), ct);
     public Task<ApiResult<RejectionReportDto>> GetSpecimenRejectionsAsync(DateOnly from, DateOnly to, CancellationToken ct = default) => SendAsync<RejectionReportDto>(HttpMethod.Get, $"api/specimen-follow-up/rejections?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}", ct: ct);
 
-    private async Task<ApiResult<byte[]>> SendForFileAsync(HttpMethod method, string path, CancellationToken ct)
+    // ---- Downtime forms, holds, preparation, ward status, override review ----
+
+    public Task<ApiResult<List<OutageDto>>> GetOutagesAsync(CancellationToken ct = default) => SendAsync<List<OutageDto>>(HttpMethod.Get, "api/downtime/outages", ct: ct);
+    public Task<ApiResult<SavedIdVm>> SaveOutageAsync(long? id, OpenOutageRequest req, CancellationToken ct = default) => SendAsync<SavedIdVm>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/downtime/outages" : $"api/downtime/outages/{id}", req, ct);
+    public Task<ApiResult<object>> CloseOutageAsync(long id, string? comment, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/downtime/outages/{id}/close", new CloseOutageRequest(comment), ct);
+    public Task<ApiResult<List<DowntimeEntryDto>>> GetDowntimeEntriesAsync(long outageId, CancellationToken ct = default) => SendAsync<List<DowntimeEntryDto>>(HttpMethod.Get, $"api/downtime/outages/{outageId}/entries", ct: ct);
+    public Task<ApiResult<DowntimeFiledVm>> SaveDowntimeEntryAsync(long outageId, long? id, SaveDowntimeEntryRequest req, CancellationToken ct = default) => SendAsync<DowntimeFiledVm>(id is null ? HttpMethod.Post : HttpMethod.Put, $"api/downtime/outages/{outageId}/entries" + (id is null ? "" : $"/{id}"), req, ct);
+    public Task<ApiResult<DowntimeFiledVm>> FileDowntimeEntryAsync(long id, CancellationToken ct = default) => SendAsync<DowntimeFiledVm>(HttpMethod.Post, $"api/downtime/entries/{id}/file", new { }, ct);
+    public Task<ApiResult<DowntimeFiledVm>> CheckDowntimeEntryAsync(long id, CancellationToken ct = default) => SendAsync<DowntimeFiledVm>(HttpMethod.Post, $"api/downtime/entries/{id}/check", new { }, ct);
+    public Task<ApiResult<DowntimeFiledVm>> SetAsideDowntimeEntryAsync(long id, string reason, CancellationToken ct = default) => SendAsync<DowntimeFiledVm>(HttpMethod.Post, $"api/downtime/entries/{id}/set-aside", new ReasonRequestVm(reason), ct);
+
+    public Task<ApiResult<HoldListDto>> GetHoldsAsync(CancellationToken ct = default) => SendAsync<HoldListDto>(HttpMethod.Get, "api/holds", ct: ct);
+    public Task<ApiResult<object>> ExtendHoldAsync(long id, DateTime untilUtc, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/holds/{id}/extend", new ExtendHoldRequest(untilUtc), ct);
+
+    public Task<ApiResult<PreparationBoardDto>> GetPreparationAsync(CancellationToken ct = default) => SendAsync<PreparationBoardDto>(HttpMethod.Get, "api/preparation", ct: ct);
+    public Task<ApiResult<object>> RequestPreparationAsync(RequestPreparationRequest req, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, "api/preparation", req, ct);
+    public Task<ApiResult<object>> StartPreparationAsync(long id, int minutes, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/preparation/{id}/start", new StartPreparationRequest(minutes), ct);
+    public Task<ApiResult<object>> CancelPreparationAsync(long id, string reason, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/preparation/{id}/cancel", new ReasonRequestVm(reason), ct);
+
+    public Task<ApiResult<WardStatusDto>> GetWardStatusAsync(string? location, string? mrn, CancellationToken ct = default) => SendAsync<WardStatusDto>(HttpMethod.Get, $"api/ward-status?location={Uri.EscapeDataString(location ?? "")}&mrn={Uri.EscapeDataString(mrn ?? "")}", ct: ct);
+
+    public Task<ApiResult<List<OverrideReviewRowDto>>> GetOverrideReviewsAsync(bool reviewed, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default) => SendAsync<List<OverrideReviewRowDto>>(HttpMethod.Get, $"api/override-reviews?reviewed={(reviewed ? "true" : "false")}&from={fromUtc:yyyy-MM-ddTHH:mm:ss}Z&to={toUtc:yyyy-MM-ddTHH:mm:ss}Z", ct: ct);
+    public Task<ApiResult<List<string>>> ReviewOverridesAsync(ReviewOverridesRequest req, CancellationToken ct = default) => SendAsync<List<string>>(HttpMethod.Post, "api/override-reviews", req, ct);
+
+    public Task<ApiResult<List<PrintManyRowVm>>> PrintManyAsync(PrintJobType type, IReadOnlyList<string> items, LabelFormat format, CancellationToken ct = default) => SendAsync<List<PrintManyRowVm>>(HttpMethod.Post, "api/print/many", new { JobType = type, Items = items, Format = format }, ct);
+    public Task<ApiResult<byte[]>> GetManyLabelsPdfAsync(IReadOnlyList<long> ids, CancellationToken ct = default) => SendForFileAsync(HttpMethod.Post, "api/print/many/pdf", ct, ids);
+
+    private async Task<ApiResult<byte[]>> SendForFileAsync(HttpMethod method, string path, CancellationToken ct, object? body = null)
     {
         try
         {
-            using var request = new HttpRequestMessage(method, path);
+            using var request = new HttpRequestMessage(method, path) { Content = body is null ? null : JsonContent.Create(body) };
             using var response = await _http.SendAsync(request, ct);
             if (response.IsSuccessStatusCode)
             {

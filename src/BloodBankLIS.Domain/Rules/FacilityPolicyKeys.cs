@@ -93,6 +93,9 @@ public static class FacilityPolicyKeys
     public const string PlateletLaterCutoff = "Platelet.LaterCciCutoff";
     public const string LabValueCodes = "Interfaces.LabValueCodes";
     public const string SpecimenExpiringHours = "Specimen.ExpiringNoticeHours";
+    public const string HoldHours = "Allocation.HoldHours";
+    public const string HoldNoticeHours = "Allocation.HoldNoticeHours";
+    public const string HoldAutoRelease = "Allocation.HoldAutoRelease";
     public const string PasswordMinLength = "Security.PasswordMinLength";
     public const string AuditCheckHours = "Security.AuditCheckHours";
     public const string InterfaceQueueAlertMinutes = "Interfaces.QueueAlertMinutes";

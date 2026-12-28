@@ -16,6 +16,7 @@
         <li>Antibody-identification reviews (<span class="mono">immuno.override</span>)</li>
         <li>Posted interface and instrument results to verify (<span class="mono">result.verify</span>)</li>
         <li>Units in quarantine to release (<span class="mono">inventory.release</span>)</li>
+        <li>Overrides and emergency releases to sign off (<span class="mono">override.approve</span>)</li>
     </ul>
     You see only the kinds your permissions allow. Clinical gates are unchanged.
 </details>
@@ -28,7 +29,7 @@
 
 @if (!CanSeeQueue)
 {
-    <div class="alert alert-warning">The supervisor queue requires immuno.override, result.verify, or inventory.release.</div>
+    <div class="alert alert-warning">The supervisor queue requires immuno.override, result.verify, inventory.release, or override.approve.</div>
 }
 else if (_loading)
 {
@@ -96,7 +97,8 @@ else
     private bool CanSeeQueue =>
         Session.Has(PermissionCodes.ImmunoOverride)
         || Session.Has(PermissionCodes.ResultVerify)
-        || Session.Has(PermissionCodes.InventoryRelease);
+        || Session.Has(PermissionCodes.InventoryRelease)
+        || Session.Has(PermissionCodes.OverrideApprove);
 
     protected override async Task OnInitializedAsync()
     {
@@ -127,6 +129,7 @@ else
         SupervisorQueueRule.KindAntibodyReview => "ABID review",
         SupervisorQueueRule.KindResultVerify => "Result verify",
         SupervisorQueueRule.KindQuarantineRelease => "Quarantine",
+        SupervisorQueueRule.KindOverrideReview => "Override review",
         _ => kind
     };
 }

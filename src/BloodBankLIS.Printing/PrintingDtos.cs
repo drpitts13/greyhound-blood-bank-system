@@ -9,6 +9,11 @@ public sealed record PrintRequest(
     string? TemplateCode = null,
     string? TargetPrinter = null);
 
+/// <param name="Items">Accession numbers for specimen labels, unit numbers for the other two.</param>
+public sealed record PrintManyRequest(PrintJobType JobType, IReadOnlyList<string> Items, LabelFormat Format = LabelFormat.Pdf);
+
+public sealed record PrintManyRow(string Item, long? JobId, string? Problem);
+
 /// <summary>Read model for a print job (rendered output included on single-job reads).</summary>
 public sealed record PrintJobDto(
     long Id,

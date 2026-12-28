@@ -467,3 +467,9 @@
 | SRS-BB-461 | `AdsorptionWorkup`; the DAT / Elution tab shows both cards | FRS-BB-499 |
 | SRS-BB-462 | `SpecimenRejection` written by `SpecimenService.RejectAsync`; `SpecimenFollowUpService` | FRS-BB-500 |
 | SRS-BB-463 | `SpecimenFollowUpService.ExpiringAsync`; alert `specimen-expiring`; `Specimen.ExpiringNoticeHours` | FRS-BB-501 |
+| SRS-BB-464 | `DowntimeOutage`, `DowntimeEntry`; `DowntimeEntryService`; `IssuingService` takes the paper time | FRS-BB-502 |
+| SRS-BB-465 | `PreparationTask`; `PreparationService`; `/preparation` | FRS-BB-503 |
+| SRS-BB-466 | `WardStatusService`; `/ward-status` | FRS-BB-504 |
+| SRS-BB-467 | `HoldRule`; `HoldService`; alert `hold-ending`; `Allocation.HoldHours`, `HoldNoticeHours`, `HoldAutoRelease` | FRS-BB-505 |
+| SRS-BB-468 | `OverrideReview`; `OverrideReviewRule`; `/override-reviews`; supervisor queue row | FRS-BB-506 |
+| SRS-BB-469 | `PrintService.PrintManyAsync`; `PdfLabelRenderer.RenderAll`; `/printing/many` | FRS-BB-507 |

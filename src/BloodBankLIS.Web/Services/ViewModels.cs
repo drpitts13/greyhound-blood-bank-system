@@ -159,6 +159,12 @@ public sealed record PrintRequestVm(LabelFormat Format = LabelFormat.Zpl, string
 
 public sealed record PtagIdRequiredVm(bool Required);
 
+public sealed record SavedIdVm(long Id);
+
+public sealed record DowntimeFiledVm(long Id, DowntimeEntryStatus Status, string? Problem);
+
+public sealed record PrintManyRowVm(string Item, long? JobId, string? Problem);
+
 public sealed record PrepareCompatibilityTagVm(long UnitId, long PatientId, IssueType IssueType, LabelFormat Format);
 public sealed record SignatureRequestVm(
     string Action,

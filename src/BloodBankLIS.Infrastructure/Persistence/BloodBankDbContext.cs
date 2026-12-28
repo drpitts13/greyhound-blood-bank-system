@@ -241,6 +241,14 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
 
     public DbSet<SpecimenRejection> SpecimenRejections => Set<SpecimenRejection>();
 
+    public DbSet<DowntimeOutage> DowntimeOutages => Set<DowntimeOutage>();
+
+    public DbSet<DowntimeEntry> DowntimeEntries => Set<DowntimeEntry>();
+
+    public DbSet<PreparationTask> PreparationTasks => Set<PreparationTask>();
+
+    public DbSet<OverrideReview> OverrideReviews => Set<OverrideReview>();
+
     public DbSet<AuditChainCheck> AuditChainChecks => Set<AuditChainCheck>();
 
     public DbSet<DerivativeDispense> DerivativeDispenses => Set<DerivativeDispense>();

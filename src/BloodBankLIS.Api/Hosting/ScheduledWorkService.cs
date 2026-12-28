@@ -1,4 +1,5 @@
 using BloodBankLIS.Application.Audit;
+using BloodBankLIS.Application.Desk;
 using BloodBankLIS.Application.Reporting;
 
 namespace BloodBankLIS.Api.Hosting;
@@ -31,6 +32,12 @@ public sealed class ScheduledWorkService(IServiceScopeFactory scopes, IConfigura
                     var built = await packet.BuildAsync(stoppingToken);
                     if (built.Succeeded) logger.LogInformation("Downtime packet built.");
                     else logger.LogWarning("Downtime packet: {Problem}", built.Error);
+                }, stoppingToken);
+                await RunAsync("Ended holds", async services =>
+                {
+                    var (released, problems) = await services.GetRequiredService<HoldService>().ReleaseEndedAsync(stoppingToken);
+                    if (released > 0) logger.LogInformation("Ended holds: {Count} released.", released);
+                    if (problems.Count > 0) logger.LogWarning("Ended holds not released: {Problems}", string.Join("; ", problems));
                 }, stoppingToken);
                 await RunAsync("Audit trail check", async services =>
                 {

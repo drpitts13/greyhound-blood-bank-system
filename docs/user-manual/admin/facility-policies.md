@@ -41,3 +41,9 @@ Three operational settings ship off or at a default that only warns. **Block res
 - **Platelet response cutoffs** start at 0, which marks nothing as poor. Enter the values your medical director approves for early and later counts.
 - **Laboratory values to keep** lists the codes your laboratory sends, each with the name to show, such as `HGB=Hemoglobin, PLT=Platelet count`.
 - **Hours ahead to list specimens about to expire** feeds [Specimen follow-up](specimen-follow-up) and its alert.
+
+## Unit holds
+
+- **Hours a unit is held for a patient** starts at 72. After that the hold is listed for staff to keep or release. 0 means holds do not end.
+- **Hours ahead to list a hold that is about to end** starts at 12.
+- **Release held units when the hold ends** starts off. When it is on, the system releases them.

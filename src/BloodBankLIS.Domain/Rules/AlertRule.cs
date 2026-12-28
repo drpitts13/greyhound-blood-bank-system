@@ -45,9 +45,10 @@ public static class AlertRule
     public const string StaffTaskLate = "staff-task-late";
     public const string AuditChainBroken = "audit-chain-broken";
     public const string SpecimenExpiring = "specimen-expiring";
+    public const string HoldEnding = "hold-ending";
 
     /// <summary>Sources the scan keeps in step with the current condition.</summary>
-    public static readonly IReadOnlyList<string> ConditionSources = [ParShortage, NearExpiry, ReagentQc, BackupOverdue, TestOverdue, CriticalResult, SendOutOverdue, CoolerOverdue, PickupLate, DerivativeLow, CapaOverdue, EquipmentDue, CompetencyExpired, ReportFailed, InterfaceStopped, AuditChainBroken, SpecimenExpiring];
+    public static readonly IReadOnlyList<string> ConditionSources = [ParShortage, NearExpiry, ReagentQc, BackupOverdue, TestOverdue, CriticalResult, SendOutOverdue, CoolerOverdue, PickupLate, DerivativeLow, CapaOverdue, EquipmentDue, CompetencyExpired, ReportFailed, InterfaceStopped, AuditChainBroken, SpecimenExpiring, HoldEnding];
 
     /// <summary>Still active: the condition has not cleared. An acknowledged alert can still be active.</summary>
     public static bool IsActive(Alert alert) => alert.ResolvedUtc is null;
