@@ -12,6 +12,7 @@ public sealed class InventoryLocationAdminService : ConfigAdminServiceBase
 
     private readonly IRepository<InventoryLocation> _locations;
     private readonly IPermissionEvaluator? _permissionEvaluator;
+    private readonly IRepository<BloodUnit>? _units;
 
     public InventoryLocationAdminService(
         IRepository<InventoryLocation> locations,
@@ -20,11 +21,13 @@ public sealed class InventoryLocationAdminService : ConfigAdminServiceBase
         ICurrentUser currentUser,
         IAuditWriter audit,
         IConfigurationHistoryWriter history,
-        IPermissionEvaluator? permissionEvaluator = null)
+        IPermissionEvaluator? permissionEvaluator = null,
+        IRepository<BloodUnit>? units = null)
         : base(unitOfWork, clock, currentUser, audit, history)
     {
         _locations = locations;
         _permissionEvaluator = permissionEvaluator;
+        _units = units;
     }
 
     public async Task<IReadOnlyList<InventoryLocationAdminDto>> ListAsync(bool includeInactive, CancellationToken ct = default)
@@ -87,6 +90,12 @@ public sealed class InventoryLocationAdminService : ConfigAdminServiceBase
             return denied;
         }
 
+        var reason = StorageLocationChangeReasonRule.Evaluate(request.Reason);
+        if (reason.Severity == RuleSeverity.HardStop)
+        {
+            return EvaluationResult<InventoryLocationAdminDto>.Blocked(new RuleEvaluation([reason]));
+        }
+
         var entity = await _locations.GetByIdAsync(id, ct);
         if (entity is null)
         {
@@ -105,7 +114,7 @@ public sealed class InventoryLocationAdminService : ConfigAdminServiceBase
 
         _locations.Update(entity);
         var dto = InventoryLocationAdminDto.From(entity);
-        RecordChange(EntityType, entity.Id, 1, ConfigChangeAction.Update, AuditEventType.Configure, old, dto, null);
+        RecordChange(EntityType, entity.Id, 1, ConfigChangeAction.Update, AuditEventType.Configure, old, dto, request.Reason!.Trim());
         await UnitOfWork.SaveChangesAsync(ct);
         return EvaluationResult<InventoryLocationAdminDto>.Ok(dto, validation);
     }
@@ -113,6 +122,7 @@ public sealed class InventoryLocationAdminService : ConfigAdminServiceBase
     public async Task<EvaluationResult<InventoryLocationAdminDto>> SetActiveAsync(
         long id,
         bool active,
+        string? reason = null,
         CancellationToken ct = default)
     {
         var denied = await RejectUnauthorizedAsync(
@@ -124,10 +134,28 @@ public sealed class InventoryLocationAdminService : ConfigAdminServiceBase
             return denied;
         }
 
+        var why = StorageLocationChangeReasonRule.Evaluate(reason);
+        if (why.Severity == RuleSeverity.HardStop)
+        {
+            return EvaluationResult<InventoryLocationAdminDto>.Blocked(new RuleEvaluation([why]));
+        }
+
         var entity = await _locations.GetByIdAsync(id, ct);
         if (entity is null)
         {
             return EvaluationResult<InventoryLocationAdminDto>.Fail("Inventory location not found.");
+        }
+
+        // An inactive location drops off temperature rounds, so units left there would go unmonitored.
+        if (!active && entity.IsActive && _units is not null)
+        {
+            var stored = StorageTemperatureRule.StoredStatuses.ToList();
+            var held = (await _units.ListAsync(u => u.CurrentLocationId == id && stored.Contains(u.Status), ct)).Count;
+            if (held > 0)
+            {
+                return EvaluationResult<InventoryLocationAdminDto>.Fail(
+                    $"{entity.Code} still holds {held} unit(s). Move them to another location before deactivating it.");
+            }
         }
 
         var old = InventoryLocationAdminDto.From(entity);
@@ -135,7 +163,7 @@ public sealed class InventoryLocationAdminService : ConfigAdminServiceBase
         _locations.Update(entity);
         var dto = InventoryLocationAdminDto.From(entity);
         var action = active ? ConfigChangeAction.Activate : ConfigChangeAction.Deactivate;
-        RecordChange(EntityType, entity.Id, 1, action, ToAuditType(action), old, dto, null);
+        RecordChange(EntityType, entity.Id, 1, action, ToAuditType(action), old, dto, reason!.Trim());
         await UnitOfWork.SaveChangesAsync(ct);
         return EvaluationResult<InventoryLocationAdminDto>.Ok(dto, new RuleEvaluation([]));
     }

@@ -9,8 +9,6 @@
 <div class="flex-between">
     <h1>Expiration Modification Codes</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/modification-rules">Open Modification Rules</a>
-        <a class="btn btn-ghost" href="/inventory/modify">Open Modify</a>
         @if (CanManage)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New code</button>
@@ -21,7 +19,13 @@
 <p class="muted">
     Defines a numeric expiration offset applied from either the modification date/time or the
     collection date/time. Modification rules select one of these codes; the result unit is still
-    capped at the source unit's original expiration.
+    capped at the source unit's original expiration, except a freeze, which takes the code's dating (for example
+    3650 days for glycerolized red cells).
+</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/modification-rules">Modification rules</a> ·
+    <a href="/inventory/modify">Modify products</a>
 </p>
 
 <Outcome Value="_feedback" />
@@ -37,6 +41,7 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Code</th><th>Offset</th><th>Relative to</th><th>Description</th><th>Ver</th><th>Status</th><th></th></tr></thead>
             <tbody>
@@ -56,13 +61,14 @@
                             <button class="btn btn-ghost btn-sm" @onclick="() => EditAsync(c.Id)">Edit</button>
                             @if (Session.Has(PermissionCodes.AdminAuditReview))
                             {
-                                <button class="btn btn-ghost btn-sm" @onclick="() => ShowHistoryAsync(c.Id)">History</button>
+                                <button class="btn btn-ghost btn-sm" @onclick="() => ShowHistoryAsync(c.Id, c.Code)">History</button>
                             }
                         </td>
                     </tr>
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 
@@ -75,7 +81,7 @@
             <div class="field"><label>Offset amount</label><input type="number" min="1" @bind="_editing.OffsetAmount" /></div>
             <div class="field"><label>Unit</label>
                 <select @bind="_editing.OffsetUnit">
-                    @foreach (var u in Enum.GetValues<ExpirationOffsetUnit>()) { <option value="@u">@u</option> }
+                    @foreach (var u in Enum.GetValues<ExpirationOffsetUnit>()) { <option value="@u">@Ui.EnumText(u)</option> }
                 </select>
             </div>
             <div class="field"><label>Relative to</label>
@@ -115,7 +121,7 @@
 
 @if (_history is not null)
 {
-    <ConfigHistoryPanel Title="@($"History: code #{_historyId}")" Rows="_history" OnClose="() => _history = null" />
+    <ConfigHistoryPanel Title="@($"History: {_historyCode}")" Rows="_history" OnClose="() => _history = null" />
 }
 
 @code {
@@ -130,7 +136,6 @@
     private string? _changeReason;
 
     private List<ConfigHistoryDto>? _history;
-    private long _historyId;
 
     private bool CanManage => Session.Has(PermissionCodes.AdminModificationRulesManage);
     private bool CanActivate => Session.Has(PermissionCodes.AdminConfigActivate);
@@ -141,7 +146,7 @@
     {
         _loading = true;
         var r = await Api.GetAdminExpirationCodesAsync();
-        _items = r.Value ?? new();
+        _items = ExpirationModificationCodeDto.InTimeOrder(r.Value ?? new());
         if (!r.Succeeded) _feedback = r.ToFeedback();
         _loading = false;
     }
@@ -193,7 +198,9 @@
         if (r.Succeeded) { _currentIsActive = false; await LoadAsync(); }
     }
 
-    private async Task ShowHistoryAsync(long id)
+    private string _historyCode = string.Empty;
+
+    private async Task ShowHistoryAsync(long id, string code)
     {
         var r = await Api.GetConfigHistoryAsync(nameof(BloodBankLIS.Domain.Entities.Configuration.ExpirationModificationCode), id);
         if (!r.Succeeded)
@@ -204,7 +211,7 @@
         }
 
         _history = r.Value ?? new();
-        _historyId = id;
+        _historyCode = code;
     }
 
     private sealed class EditModel

@@ -1,0 +1,56 @@
+@inject BloodBankApiClient Api
+@inject ReportDownloadCache Downloads
+@inject IJSRuntime Js
+
+<div class="bb-card">
+    <div class="bb-card-title"><h2>Downtime packet</h2><button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="BuildAsync">@(_busy ? "Working..." : "Build one now")</button></div>
+    <p class="muted">A PDF to print before or during an outage: patients with current work, units on the shelf, and blank forms. @(_status is { EveryHours: > 0 } s ? $"A new one is built every {s.EveryHours} hours." : "Automatic building is off.")</p>
+    <Outcome Value="_fb" />
+    @if (_status is not null)
+    {
+        @if (_status.CopyFolder is null) { <div class="alert alert-warning">These copies are only in the app, so you cannot open them while it is down. Ask your administrator to set a folder for a second copy, or print one each shift.</div> }
+        else { <p>The newest is also saved as <span class="mono">downtime-packet.pdf</span> in <span class="mono">@_status.CopyFolder</span> on the server.</p> }
+        @if (_status.Files.Count == 0) { <p class="muted">None built yet.</p> }
+        else
+        {
+            <div class="table-scroll">
+            <table class="bb"><thead><tr><th>Built</th><th>Size</th><th></th></tr></thead>
+                <tbody>@foreach (var f in _status.Files) { <tr @key="f.Id"><td>@UtcForm.Text(f.RunUtc)<span class="sub">@f.RunBy</span></td><td>@Ui.Size(f.SizeBytes)</td><td class="right"><button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => OpenAsync(f)">Open</button></td></tr> }</tbody></table>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private DowntimePacketStatusDto? _status;
+    private bool _busy;
+    private Feedback? _fb;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetDowntimePacketsAsync();
+        if (r.Succeeded) _status = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private async Task BuildAsync()
+    {
+        _busy = true;
+        var r = await Api.BuildDowntimePacketAsync();
+        _busy = false;
+        _fb = r.ToFeedback("Packet built.");
+        await LoadAsync();
+    }
+
+    private async Task OpenAsync(StoredReportDto f)
+    {
+        _busy = true;
+        var r = await Api.OpenDowntimePacketAsync(f.Id);
+        _busy = false;
+        if (!r.Succeeded) { _fb = r.ToFeedback(); return; }
+        var token = Downloads.Put(f.FileName, "application/pdf", r.Value!);
+        await Js.InvokeVoidAsync("open", $"/downloads/reports/{token}", "_blank");
+    }
+}

@@ -41,6 +41,27 @@ public class Phase6PrintingTests : IClassFixture<SqliteContextFactory>
     }
 
     [Fact]
+    public async Task PrintMany_PrintsEachNumberOnce_AndNamesTheOnesItCannot()
+    {
+        await using var c = _factory.Create();
+        var patientId = await CreatePatientAsync(c, "PRT-MANY");
+        foreach (var n in new[] { "MANY-1", "MANY-2" }) c.Specimens.Add(new Specimen { AccessionNumber = n, PatientId = patientId, SpecimenType = "EDTA", CollectedUtc = _factory.Clock.UtcNow, Status = SpecimenStatus.Accepted });
+        await c.SaveChangesAsync();
+
+        var rows = (await Printing(c).PrintManyAsync(new(PrintJobType.SpecimenLabel, ["MANY-1", " MANY-2 ", "MANY-1", "NOPE"]))).Value!;
+        Assert.Equal(["MANY-1", "MANY-2", "NOPE"], rows.Select(r => r.Item));
+        Assert.Equal([true, true, false], rows.Select(r => r.JobId is not null));
+        Assert.Contains("No specimen", rows[2].Problem);
+
+        var one = await Printing(c).GetPdfAsync([rows[0].JobId!.Value]);
+        var both = await Printing(c).GetPdfAsync([rows[0].JobId!.Value, rows[1].JobId!.Value]);
+        Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(both!, 0, 4));
+        Assert.True(both!.Length > one!.Length);
+        Assert.Null(await Printing(c).GetPdfAsync([999_999]));
+        Assert.False((await Printing(c).PrintManyAsync(new(PrintJobType.ProductLabel, [" "]))).Succeeded);
+    }
+
+    [Fact]
     public async Task PrintSpecimenLabel_CreatesPrintedJobWithZplAndPayload()
     {
         long specimenId;
@@ -78,6 +99,9 @@ public class Phase6PrintingTests : IClassFixture<SqliteContextFactory>
             && e.EventType == AuditEventType.Print
             && e.EntityId == job.Id
             && e.Reason == "SpecimenLabel printed.");
+
+        // TEST-BB-1045: the job list names what was printed, not "Specimen#16" (end-user testing pass 32).
+        Assert.Equal("Specimen ACC-PRT-1", (await Printing(context).SummariesAsync(await context.PrintJobs.ToListAsync())).Single(j => j.Id == job.Id).ContextName);
     }
 
     [Fact]
@@ -195,6 +219,7 @@ public class Phase6PrintingTests : IClassFixture<SqliteContextFactory>
         Assert.Equal(PrintJobType.CompatibilityTag, result.Value!.JobType);
         Assert.Contains("W-PRT-200", result.Value.RenderedZpl);
         Assert.Equal(nameof(Issue), result.Value.ContextType);
+        Assert.StartsWith("Unit W-PRT-200 issued to ", (await Printing(context).SummariesAsync(await context.PrintJobs.ToListAsync())).Single(j => j.Id == result.Value.Id).ContextName);
     }
 
     [Fact]
@@ -230,6 +255,32 @@ public class Phase6PrintingTests : IClassFixture<SqliteContextFactory>
         Assert.True(reprint.Succeeded);
         Assert.True(reprint.Value!.IsReprint);
         Assert.Contains("W000011234567", reprint.Value.RenderedZpl);
+    }
+
+    // TEST-BB-1116 (end-user testing pass 102): a component label prints and reprints while the unit is in stock and in
+    // date; once the unit is discarded neither a new label nor a reprint is printed, and an expired unit gets none.
+    [Fact]
+    public async Task ComponentLabel_NotForUnitsExpiredOrOutOfStock()
+    {
+        long unitId, expiredId;
+        await using (var setup = _factory.Create())
+        {
+            (unitId, _) = await CreateUnitAsync(setup, $"U-LBL-{Guid.NewGuid():N}"[..14]);
+            (expiredId, _) = await CreateUnitAsync(setup, $"U-LBX-{Guid.NewGuid():N}"[..14]);
+            (await setup.BloodUnits.FindAsync(expiredId))!.ExpiresUtc = _factory.Clock.UtcNow.AddHours(-1);
+            await setup.SaveChangesAsync();
+        }
+
+        await using var c = _factory.Create();
+        var printed = await Printing(c).PrintComponentLabelAsync(unitId, new PrintRequest());
+        Assert.True(printed.Succeeded, printed.Error);
+        Assert.True((await Printing(c).ReprintAsync(printed.Value!.Id, "Smudged")).Succeeded);
+
+        (await c.BloodUnits.FindAsync(unitId))!.Status = UnitStatus.Discarded;
+        await c.SaveChangesAsync();
+        Assert.Contains("is Discarded", (await Printing(c).PrintComponentLabelAsync(unitId, new PrintRequest())).Error);
+        Assert.Contains("is Discarded", (await Printing(c).ReprintAsync(printed.Value.Id, "Smudged")).Error);
+        Assert.Contains("expired", (await Printing(c).PrintComponentLabelAsync(expiredId, new PrintRequest())).Error);
     }
 
     [Fact]

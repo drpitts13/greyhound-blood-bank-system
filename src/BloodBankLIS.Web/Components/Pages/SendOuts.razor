@@ -1,0 +1,181 @@
+@page "/send-outs"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Reference lab send-outs &middot; HemoCore</PageTitle>
+
+<div class="flex-between" style="margin-bottom:1rem;">
+    <h1>Reference lab send-outs</h1>
+    @if (CanEdit && !_adding) { <button type="button" class="btn btn-primary" @onclick="BeginAdd">Send a specimen</button> }
+</div>
+<Outcome Value="_fb" />
+@if (_adding)
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>Send a specimen</h2>
+        <div class="form-row">
+            <div class="field"><label>Specimen accession</label><input class="mono" @bind="_accession" @bind:event="oninput" placeholder="Scan or type" /></div>
+            <div class="field"><label>Reference laboratory</label><input @bind="_lab" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field" style="flex:2;"><label>Tests requested</label><input @bind="_tests" @bind:event="oninput" maxlength="500" /></div>
+        </div>
+        <div class="form-row">
+            <div class="field"><label>Sent</label><input type="datetime-local" @bind="_sent" /></div>
+            <div class="field"><label>Report due</label><input type="datetime-local" @bind="_due" /></div>
+            <div class="field"><label>Tracking number (optional)</label><input @bind="_tracking" maxlength="100" /></div>
+        </div>
+        <div class="flex gap">
+            <button type="button" class="btn btn-primary" disabled="@(_busy || _due is null || string.IsNullOrWhiteSpace(_accession) || string.IsNullOrWhiteSpace(_lab) || string.IsNullOrWhiteSpace(_tests))" @onclick="AddAsync">Save</button>
+            <button type="button" class="btn btn-secondary" @onclick="() => _adding = false">Cancel</button>
+        </div>
+    </div>
+}
+<div class="flex gap" style="margin-bottom:1rem;">
+    <button type="button" class="btn @(_showOpen ? "btn-primary" : "btn-secondary")" @onclick="() => ShowAsync(true)">Waiting for a report</button>
+    <button type="button" class="btn @(_showOpen ? "btn-secondary" : "btn-primary")" @onclick="() => ShowAsync(false)">Closed</button>
+</div>
+<div class="bb-card">
+    @if (_page is null) { <div class="loading">Loading...</div> }
+    else if (_page.Total == 0) { <p class="muted">@(_showOpen ? "No reports are outstanding." : "Nothing closed yet.")</p> }
+    else
+    {
+        <div class="table-scroll">
+        <table class="bb">
+            <thead><tr><th>Specimen</th><th>Patient</th><th>Laboratory</th><th>Tests</th><th>Sent</th><th>@(_showOpen ? "Due" : "Report")</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var s in _page.Items)
+                {
+                    <tr @key="s.Id">
+                        <td class="mono nowrap">@s.AccessionNumber</td>
+                        <td><a href="/patients/@s.PatientId">@s.PatientName</a><span class="sub mono">@s.Mrn</span></td>
+                        <td>@s.LaboratoryName<span class="sub">@Join(s.TrackingNumber, s.ReferenceNumber)</span></td>
+                        <td>@s.TestsRequested</td>
+                        <td class="nowrap">@s.SentUtc.FacilityText()<span class="sub">@s.SentBy</span></td>
+                        <td>
+                            @if (s.Status == SendOutStatus.Sent)
+                            {
+                                <span class="nowrap">@s.DueUtc.FacilityText()</span>
+                                @if (s.IsOverdue) { <span class="badge badge-red">Overdue</span> }
+                                <span class="sub">@(s.ArrivedUtc is DateTime a ? $"Reached the lab {a.FacilityText()}" : "Not confirmed at the lab")</span>
+                            }
+                            else if (s.Status == SendOutStatus.Resulted)
+                            {
+                                <span style="white-space:pre-wrap;">@s.ResultText</span><span class="sub">@s.ResultRecordedBy @s.ResultedUtc?.FacilityStamp()</span>
+                            }
+                            else { <span>Cancelled: @s.CancelReason</span> }
+                        </td>
+                        <td class="right nowrap">
+                            <button type="button" class="btn btn-ghost btn-sm" @onclick='() => Begin(s.Id, "files")'>Files</button>
+                            @if (CanEdit && s.Status == SendOutStatus.Sent)
+                            {
+                                @if (s.ArrivedUtc is null) { <button type="button" class="btn btn-secondary btn-sm" @onclick='() => Begin(s.Id, "arrived")'>Reached lab</button> }
+                                <button type="button" class="btn btn-primary btn-sm" @onclick='() => Begin(s.Id, "result")'>Record report</button>
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick='() => Begin(s.Id, "cancel")'>Cancel</button>
+                            }
+                        </td>
+                    </tr>
+                    @if (_actionId == s.Id)
+                    {
+                        <tr data-scroll-on-show><td colspan="7">
+                            @if (_action == "files") { <RecordFiles Kind="RecordKind.SendOut" RecordId="s.Id" /> }
+                            else if (_action == "arrived")
+                            {
+                                <div class="form-row">
+                                    <div class="field"><label>Reached the lab</label><input type="datetime-local" @bind="_arrived" /></div>
+                                    <div class="field"><label>Their reference number (optional)</label><input @bind="_reference" /></div>
+                                </div>
+                            }
+                            else if (_action == "result")
+                            {
+                                <div class="field"><label>What the report says</label><textarea rows="4" @bind="_text" @bind:event="oninput" maxlength="4000"></textarea></div>
+                                <div class="field" style="max-width:20rem;"><label>Their reference number (optional)</label><input @bind="_reference" /></div>
+                                <p class="muted">This keeps the report with the send-out. Add any antibody or special requirement to the chart yourself.</p>
+                            }
+                            else
+                            {
+                                <div class="field"><label>Why is it cancelled?</label><input @bind="_text" @bind:event="oninput" /></div>
+                            }
+                            @if (_action != "files") { <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || (_action != "arrived" && string.IsNullOrWhiteSpace(_text)))" @onclick="ApplyAsync">Save</button> }
+                            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _actionId = null">Close</button>
+                        </td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+        </div>
+        <Pager Skip="_skip" Take="PageSize" Total="_page.Total" OnPage="s => { _skip = s; return LoadAsync(); }" />
+    }
+</div>
+
+@code {
+    private const int PageSize = 50;
+    private PagedResult<SendOutDto>? _page;
+    private bool _showOpen = true, _adding, _busy;
+    private int _skip;
+    private string _accession = string.Empty, _lab = string.Empty, _tests = string.Empty, _text = string.Empty, _action = string.Empty;
+    private string? _tracking, _reference;
+    private DateTime _sent, _arrived;
+    private DateTime? _due;
+    private long? _actionId;
+    private Feedback? _fb;
+
+    private bool CanEdit => Session.Has(PermissionCodes.ResultEnter);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task ShowAsync(bool open)
+    {
+        (_showOpen, _skip, _actionId) = (open, 0, null);
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetSendOutsAsync(_showOpen, _skip, PageSize);
+        if (r.Succeeded) _page = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private static DateTime NowToMinute()
+    {
+        var n = UtcForm.Now();
+        return new DateTime(n.Year, n.Month, n.Day, n.Hour, n.Minute, 0);
+    }
+
+    private static DateTime Utc(DateTime value) => FacilityTime.ToUtc(value);
+
+    private static string Join(string? tracking, string? reference) => string.Join(" \u00b7 ",
+        new[] { tracking is null ? null : $"Tracking {tracking}", reference is null ? null : $"Ref {reference}" }.Where(v => v is not null));
+
+    // The lab name stays from the last one, because most send-outs go to the same place.
+    private void BeginAdd() => (_adding, _accession, _tests, _tracking, _sent, _due, _fb) = (true, string.Empty, string.Empty, null, NowToMinute(), null, null);
+
+    private void Begin(long id, string action) => (_actionId, _action, _text, _reference, _arrived, _fb) = (id, action, string.Empty, null, NowToMinute(), null);
+
+    private async Task AddAsync()
+    {
+        _busy = true;
+        var r = await Api.CreateSendOutAsync(new CreateSendOutRequest(_accession, _lab, _tests, Utc(_sent), Utc(_due!.Value), _tracking));
+        _busy = false;
+        _fb = r.ToFeedback("Send-out recorded.");
+        if (!r.Succeeded) return;
+        _adding = false;
+        await ShowAsync(true);
+    }
+
+    private async Task ApplyAsync()
+    {
+        _busy = true;
+        var id = _actionId!.Value;
+        var r = _action switch
+        {
+            "arrived" => await Api.SendOutArrivedAsync(id, new SendOutArrivedRequest(Utc(_arrived), _reference)),
+            "result" => await Api.SendOutResultAsync(id, new SendOutResultRequest(_text, _reference)),
+            _ => await Api.CancelSendOutAsync(id, _text)
+        };
+        _busy = false;
+        _fb = r.ToFeedback("Saved.");
+        if (!r.Succeeded) return;
+        _actionId = null;
+        await LoadAsync();
+    }
+}

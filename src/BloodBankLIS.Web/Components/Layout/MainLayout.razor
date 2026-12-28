@@ -6,16 +6,21 @@
 @inject BloodBankApiClient Api
 @inject DesktopHostLifetime DesktopHost
 @inject HelpCatalog Help
+@inject UserPreferences Preferences
+@inject IJSRuntime Js
 
 @if (Session.IsSignedIn)
 {
-    <div class="bb-shell">
+    <div class="bb-shell" inert="@Session.IsLocked">
         <aside class="bb-sidebar">
-            <div class="bb-brand"><span class="dot"></span> Greyhound Blood Bank LIS</div>
+            <div class="bb-brand"><span class="dot"></span> HemoCore</div>
             <NavMenu />
             <div class="bb-user">
                 <div class="name">@Session.DisplayName</div>
                 <div class="role">@Session.UserName &middot; @Session.Workstation</div>
+                <a class="btn btn-ghost btn-sm" style="padding-left:0;" href="/account/preferences">Preferences</a>
+                <a class="btn btn-ghost btn-sm" style="padding-left:0;" href="/account/mfa">Authenticator</a>
+                <a class="btn btn-ghost btn-sm" style="padding-left:0;" href="/account/security">Password and sessions</a>
                 @if (!Dev.Enabled)
                 {
                     <button class="btn btn-ghost btn-sm" style="padding-left:0;" @onclick="SignOut">Sign out</button>
@@ -27,6 +32,7 @@
             </div>
         </aside>
         <div class="bb-main">
+            <TrainingBanner />
             @if (Dev.Enabled)
             {
                 <div class="bb-devbanner">
@@ -34,23 +40,34 @@
                 </div>
             }
             <header class="bb-topbar">
+                <button type="button" class="btn btn-secondary btn-sm bb-menu-button" data-toggle-menu>Menu</button>
                 <AppBreadcrumb />
                 <div class="flex">
+                    <GlobalLookupBar />
+                    <AlertBadge />
+                    @if (!Dev.Enabled) { <button type="button" class="btn btn-secondary btn-sm" title="Cover this screen and keep unsaved work" @onclick="() => _lock!.LockAsync()">Lock</button> }
+                    <button type="button" class="btn btn-ghost btn-sm" data-open-shortcuts title="Keyboard shortcuts ( ? )">Shortcuts</button>
                     <a class="btn btn-secondary btn-sm" href="@HelpHref">Help for this page</a>
+                    <FacilityClockBadge />
                     <span class="badge badge-gray">@Session.Workstation</span>
                 </div>
             </header>
             <div class="bb-content">
+                <AnnouncementBanner />
                 @Body
             </div>
         </div>
     </div>
+    <TableExportHost />
+    <ShortcutHelp />
+    <UnsavedChangesGuard />
+    <ScreenLock @ref="_lock" />
 }
 else if (IsPublicHelp)
 {
     <div class="bb-help-public">
         <header class="bb-help-public-bar">
-            <a href="/help">Greyhound Blood Bank LIS Help</a>
+            <a href="/help">HemoCore Help</a>
             <a class="btn btn-primary btn-sm" href="/login">Sign in</a>
         </header>
         <div class="bb-content">
@@ -66,7 +83,24 @@ else if (IsPublicHelp)
 </div>
 
 @code {
+    private ScreenLock? _lock;
     private DateTime _lastProfileRefreshUtc;
+    private string? _appearanceFor;
+
+    /// <summary>Applies the saved theme and text size once for each user who signs in.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!Session.IsSignedIn || _appearanceFor == Session.UserName) return;
+        _appearanceFor = Session.UserName;
+        await Preferences.EnsureLoadedAsync();
+        try
+        {
+            await Preferences.ApplyAppearanceAsync(Js);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+        }
+    }
 
     private bool IsPublicHelp => IsHelpPath(Nav);
 
@@ -103,6 +137,7 @@ else if (IsPublicHelp)
         if (Session.IsSignedIn)
         {
             Session.Touch();
+
             if (!Dev.Enabled && DateTime.UtcNow - _lastProfileRefreshUtc > TimeSpan.FromSeconds(15))
             {
                 _lastProfileRefreshUtc = DateTime.UtcNow;

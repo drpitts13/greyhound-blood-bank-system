@@ -4,29 +4,65 @@
 @inject BloodBankApiClient Api
 @inject NavigationManager Nav
 @inject DesktopHostLifetime DesktopHost
+@inject SystemMode Mode
 
-<PageTitle>Sign in &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Sign in &middot; HemoCore</PageTitle>
 
+<TrainingBanner />
 <div class="bb-login">
     <div class="bb-login-card">
-        <h1><span class="dot" style="width:14px;height:14px;border-radius:50%;background:var(--bb-primary);display:inline-block;"></span> Greyhound Blood Bank LIS</h1>
+        <h1><span class="dot" style="width:14px;height:14px;border-radius:50%;background:var(--bb-primary);display:inline-block;"></span> HemoCore</h1>
         <p class="muted">Sign in with your operator identity. Authorization is enforced by the API.</p>
 
+        @* The page shows before it is connected. Anything typed or clicked until then would be lost, so the form waits. *@
         <div class="field">
             <label>Username</label>
-            <input @ref="_userInput" @bind="_userName" @bind:event="oninput" placeholder="e.g. tech1" autocomplete="username" @onkeydown="OnUserKey" />
+            <input @ref="_userInput" disabled="@(!RendererInfo.IsInteractive)" @bind="_userName" @bind:event="oninput" placeholder="e.g. tech1" autocomplete="username" @onkeydown="OnUserKey" />
         </div>
         <div class="field">
             <label>Password</label>
-            <input @ref="_passwordInput" type="password" @bind="_password" @bind:event="oninput" placeholder="Demo password is demo" autocomplete="current-password" @onkeydown="OnKey" />
+            <input @ref="_passwordInput" type="password" disabled="@(!RendererInfo.IsInteractive)" @bind="_password" @bind:event="oninput" placeholder="@(Mode.Current.DemoAccounts ? "Demo password is demo" : "")" autocomplete="current-password" @onkeydown="OnKey" />
         </div>
+        @if (_challenge is { Kind: "EnrollmentRequired" } setup)
+        {
+            <div class="alert alert-danger" style="margin-bottom:.75rem;">
+                Facility policy requires an authenticator app for your account before you can sign in.
+                In the app, add an account by scanning this code, then enter the code it shows.
+                @if (!string.IsNullOrEmpty(setup.ProvisioningUri))
+                {
+                    <div style="width:180px;margin:.5rem 0;">@((MarkupString)QrSvg.Render(setup.ProvisioningUri))</div>
+                }
+                <div>Can't scan? Enter this key instead:</div>
+                <div class="mono" style="font-size:1.05em;letter-spacing:.08em;margin:.4rem 0;">@Grouped(setup.SecretBase32 ?? "")</div>
+                <details><summary>Setup link</summary><div class="mono" style="word-break:break-all;">@setup.ProvisioningUri</div></details>
+            </div>
+        }
+        @if (_choosePassword)
+        {
+            <div class="alert alert-info" style="margin-bottom:.75rem;" role="status">@_passwordMessage</div>
+            <div class="field">
+                <label>New password</label>
+                <input @ref="_newPasswordInput" type="password" maxlength="128" @bind="_newPassword" @bind:event="oninput" autocomplete="new-password" @onkeydown="OnKey" />
+            </div>
+            <div class="field">
+                <label>New password again</label>
+                <input type="password" maxlength="128" @bind="_newPasswordAgain" @bind:event="oninput" autocomplete="new-password" @onkeydown="OnKey" />
+            </div>
+        }
+        @if (_challenge is not null)
+        {
+            <div class="field">
+                <label>Authenticator code</label>
+                <input @ref="_codeInput" inputmode="numeric" maxlength="6" @bind="_oneTimeCode" @bind:event="oninput" autocomplete="one-time-code" placeholder="6-digit code" @onkeydown="OnKey" />
+            </div>
+        }
         <div class="field">
             <label>Workstation</label>
             <input @bind="_workstation" @bind:event="oninput" placeholder="Workstation id" @onkeydown="OnKey" />
         </div>
 
-        <button class="btn btn-primary" style="width:100%;" disabled="@_busy" @onclick="SignInAsync">
-            @(_busy ? "Signing in..." : "Sign in")
+        <button class="btn btn-primary" style="width:100%;" disabled="@(_busy || !RendererInfo.IsInteractive)" @onclick="SignInAsync">
+            @(!RendererInfo.IsInteractive ? "Connecting..." : _busy ? "Signing in..." : "Sign in")
         </button>
 
         @if (!string.IsNullOrEmpty(_error))
@@ -34,15 +70,18 @@
             <div class="alert alert-danger" style="margin-top:1rem;">@_error</div>
         }
 
+        @if (Mode.Current.DemoAccounts)
+        {
         <div style="margin-top:1.25rem;">
             <div class="muted" style="font-size:.78rem;margin-bottom:.4rem;">Demo accounts (password: demo)</div>
             <div class="flex gap" style="flex-wrap:wrap;">
                 @foreach (var demo in _demoUsers)
                 {
-                    <button class="btn btn-secondary btn-sm" @onclick="() => Quick(demo)">@demo</button>
+                    <button class="btn btn-secondary btn-sm" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => Quick(demo)">@demo</button>
                 }
             </div>
         </div>
+        }
         <p style="margin-top:1rem;text-align:center;"><a href="/help/clinical/signing-in">Help with signing in</a></p>
         @if (DesktopHost.ShutdownOnExit)
         {
@@ -60,9 +99,26 @@
 
     protected override void OnInitialized() => _workstation = Session.Workstation;
     private string? _error;
+    private LoginChallengeVm? _challenge;
+    private string _oneTimeCode = string.Empty;
+
+    /// <summary>The password was temporary. Stays on while a code is asked for, because every try sends the new password.</summary>
+    private bool _choosePassword;
+    private string _passwordMessage = string.Empty;
+    private string _newPassword = string.Empty;
+    private string _newPasswordAgain = string.Empty;
+    private ElementReference _newPasswordInput;
+    private bool _focusNewPassword;
+    private ElementReference _codeInput;
     private bool _busy;
 
     private static readonly string[] _demoUsers = { "admin", "supervisor", "tech1", "viewer" };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r = await Api.GetEnvironmentAsync();
+        if (r is { Succeeded: true, Value: { } mode }) Mode.Current = mode;
+    }
 
     private async Task Quick(string user)
     {
@@ -74,8 +130,32 @@
     private ElementReference _userInput;
     private ElementReference _passwordInput;
 
+    private bool _focusCode;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_focusCode && _codeInput.Context is not null)
+        {
+            _focusCode = false;
+            try
+            {
+                await _codeInput.FocusAsync();
+            }
+            catch (JSException)
+            {
+            }
+
+            return;
+        }
+
+        if (_focusNewPassword && _newPasswordInput.Context is not null)
+        {
+            _focusNewPassword = false;
+            try { await _newPasswordInput.FocusAsync(); }
+            catch (JSException) { }
+            return;
+        }
+
         if (!firstRender) return;
         try
         {
@@ -123,15 +203,47 @@
             return;
         }
 
+        if (_choosePassword && _newPassword != _newPasswordAgain)
+        {
+            _error = "The two new passwords are not the same.";
+            return;
+        }
+
         _busy = true;
-        var login = await Api.LoginAsync(new LoginRequestVm(_userName.Trim(), _password, _workstation));
+        var login = await Api.LoginAsync(new LoginRequestVm(
+            _userName.Trim(), _password, _workstation, _challenge is not null ? _oneTimeCode.Trim() : null, _choosePassword ? _newPassword : null));
         _busy = false;
 
         if (!login.Succeeded || login.Value is null)
         {
+            _oneTimeCode = string.Empty;
             _error = login.StatusCode is 401 or 404
-                ? "Sign-in failed. Check the username and password."
+                ? _challenge is not null
+                    ? "Sign-in failed. Check the password and the current code."
+                    : "Sign-in failed. Check the username and password."
                 : login.FailureSummary();
+            return;
+        }
+
+        if (login.Value.Challenge is { Kind: "PasswordChange" } change)
+        {
+            _choosePassword = true;
+            _passwordMessage = change.Message ?? "Choose a new password.";
+            _newPassword = _newPasswordAgain = string.Empty;
+            _focusNewPassword = true;
+            return;
+        }
+
+        if (login.Value.Challenge is { } challenge || string.IsNullOrEmpty(login.Value.SessionToken))
+        {
+            // Password accepted, no session yet: ask for the code (and show the key to set up).
+            _challenge = login.Value.Challenge ?? new LoginChallengeVm("Challenge");
+            _oneTimeCode = string.Empty;
+            _error = _challenge.Kind == "EnrollmentRequired"
+                ? null
+                : "Enter the 6-digit code from your authenticator app.";
+            // The code field appears with this render; it takes the focus once it is on the page (Cycle 628).
+            _focusCode = true;
             return;
         }
 
@@ -146,4 +258,7 @@
     }
 
     private void ExitApplication() => DesktopHost.RequestImmediateStop();
+
+    private static string Grouped(string key) =>
+        string.Join(' ', Enumerable.Range(0, (key.Length + 3) / 4).Select(i => key.Substring(i * 4, Math.Min(4, key.Length - i * 4))));
 }

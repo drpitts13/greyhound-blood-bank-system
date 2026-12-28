@@ -1,0 +1,306 @@
+@page "/downtime/forms"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Enter downtime forms &middot; HemoCore</PageTitle>
+<div class="flex-between" style="margin-bottom:1rem;"><h1>Enter downtime forms</h1><a class="btn btn-secondary" href="/downtime">Downtime</a></div>
+<p class="muted">Enter each paper form once the system is back. Every form gets the same checks as live work, judged at the time written on it.</p>
+<Outcome Value="_fb" />
+
+@if (!CanEnter && !Session.Has(PermissionCodes.AuditRead)) { <div class="muted">You do not have permission to enter downtime forms.</div> }
+else
+{
+    <div class="bb-card">
+        <div class="bb-card-title"><h3>Outages</h3>@if (Session.Has(PermissionCodes.IssueCreate) && !_editingOutage) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => EditOutage(null)">New outage</button> }</div>
+        @if (_editingOutage)
+        {
+            <div data-scroll-on-show>
+                <div class="form-row">
+                    <div class="field" style="flex:2;"><label>What was down</label><input maxlength="200" @bind="_what" @bind:event="oninput" /></div>
+                    <div class="field"><label>Started</label><input type="datetime-local" @bind="_started" /></div>
+                    <div class="field"><label>Ended</label><input type="datetime-local" @bind="_ended" /></div>
+                    <div class="field"><label>Paper forms used</label><input type="number" min="0" @bind="_forms" /></div>
+                </div>
+                <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_what))" @onclick="SaveOutageAsync">Save outage</button>
+                <button type="button" class="btn btn-secondary" @onclick="() => _editingOutage = false">Cancel</button>
+            </div>
+        }
+        @if (_outages.Count == 0) { <p class="muted">None yet. Add the outage first, then its forms.</p> }
+        else
+        {
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb">
+                <thead><tr><th>Outage</th><th>From</th><th>To</th><th class="right">Forms entered</th><th class="right">Not filed</th><th class="right">Not checked</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var o in _outages)
+                    {
+                        <tr @key="o.Id" class="@(o.Id == _outage?.Id ? "selected" : "")">
+                            <td>@o.Description @if (o.ClosedUtc is not null) { <span class="badge badge-gray">Closed</span> }<span class="sub">@o.OpenedBy</span></td>
+                            <td class="nowrap">@o.StartedUtc.FacilityText()</td>
+                            <td class="nowrap">@(o.EndedUtc.FacilityText() ?? "Not ended")</td>
+                            <td class="right">@o.FormsEntered of @(o.FormsUsed?.ToString() ?? "?")</td>
+                            <td class="right">@o.Waiting</td>
+                            <td class="right">@o.Unchecked</td>
+                            <td class="right"><button type="button" class="btn btn-secondary btn-sm" @onclick="() => OpenAsync(o.Id)">Open</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div></div>
+        }
+    </div>
+
+    @if (_outage is { } outage)
+    {
+        <div class="bb-card" data-scroll-on-show>
+            <div class="bb-card-title"><h3>@outage.Description</h3>
+                @if (outage.ClosedUtc is null && Session.Has(PermissionCodes.IssueCreate)) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => EditOutage(outage)">Change times or form count</button> }
+            </div>
+            @if (outage.ClosedUtc is not null) { <p>Closed @outage.ClosedUtc.FacilityText() by @outage.ClosedBy. @outage.CloseComment</p> }
+            else if (outage.OpenPoints.Count > 0)
+            {
+                <strong>Before it can close</strong>
+                <ul>@foreach (var point in outage.OpenPoints) { <li>@point</li> }</ul>
+            }
+            @if (outage.ClosedUtc is null && Session.Has(PermissionCodes.IssueCreate))
+            {
+                @if (outage.OpenPoints.Count == 0) { <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="() => CloseAsync(null)">Close outage</button> }
+                else if (outage is { OpenPoints.Count: 1, FormsUsed: { } used } && used != outage.FormsEntered)
+                {
+                    <AskReason Label="Why does the number of forms differ?" Confirm="Close outage" Danger="false" Busy="_busy" OnConfirm="CloseAsync" OnCancel="() => _outage = null" />
+                }
+            }
+        </div>
+
+        @if (outage.ClosedUtc is null && CanEnter)
+        {
+            <div class="bb-card" data-scroll-on-show @key="_formKey">
+                <div class="bb-card-title"><h3>@(_editId is null ? "Enter a form" : $"Correct form {_f.Form}")</h3></div>
+                <div class="form-row">
+                    <div class="field"><label>Form number</label><input maxlength="50" @bind="_f.Form" @bind:event="oninput" /></div>
+                    <div class="field"><label>What was done</label>
+                        <select @bind="_f.Kind"><option value="@DowntimeEntryKind.Issue">Unit issued</option><option value="@DowntimeEntryKind.Transfusion">Unit transfused</option><option value="@DowntimeEntryKind.Return">Unit returned</option></select>
+                    </div>
+                    <div class="field"><label>@(_f.Kind == DowntimeEntryKind.Transfusion ? "Transfusion started" : "Time on the form")</label><input type="datetime-local" @bind="_f.When" /></div>
+                    <div class="field"><label>Unit number</label><input class="mono" @bind="_f.Unit" @bind:event="oninput" /></div>
+                    <div class="field"><label>Done by</label><input maxlength="100" @bind="_f.By" @bind:event="oninput" /></div>
+                </div>
+                @if (_f.Kind != DowntimeEntryKind.Return)
+                {
+                    <div class="form-row">
+                        <div class="field"><label>MRN on the form</label><input class="mono" @bind="_f.Mrn" @bind:event="oninput" /></div>
+                        <div class="field"><label>Date of birth on the form</label><input class="mono" placeholder="yyyy-MM-dd" @bind="_f.Dob" @bind:event="oninput" /></div>
+                        <div class="field"><label>Second person</label><select @bind="_f.Second"><option value="">None written</option>@foreach (var u in _users) { <option value="@u.UserName">@u.Label</option> }</select></div>
+                        <div class="field"><label>Location</label><input maxlength="100" @bind="_f.Place" /></div>
+                    </div>
+                }
+                @if (_f.Kind == DowntimeEntryKind.Issue)
+                {
+                    <div class="form-row">
+                        <div class="field"><label>Type of issue</label>
+                            <select @bind="_f.Issue"><option value="@IssueType.Standard">Standard</option><option value="@IssueType.EmergencyRelease">Emergency release</option><option value="@IssueType.MassiveTransfusion">Massive transfusion</option></select>
+                        </div>
+                        <div class="field"><label>Reason for any exception</label><input maxlength="500" @bind="_f.Why" /></div>
+                        <AuthorizerField @bind-Value="_f.Authorized" />
+                    </div>
+                }
+                @if (_f.Kind == DowntimeEntryKind.Return)
+                {
+                    <div class="field"><label>Why it came back</label><input maxlength="300" @bind="_f.Reason" @bind:event="oninput" /></div>
+                    <label class="flex" style="gap:.35rem;"><input type="checkbox" @bind="_f.Temperature" /> The form says the temperature was acceptable</label>
+                    <label class="flex" style="gap:.35rem;"><input type="checkbox" @bind="_f.Seal" /> The form says the seal was intact</label>
+                }
+                @if (_f.Kind == DowntimeEntryKind.Transfusion)
+                {
+                    <div class="form-row">
+                        <div class="field"><label>Stopped</label><input type="datetime-local" @bind="_f.Stop" /></div>
+                        <div class="field"><label>Outcome</label><select @bind="_f.Outcome"><option value="@TransfusionDisposition.Completed">Completed</option><option value="@TransfusionDisposition.Stopped">Stopped early</option><option value="@TransfusionDisposition.Wasted">Wasted</option></select></div>
+                        <div class="field"><label>Volume given (mL)</label><input type="number" min="0" @bind="_f.Volume" /></div>
+                    </div>
+                    <label class="flex" style="gap:.35rem;"><input type="checkbox" @bind="_f.Reaction" /> A reaction was suspected</label>
+                }
+                else
+                {
+                    <label class="flex" style="gap:.35rem;"><input type="checkbox" @bind="_f.Appearance" /> The form says the unit looked acceptable</label>
+                }
+                @if (_f.Kind != DowntimeEntryKind.Return)
+                {
+                    <UnitScanVerificationPanel Scan="_f.Scan" Title="Unit label" Help="Scan the label stickers on the form. An ISBT 128 unit cannot be filed without them." />
+                }
+                <div class="field"><label>Comment (optional)</label><input maxlength="500" @bind="_f.Comment" /></div>
+                <button type="button" class="btn btn-primary" disabled="@(_busy || !_f.IsReady)" @onclick="SaveAsync">Save and file</button>
+                @if (_editId is not null) { <button type="button" class="btn btn-secondary" @onclick="NewForm">Cancel</button> }
+            </div>
+        }
+
+        <div class="bb-card">
+            <div class="bb-card-title"><h3>Forms entered</h3></div>
+            @if (_entries.Count == 0) { <p class="muted">None yet.</p> }
+            else
+            {
+                <div style="overflow-x:auto;"><div class="table-scroll">
+                <table class="bb">
+                    <thead><tr><th>Form</th><th>Done</th><th>Time</th><th>Unit</th><th>Patient</th><th>State</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var e in _entries)
+                        {
+                            <tr @key="e.Id">
+                                <td class="mono">@e.Paper.FormNumber</td>
+                                <td>@KindName(e.Paper.Kind)<span class="sub">@e.Paper.PerformedBy</span></td>
+                                <td class="nowrap">@e.Paper.OccurredUtc.FacilityText()</td>
+                                <td class="mono">@e.Paper.UnitNumber</td>
+                                <td class="mono">@e.Paper.Mrn</td>
+                                <td>
+                                    @if (e.Status == DowntimeEntryStatus.Waiting) { <span class="badge badge-amber">Not filed</span><span class="sub text-error">@e.Problem</span> }
+                                    else if (e.Status == DowntimeEntryStatus.SetAside) { <span class="badge badge-gray">Set aside</span><span class="sub">@e.SetAsideReason</span> }
+                                    else if (e.CheckedUtc is null) { <span class="badge badge-blue">Filed</span><span class="sub">Entered by @e.EnteredBy. Not checked.</span> }
+                                    else { <span class="badge badge-green">Checked</span><span class="sub">@e.CheckedBy, @e.CheckedUtc.FacilityText()</span> }
+                                </td>
+                                <td class="right nowrap">
+                                    @if (outage.ClosedUtc is null && e.Status == DowntimeEntryStatus.Waiting && CanEnter)
+                                    {
+                                        <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => ActAsync(Api.FileDowntimeEntryAsync(e.Id))">Try again</button>
+                                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Correct(e)">Correct</button>
+                                        @if (Session.Has(PermissionCodes.IssueCreate)) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _aside = e.Id">Set aside</button> }
+                                    }
+                                    @if (outage.ClosedUtc is null && e is { Status: DowntimeEntryStatus.Filed, CheckedUtc: null })
+                                    {
+                                        <button type="button" class="btn btn-secondary btn-sm" disabled="@(_busy || string.Equals(e.EnteredBy, Session.UserName, StringComparison.OrdinalIgnoreCase))" title="Someone other than the person who entered it" @onclick="() => ActAsync(Api.CheckDowntimeEntryAsync(e.Id))">Matches the paper</button>
+                                    }
+                                </td>
+                            </tr>
+                            @if (_aside == e.Id) { <tr><td colspan="7"><AskReason Label="Why will this form not be filed?" Confirm="Set aside" Busy="_busy" OnConfirm="t => ActAsync(Api.SetAsideDowntimeEntryAsync(e.Id, t))" OnCancel="() => _aside = null" /></td></tr> }
+                        }
+                    </tbody>
+                </table>
+                </div></div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private sealed class PaperForm
+    {
+        public string Form = "", Unit = "", By = "", Mrn = "", Dob = "", Second = "", Reason = "";
+        public string? Place, Why, Authorized, Comment;
+        public DowntimeEntryKind Kind;
+        public IssueType Issue;
+        public TransfusionDisposition Outcome;
+        public DateTime? When, Stop;
+        public decimal? Volume;
+        public bool Temperature, Seal, Appearance, Reaction;
+        public UnitScanModel Scan = new();
+
+        public bool IsReady => When is not null && new[] { Form, Unit, By }.All(t => !string.IsNullOrWhiteSpace(t))
+            && (Kind == DowntimeEntryKind.Return ? !string.IsNullOrWhiteSpace(Reason) : !string.IsNullOrWhiteSpace(Mrn) && !string.IsNullOrWhiteSpace(Dob));
+    }
+
+    private List<OutageDto> _outages = new();
+    private List<DowntimeEntryDto> _entries = new();
+    private List<DirectoryUserDto> _users = new();
+    private OutageDto? _outage;
+    private PaperForm _f = new();
+    private long? _editId, _aside, _outageId;
+    private int _formKey;
+    private bool _editingOutage, _busy;
+    private string _what = "";
+    private DateTime _started;
+    private DateTime? _ended;
+    private int? _forms;
+    private Feedback? _fb;
+
+    private bool CanEnter => Session.HasAny(PermissionCodes.IssueCreate, PermissionCodes.IssueReturn, PermissionCodes.TransfusionDocument);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!CanEnter && !Session.Has(PermissionCodes.AuditRead)) return;
+        _users = (await Api.GetDirectoryUsersAsync()).Value ?? new();
+        await LoadAsync();
+        if (_outages.FirstOrDefault(o => o.ClosedUtc is null) is { } open) await OpenAsync(open.Id);
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetOutagesAsync();
+        if (!r.Succeeded) { _fb = r.ToFeedback(); return; }
+        _outages = r.Value!;
+        if (_outage is { } o) (_outage, _entries) = (_outages.FirstOrDefault(x => x.Id == o.Id), (await Api.GetDowntimeEntriesAsync(o.Id)).Value ?? new());
+    }
+
+    private async Task OpenAsync(long id)
+    {
+        _outage = _outages.First(o => o.Id == id);
+        _entries = (await Api.GetDowntimeEntriesAsync(id)).Value ?? new();
+        NewForm();
+    }
+
+    private void EditOutage(OutageDto? o)
+    {
+        (_editingOutage, _outageId, _what, _ended, _forms) = (true, o?.Id, o?.Description ?? "", FacilityTime.ToLocal(o?.EndedUtc), o?.FormsUsed);
+        _started = o is null ? FacilityTime.NowMinute(DateTime.UtcNow) : FacilityTime.ToLocal(o.StartedUtc);
+    }
+
+    private async Task SaveOutageAsync()
+    {
+        _busy = true;
+        var r = await Api.SaveOutageAsync(_outageId, new OpenOutageRequest(_what, FacilityTime.ToUtc(_started), FacilityTime.ToUtc(_ended), _forms));
+        _busy = false;
+        _fb = r.ToFeedback("Outage saved.");
+        if (!r.Succeeded) return;
+        _editingOutage = false;
+        await LoadAsync();
+        await OpenAsync(r.Value!.Id);
+    }
+
+    private async Task CloseAsync(string? comment)
+    {
+        _busy = true;
+        var r = await Api.CloseOutageAsync(_outage!.Id, comment);
+        _busy = false;
+        _fb = r.ToFeedback("Outage closed.");
+        if (r.Succeeded) await LoadAsync();
+    }
+
+    // Forms are entered in a stack: the time and form number carry over, everything about the unit does not.
+    private void NewForm()
+    {
+        (_editId, _aside) = (null, null);
+        _f = new PaperForm { Form = _f.Form, Kind = _f.Kind, When = _outage is { } o ? FacilityTime.ToLocal(o.StartedUtc) : null };
+        _formKey++;
+    }
+
+    private void Correct(DowntimeEntryDto e)
+    {
+        var p = e.Paper;
+        _editId = e.Id;
+        _f = new PaperForm
+        {
+            Form = p.FormNumber, Unit = p.UnitNumber, By = p.PerformedBy, Mrn = p.Mrn ?? "", Dob = p.DateOfBirth ?? "", Second = p.SecondVerifier ?? "", Reason = p.ReturnReason ?? "", Place = p.Location, Why = p.OverrideReason, Authorized = p.AuthorizedBy,
+            Comment = p.Comment, Kind = p.Kind, Issue = p.IssueType, Outcome = p.Disposition, When = FacilityTime.ToLocal(p.OccurredUtc), Stop = FacilityTime.ToLocal(p.StopUtc), Volume = p.VolumeTransfused,
+            Temperature = p.TemperatureAcceptable, Seal = p.SealAcceptable, Appearance = p.AppearanceAcceptable, Reaction = p.ReactionSuspected
+        };
+        if (p.Scan is { } s) _f.Scan = new UnitScanModel { Din = s.Din, ProductCodeData = s.ProductCodeData, ExtendedDivisionCode = s.ExtendedDivisionCode ?? "", AboRhdCode = s.AboRhdCode, ExpirationEncoded = s.ExpirationEncoded };
+        _formKey++;
+    }
+
+    private async Task SaveAsync()
+    {
+        var f = _f;
+        await ActAsync(Api.SaveDowntimeEntryAsync(_outage!.Id, _editId, new SaveDowntimeEntryRequest(f.Form, f.Kind, FacilityTime.ToUtc(f.When!.Value), f.Unit, f.By, f.Scan.ToRequest(), f.Mrn, f.Dob, f.Second, f.Place, f.Comment,
+            f.Issue, f.Why, f.Authorized, f.Reason, f.Temperature, f.Seal, f.Appearance, f.Outcome, FacilityTime.ToUtc(f.Stop), f.Volume, f.Reaction)));
+    }
+
+    private async Task ActAsync(Task<ApiResult<DowntimeFiledVm>> call)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = !r.Succeeded ? r.ToFeedback() : r.Value!.Problem is { } problem ? Feedback.Fail($"Saved, but not filed: {problem}") : Feedback.Succeed(r.Value.Status == DowntimeEntryStatus.SetAside ? "Set aside." : "Done.");
+        if (!r.Succeeded) return;
+        NewForm();
+        await LoadAsync();
+    }
+
+    private static string KindName(DowntimeEntryKind kind) => kind switch { DowntimeEntryKind.Issue => "Issued", DowntimeEntryKind.Return => "Returned", _ => "Transfused" };
+}

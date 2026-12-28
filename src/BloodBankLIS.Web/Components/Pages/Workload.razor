@@ -1,0 +1,79 @@
+@page "/workload"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Workload &middot; HemoCore</PageTitle>
+
+<h1>Workload</h1>
+<p class="muted">How much work was done at each hour, on each shift, and for each test. No person is named.</p>
+<Outcome Value="_fb" />
+<div class="bb-card">
+    <div class="form-row">
+        <div class="field"><label>From</label><input type="date" @bind="_from" /></div>
+        <div class="field"><label>Through</label><input type="date" @bind="_through" /></div>
+        <div class="field"><label>&nbsp;</label><button type="button" class="btn btn-primary" disabled="@_busy" @onclick="LoadAsync">Show</button></div>
+    </div>
+</div>
+@if (_data is { } d)
+{
+    <div class="bb-card">
+        <h2>By hour of the day</h2>
+        <p class="muted">Totals over @d.Days @(d.Days == 1 ? "day" : "days"). A darker cell is a busier hour for that kind of work.</p>
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb" data-no-sort>
+            <thead><tr><th>Work</th>@for (var h = 0; h < 24; h++) { <th class="right">@h.ToString("00")</th> }<th class="right">Total</th></tr></thead>
+            <tbody>
+                @foreach (var r in d.Work)
+                {
+                    <tr><td class="nowrap">@r.Work</td>@foreach (var n in r.ByHour) { <td class="right" style="@Shade(n, r.ByHour.Max())">@(n == 0 ? "" : n)</td> }<td class="right"><strong>@r.Total</strong></td></tr>
+                }
+            </tbody>
+        </table>
+        </div></div>
+    </div>
+    <div class="bb-card">
+        <h2>By shift and weekday</h2>
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb">
+            <thead><tr><th>Work</th>@foreach (var s in d.Shifts) { <th class="right">@s</th> }@foreach (var w in Enum.GetValues<DayOfWeek>()) { <th class="right">@w.ToString()[..3]</th> }<th class="right">A day</th></tr></thead>
+            <tbody>@foreach (var r in d.Work) { <tr><td class="nowrap">@r.Work</td>@foreach (var n in r.ByShift) { <td class="right">@n</td> }@foreach (var n in r.ByWeekday) { <td class="right">@n</td> }<td class="right">@(((decimal)r.Total / d.Days).ToString("0.0"))</td></tr> }</tbody>
+        </table>
+        </div></div>
+        <p class="muted">Shift hours are set under Facility Policies.</p>
+    </div>
+    <div class="bb-card">
+        <h2>By test</h2>
+        @if (d.Tests.Count == 0) { <p class="muted">No results were entered in these days.</p> }
+        else
+        {
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb">
+                <thead><tr><th>Test</th>@foreach (var s in d.Shifts) { <th class="right">@s</th> }<th class="right">Total</th><th class="right">A day</th></tr></thead>
+                <tbody>@foreach (var r in d.Tests) { <tr><td>@r.Work</td>@foreach (var n in r.ByShift) { <td class="right">@n</td> }<td class="right">@r.Total</td><td class="right">@(((decimal)r.Total / d.Days).ToString("0.0"))</td></tr> }</tbody>
+            </table>
+            </div></div>
+        }
+        <p class="muted">Each entered result counts once, and a correction counts again.</p>
+    </div>
+}
+
+@code {
+    private Feedback? _fb;
+    private bool _busy;
+    private WorkloadDto? _data;
+    private DateOnly _from = FacilityTime.Day(DateTime.UtcNow).AddDays(-27), _through = FacilityTime.Day(DateTime.UtcNow);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    // One hue from the page's accent, light enough at its strongest that the number stays readable.
+    private static string Shade(int n, int most) => n == 0 ? "" : $"background:color-mix(in srgb, var(--bb-accent) {8 + 32 * n / most}%, transparent);";
+
+    private async Task LoadAsync()
+    {
+        _busy = true;
+        var r = await Api.GetWorkloadAsync(_from, _through);
+        _busy = false;
+        _fb = r.Succeeded ? null : r.ToFeedback();
+        if (r.Succeeded) _data = r.Value;
+    }
+}

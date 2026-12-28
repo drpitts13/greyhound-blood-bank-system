@@ -14,6 +14,14 @@ public sealed class AuthSessionMiddleware
     public const string UserHeader = "X-User";
     public const string WorkstationHeader = "X-Workstation";
 
+    /// <summary>
+    /// Sent by screens that refresh themselves. Such a request does not count as activity,
+    /// so an unattended screen still reaches the idle sign-out. It can only shorten a session.
+    /// </summary>
+    public const string BackgroundHeader = "X-Background-Refresh";
+
+    private static readonly string[] OpenWhileLocked = ["/api/auth/unlock", "/api/auth/logout", "/api/auth/login", "/api/environment", "/api/facility/clock"];
+
     private readonly RequestDelegate _next;
 
     public AuthSessionMiddleware(RequestDelegate next) => _next = next;
@@ -39,7 +47,17 @@ public sealed class AuthSessionMiddleware
         {
             context.Items[AuthHttpContext.SessionIdKey] = session.SessionId;
             context.Items[AuthHttpContext.BearerTokenKey] = token;
-            await sessions.TouchAsync(session.SessionId, context.RequestAborted);
+            if (session.IsLocked && !OpenWhileLocked.Contains(context.Request.Path.Value?.TrimEnd('/') ?? "", StringComparer.OrdinalIgnoreCase))
+            {
+                context.Response.StatusCode = StatusCodes.Status423Locked;
+                await context.Response.WriteAsJsonAsync(new { error = "This screen is locked. Enter your password to go on." }, context.RequestAborted);
+                return;
+            }
+
+            if (!session.IsLocked && !context.Request.Headers.ContainsKey(BackgroundHeader))
+            {
+                await sessions.TouchAsync(session.SessionId, context.RequestAborted);
+            }
         }
 
         await _next(context);

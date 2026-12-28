@@ -1,0 +1,95 @@
+@inject BloodBankApiClient Api
+
+<div class="bb-card">
+    <h3>Recall from a supplier's list</h3>
+    <p class="muted">Paste donation numbers, one on each line, or choose a text or CSV file. Only the first column is read. Check the list before you recall.</p>
+    <Outcome Value="_fb" />
+    <div class="field"><label>Donation numbers</label><textarea class="mono" rows="6" value="@_text" @oninput="e => Change(e.Value?.ToString())"></textarea></div>
+    <div class="form-row">
+        <div class="field"><label>Or choose a file</label><InputFile OnChange="ReadAsync" accept=".txt,.csv" /></div>
+        <div class="field" style="flex:2;"><label>Recall reason</label><input @bind="_reason" @bind:event="oninput" placeholder="Required to recall" /></div>
+    </div>
+    <div class="flex gap" style="flex-wrap:wrap;align-items:center;">
+        <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_text))" @onclick="() => RunAsync(false)">Check the list</button>
+        @if (_confirm)
+        {
+            <span class="text-error">Recall every component of @Donations(Matched)?</span>
+            <button type="button" class="btn btn-danger" disabled="@_busy" @onclick="() => RunAsync(true)">Yes, recall</button>
+            <button type="button" class="btn btn-ghost" @onclick="() => _confirm = false">Cancel</button>
+        }
+        else if (_result is not null && !_done && Matched > 0)
+        {
+            <button type="button" class="btn btn-danger" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason) || _result.Unreadable.Count > 0)" @onclick="() => _confirm = true">Recall @Donations(Matched)</button>
+        }
+    </div>
+</div>
+@if (_result is not null)
+{
+    <div class="bb-card" data-scroll-on-show>
+        @if (_result.Unreadable.Count > 0) { <div class="alert alert-warning"><strong>These lines are not donation numbers.</strong> Fix or remove them before you recall: @string.Join(", ", _result.Unreadable)</div> }
+        <p>@Matched of @_result.Rows.Count donation numbers are on file here.</p>
+        <div class="table-scroll">
+        <table class="bb">
+            <thead><tr><th>Donation number</th><th>Components here</th><th>Patients</th><th>Result</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var r in _result.Rows.OrderByDescending(r => r.Found))
+                {
+                    <tr @key="r.Din">
+                        <td class="mono">@r.Din</td><td>@(r.Found ? string.Join(", ", r.Units) : "None")</td><td>@r.Recipients</td>
+                        <td>@if (r.Problem is not null) { <span class="text-error">@r.Problem</span> } else if (r.Recalled) { <span class="badge badge-green">Recalled</span> } else { @(r.Found ? "On file" : "Not on file") }</td>
+                        <td class="right">@if (r.Found) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => OnOpen.InvokeAsync(r.Din)">Open</button> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public EventCallback<string> OnOpen { get; set; }
+    [Parameter] public EventCallback OnRecalled { get; set; }
+
+    private string _text = string.Empty, _reason = string.Empty;
+    private bool _busy, _confirm, _done;
+    private DonationListResult? _result;
+    private Feedback? _fb;
+
+    private static string Donations(int count) => count == 1 ? "1 donation" : $"{count} donations";
+
+    private int Matched => _result?.Rows.Count(r => r.Found) ?? 0;
+
+    // A changed list must be checked again before it can be recalled.
+    private void Change(string? text) => (_text, _result, _confirm, _done, _fb) = (text ?? string.Empty, null, false, false, null);
+
+    private async Task ReadAsync(InputFileChangeEventArgs e)
+    {
+        if (e.File.Size > 200_000)
+        {
+            _fb = Feedback.Fail("The file is too large for a list of donation numbers.");
+            return;
+        }
+
+        using var reader = new StreamReader(e.File.OpenReadStream(200_000));
+        Change(await reader.ReadToEndAsync());
+    }
+
+    private async Task RunAsync(bool recall)
+    {
+        (_busy, _confirm) = (true, false);
+        var request = new DonationListRequest(_text, _reason);
+        var r = recall ? await Api.RecallDonationListAsync(request) : await Api.CheckDonationListAsync(request);
+        _busy = false;
+        if (!r.Succeeded)
+        {
+            _fb = r.ToFeedback();
+            return;
+        }
+
+        (_result, _done, _fb) = (r.Value, recall, null);
+        if (!recall) return;
+        var failed = _result!.Rows.Count(x => x.Problem is not null);
+        _fb = failed == 0 ? Feedback.Succeed($"{Donations(_result.Rows.Count(x => x.Recalled))} recalled.") : Feedback.Fail($"{Donations(failed)} could not be recalled. See the list.");
+        await OnRecalled.InvokeAsync();
+    }
+}

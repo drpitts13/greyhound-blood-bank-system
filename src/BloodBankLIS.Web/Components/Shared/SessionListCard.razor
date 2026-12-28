@@ -1,0 +1,66 @@
+@inject BloodBankApiClient Api
+
+<div class="bb-card" style="margin-top:1rem;">
+    <div class="flex-between">
+        <h2>@(Everyone ? "Signed in now" : "Where you are signed in")</h2>
+        <button class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="LoadAsync">Refresh</button>
+    </div>
+    <Outcome Value="_fb" />
+    @if (_rows is { Count: 0 })
+    {
+        <div class="empty">No open sessions.</div>
+    }
+    else if (_rows is not null)
+    {
+        <div style="overflow-x:auto;">
+            <div class="table-scroll">
+            <table class="bb">
+                <thead><tr>@if (Everyone) { <th>User</th> }<th>Workstation</th><th>Signed in</th><th>Last used</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var s in _rows)
+                    {
+                        <tr>
+                            @if (Everyone) { <td><span class="mono">@s.UserName</span><br /><small class="muted">@s.DisplayName</small></td> }
+                            <td>@(s.Workstation ?? "Not given")</td>
+                            <td class="mono">@s.IssuedUtc.FacilityText()</td>
+                            <td class="mono">@s.LastActivityUtc.FacilityText()</td>
+                            <td class="right nowrap">
+                                @if (s.Current) { <span class="badge badge-green">This session</span> }
+                                else { <button class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => EndAsync(s)">Sign out</button> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>Everyone's sessions, for an administrator, instead of your own.</summary>
+    [Parameter] public bool Everyone { get; set; }
+
+    private List<SessionDto>? _rows;
+    private Feedback? _fb;
+    private bool _busy;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    public async Task LoadAsync()
+    {
+        var r = await Api.GetSessionsAsync(Everyone);
+        if (r.Succeeded) _rows = r.Value;
+        else _fb = r.ToFeedback();
+        StateHasChanged();
+    }
+
+    private async Task EndAsync(SessionDto s)
+    {
+        _busy = true;
+        var r = await Api.EndSessionAsync(s.Id, Everyone);
+        _busy = false;
+        _fb = r.ToFeedback($"Signed out {(Everyone ? s.UserName : "that session")} at {s.Workstation ?? "an unnamed workstation"}.");
+        await LoadAsync();
+    }
+}

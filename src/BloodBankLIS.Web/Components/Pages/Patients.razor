@@ -3,33 +3,63 @@
 @inject UserSession Session
 @inject NavigationManager Nav
 
-<PageTitle>Patients &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Patients &middot; HemoCore</PageTitle>
 
 <div class="flex-between" style="margin-bottom:1rem;">
     <h1>Patients</h1>
+    <div class="flex gap">
+    @if (Session.Has(PermissionCodes.PatientMerge))
+    {
+        <a class="btn btn-secondary" href="/patients/duplicates">Possible duplicates</a>
+    }
+    @if (Session.Has(PermissionCodes.ImmunoOverride))
+    {
+        <a class="btn btn-secondary" href="/patients/history-import">Import history</a>
+    }
     @if (Session.Has(PermissionCodes.PatientWrite))
     {
-        <button class="btn btn-primary" @onclick="ToggleCreate">@(_showCreate ? "Cancel" : "Register patient")</button>
+        <div class="flex gap">
+            <button class="btn btn-secondary" @onclick="ToggleUnidentified" data-register-unidentified>@(_showUnidentified ? "Cancel" : "Unidentified patient")</button>
+            <button class="btn btn-primary" @onclick="ToggleCreate">@(_showCreate ? "Cancel" : "Register patient")</button>
+        </div>
     }
+    </div>
 </div>
+
+@if (_showUnidentified)
+{
+    <UnidentifiedPatientRegister OnRegistered="OpenRegistered" />
+}
+
+@if (_unidentified.Count > 0)
+{
+    <div class="alert alert-warning" data-unidentified-list>
+        <strong>Unidentified patients (@_unidentified.Count).</strong> Merge each into the identified patient's chart once known, so the type and antibody history are in one place:
+        @foreach (var u in _unidentified)
+        {
+            <a class="mono" style="margin-left:.4rem;" href="@($"/patients/{u.Id}")">@u.MedicalRecordNumber</a>
+            <span class="sub" data-unidentified-age="@u.Id">(@u.Sex, registered @u.CreatedUtc.FacilityText(), open @AlertInboxView.OpenFor(u.CreatedUtc, DateTime.UtcNow))</span>
+        }
+    </div>
+}
 
 @if (_showCreate)
 {
-    <div class="bb-card">
+    <div class="bb-card" data-scroll-on-show>
         <div class="bb-card-title"><h3>Register a patient</h3></div>
         <Outcome Value="_createFb" />
         <EditForm Model="_new" OnValidSubmit="CreateAsync">
             <div class="form-row">
                 <div class="field"><label>MRN</label><InputText class="" @bind-Value="_new.MedicalRecordNumber" /></div>
-                <div class="field"><label>Date of birth</label><InputDate @bind-Value="_new.DateOfBirth" /></div>
-                <div class="field"><label>Last name</label><InputText @bind-Value="_new.LastName" /></div>
-                <div class="field"><label>First name</label><InputText @bind-Value="_new.FirstName" /></div>
+                <div class="field"><label>Date of birth</label><InputDate @bind-Value="_new.DateOfBirth" @bind-Value:after="CheckDuplicatesAsync" /></div>
+                <div class="field"><label>Last name</label><InputText @bind-Value="_new.LastName" @bind-Value:after="CheckDuplicatesAsync" /></div>
+                <div class="field"><label>First name</label><InputText @bind-Value="_new.FirstName" @bind-Value:after="CheckDuplicatesAsync" /></div>
                 <div class="field"><label>Middle name</label><InputText @bind-Value="_new.MiddleName" /></div>
                 <div class="field"><label>Sex</label>
                     <InputSelect @bind-Value="_new.Sex">
                         @foreach (var s in Enum.GetValues<Sex>())
                         {
-                            <option value="@s">@s</option>
+                            <option value="@s">@Ui.EnumText(s)</option>
                         }
                     </InputSelect>
                 </div>
@@ -38,22 +68,55 @@
                 <label>Comment</label>
                 <CodedCommentField Page="CommentPage.Patient" @bind-Value="_new.Comment" />
             </div>
-            <button class="btn btn-primary" type="submit" disabled="@_saving">Register</button>
+            @if (_possibleDuplicates.Count > 0)
+            {
+                @* A second chart for the same person splits the type and antibody history: open the existing one if it is them. *@
+                <div class="alert alert-warning" style="margin:.5rem 0;" data-possible-duplicates>
+                    <strong>This may be a patient who is already registered.</strong> Same date of birth and a matching name:
+                    <div class="table-scroll">
+                    <table class="bb" style="margin-top:.4rem;">
+                        <thead><tr><th>MRN</th><th>Name</th><th>DOB</th><th>Sex</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var d in _possibleDuplicates)
+                            {
+                                <tr>
+                                    <td class="mono">@d.MedicalRecordNumber</td>
+                                    <td>@d.LastName, @d.FirstName</td>
+                                    <td>@d.DateOfBirth.ToString("yyyy-MM-dd")</td>
+                                    <td>@d.Sex</td>
+                                    <td class="right"><a class="btn btn-secondary btn-sm" href="@($"/patients/{d.Id}")">Open chart</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    </div>
+                    <label style="display:flex;gap:.4rem;align-items:center;margin-top:.4rem;">
+                        <input type="checkbox" @bind="_confirmDifferent" data-confirm-different />
+                        I checked: this is a different person (recorded with the registration)
+                    </label>
+                </div>
+            }
+            <button class="btn btn-primary" type="submit" disabled="@(_saving || (_possibleDuplicates.Count > 0 && !_confirmDifferent))">Register</button>
         </EditForm>
     </div>
 }
 
+@if (Session.Has(PermissionCodes.PatientMerge))
+{
+    <p class="muted" style="margin:.25rem 0 .75rem;"><a href="/patients/duplicates" data-duplicates-link>@PossibleDuplicateFlags.LinkText(_duplicatePairs)</a>: charts that may be one person, to review and merge.</p>
+}
+
 <div class="bb-card">
     <div class="field" style="max-width:360px;">
-        <label>Search by name or MRN</label>
-        <input @ref="_searchInput" @bind="_filter" @bind:event="oninput" @onkeydown="OnSearchKey" placeholder="Type or scan a name or MRN..." />
-        @if (!string.IsNullOrWhiteSpace(_filter) && Filtered.Count == 1)
+        <label>Search by name, MRN or date of birth</label>
+        <input @ref="_searchInput" type="search" @bind="_filter" @bind:event="oninput" @bind:after="OnFilterChangedAsync" @onkeydown="OnSearchKey" placeholder="Kline, Nora · MRN0010 · nora 1966-09-03" />
+        @if (!string.IsNullOrWhiteSpace(_filter) && _patients.Count == 1 && !_loading)
         {
-            <span class="muted" style="font-size:.82rem;">Press Enter to open @Filtered[0].LastName, @Filtered[0].FirstName.</span>
+            <span class="muted" style="font-size:.82rem;">Press Enter to open @_patients[0].LastName, @_patients[0].FirstName.</span>
         }
     </div>
 
-    @if (_loading)
+    @if (_loading && _patients.Count == 0)
     {
         <div class="loading">Loading patients...</div>
     }
@@ -61,23 +124,40 @@
     {
         <div class="alert alert-danger">@_error</div>
     }
-    else if (Filtered.Count == 0)
+    else if (_patients.Count == 0)
     {
-        <div class="empty">No patients found.</div>
+        <div class="empty">
+            No patients found.
+            @if (!string.IsNullOrWhiteSpace(_filter) && Session.Has(PermissionCodes.PatientWrite))
+            {
+                <button class="btn btn-secondary btn-sm" style="margin-left:.5rem;" @onclick="RegisterFromSearch">Register "@_filter.Trim()"</button>
+            }
+        </div>
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead>
-                <tr><th>MRN</th><th>Name</th><th>DOB</th><th>Sex</th><th>Status</th><th></th></tr>
+                <tr><th>MRN</th><th>Name</th><th>DOB</th><th>Sex</th><th>Location</th><th>ABO/Rh</th><th>Alerts</th></tr>
             </thead>
             <tbody>
-                @foreach (var p in Filtered)
+                @foreach (var p in _patients)
                 {
                     <tr>
                         <td class="mono"><a href="@($"/patients/{p.Id}")">@p.MedicalRecordNumber</a></td>
                         <td>
                             <a href="@($"/patients/{p.Id}")">@p.LastName, @p.FirstName @p.MiddleName</a>
+                            @* Loop 3 tick 142: only a status other than Active is shown, beside the name. *@
+                            @if (p.Status != PatientStatus.Active)
+                            {
+                                <span class="badge badge-gray" data-patient-status>@Ui.EnumText(p.Status)</span>
+                            }
+                            @if (p.Deceased)
+                            {
+                                @* Pass 108: recorded by the EHR (pass 107). *@
+                                <span class="badge badge-red" data-patient-list-deceased title="Recorded as deceased by the EHR">Deceased</span>
+                            }
                             @if (p.Aliases is { Count: > 0 })
                             {
                                 <div class="muted" style="font-size:.85rem;">Also: @string.Join("; ", p.Aliases.Select(a => a.Value))</div>
@@ -85,18 +165,64 @@
                         </td>
                         <td>@p.DateOfBirth.ToString("yyyy-MM-dd")</td>
                         <td>@p.Sex</td>
-                        <td><span class="badge badge-gray">@p.Status</span></td>
-                        <td class="right nowrap">
-                            <a class="btn btn-ghost btn-sm" href="@($"/patients/{p.Id}")">Open chart</a>
-                            @if (Session.Has(PermissionCodes.LookbackManage))
+                        <td data-location>
+                            @if (p.CurrentVisitNumber is null)
                             {
-                                <a class="btn btn-ghost btn-sm" href="@($"/lookback?mrn={Uri.EscapeDataString(p.MedicalRecordNumber)}")">Open Lookback</a>
+                                <span class="muted">No open visit</span>
+                            }
+                            else
+                            {
+                                <span title="Current visit @p.CurrentVisitNumber">@(string.IsNullOrEmpty(p.CurrentVisitWhere) ? p.CurrentVisitNumber : p.CurrentVisitWhere)</span>
+                                @if (p.OtherOpenVisits > 0)
+                                {
+                                    <span class="badge badge-amber" data-other-open title="More than one visit is open; check which one the work belongs to">+@p.OtherOpenVisits more open</span>
+                                }
                             }
                         </td>
+                        <td class="mono" data-blood-type>@(p.CurrentBloodType ?? "—")</td>
+                        <td data-alerts>
+                            <div class="flex" style="flex-wrap:wrap;gap:.25rem;">
+                            @if (p.ActiveAntibodies is { Count: > 0 } abs)
+                            {
+                                <span class="badge badge-red" title="Active antibodies on file">@string.Join(", ", abs)</span>
+                            }
+                            @if (p.ActiveSpecialRequirements > 0)
+                            {
+                                <span class="badge badge-amber" title="Special requirements in effect; open the chart for details">@PatientBloodBankFlags.RequirementsLabel(p.ActiveSpecialRequirements)</span>
+                            }
+                            @if (p.MaternalAntibodies is { Count: > 0 } maternal)
+                            {
+                                @* Pass 209: the mother's antibodies, which may be present in the infant. *@
+                                <span class="badge badge-red" title="The mother's active antibodies, which may be present in the infant" data-maternal-antibodies>Maternal @string.Join(", ", maternal)</span>
+                            }
+                            @if (p.ReactionUnderInvestigation)
+                            {
+                                @* Pass 187: a transfusion reaction is being investigated for this patient. *@
+                                <a class="badge badge-red" href="@($"/patients/{p.Id}")" title="A transfusion reaction investigation is open for this patient; see the chart before issuing" data-reaction-alert>Reaction under investigation</a>
+                            }
+                            @if (p.MtpActive)
+                            {
+                                @* Pass 340: a massive transfusion protocol is open for this patient. *@
+                                <a class="badge badge-red" href="/issuing" title="A massive transfusion protocol is open for this patient; packs are issued on Issue &amp; Transfuse" data-mtp-alert>Massive transfusion protocol active</a>
+                            }
+                            @if (_duplicatesOf.TryGetValue(p.Id, out var dupOf))
+                            {
+                                @* Pass 248: this chart may be the same person as another; review the pair before relying on its history. *@
+                                <a class="badge badge-amber" href="/patients/duplicates" title="This chart may be the same person as another chart; review the pair and merge if so" data-possible-duplicate>@PossibleDuplicateFlags.Badge(dupOf)</a>
+                            }
+                            @if (p.InformationalNotes > 0)
+                            {
+                                <span class="badge badge-blue" title="Informational notes: shown, never enforced" data-note>@PatientBloodBankFlags.NotesLabel(p.InformationalNotes)</span>
+                            }
+                            </div>
+                        </td>
+                        @* Loop 3 tick 142: the per-row Open Lookback went; the chart header links the recipient trace. *@
                     </tr>
                 }
             </tbody>
         </table>
+        <Pager Skip="_skip" Take="PageSize" Total="_total" OnPage="GoToAsync" />
+        </div>
     }
 </div>
 
@@ -111,13 +237,35 @@
     private Feedback? _createFb;
     private NewPatient _new = new();
 
-    private List<PatientDto> Filtered => string.IsNullOrWhiteSpace(_filter)
-        ? _patients
-        : _patients.Where(p => p.MatchesSearch(_filter)).ToList();
+    private const int PageSize = 50;
+    private int _skip;
+    private int _total;
+    private CancellationTokenSource? _pendingSearch;
+    private bool _showUnidentified;
+    private List<PatientDto> _unidentified = new();
+
+    private void ToggleUnidentified()
+    {
+        _showUnidentified = !_showUnidentified;
+        _showCreate = false;
+    }
+
+    private void OpenRegistered(PatientDto patient) => Nav.NavigateTo($"/patients/{patient.Id}");
 
     private ElementReference _searchInput;
 
-    protected override async Task OnInitializedAsync() => await LoadAsync();
+    // A link may open the list already filtered (for example to the chart that also holds an identifier).
+    [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(Query))
+        {
+            _filter = Query.Trim();
+        }
+
+        await LoadAsync();
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -133,39 +281,146 @@
     }
 
     /// <summary>Enter opens the chart when the search narrows to one patient (e.g. a scanned wristband MRN).</summary>
-    private void OnSearchKey(KeyboardEventArgs e)
+    private async Task OnSearchKey(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(_filter) && Filtered.Count == 1)
+        if (e.Key != "Enter" || string.IsNullOrWhiteSpace(_filter)) return;
+
+        // A scan ends in Enter before the typed-ahead search has run, so look up exactly what is in the box.
+        _pendingSearch?.Cancel();
+        _skip = 0;
+        await LoadAsync();
+        if (_error is null && _patients.Count == 1)
         {
-            Nav.NavigateTo($"/patients/{Filtered[0].Id}");
+            Nav.NavigateTo($"/patients/{_patients[0].Id}");
         }
+    }
+
+    private async Task OnFilterChangedAsync()
+    {
+        _pendingSearch?.Cancel();
+        var search = _pendingSearch = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(250, search.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        _skip = 0;
+        await LoadAsync();
+    }
+
+    private Task GoToAsync(int skip)
+    {
+        _skip = skip;
+        return LoadAsync();
     }
 
     private async Task LoadAsync()
     {
         _loading = true;
-        var result = await Api.GetPatientsAsync();
+        var asked = _filter;
+        var result = await Api.SearchPatientsAsync(asked, _skip, PageSize);
+
+        // A slower answer to an older search must not replace the current one.
+        if (asked != _filter) return;
         _loading = false;
-        if (result.Succeeded) { _patients = result.Value!; _error = null; }
+        if (result.Succeeded) { _patients = result.Value!.Items.ToList(); _total = result.Value.Total; _error = null; }
         else _error = result.FailureSummary();
+        _unidentified = ((await Api.GetUnidentifiedPatientsAsync()).Value ?? new()).OrderBy(p => p.CreatedUtc).ToList();
+        if (Session.Has(PermissionCodes.PatientMerge))
+        {
+            var pairs = await Api.GetPossibleDuplicatePairsAsync();
+            var list = pairs.Succeeded ? pairs.Value! : new List<PossibleDuplicatePairDto>();
+            _duplicatePairs = list.Count;
+            _duplicatesOf = PossibleDuplicateFlags.OthersByPatient(list);
+        }
     }
+
+    private int _duplicatePairs;
+    private IReadOnlyDictionary<long, IReadOnlyList<string>> _duplicatesOf = new Dictionary<long, IReadOnlyList<string>>();
 
     private void ToggleCreate() => _showCreate = !_showCreate;
 
+    /// <summary>
+    /// Open Register with what was just searched for, so a new admission is not typed twice:
+    /// "Last, First" fills the names, a single token with digits is an MRN, anything else a last name.
+    /// </summary>
+    private void RegisterFromSearch()
+    {
+        var text = _filter.Trim();
+        _new = new NewPatient();
+        if (text.Contains(','))
+        {
+            var parts = text.Split(',', 2, StringSplitOptions.TrimEntries);
+            _new.LastName = parts[0];
+            _new.FirstName = parts[1];
+        }
+        else if (!text.Contains(' ') && text.Any(char.IsDigit))
+        {
+            _new.MedicalRecordNumber = text;
+        }
+        else
+        {
+            _new.LastName = text;
+        }
+
+        _createFb = null;
+        _showCreate = true;
+    }
+
     private async Task CreateAsync()
     {
+        // No default date: a skipped field must not register the patient with a made-up DOB.
+        if (_new.DateOfBirth is not DateOnly dateOfBirth)
+        {
+            _createFb = Feedback.Fail("Enter the date of birth.");
+            return;
+        }
+
         _saving = true;
         var req = new CreatePatientRequest(_new.MedicalRecordNumber, _new.LastName, _new.FirstName,
-            string.IsNullOrWhiteSpace(_new.MiddleName) ? null : _new.MiddleName, _new.DateOfBirth, _new.Sex,
-            string.IsNullOrWhiteSpace(_new.Comment) ? null : _new.Comment);
+            string.IsNullOrWhiteSpace(_new.MiddleName) ? null : _new.MiddleName, dateOfBirth, _new.Sex,
+            string.IsNullOrWhiteSpace(_new.Comment) ? null : _new.Comment,
+            _confirmDifferent ? _possibleDuplicates.Select(d => d.MedicalRecordNumber).ToList() : null);
         var result = await Api.CreatePatientAsync(req);
         _saving = false;
         _createFb = result.ToFeedback("Patient registered.");
+        if (!result.Succeeded)
+        {
+            // Someone may have registered a match meanwhile: show it, and ask again.
+            await CheckDuplicatesAsync();
+        }
         if (result.Succeeded && result.Value is not null)
         {
             Nav.NavigateTo($"/patients/{result.Value.Id}");
             return;
         }
+    }
+
+    private List<PatientDto> _possibleDuplicates = new();
+    private bool _confirmDifferent;
+
+    // Once the name and date of birth are in, look for the person under another MRN.
+    private async Task CheckDuplicatesAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_new.LastName) || string.IsNullOrWhiteSpace(_new.FirstName) || _new.DateOfBirth is not DateOnly dob)
+        {
+            _possibleDuplicates = new();
+            _confirmDifferent = false;
+            return;
+        }
+
+        var r = await Api.GetPossibleDuplicatePatientsAsync(_new.LastName.Trim(), _new.FirstName.Trim(), dob);
+        var found = r.Succeeded ? r.Value ?? new() : new();
+        if (!found.Select(d => d.Id).SequenceEqual(_possibleDuplicates.Select(d => d.Id)))
+        {
+            _confirmDifferent = false;
+        }
+
+        _possibleDuplicates = found;
     }
 
     private sealed class NewPatient
@@ -174,7 +429,7 @@
         public string LastName { get; set; } = string.Empty;
         public string FirstName { get; set; } = string.Empty;
         public string? MiddleName { get; set; }
-        public DateOnly DateOfBirth { get; set; } = new(1980, 1, 1);
+        public DateOnly? DateOfBirth { get; set; }
         public Sex Sex { get; set; } = Sex.Unknown;
         public string? Comment { get; set; }
     }

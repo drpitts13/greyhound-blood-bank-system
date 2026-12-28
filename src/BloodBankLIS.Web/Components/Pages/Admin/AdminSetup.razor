@@ -1,0 +1,78 @@
+@page "/admin/setup"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Go-live checklist &middot; Admin</PageTitle>
+
+<h1>Go-live Checklist</h1>
+<p class="muted">What to finish before you use this system for patients. The system checks what it can see. You record the rest. It is a reminder and does not replace your own validation.</p>
+<Outcome Value="_fb" />
+@if (_steps is { } steps)
+{
+    <div class="grid"><div class="bb-card stat"><div class="label">Done</div><div class="value">@steps.Count(s => s.IsDone) of @steps.Count</div></div></div>
+    @foreach (var group in steps.GroupBy(s => s.Group))
+    {
+        <div class="bb-card">
+            <h2>@group.Key</h2>
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb" data-no-sort><thead><tr><th>Step</th><th>State</th><th></th></tr></thead><tbody>
+                @foreach (var s in group)
+                {
+                    <tr @key="s.Key">
+                        <td>@if (s.Link is not null) { <a href="@s.Link">@s.Title</a> } else { @s.Title }<span class="sub">@s.Why</span></td>
+                        <td><span class="badge @(s.Answer == SetupAnswer.NotNeeded ? "badge-gray" : s.IsDone ? "badge-green" : "badge-amber")">@(s.Answer == SetupAnswer.NotNeeded ? "Not needed" : s.IsDone ? "Done" : "To do")</span>
+                            <span class="sub">@s.Found @(s.AnsweredUtc is { } at ? $"{s.AnsweredBy}, {at.FacilityText()}." : "") @s.Note</span></td>
+                        <td class="right nowrap">
+                            @if (CanEdit && s.Answer is not null) { <button type="button" class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => ActAsync(Api.ClearSetupAsync(s.Key))">Undo</button> }
+                            else if (CanEdit && !s.IsDone)
+                            {
+                                @if (!s.IsChecked) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => Open(s.Key, SetupAnswer.Done)">Mark done</button> }
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Open(s.Key, SetupAnswer.NotNeeded)">Not needed</button>
+                            }
+                        </td>
+                    </tr>
+                    @if (_open == s.Key)
+                    {
+                        <tr data-scroll-on-show><td colspan="3">
+                            <div class="field"><label>@(_answer == SetupAnswer.Done ? "Note, such as where the record is kept (optional)" : "Why is it not needed here?")</label><input @bind="_note" @bind:event="oninput" maxlength="500" /></div>
+                            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || (_answer == SetupAnswer.NotNeeded && string.IsNullOrWhiteSpace(_note)))" @onclick="() => ActAsync(Api.AnswerSetupAsync(s.Key, _answer, _note))">Save</button>
+                            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _open = null">Cancel</button>
+                        </td></tr>
+                    }
+                }
+            </tbody></table>
+            </div></div>
+        </div>
+    }
+}
+
+@code {
+    private List<SetupStepVm>? _steps;
+    private Feedback? _fb;
+    private bool _busy;
+    private string? _open, _note;
+    private SetupAnswer _answer;
+
+    private bool CanEdit => Session.Has(PermissionCodes.AdminConfigEdit);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetSetupAsync();
+        if (r.Succeeded) _steps = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private void Open(string key, SetupAnswer answer) => (_open, _answer, _note) = (key, answer, null);
+
+    private async Task ActAsync(Task<ApiResult<object>> work)
+    {
+        _busy = true;
+        var r = await work;
+        _busy = false;
+        _fb = r.Succeeded ? null : r.ToFeedback();
+        if (r.Succeeded) _open = null;
+        await LoadAsync();
+    }
+}

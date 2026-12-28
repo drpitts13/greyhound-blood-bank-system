@@ -1,4 +1,6 @@
+using BloodBankLIS.Application.Common;
 using BloodBankLIS.Api.Auth;
+using BloodBankLIS.Api.Interfaces;
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Domain.Entities;
 using BloodBankLIS.Domain.Enums;
@@ -30,7 +32,9 @@ public sealed record Hl7MessageDto(
     bool? ReplayAllowed = null,
     int? RetryCount = null,
     bool? RetriesExhausted = null,
-    bool? ControlAlreadyApplied = null)
+    bool? ControlAlreadyApplied = null,
+    // End-user testing pass 286: the inbound message that applied this control id, so an errored copy says which one.
+    long? AppliedByMessageId = null)
 {
     public static Hl7MessageDto From(Hl7MessageLog m, long? patientId = null, bool? replayAllowed = null)
     {
@@ -66,7 +70,14 @@ public sealed record Hl7ErrorDto(
     long? EndpointId = null,
     bool? ReplayAllowed = null,
     bool? RetriesExhausted = null,
-    bool? ControlAlreadyApplied = null)
+    bool? ControlAlreadyApplied = null,
+    string? ResolvedBy = null,
+    DateTime? ResolvedUtc = null,
+    string? ResolutionNote = null,
+    // When the error was queued, so the queue and the home card say how long it has waited.
+    DateTime? QueuedUtc = null,
+    // End-user testing pass 286: the inbound message that applied this control id, so an errored copy says which one.
+    long? AppliedByMessageId = null)
 {
     public static Hl7ErrorDto From(
         InterfaceErrorQueueItem e,
@@ -75,12 +86,13 @@ public sealed record Hl7ErrorDto(
         bool? replayAllowed = null)
     {
         Hl7MessageIdentity.TryRead(message?.RawMessage, out var identity);
-        return new(
+        return new Hl7ErrorDto(
             e.Id, e.Hl7MessageId, e.ErrorType, e.ErrorDetail, message?.RetryCount ?? e.RetryCount, e.NextRetryUtc, e.Resolved,
             message?.MessageControlId, message?.MessageType, message?.TriggerEvent, message?.AckCode,
             identity.MedicalRecordNumber, identity.DisplayName,
             message?.Direction, identity.PlacerOrderNumber, identity.TestCode, identity.UnitNumber,
-            patientId, message?.EndpointId, replayAllowed);
+            patientId, message?.EndpointId, replayAllowed)
+            with { ResolvedBy = e.ResolvedBy, ResolvedUtc = e.ResolvedUtc, ResolutionNote = e.ResolutionNote, QueuedUtc = e.CreatedUtc };
     }
 }
 
@@ -89,6 +101,7 @@ public static class Hl7Endpoints
     public static void MapHl7Endpoints(this WebApplication app)
     {
         // HTTP inbound is an operational/management surface: session + hl7.manage.
+        // A connected system can use an access key made only for this route instead of a session.
         // MLLP and file-drop inbound trust the transport (OCD-034 / gap 5). Do not
         // invent a shared interface secret on those adapters.
         var group = app.MapGroup("/api/hl7").WithTags("HL7 Interface")
@@ -96,29 +109,55 @@ public static class Hl7Endpoints
             .RequirePermission(PermissionCodes.Hl7Manage);
 
         // Accepts a raw HL7 v2.x message (text/plain) and returns the ACK/NAK as text.
-        group.MapPost("/inbound", async (HttpRequest request, Hl7InboundProcessor processor, CancellationToken ct) =>
+        app.MapPost("/api/hl7/inbound", async (HttpRequest request, Hl7InboundProcessor processor, CancellationToken ct) =>
         {
             using var reader = new StreamReader(request.Body);
             var raw = await reader.ReadToEndAsync(ct);
             var outcome = await processor.ProcessAsync(raw, endpointId: null, isReplay: false, ct);
             return Results.Text(outcome.AckMessage, "text/plain", statusCode: outcome.Accepted ? 200 : 422);
-        });
+        }).WithTags("HL7 Interface").RequireKeyOrPermission(AccessKeyRule.Hl7Inbound, PermissionCodes.Hl7Manage);
 
+        // Nothing is saved, so this can be tried on the live system.
+        group.MapPost("/test", async (TryHl7Request request, Hl7TestBench bench, CancellationToken ct) =>
+            string.IsNullOrWhiteSpace(request.Message) ? Results.BadRequest(new { error = "Paste a message." })
+            : request.Message.Length > Hl7TestBench.MaxLength ? Results.BadRequest(new { error = "The message is too long to try here." })
+            : Results.Ok(await bench.TryAsync(request, ct)));
+        group.MapGet("/test/connections", async (IRepository<InterfaceEndpoint> endpoints, CancellationToken ct) =>
+            Results.Ok((await endpoints.ListAsync(e => e.Direction == Hl7Direction.Inbound, ct)).OrderBy(e => e.Name).Select(e => new { e.Id, name = e.IsEnabled ? e.Name : e.Name + " (off)" })));
+
+        // Newest first, one page at a time. The text matches the control id or anything in the message, such as an MRN.
         group.MapGet("/messages", async (
+            string? search,
+            string? type,
+            Hl7Direction? direction,
+            Hl7MessageStatus? status,
+            int? skip,
+            int? take,
             IRepository<Hl7MessageLog> repo,
             IRepository<Patient> patients,
             IRepository<InterfaceEndpoint> endpoints,
             CancellationToken ct) =>
         {
-            var messages = await repo.ListAsync(ct);
-            var dtos = messages
-                .OrderByDescending(m => m.ReceivedUtc)
-                .Select(m => Hl7MessageDto.From(m))
-                .ToList();
-            return Results.Ok(MarkControlAlreadyApplied(await AttachPatientIdsAsync(
-                await AttachRetriesExhaustedAsync(await AttachReplayAllowedAsync(dtos, endpoints, ct), endpoints, ct),
-                patients,
-                ct)));
+            var (from, size) = PagedResult<Hl7MessageDto>.Clamp(skip, take);
+            var filter = BloodBankLIS.Domain.Interfaces.Hl7MessageSearch.Filter(search, type, direction, status);
+            IQueryable<Hl7MessageLog> Matching(IQueryable<Hl7MessageLog> rows) => rows.Where(filter);
+            var messages = await repo.PageAsync(rows => Matching(rows).OrderByDescending(m => m.ReceivedUtc).ThenByDescending(m => m.Id), from, size, ct);
+            var dtos = messages.Select(m => Hl7MessageDto.From(m)).ToList();
+
+            // The row that applied a control id may be on another page, so it is looked up rather than read from this one.
+            var controls = messages.Where(m => m.Direction == Hl7Direction.Inbound && m.MessageControlId != "").Select(m => m.MessageControlId).Distinct().ToList();
+            var applied = (await repo.ListAsync(m =>
+                    m.Direction == Hl7Direction.Inbound && controls.Contains(m.MessageControlId)
+                    && (m.Status == Hl7MessageStatus.Processed || m.Status == Hl7MessageStatus.Acked || m.Status == Hl7MessageStatus.Replayed), ct))
+                .GroupBy(m => m.MessageControlId, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.Max(m => m.Id), StringComparer.Ordinal);
+
+            return Results.Ok(new PagedResult<Hl7MessageDto>(
+                MarkControlAlreadyApplied(await AttachPatientIdsAsync(
+                    await AttachRetriesExhaustedAsync(await AttachReplayAllowedAsync(dtos, endpoints, ct), endpoints, ct),
+                    patients,
+                    ct), applied),
+                await repo.CountAsync(Matching, ct), from, size));
         });
 
         group.MapGet("/messages/{id:long}", async (long id, IRepository<Hl7MessageLog> repo, CancellationToken ct) =>
@@ -152,6 +191,21 @@ public static class Hl7Endpoints
         group.MapPost("/errors/{id:long}/resolve", async (long id, ReasonBody request, Hl7InboundProcessor processor, CancellationToken ct) =>
             EndpointResults.From(await processor.ResolveQueueItemAsync(id, request.Reason, ct), e => Hl7ErrorDto.From(e)));
 
+        // Recently closed errors with who closed them and why, for review (newest first).
+        group.MapGet("/errors/resolved", async (IRepository<InterfaceErrorQueueItem> repo, IRepository<Hl7MessageLog> logs, int? take, CancellationToken ct) =>
+        {
+            var limit = Math.Clamp(take ?? 50, 1, 200);
+            var resolved = (await repo.ListAsync(e => e.Resolved, ct))
+                .OrderByDescending(e => e.ResolvedUtc)
+                .ThenByDescending(e => e.Id)
+                .Take(limit)
+                .ToList();
+            var ids = resolved.Select(e => e.Hl7MessageId).Distinct().ToList();
+            var messages = ids.Count == 0 ? [] : await logs.ListAsync(m => ids.Contains(m.Id), ct);
+            var byId = messages.ToDictionary(m => m.Id);
+            return Results.Ok(resolved.Select(e => Hl7ErrorDto.From(e, byId.GetValueOrDefault(e.Hl7MessageId))).ToList());
+        });
+
         group.MapGet("/errors", async (
             IRepository<InterfaceErrorQueueItem> repo,
             IRepository<Hl7MessageLog> logs,
@@ -171,7 +225,7 @@ public static class Hl7Endpoints
                 .Distinct()
                 .ToList();
             var appliedControls = controlIds.Count == 0
-                ? new HashSet<string>(StringComparer.Ordinal)
+                ? new Dictionary<string, long>(StringComparer.Ordinal)
                 : (await logs.ListAsync(
                     m => m.Direction == Hl7Direction.Inbound
                          && controlIds.Contains(m.MessageControlId)
@@ -179,8 +233,8 @@ public static class Hl7Endpoints
                              || m.Status == Hl7MessageStatus.Acked
                              || m.Status == Hl7MessageStatus.Replayed),
                     ct))
-                    .Select(m => m.MessageControlId)
-                    .ToHashSet(StringComparer.Ordinal);
+                    .GroupBy(m => m.MessageControlId, StringComparer.Ordinal)
+                    .ToDictionary(g => g.Key, g => g.Max(m => m.Id), StringComparer.Ordinal);
             var dtos = errors
                 .OrderByDescending(e => e.Id)
                 .Select(e =>
@@ -190,9 +244,9 @@ public static class Hl7Endpoints
                     if (message is not null
                         && message.Direction == Hl7Direction.Inbound
                         && !string.IsNullOrWhiteSpace(message.MessageControlId)
-                        && appliedControls.Contains(message.MessageControlId))
+                        && appliedControls.TryGetValue(message.MessageControlId, out var appliedBy))
                     {
-                        dto = dto with { ControlAlreadyApplied = true };
+                        dto = dto with { ControlAlreadyApplied = true, AppliedByMessageId = appliedBy };
                     }
 
                     return dto;
@@ -209,12 +263,16 @@ public static class Hl7Endpoints
             EndpointResults.Created(await service.QueueResultMessageAsync(resultId, ct),
                 m => ($"/api/hl7/messages/{m.Id}", (object)Hl7MessageDto.From(m))));
 
+        // Outbound results and charges still waiting to go, with why (Cycle 660).
+        group.MapGet("/outbound/waiting", async (Hl7OutboundSender sender, CancellationToken ct) =>
+            Results.Ok(await sender.ListWaitingAsync(ct)));
+
         group.MapPost("/messages/{id:long}/send", async (long id, Hl7OutboundSender sender, CancellationToken ct) =>
             EndpointResults.From(await sender.SendOneAsync(id, ct), m => Hl7MessageDto.From(m)));
 
         group.MapPost("/outbound/flush", async (Hl7OutboundSender sender, CancellationToken ct) =>
         {
-            var sent = await sender.SendPendingAsync(ct: ct);
+            var sent = await sender.SendPendingAsync(ignoreWaits: true, ct: ct);
             return Results.Ok(new { sent });
         });
 
@@ -301,23 +359,15 @@ public static class Hl7Endpoints
             .FirstOrDefault();
     }
 
-    private static IReadOnlyList<Hl7MessageDto> MarkControlAlreadyApplied(IReadOnlyList<Hl7MessageDto> rows)
-    {
-        var applied = rows
-            .Where(m => m.Direction == Hl7Direction.Inbound
-                && !string.IsNullOrWhiteSpace(m.MessageControlId)
-                && m.Status is Hl7MessageStatus.Processed or Hl7MessageStatus.Acked or Hl7MessageStatus.Replayed)
-            .Select(m => m.MessageControlId)
-            .ToHashSet(StringComparer.Ordinal);
-        return rows
+    private static IReadOnlyList<Hl7MessageDto> MarkControlAlreadyApplied(IReadOnlyList<Hl7MessageDto> rows, IReadOnlyDictionary<string, long> applied) =>
+        rows
             .Select(m => m.Direction == Hl7Direction.Inbound
                 && m.Status is not (Hl7MessageStatus.Processed or Hl7MessageStatus.Acked or Hl7MessageStatus.Replayed)
                 && !string.IsNullOrWhiteSpace(m.MessageControlId)
-                && applied.Contains(m.MessageControlId)
-                    ? m with { ControlAlreadyApplied = true }
+                && applied.TryGetValue(m.MessageControlId, out var appliedBy)
+                    ? m with { ControlAlreadyApplied = true, AppliedByMessageId = appliedBy }
                     : m)
             .ToList();
-    }
 
     private static bool CanSend(InterfaceEndpoint endpoint) => endpoint.Transport switch
     {

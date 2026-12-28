@@ -25,6 +25,11 @@ public class TestCatalogPackagingTests
         var root = FindRepoRoot();
         var path = Path.Combine(root, "docs", "validation", "TEST_CATALOG.md");
         var sources = Directory.GetFiles(Path.Combine(root, "tests"), "*.cs", SearchOption.AllDirectories);
+        // Read once: the catalog has over 1,500 rows.
+        var classes = sources
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), @"\bclass (\w+)").Select(m => m.Groups[1].Value))
+            .ToHashSet(StringComparer.Ordinal);
         var missing = new List<string>();
         foreach (var line in File.ReadAllLines(path).Where(static l => l.StartsWith("| TEST-BB-", StringComparison.Ordinal)))
         {
@@ -32,7 +37,7 @@ public class TestCatalogPackagingTests
             foreach (var cited in cols[3].Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
             {
                 var className = cited.Trim('`').Split('.', 2)[0];
-                if (!sources.Any(f => File.ReadAllText(f).Contains($"class {className}", StringComparison.Ordinal)))
+                if (!classes.Contains(className))
                 {
                     missing.Add(cited);
                 }

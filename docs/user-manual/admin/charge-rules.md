@@ -10,8 +10,10 @@ routes:
 
 ![Charge rules](figures/admin-charge-rules.png)
 
-**Charge Rules** map a clinical event to a charge code. The event is result verification or unit issue. An optional key limits the rule to one test code or one product code. A product choice keeps that product code. When the product name is blank, the choice says Product and the id. The code is not shown as the name. A rule with no key matches every event of that type, which will double-charge if a more specific map also exists.
+**Charge Rules** map a clinical event to a charge code. The event is a verified result, a unit issued or transfused, a completed action, or a procedure. An optional key limits the rule to one test code, product code, or action code. A rule with no key matches every event of that type.
 
-Prefer the specific maps on [Test and service billing](test-service-billing), [Product billing](product-billing), and [Action billing](action-billing) for those cases. Use a charge rule when the event does not fit those three screens. Read the queue after a test event and confirm you captured one charge, not two.
+A charge rule is the fallback. It is used only when [Test and service billing](test-service-billing), [Product billing](product-billing), or [Action billing](action-billing) has no active entry for the event, so a rule and one of those maps never both charge. Prefer those three screens, and use a charge rule for what they do not cover (for example, every unit issued whose product has no Product billing entry).
+
+Two charge rules for the same event both charge: a rule with no key and a rule keyed to that test or product each add one. Read the queue after a test event and confirm you captured one charge, not two.
 
 Deactivate a rule rather than deleting it once it has captured charges. The captured rows keep the code they were given.

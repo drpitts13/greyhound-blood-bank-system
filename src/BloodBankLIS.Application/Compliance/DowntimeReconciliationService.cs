@@ -1,5 +1,7 @@
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Application.Common;
+using BloodBankLIS.Application.Issuing;
+using BloodBankLIS.Application.Results;
 using BloodBankLIS.Domain.Entities;
 using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Domain.Rules;
@@ -15,11 +17,23 @@ public sealed record DowntimeReconciliationSnapshot(
     int HashedAuditRows,
     int UnhashedAuditRows,
     string AuditChainCode,
-    string AuditChainMessage);
+    string AuditChainMessage,
+    // OCD-054: paper issues entered after downtime whose transfusion (and ward receipt) are still to be entered.
+    int BackEntriesAwaitingTransfusion = 0,
+    int BackEntriesAwaitingWardReceipt = 0,
+    // Failed instrument messages not yet replayed successfully or resolved: results that did not file.
+    int OpenInstrumentFailures = 0,
+    // Results entered (often from paper) and waiting for a second person to verify; of these, due before the specimen expires.
+    int ResultsAwaitingVerification = 0,
+    int ResultsVerifyBeforeExpiry = 0,
+    // Reservations past their end time, still holding a unit for a patient.
+    int ReservationsLapsed = 0,
+    // Paper forms not filed yet, or filed and not checked by a second person.
+    int PaperFormsOpen = 0);
 
 /// <summary>
-/// Aggregates existing queues for post-downtime review. Does not import paper
-/// records, invent a facility SOP, or purge data.
+/// Aggregates existing queues for post-downtime review. Does not file paper
+/// records (see DowntimeEntryService), invent a facility SOP, or purge data.
 /// </summary>
 public sealed class DowntimeReconciliationService
 {
@@ -30,6 +44,10 @@ public sealed class DowntimeReconciliationService
     private readonly IClock _clock;
     private readonly ICurrentUser _currentUser;
     private readonly IPermissionEvaluator? _permissions;
+    private readonly IRepository<DowntimeEntry>? _paper;
+    private readonly IRepository<InstrumentMessageLog>? _instrumentMessages;
+    private readonly TestWorklistService? _tests;
+    private readonly IssuingService? _issuing;
 
     public DowntimeReconciliationService(
         IRepository<InterfaceErrorQueueItem> errors,
@@ -38,8 +56,15 @@ public sealed class DowntimeReconciliationService
         IAuditQuery audit,
         IClock clock,
         ICurrentUser currentUser,
-        IPermissionEvaluator? permissions = null)
+        IPermissionEvaluator? permissions = null,
+        IRepository<DowntimeEntry>? paper = null,
+        IRepository<InstrumentMessageLog>? instrumentMessages = null,
+        TestWorklistService? tests = null,
+        IssuingService? issuing = null)
     {
+        _tests = tests;
+        _issuing = issuing;
+        _instrumentMessages = instrumentMessages;
         _errors = errors;
         _hl7 = hl7;
         _issues = issues;
@@ -47,6 +72,7 @@ public sealed class DowntimeReconciliationService
         _clock = clock;
         _currentUser = currentUser;
         _permissions = permissions;
+        _paper = paper;
     }
 
     public async Task<EvaluationResult<DowntimeReconciliationSnapshot>> GetSnapshotAsync(
@@ -68,15 +94,35 @@ public sealed class DowntimeReconciliationService
             m => m.Direction == Hl7Direction.Outbound
                 && (m.Status == Hl7MessageStatus.Received
                     || m.Status == Hl7MessageStatus.Errored
+                    || m.Status == Hl7MessageStatus.Sending
                     || m.Status == Hl7MessageStatus.Nacked),
             ct);
         var openIssues = await _issues.ListAsync(i => i.Status == IssueStatus.Issued, ct);
+        var openBackEntries = openIssues.Where(i => i.DowntimeBackEntry).ToList();
+        // Pass 183: counted as the Retrospective board lists them; a returned unit's issue is not pending (the snapshot
+        // read 3 beside the board's 2 because a returned issue was counted).
         var retro = await _issues.ListAsync(
-            i => i.RetrospectiveCrossmatchDueUtc != null && i.RetrospectiveCrossmatchCompletedUtc == null,
+            i => i.TestsIncompleteAtIssue
+                 && i.CrossmatchStatus != CrossmatchClinicalStatus.Compatible
+                 && i.RetrospectiveCrossmatchCompletedUtc == null
+                 && i.Status != IssueStatus.Returned,
             ct);
-        var events = await _audit.ListAsync(ct);
-        var hashed = events.Count(e => !string.IsNullOrWhiteSpace(e.RecordHash));
-        var chain = AuditHashChainRule.Verify(events);
+        var instrumentFailures = _instrumentMessages is null
+            ? 0
+            : (await _instrumentMessages.ListAsync(m => m.Status == InstrumentMessageStatus.Failed && m.ResolvedUtc == null, ct)).Count;
+        var pendingTests = _tests is null
+            ? Array.Empty<TestWorkItemDto>()
+            : await _tests.ListPendingGlobalAsync(ct);
+        var ready = _issuing is null
+            ? Array.Empty<ReadyToIssueWorkItemDto>()
+            : await _issuing.ListReadyToIssueAllocationsAsync(ct);
+        var trail = new AuditChainReader();
+        await foreach (var e in _audit.ReadAllAsync().WithCancellation(ct))
+        {
+            trail.Add(e);
+        }
+
+        var chain = trail.Result();
 
         var snapshot = new DowntimeReconciliationSnapshot(
             _clock.UtcNow,
@@ -84,10 +130,17 @@ public sealed class DowntimeReconciliationService
             outbound.Count,
             openIssues.Count,
             retro.Count,
-            hashed,
-            events.Count - hashed,
+            trail.Hashed,
+            trail.Unhashed,
             chain.Code,
-            chain.Message);
+            chain.Message,
+            openBackEntries.Count,
+            openBackEntries.Count(i => i.WardReceivedUtc is null),
+            instrumentFailures,
+            pendingTests.Count(t => t.AwaitsVerification),
+            PendingTestAttentionRule.CountVerifyBeforeExpiry(pendingTests),
+            ReadyToIssueAttentionRule.CountReservationLapsed(ready, _clock.UtcNow),
+            _paper is null ? 0 : (await _paper.ListAsync(e => e.Status == DowntimeEntryStatus.Waiting || (e.Status == DowntimeEntryStatus.Filed && e.CheckedUtc == null), ct)).Count);
 
         return EvaluationResult<DowntimeReconciliationSnapshot>.Ok(snapshot, new RuleEvaluation([chain]));
     }

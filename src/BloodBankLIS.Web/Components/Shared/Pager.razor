@@ -1,0 +1,20 @@
+@* Previous / next for a list the server pages. Hidden when everything fits on one page. *@
+@if (Total > Take || Skip > 0)
+{
+    <div class="pager">
+        <span>@(Skip + 1)&ndash;@Math.Min(Skip + Take, Total) of @Total</span>
+        <button type="button" class="btn btn-secondary btn-sm" disabled="@(Skip == 0)" @onclick="() => OnPage.InvokeAsync(Math.Max(0, Skip - Take))">Previous</button>
+        <button type="button" class="btn btn-secondary btn-sm" disabled="@(Skip + Take >= Total)" @onclick="() => OnPage.InvokeAsync(Skip + Take)">Next</button>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public int Skip { get; set; }
+
+    [Parameter, EditorRequired] public int Take { get; set; }
+
+    [Parameter, EditorRequired] public int Total { get; set; }
+
+    /// <summary>Receives the new number of rows to skip.</summary>
+    [Parameter, EditorRequired] public EventCallback<int> OnPage { get; set; }
+}

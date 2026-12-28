@@ -1,0 +1,48 @@
+@inject BloodBankApiClient Api
+
+<div class="bb-card">
+    <div class="bb-card-title"><h3>Has the trail been changed?</h3><button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="CheckAsync">@(_busy ? "Checking..." : "Check now")</button></div>
+    @if (_error is not null) { <div class="alert alert-danger">@_error</div> }
+    @if (_status is not null)
+    {
+        @if (_status.Checks.Count == 0) { <p class="muted">Not checked yet.</p> }
+        else
+        {
+            var last = _status.Checks[0];
+            <p><span class="badge @(last.Passed ? "badge-green" : "badge-red")">@(last.Passed ? "Intact" : "Problem found")</span> @last.Message <span class="muted">@last.RowsChecked.ToString("N0") rows, @last.CheckedUtc.FacilityStamp(), @last.CheckedBy.</span></p>
+        }
+        <p class="muted">Each row carries a hash of the one before it, so a changed or missing row shows. @(_status.EveryHours > 0 ? $"Checked every {_status.EveryHours} hours." : "The automatic check is off.")</p>
+        @if (_status.Checks.Count > 1)
+        {
+            <details><summary>Earlier checks</summary>
+                <div class="table-scroll">
+                <table class="bb"><thead><tr><th>Checked</th><th>By</th><th>Rows</th><th>Result</th></tr></thead>
+                    <tbody>@foreach (var c in _status.Checks.Skip(1)) { <tr @key="c.Id"><td class="nowrap">@UtcForm.Text(c.CheckedUtc)</td><td>@c.CheckedBy</td><td>@c.RowsChecked.ToString("N0")</td><td>@if (!c.Passed) { <span class="badge badge-red">Problem</span> } @c.Message</td></tr> }</tbody></table>
+                </div>
+            </details>
+        }
+    }
+</div>
+
+@code {
+    private AuditChainStatusDto? _status;
+    private bool _busy;
+    private string? _error;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetAuditChainAsync();
+        (_status, _error) = (r.Value ?? _status, r.Succeeded ? null : r.Error);
+    }
+
+    private async Task CheckAsync()
+    {
+        _busy = true;
+        var r = await Api.CheckAuditChainAsync();
+        await LoadAsync();
+        if (!r.Succeeded) _error = r.Error;
+        _busy = false;
+    }
+}

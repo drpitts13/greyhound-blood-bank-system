@@ -1,0 +1,145 @@
+@page "/inventory/supplies"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Supplies &middot; HemoCore</PageTitle>
+<h1>Supplies</h1>
+<p class="muted">Reagents, bags, filters, and other items, counted by lot. An alert shows when one falls to its reorder point.</p>
+<Outcome Value="_fb" />
+
+@if (CanEdit && !_editing) { <button type="button" class="btn btn-primary" style="margin-bottom:1rem;" @onclick="() => Edit(null)">Add a supply</button> }
+@if (_editing)
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>@(_id is null ? "Add a supply" : "Edit supply")</h2>
+        <div class="form-row">
+            <div class="field" style="flex:2;"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="120" /></div>
+            <div class="field"><label>Kind</label><select @bind="_kind">@foreach (var k in Enum.GetValues<SupplyKind>()) { <option value="@k">@Ui.EnumText(k)</option> }</select></div>
+            <div class="field"><label>One counted item is</label><input @bind="_each" @bind:event="oninput" maxlength="60" placeholder="For example, box of 10" /></div>
+            <div class="field"><label>Vendor (optional)</label><input @bind="_vendor" maxlength="120" /></div>
+            <div class="field"><label>Catalog number (optional)</label><input class="mono" @bind="_catalog" maxlength="60" /></div>
+            <div class="field"><label>Reorder at (0 = no alert)</label><input type="number" min="0" @bind="_point" /></div>
+            <div class="field"><label>Usual order</label><input type="number" min="0" @bind="_usual" /></div>
+        </div>
+        <label class="checkbox-item"><input type="checkbox" @bind="_active" /> In use</label>
+        <div class="flex gap" style="margin-top:.75rem;">
+            <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_name) || string.IsNullOrWhiteSpace(_each))" @onclick="() => ActAsync(Api.SaveSupplyAsync(_id, new(_name, _kind, _each, _vendor, _catalog, _point, _usual, _active)))">Save</button>
+            <button type="button" class="btn btn-secondary" @onclick="() => _editing = false">Cancel</button>
+        </div>
+    </div>
+}
+<div class="bb-card">
+    <div class="flex gap" style="margin-bottom:.75rem;"><label class="checkbox-item"><input type="checkbox" @bind="_lowOnly" /> Only what needs ordering (@_rows.Count(r => r.IsLow))</label></div>
+    @if (Shown.Count == 0) { <p class="muted">@(_rows.Count == 0 ? "No supplies yet." : "Nothing needs ordering.")</p> }
+    else
+    {
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb" data-no-sort>
+            <thead><tr><th>Supply</th><th class="right">Usable</th><th class="right">Reorder at</th><th>Lots</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var i in Shown)
+                {
+                    <tr @key="i.Id">
+                        <td><strong>@i.Name</strong> <span class="badge badge-gray">@Ui.EnumText(i.Kind)</span> @if (!i.IsActive) { <span class="badge badge-gray">Not in use</span> }<span class="sub">@i.UnitOfCount @i.Vendor @i.CatalogNumber</span></td>
+                        <td class="right">@i.Usable @if (i.IsLow) { <span class="badge badge-amber">Order@(i.ReorderQuantity > 0 ? $" {i.ReorderQuantity}" : "")</span> }</td><td class="right">@(i.ReorderPoint == 0 ? "—" : i.ReorderPoint)</td>
+                        <td>@foreach (var l in i.Lots)
+                        {
+                            <div><button type="button" class="btn btn-ghost btn-sm mono" @onclick="() => OpenLotAsync(l)">@l.LotNumber</button> @l.QuantityOnHand @if (l.ExpiresOn is { } day) { <span class="@(l.State == DueState.Current ? "muted" : "text-error")">&middot; expires @day.ToString("yyyy-MM-dd")</span> } @if (l.HoldReason is not null) { <span class="badge badge-red">On hold</span> }</div>
+                        }</td>
+                        <td class="right nowrap">@if (CanEdit)
+                        {
+                            @if (i.IsActive) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => (_receive, _lotNumber, _expires, _quantity) = (i.Id, string.Empty, null, null)">Receive</button> }
+                            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Edit(i)">Edit</button>
+                        }</td>
+                    </tr>
+                    @if (_receive == i.Id)
+                    {
+                        <tr><td colspan="5"><div class="flex gap" style="align-items:flex-end;flex-wrap:wrap;">
+                            <div class="field" style="margin:0;"><label>Lot number</label><input class="mono" @bind="_lotNumber" @bind:event="oninput" maxlength="60" /></div>
+                            <div class="field" style="margin:0;"><label>Expires (blank if it does not)</label><input type="date" @bind="_expires" /></div>
+                            <div class="field" style="margin:0;"><label>How many</label><input type="number" min="1" @bind="_quantity" @bind:event="oninput" /></div>
+                            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_lotNumber) || _quantity is null or < 1)" @onclick="() => ActAsync(Api.ReceiveSupplyAsync(i.Id, new(_lotNumber, _expires, _quantity!.Value)))">Receive</button>
+                            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _receive = null">Cancel</button>
+                        </div></td></tr>
+                    }
+                    @if (_lot is { } lot && i.Lots.Any(l => l.Id == lot.Id))
+                    {
+                        <tr><td colspan="5">
+                            <div class="flex-between"><h3>Lot <span class="mono">@lot.LotNumber</span>, @lot.QuantityOnHand on hand</h3><button type="button" class="btn btn-secondary btn-sm" @onclick="() => _lot = null">Close</button></div>
+                            @if (lot.HoldReason is not null) { <p>On hold: @lot.HoldReason</p> }
+                            <div class="flex gap" style="align-items:flex-end;flex-wrap:wrap;">
+                                <div class="field" style="margin:0;"><label>What happened</label><select @bind="_move"><option value="@SupplyMoveKind.Used">Used</option><option value="@SupplyMoveKind.Discarded">Discarded</option><option value="@SupplyMoveKind.Counted">Counted a different number</option></select></div>
+                                <div class="field" style="margin:0;"><label>@(_move == SupplyMoveKind.Counted ? "Number counted" : "How many")</label><input type="number" min="0" @bind="_quantity" @bind:event="oninput" /></div>
+                                <div class="field" style="margin:0;flex:1 1 12rem;"><label>Reason@(_move == SupplyMoveKind.Used ? " (optional)" : "")</label><input @bind="_reason" @bind:event="oninput" maxlength="300" /></div>
+                                <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _quantity is null || (_move != SupplyMoveKind.Used && string.IsNullOrWhiteSpace(_reason)))" @onclick="() => ActAsync(Api.MoveSupplyAsync(lot.Id, new(_move, _quantity!.Value, _reason)))">Save</button>
+                                @if (Session.Has(PermissionCodes.InventoryRelease))
+                                {
+                                    @if (lot.HoldReason is null) { <button type="button" class="btn btn-secondary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="() => ActAsync(Api.HoldSupplyAsync(lot.Id, _reason))">Hold for this reason</button> }
+                                    else { <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => ActAsync(Api.HoldSupplyAsync(lot.Id, null))">Take off hold</button> }
+                                }
+                            </div>
+                            <table class="bb"><thead><tr><th>When</th><th>What</th><th class="right">Change</th><th class="right">Left</th><th>Reason</th></tr></thead><tbody>
+                                @foreach (var m in _moves) { <tr><td class="nowrap">@m.MovedUtc.FacilityText()<span class="sub">@m.MovedBy</span></td><td>@Ui.EnumText(m.Kind)</td><td class="right">@m.Change.ToString("+0;-0;0")</td><td class="right">@m.QuantityAfter</td><td>@m.Reason</td></tr> }
+                            </tbody></table>
+                        </td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+        </div></div>
+    }
+</div>
+
+@code {
+    private Feedback? _fb;
+    private bool _busy;
+    private List<SupplyItemDto> _rows = [];
+    private List<SupplyMoveDto> _moves = [];
+    private SupplyLotDto? _lot;
+    private bool _editing, _active, _lowOnly;
+    private long? _id, _receive;
+    private SupplyKind _kind;
+    private SupplyMoveKind _move = SupplyMoveKind.Used;
+    private int _point, _usual;
+    private int? _quantity;
+    private DateOnly? _expires;
+    private string _name = "", _each = "", _vendor = "", _catalog = "", _lotNumber = "", _reason = "";
+
+    private bool CanEdit => Session.Has(PermissionCodes.InventoryReceive);
+
+    private List<SupplyItemDto> Shown => _rows.Where(r => !_lowOnly || r.IsLow).ToList();
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetSuppliesAsync();
+        if (r.Succeeded) _rows = r.Value!;
+        else _fb = r.ToFeedback();
+    }
+
+    private void Edit(SupplyItemDto? i)
+    {
+        (_editing, _id, _name, _kind, _each, _vendor, _catalog) = (true, i?.Id, i?.Name ?? "", i?.Kind ?? SupplyKind.Reagent, i?.UnitOfCount ?? "", i?.Vendor ?? "", i?.CatalogNumber ?? "");
+        (_point, _usual, _active) = (i?.ReorderPoint ?? 0, i?.ReorderQuantity ?? 0, i?.IsActive ?? true);
+    }
+
+    private async Task OpenLotAsync(SupplyLotDto lot)
+    {
+        (_lot, _receive, _quantity, _reason) = (lot, null, null, "");
+        _moves = (await Api.GetSupplyMovesAsync(lot.Id)).Value ?? [];
+    }
+
+    private async Task ActAsync(Task<ApiResult<object>> call)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = r.ToFeedback("Saved.");
+        if (!r.Succeeded) return;
+        (_editing, _receive) = (false, null);
+        await LoadAsync();
+        if (_lot is not null && _rows.SelectMany(i => i.Lots).FirstOrDefault(l => l.Id == _lot.Id) is { } fresh) await OpenLotAsync(fresh);
+        else _lot = null;
+    }
+}

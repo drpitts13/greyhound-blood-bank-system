@@ -37,3 +37,12 @@ Thumbs.db
 ## Facility-supplied ICCBBA extracts (licensed; do not commit)
 testdata/isbt128/extracts/*
 !testdata/isbt128/extracts/README.md
+
+# Database backups written by the API (Backup:Folder)
+**/backups/
+
+# ASP.NET Data Protection keys (protect authenticator secrets; back up with the database)
+**/dataprotection-keys/
+
+## Installation packages
+artifacts/

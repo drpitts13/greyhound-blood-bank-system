@@ -1,0 +1,102 @@
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<div class="bb-card">
+    <div class="bb-card-title">
+        <h3>Laboratory values</h3>
+        @if (Session.Has(PermissionCodes.ResultEnter) && !_open && _codes.Count > 0) { <button type="button" class="btn btn-secondary btn-sm" @onclick="Begin">Type in a value</button> }
+    </div>
+    <Outcome Value="_fb" />
+    @if (_open)
+    {
+        <div data-scroll-on-show>
+            <div class="form-row">
+                <div class="field"><label>Value</label><select @bind="_code">@foreach (var c in _codes) { <option value="@c.Key">@c.Value</option> }</select></div>
+                <div class="field"><label>Number</label><input type="number" step="any" @bind="_value" @bind:event="oninput" /></div>
+                <div class="field"><label>Unit</label><input @bind="_unit" maxlength="50" /></div>
+                <div class="field"><label>Collected</label><input type="datetime-local" @bind="_taken" /></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _value is null)" @onclick="SaveAsync">Save</button>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _open = false">Cancel</button>
+        </div>
+    }
+    @if (_rows.Count == 0) { <p class="muted">No values in the last 90 days.</p> }
+    else
+    {
+        <div class="flex gap" style="flex-wrap:wrap;align-items:stretch;">
+            @foreach (var g in _rows.GroupBy(r => r.Name))
+            {
+                var latest = g.First();
+                var before = g.Skip(1).FirstOrDefault();
+                <div class="stat" title="@latest.Source">
+                    <div class="muted">@g.Key</div>
+                    <div style="font-size:1.35rem;font-weight:600;">@Num(latest.Value) <span class="muted" style="font-size:.85rem;font-weight:400;">@latest.Unit</span></div>
+                    <div class="sub">@latest.CollectedUtc.FacilityText()</div>
+                    <div class="sub">@(before is null ? "No earlier value" : $"Before that {Num(before.Value)} on {before.CollectedUtc.FacilityDay()}")</div>
+                </div>
+            }
+        </div>
+        @if (!Compact)
+        {
+            <details style="margin-top:.75rem;">
+                <summary>All values (@_rows.Count)</summary>
+                <div style="overflow-x:auto;"><div class="table-scroll">
+                <table class="bb">
+                    <thead><tr><th>Collected</th><th>Value</th><th class="right">Number</th><th>Unit</th><th>Source</th></tr></thead>
+                    <tbody>@foreach (var r in _rows) { <tr><td class="nowrap">@r.CollectedUtc.FacilityText()</td><td>@r.Name</td><td class="right">@Num(r.Value)</td><td>@r.Unit</td><td>@Ui.EnumText(r.Source)</td></tr> }</tbody>
+                </table>
+                </div></div>
+            </details>
+        }
+    }
+</div>
+
+@code {
+    private Feedback? _fb;
+    private bool _busy, _open;
+    private long _loadedFor;
+    private long? _ask;
+
+    [Parameter, EditorRequired] public long PatientId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor == PatientId) return;
+        _loadedFor = PatientId;
+        await LoadAsync();
+    }
+
+    private async Task ActAsync(Task<ApiResult<object>> call, string done)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = r.ToFeedback(done);
+        if (!r.Succeeded) return;
+        (_open, _ask) = (false, null);
+        await LoadAsync();
+    }
+
+    private List<LabValueDto> _rows = new();
+    private Dictionary<string, string> _codes = new();
+    private string _code = string.Empty;
+    private string? _unit;
+    private decimal? _value;
+    private DateTime _taken;
+
+    [Parameter] public bool Compact { get; set; }
+
+    private static string Num(decimal value) => value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+
+    private async Task LoadAsync()
+    {
+        var rows = Api.GetLabValuesAsync(PatientId);
+        var codes = Api.GetLabCodesAsync();
+        _rows = (await rows).Value ?? new();
+        _codes = (await codes).Value ?? new();
+    }
+
+    private void Begin() => (_open, _fb, _code, _value, _unit, _taken) = (true, null, _codes.Keys.First(), null, null, FacilityTime.NowMinute(DateTime.UtcNow));
+
+    private Task SaveAsync() => ActAsync(Api.AddLabValueAsync(PatientId, new AddLabValueRequest(_code, _value!.Value, _unit, FacilityTime.ToUtc(_taken))), "Value saved.");
+}

@@ -38,6 +38,7 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                     WHERE a.RecordHash IS NOT NULL AND a.RecordHash <> ''
                       AND NOT EXISTS (
                           SELECT 1 FROM AuditEvents c WHERE c.PreviousHash = a.RecordHash)
+                    ORDER BY a.Id DESC
                 ), N'GENESIS');
                 """);
         }

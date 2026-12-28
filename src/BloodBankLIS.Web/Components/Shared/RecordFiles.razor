@@ -1,0 +1,129 @@
+@inject BloodBankApiClient Api
+@inject UserSession Session
+@inject ReportDownloadCache Downloads
+@inject IJSRuntime Js
+
+@* Files kept with one record. Opening a file is written to the audit trail. *@
+<h4 style="margin-top:1rem;">Files</h4>
+<Outcome Value="_fb" />
+@if (_rows.Count == 0) { <p class="muted">No files.</p> }
+else
+{
+    <div class="table-scroll">
+    <table class="bb">
+        <thead><tr><th>File</th><th>About</th><th>Added</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var f in _rows)
+            {
+                <tr @key="f.Id">
+                    <td>@f.FileName<span class="sub">@Size(f.SizeBytes)</span></td><td>@(f.Description ?? "—")</td>
+                    <td class="nowrap">@f.AddedUtc.FacilityText()<span class="sub">@f.AddedBy</span></td>
+                    <td class="right nowrap">
+                        <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => OpenAsync(f)">Open</button>
+                        @if (CanWrite) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => (_removing, _reason) = (f.Id, string.Empty)">Remove</button> }
+                    </td>
+                </tr>
+                @if (_removing == f.Id)
+                {
+                    <tr data-scroll-on-show><td colspan="4">
+                        <div class="field"><label>Why remove it? The file is hidden here and kept in the database.</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
+                        <button type="button" class="btn btn-danger btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="RemoveAsync">Remove file</button>
+                        <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _removing = null">Cancel</button>
+                    </td></tr>
+                }
+            }
+        </tbody>
+    </table>
+    </div>
+}
+@if (CanWrite)
+{
+    <div class="form-row">
+        <div class="field"><label>Add a file (PDF, picture, Word, Excel, CSV, or text, up to 10 MB)</label><InputFile @key="_inputKey" accept="@RecordFileRule.Accept" OnChange="e => _chosen = e.File" /></div>
+        <div class="field"><label>What it is (optional)</label><input @bind="_about" maxlength="300" /></div>
+    </div>
+    <button type="button" class="btn btn-secondary btn-sm" disabled="@(_busy || _chosen is null)" @onclick="AddAsync">@(_busy ? "Working..." : "Add file")</button>
+}
+
+@code {
+    [Parameter, EditorRequired] public RecordKind Kind { get; set; }
+    [Parameter, EditorRequired] public long RecordId { get; set; }
+
+    private List<RecordFileDto> _rows = [];
+    private long _loadedFor;
+    private long? _removing;
+    private int _inputKey;
+    private Microsoft.AspNetCore.Components.Forms.IBrowserFile? _chosen;
+    private string? _about, _reason;
+    private bool _busy;
+    private Feedback? _fb;
+
+    private bool CanWrite => Kind == RecordKind.Deviation
+        ? Session.Has(PermissionCodes.DeviationManage)
+        : Session.HasAny(PermissionCodes.PatientWrite, PermissionCodes.SpecimenAccession, PermissionCodes.ResultEnter, PermissionCodes.InventoryReceive, PermissionCodes.CompatibilityAllocate, PermissionCodes.IssueCreate, PermissionCodes.DeviationManage)
+          || (Kind == RecordKind.Equipment && Session.Has(PermissionCodes.AdminConfigEdit));
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor == RecordId) return;
+        _loadedFor = RecordId;
+        (_removing, _chosen, _about, _fb) = (null, null, null, null);
+        _inputKey++;
+        await LoadAsync();
+    }
+
+    private static string Size(int bytes) => bytes < 1024 * 1024 ? $"{Math.Max(1, bytes / 1024)} KB" : $"{bytes / 1048576.0:0.0} MB";
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetFilesAsync(Kind, RecordId);
+        if (r.Succeeded) _rows = r.Value!;
+        else _fb = r.ToFeedback();
+    }
+
+    private async Task AddAsync()
+    {
+        if (_chosen is not { } file) return;
+        if (file.Size > RecordFileRule.MaxBytes) { _fb = Feedback.Fail("The file is larger than 10 MB."); return; }
+        _busy = true;
+        try
+        {
+            using var copy = new MemoryStream();
+            await using (var stream = file.OpenReadStream(RecordFileRule.MaxBytes)) await stream.CopyToAsync(copy);
+            var r = await Api.AddFileAsync(Kind, RecordId, file.Name, _about, copy.ToArray());
+            _fb = r.ToFeedback("File added.");
+            if (!r.Succeeded) return;
+            (_chosen, _about) = (null, null);
+            _inputKey++;
+            await LoadAsync();
+        }
+        catch (IOException)
+        {
+            _fb = Feedback.Fail("The file could not be read. Choose it again.");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task OpenAsync(RecordFileDto f)
+    {
+        _busy = true;
+        var r = await Api.OpenFileAsync(f.Id);
+        _busy = false;
+        if (!r.Succeeded) { _fb = r.ToFeedback(); return; }
+        await Js.InvokeVoidAsync("open", $"/downloads/reports/{Downloads.Put(f.FileName, RecordFileRule.ContentType(f.FileName), r.Value!)}", "_blank");
+    }
+
+    private async Task RemoveAsync()
+    {
+        _busy = true;
+        var r = await Api.RemoveFileAsync(_removing!.Value, _reason!);
+        _busy = false;
+        _fb = r.ToFeedback("File removed.");
+        if (!r.Succeeded) return;
+        _removing = null;
+        await LoadAsync();
+    }
+}

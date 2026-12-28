@@ -4,8 +4,17 @@ using BloodBankLIS.Web.Hosting;
 using BloodBankLIS.Web.Security;
 using BloodBankLIS.Web.Services;
 using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.Extensions.Hosting.WindowsServices;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    // A Windows service starts in the system folder, not beside its files.
+    ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null
+});
+builder.Services.AddWindowsService();
+// An installed copy keeps its settings outside the program folder, so an update does not touch them.
+if (builder.Configuration["BLOODBANK_SETTINGS"] is { Length: > 0 } settingsFile) builder.Configuration.AddJsonFile(settingsFile, optional: false);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -37,12 +46,15 @@ if (!desktopHost.IsServer)
     builder.Services.AddSingleton<CircuitHandler, DesktopShutdownCircuitHandler>();
 }
 
-// Per-circuit operator identity; BloodBankApiClient forwards it to the API on every request.
+builder.Services.AddSingleton<SystemMode>();
+builder.Services.AddHostedService<FacilityClockSync>();
 builder.Services.AddScoped<UserSession>();
+builder.Services.AddScoped<UserPreferences>();
+builder.Services.AddScoped<IdentityHeaderHandler>();
 
 // Typed client over the HTTP API. Default to the API's HTTP endpoint to avoid dev-cert
 // friction for server-to-server calls; override with Api:BaseUrl in configuration.
-var apiBaseUrl = builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5177/";
+var apiBaseUrl = builder.Configuration["Api:BaseUrl"] ?? BloodBankApiClient.DefaultBaseUrl;
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<ReportDownloadCache>();
 var manualDirectory = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "..", "docs", "user-manual"));
@@ -51,11 +63,23 @@ var helpCatalog = builder.Environment.IsDevelopment() && Directory.Exists(manual
     : HelpCatalog.LoadEmbedded();
 builder.Services.AddSingleton(helpCatalog);
 builder.Services.AddSingleton<ManualPdfCache>();
-builder.Services.AddHttpClient<BloodBankApiClient>(client =>
+
+// The factory builds its handlers in a scope of its own, so AddHttpMessageHandler would give
+// IdentityHeaderHandler an empty UserSession and every call after sign-in would be anonymous.
+// Pool the connections with the factory, but attach the identity from this circuit's scope.
+builder.Services.AddHttpClient(nameof(BloodBankApiClient));
+builder.Services.AddScoped(services =>
+{
+    var identity = services.GetRequiredService<IdentityHeaderHandler>();
+    identity.InnerHandler = services.GetRequiredService<IHttpMessageHandlerFactory>().CreateHandler(nameof(BloodBankApiClient));
+    return new BloodBankApiClient(new HttpClient(identity, disposeHandler: false)
     {
-        client.BaseAddress = new Uri(apiBaseUrl);
-        client.Timeout = TimeSpan.FromMinutes(2);
+        BaseAddress = new Uri(apiBaseUrl),
+        Timeout = TimeSpan.FromMinutes(2)
     });
+});
+
+builder.Services.AddHealthChecks().AddCheck<ApiHealthCheck>("api");
 
 var app = builder.Build();
 
@@ -71,6 +95,9 @@ app.UseHttpsRedirection();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
 app.UseAntiforgery();
+// "live": this process answers. "ready": the API behind it, and its database, answer too.
+app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
+app.MapHealthChecks("/health/ready");
 app.MapGet("/help-figures/{name}", (string name, HelpCatalog catalog) =>
 {
     if (!catalog.TryGetFigure(name, out var bytes))

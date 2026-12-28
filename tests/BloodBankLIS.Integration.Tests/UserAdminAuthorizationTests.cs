@@ -1,5 +1,6 @@
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Application.Admin;
+using BloodBankLIS.Application.Identity;
 using BloodBankLIS.Domain.Entities.Identity;
 using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Domain.Rules;
@@ -32,14 +33,74 @@ public class UserAdminAuthorizationTests : IClassFixture<SqliteContextFactory>
             _factory.CurrentUser,
             new AuditWriter(c, _factory.Clock, _factory.CurrentUser, env),
             new ConfigurationHistoryWriter(c, _factory.Clock, _factory.CurrentUser, env),
-            permissionEvaluator: permissions);
+            permissionEvaluator: permissions,
+            sessions: new AuthSessionService(
+                new EfRepository<User>(c), new EfRepository<AuthSession>(c), new UserSignInStore(c, _factory.Clock, _factory.CurrentUser), c, _factory.Clock,
+                new AuditWriter(c, _factory.Clock, _factory.CurrentUser, env),
+                permissions ?? new FixedPermissionEvaluator(1), new AuthSessionOptions()));
+    }
+
+    // TEST-BB-385: access changes (roles, permissions, security level, activation, unlock) record why.
+    [Fact]
+    public async Task AccessChanges_RequireAReason_AndKeepTheBeforeState()
+    {
+        await using var c = _factory.Create();
+        await DatabaseSeeder.SeedAsync(c);
+        var svc = Users(c);
+        var created = await svc.CreateUserAsync(new SaveUserRequest($"rsn-{Guid.NewGuid():N}"[..14], "Reason Tech", null, false, null, null));
+        Assert.True(created.Succeeded, created.Error);
+        var userId = created.Value!.Id;
+
+        // Roles: a change needs a reason; resending the same roles does not.
+        Assert.False((await svc.AssignRolesAsync(userId, new AssignRolesRequest(["Technologist"], null))).Succeeded);
+        Assert.True((await svc.AssignRolesAsync(userId, new AssignRolesRequest(["Technologist"], "New bench technologist"))).Succeeded);
+        Assert.True((await svc.AssignRolesAsync(userId, new AssignRolesRequest(["Technologist"], null))).Succeeded);
+
+        // Deactivate needs a reason and records the state before.
+        var noReason = await svc.SetActiveAsync(userId, false, "  ");
+        Assert.False(noReason.Succeeded);
+        Assert.Contains("at least 8 characters", noReason.Error);
+        Assert.True((await c.Users.AsNoTracking().SingleAsync(u => u.Id == userId)).IsActive);
+        Assert.True((await svc.SetActiveAsync(userId, false, "Left the department")).Succeeded);
+        var history = await c.ConfigurationChangeHistory.AsNoTracking()
+            .Where(h => h.EntityId == userId && h.ChangeReason == "Left the department").SingleAsync();
+        Assert.False(string.IsNullOrWhiteSpace(history.OldValueJson));
+
+        // Locking protects and needs no reason; unlocking does.
+        Assert.True((await svc.SetLockedAsync(userId, true, null)).Succeeded);
+        Assert.False((await svc.SetLockedAsync(userId, false, "ok")).Succeeded);
+        Assert.True((await c.Users.AsNoTracking().SingleAsync(u => u.Id == userId)).IsLocked);
+        Assert.True((await svc.SetLockedAsync(userId, false, "Identity confirmed by phone")).Succeeded);
+    }
+
+    [Fact]
+    public async Task RolePermissionOrLevelChange_NeedsAReason_DescriptionDoesNot()
+    {
+        await using var c = _factory.Create();
+        await DatabaseSeeder.SeedAsync(c);
+        var svc = Users(c);
+        var role = await c.Roles.AsNoTracking().SingleAsync(r => r.Name == "ReadOnly");
+        var current = (await svc.GetRoleAsync(role.Id))!;
+
+        Assert.True((await svc.UpdateRoleAsync(role.Id, new SaveRoleRequest(
+            current.Name, "Read-only access for auditors", current.SecurityLevel, current.Permissions, null))).Succeeded);
+
+        var raised = await svc.UpdateRoleAsync(role.Id, new SaveRoleRequest(
+            current.Name, current.Description, current.SecurityLevel + 1, current.Permissions, null));
+        Assert.False(raised.Succeeded);
+        Assert.Equal(current.SecurityLevel, (await c.Roles.AsNoTracking().SingleAsync(r => r.Id == role.Id)).SecurityLevel);
+
+        var withReason = await svc.UpdateRoleAsync(role.Id, new SaveRoleRequest(
+            current.Name, current.Description, current.SecurityLevel + 1, current.Permissions, "Auditors may sign off reviews"));
+        Assert.True(withReason.Succeeded, withReason.Error);
+        Assert.Equal(current.SecurityLevel + 1, withReason.Value!.SecurityLevel);
     }
 
     [Fact]
     public async Task AssignRoles_WithoutAdminUsersManage_IsRejected()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
         var tech = await c.Users.SingleAsync(u => u.UserName == "tech1");
         var request = new AssignRolesRequest(["Supervisor"], "Coverage.");
 
@@ -67,7 +128,7 @@ public class UserAdminAuthorizationTests : IClassFixture<SqliteContextFactory>
     public async Task CreateUser_WithoutAdminUsersManage_IsRejected()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
         var request = new SaveUserRequest(
             $"tech-{Guid.NewGuid():N}"[..16],
             "Temp Tech",
@@ -96,7 +157,7 @@ public class UserAdminAuthorizationTests : IClassFixture<SqliteContextFactory>
     public async Task CreateRole_WithoutAdminRolesManage_IsRejected()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
         var name = $"Role-{Guid.NewGuid():N}"[..16];
         var request = new SaveRoleRequest(name, "Temp", 1, [PermissionCodes.IssueCreate], "Need a bench role.");
 
@@ -120,7 +181,7 @@ public class UserAdminAuthorizationTests : IClassFixture<SqliteContextFactory>
     public async Task SetActive_WithoutAdminUsersManage_IsRejected()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
         var tech = await c.Users.SingleAsync(u => u.UserName == "tech1");
 
         var denied = await Users(c, new FixedPermissionEvaluator(1, PermissionCodes.AdminConfigView))
@@ -139,7 +200,7 @@ public class UserAdminAuthorizationTests : IClassFixture<SqliteContextFactory>
     public async Task SetLocked_WithoutAdminUsersManage_IsRejected()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
         var tech = await c.Users.SingleAsync(u => u.UserName == "tech1");
         tech.IsLocked = false;
         await c.SaveChangesAsync();
@@ -157,19 +218,19 @@ public class UserAdminAuthorizationTests : IClassFixture<SqliteContextFactory>
     }
 
     [Fact]
-    public async Task RequestPasswordReset_WithoutAdminUsersManage_IsRejected()
+    public async Task SetTemporaryPassword_WithoutAdminUsersManage_IsRejected()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
         var tech = await c.Users.SingleAsync(u => u.UserName == "tech1");
 
         var denied = await Users(c, new FixedPermissionEvaluator(1, PermissionCodes.AdminConfigView))
-            .RequestPasswordResetAsync(tech.Id, "Forgot.");
+            .SetTemporaryPasswordAsync(tech.Id, "Forgot.");
         Assert.False(denied.Succeeded);
         Assert.Contains("admin.users.manage", denied.Error, StringComparison.OrdinalIgnoreCase);
 
         var allowed = await Users(c, new FixedPermissionEvaluator(1, PermissionCodes.AdminUsersManage))
-            .RequestPasswordResetAsync(tech.Id, "Forgot.");
+            .SetTemporaryPasswordAsync(tech.Id, "Forgot.");
         Assert.True(allowed.Succeeded, allowed.Error);
     }
 
@@ -177,7 +238,7 @@ public class UserAdminAuthorizationTests : IClassFixture<SqliteContextFactory>
     public async Task CreateAndUpdate_WriteUserRole()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
         var svc = Users(c);
         var name = $"tech-{Guid.NewGuid():N}"[..16];
 
@@ -204,7 +265,7 @@ public class UserAdminAuthorizationTests : IClassFixture<SqliteContextFactory>
     public async Task LockAndPasswordReset_WriteUserRole()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
         var tech = await c.Users.SingleAsync(u => u.UserName == "tech1");
         var svc = Users(c, new FixedPermissionEvaluator(1, PermissionCodes.AdminUsersManage));
 
@@ -216,7 +277,7 @@ public class UserAdminAuthorizationTests : IClassFixture<SqliteContextFactory>
             && a.EventType == AuditEventType.UserRole
             && a.Reason == "Lockout."));
 
-        var reset = await svc.RequestPasswordResetAsync(tech.Id, "Forgot.");
+        var reset = await svc.SetTemporaryPasswordAsync(tech.Id, "Forgot.");
         Assert.True(reset.Succeeded, reset.Error);
         Assert.True(await c.AuditEvents.AnyAsync(a =>
             a.EntityType == nameof(User)

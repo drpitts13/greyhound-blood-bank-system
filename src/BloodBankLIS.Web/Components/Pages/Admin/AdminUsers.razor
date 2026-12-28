@@ -1,23 +1,41 @@
 @page "/admin/users"
 @inject UserSession Session
 @inject BloodBankApiClient Api
+@inject IJSRuntime JS
 
 <PageTitle>Users &middot; Admin</PageTitle>
 
 <div class="flex-between">
     <h1>Users</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/roles">Open Roles</a>
         <button class="btn btn-primary" @onclick="NewUser">New user</button>
     </div>
 </div>
 <p class="muted">Role definitions live on Roles &amp; Permissions. Privilege escalation here still requires a reason.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/roles">Roles</a>
+</p>
 
 <Outcome Value="_feedback" />
+@if (_temporary is { } temp)
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>Temporary password for @temp.UserName</h2>
+        <p class="mono" style="font-size:1.35rem;letter-spacing:.04em;user-select:all;">@temp.TemporaryPassword</p>
+        <p>Give it to the person yourself. It is shown only now. When they sign in with it, they choose their own.</p>
+        @if (temp.Locked) { <p><span class="badge badge-amber">Locked</span> Unlock the account too, or they cannot sign in.</p> }
+        <button class="btn btn-secondary" @onclick="() => _temporary = null">Done</button>
+    </div>
+}
 
 <div class="bb-card" style="margin-top:1rem;">
-    <div class="flex gap" style="margin-bottom:.6rem;">
+    <div class="flex gap" style="margin-bottom:.6rem;align-items:center;flex-wrap:wrap;">
         <input style="flex:1;" placeholder="Filter by username, name or role" @bind="_filter" @bind:event="oninput" />
+        <label class="flex" style="gap:.35rem;align-items:center;" data-dormant-filter>
+            <input type="checkbox" @bind="_dormantOnly" /> Active, not signed in for
+            <input type="number" min="1" max="3650" style="width:5rem;" @bind="_dormantDays" @bind:event="oninput" /> days
+        </label>
     </div>
 
     @if (_loading)
@@ -34,8 +52,9 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
-            <thead><tr><th>Username</th><th>Display name</th><th>Roles</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Username</th><th>Display name</th><th>Roles</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
             <tbody>
                 @foreach (var u in Filtered)
                 {
@@ -47,6 +66,22 @@
                             @if (!u.IsActive) { <span class="badge badge-amber">Inactive</span> }
                             else if (u.IsLocked) { <span class="badge badge-amber">Locked</span> }
                             else { <span class="badge badge-green">Active</span> }
+                            @if (!u.IsServiceAccount && !u.HasPassword) { <span class="badge badge-gray">No password yet</span> }
+                            else if (u.MustChangePassword) { <span class="badge badge-gray">Temporary password</span> }
+                        </td>
+                        <td class="nowrap">
+                            @if (u.LastLoginUtc is DateTime last)
+                            {
+                                @last.FacilityDay()
+                            }
+                            else
+                            {
+                                <span class="muted">Never</span>
+                            }
+                            @if (IsDormant(u))
+                            {
+                                <span class="badge badge-amber" style="margin-left:.35rem;" title="Active, and not signed in for @_dormantDays days or more">Dormant</span>
+                            }
                         </td>
                         <td class="right nowrap">
                             <button class="btn btn-ghost btn-sm" @onclick="() => EditAsync(u.Id)">Manage</button>
@@ -55,8 +90,13 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
+
+<SessionListCard Everyone="true" />
+
+<p class="muted"><a href="/admin/access-review">Access review</a>: check each person's access and record that it was reviewed.</p>
 
 @if (_editing is not null)
 {
@@ -105,7 +145,11 @@
                 {
                     <button class="btn btn-secondary" disabled="@_busy" @onclick="() => SetLockedAsync(true)">Lock</button>
                 }
-                <button class="btn btn-ghost" disabled="@_busy" @onclick="ResetPasswordAsync">Reset password</button>
+                @if (!_current.IsServiceAccount)
+                {
+                    <button class="btn btn-ghost" disabled="@_busy" @onclick="ResetPasswordAsync" title="Replaces the password, signs the person out, and shows a new one once">Set temporary password</button>
+                }
+                <button class="btn btn-ghost" disabled="@_busy" @onclick="ResetMfaAsync" title="Removes the user's authenticator so they can set it up again">Reset authenticator</button>
             }
             <button class="btn btn-ghost" @onclick="() => _editing = null">Cancel</button>
         </div>
@@ -117,10 +161,15 @@
     private List<AdminRoleDto> _roles = new();
     private string _filter = string.Empty;
 
-    private IEnumerable<AdminUserDto> Filtered =>
-        string.IsNullOrWhiteSpace(_filter)
-            ? _users
-            : _users.Where(u =>
+    private bool _dormantOnly;
+    private int _dormantDays = 90;
+
+    // Active accounts (not service accounts) with no sign-in within the chosen number of days.
+    private bool IsDormant(AdminUserDto u) =>
+        DormantAccountRule.IsDormant(u.IsActive, u.IsServiceAccount, u.LastLoginUtc, DateTime.UtcNow, _dormantDays);
+
+    private IEnumerable<AdminUserDto> Filtered => (_dormantOnly ? _users.Where(IsDormant) : _users)
+        .Where(u => string.IsNullOrWhiteSpace(_filter) ||
                 u.UserName.Contains(_filter, StringComparison.OrdinalIgnoreCase)
                 || u.DisplayName.Contains(_filter, StringComparison.OrdinalIgnoreCase)
                 || u.Roles.Any(r => r.Contains(_filter, StringComparison.OrdinalIgnoreCase)));
@@ -128,6 +177,7 @@
     private Feedback? _feedback;
     private bool _busy;
 
+    private TemporaryPasswordDto? _temporary;
     private EditModel? _editing;
     private long? _editId;
     private AdminUserDto? _current;
@@ -156,6 +206,7 @@
         _editId = null; _current = null; _changeReason = null;
         _editing = new EditModel();
         _feedback = null;
+        _temporary = null;
     }
 
     private async Task EditAsync(long id)
@@ -165,6 +216,7 @@
         _current = r.Value; _editId = r.Value.Id; _changeReason = null;
         _editing = EditModel.From(r.Value);
         _feedback = null;
+        _temporary = null;
     }
 
     private void ToggleRole(string name)
@@ -180,7 +232,9 @@
         var req = _editing.ToRequest(_changeReason);
         var r = _editId is null ? await Api.CreateAdminUserAsync(req) : await Api.UpdateAdminUserAsync(_editId.Value, req);
         _busy = false;
-        _feedback = r.ToFeedback(_editId is null ? "User created." : "Saved.");
+        _feedback = r.ToFeedback(_editId is null
+            ? _editing.IsServiceAccount ? "User created." : "User created. Set a temporary password below so they can sign in."
+            : "Saved.");
         if (r.Succeeded) { _current = r.Value; _editId = r.Value!.Id; await LoadAsync(); }
     }
 
@@ -206,11 +260,29 @@
 
     private async Task ResetPasswordAsync()
     {
+        if (_editId is null || _current is null) return;
+        if (_current.HasPassword && !await JS.InvokeAsync<bool>("confirm", $"Replace the password for {_current.UserName}? Their old one stops working and they are signed out everywhere."))
+        {
+            return;
+        }
+
+        _busy = true;
+        var r = await Api.SetTemporaryPasswordAsync(_editId.Value, _changeReason);
+        _busy = false;
+        if (!r.Succeeded) { _feedback = r.ToFeedback(); return; }
+        _feedback = null;
+        _temporary = r.Value;
+        _editing = null;
+        await LoadAsync();
+    }
+
+    private async Task ResetMfaAsync()
+    {
         if (_editId is null) return;
         _busy = true;
-        var r = await Api.ResetUserPasswordAsync(_editId.Value, _changeReason);
+        var r = await Api.ResetUserMfaAsync(_editId.Value);
         _busy = false;
-        _feedback = r.ToFeedback("Password reset recorded (placeholder).");
+        _feedback = r.ToFeedback("Authenticator reset. The user sets it up again at next sign-in if policy requires it.");
     }
 
     private sealed class EditModel

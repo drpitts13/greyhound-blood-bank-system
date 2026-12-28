@@ -1,0 +1,50 @@
+@page "/care-plans"
+@inject BloodBankApiClient Api
+
+<PageTitle>Transfusion plans &middot; HemoCore</PageTitle>
+<h1>Transfusion plans</h1>
+<p class="muted">Patients transfused again and again, soonest first. Add or change a plan on the patient's Care tab.</p>
+<div class="bb-card">
+    <div class="field" style="max-width:14rem;"><label>Due within</label>
+        <select @bind="_days" @bind:after="LoadAsync"><option value="0">Today or overdue</option><option value="7">7 days</option><option value="14">14 days</option><option value="31">31 days</option><option value="366">A year</option></select>
+    </div>
+    <Outcome Value="_fb" />
+    @if (_rows is { Count: 0 }) { <p class="muted">No plan is due.</p> }
+    @if (_rows is { Count: > 0 })
+    {
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb">
+            <thead><tr><th>Next due</th><th>Patient</th><th>Type</th><th>Antibodies</th><th>Plan</th><th>Reason</th><th>Instructions</th></tr></thead>
+            <tbody>
+                @foreach (var r in _rows)
+                {
+                    <tr @key="r.Id">
+                        <td class="nowrap"><strong>@r.NextDue.ToString("yyyy-MM-dd")</strong> @if (r.Due == DueState.Overdue) { <span class="badge badge-red">Overdue</span> }</td>
+                        <td><a href="@($"/patients/{r.PatientId}?tab=care")">@r.PatientName</a><span class="sub mono">@r.Mrn</span></td>
+                        <td>@r.BloodType</td>
+                        <td>@(r.Antibodies.Count == 0 ? "None" : string.Join(", ", r.Antibodies))</td>
+                        <td>@r.Quantity × @r.Product<span class="sub">Every @r.IntervalDays days</span></td>
+                        <td>@r.Reason</td>
+                        <td>@r.Instructions</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div></div>
+    }
+</div>
+
+@code {
+    private List<CarePlanDto>? _rows;
+    private Feedback? _fb;
+    private int _days = 14;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetDueCarePlansAsync(_days);
+        _rows = r.Value ?? new();
+        _fb = r.Succeeded ? null : r.ToFeedback();
+    }
+}

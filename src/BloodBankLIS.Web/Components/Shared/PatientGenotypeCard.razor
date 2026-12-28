@@ -1,0 +1,132 @@
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<div class="bb-card">
+    <div class="bb-card-title">
+        <h3>Red cell genotype</h3>
+        @if (CanWrite && !_open) { <button type="button" class="btn btn-secondary btn-sm" @onclick="Begin">Enter a report</button> }
+    </div>
+    <Outcome Value="_fb" />
+    @if (_open)
+    {
+        <div data-scroll-on-show>
+            <div class="form-row">
+                <div class="field"><label>Laboratory</label><input @bind="_lab" @bind:event="oninput" maxlength="200" /></div>
+                <div class="field"><label>Report number</label><input @bind="_number" @bind:event="oninput" maxlength="100" /></div>
+                <div class="field"><label>Report date</label><input type="date" @bind="_date" /></div>
+            </div>
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb" data-no-sort>
+                <thead><tr><th>Antigen</th><th>Predicted</th><th>Allele (optional)</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var line in _lines)
+                    {
+                        <tr @key="line">
+                            <td><select @bind="line.Antigen"><option value="0">Choose</option>@foreach (var a in Catalog) { <option value="@a.Id">@a.Code</option> }</select></td>
+                            <td><select @bind="line.Predicted"><option value="@AntigenResult.NotTested">Choose</option><option value="@AntigenResult.Positive">Positive</option><option value="@AntigenResult.Negative">Negative</option></select></td>
+                            <td><input @bind="line.Allele" maxlength="100" /></td>
+                            <td class="right"><button type="button" class="btn btn-ghost btn-sm" @onclick="() => _lines.Remove(line)">Remove</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div></div>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _lines.Add(new())">Add antigen</button>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_lab) || string.IsNullOrWhiteSpace(_number))" @onclick="SaveAsync">Save for review</button>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _open = false">Cancel</button>
+        </div>
+    }
+    @if (_rows.Count == 0 && !_open) { <p class="muted">No genotype report.</p> }
+    @foreach (var r in _rows)
+    {
+        <div @key="r.Id" style="border-top:1px solid var(--bb-border);padding:.6rem 0;">
+            <div class="flex gap" style="flex-wrap:wrap;align-items:center;">
+                <strong>@r.Laboratory</strong> <span class="mono">@r.ReportNumber</span> <span class="muted">@r.ReportedOn.ToString("yyyy-MM-dd"), entered by @r.EnteredBy</span>
+                <span class="badge @(r.Status switch { GenotypeStatus.Accepted => "badge-green", GenotypeStatus.Rejected => "badge-gray", _ => "badge-amber" })">@(r.Status == GenotypeStatus.WaitingForReview ? "Waiting for review" : r.Status.ToString())</span>
+            </div>
+            <div style="margin:.35rem 0;">
+                @foreach (var f in r.Findings)
+                {
+                    var differs = f.OnFile is { } now && now != f.Predicted;
+                    <span class="badge @(differs ? "badge-red" : "badge-gray")" style="margin:0 .3rem .3rem 0;" title="@f.Allele">@f.Code @(f.Predicted == AntigenResult.Positive ? "positive" : "negative")@(differs ? ", chart says the opposite" : null)</span>
+                }
+            </div>
+            @if (r.ReviewNote is not null) { <p class="muted">@r.ReviewedBy: @r.ReviewNote</p> }
+            @if (r.Status == GenotypeStatus.WaitingForReview && CanWrite)
+            {
+                @if (string.Equals(r.EnteredBy, Session.UserName, StringComparison.OrdinalIgnoreCase)) { <p class="muted">Someone else must review it.</p> }
+                else if (_ask == r.Id) { <AskReason Label="Why is the report rejected?" Confirm="Reject" Busy="_busy" OnConfirm="t => ActAsync(Api.ReviewGenotypeAsync(r.Id, new ReviewGenotypeRequest(false, t)), Rejected)" OnCancel="() => _ask = null" /> }
+                else
+                {
+                    <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="() => AcceptAsync(r.Id)">Accept and add to the antigen profile</button>
+                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _ask = r.Id">Reject</button>
+                }
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private Feedback? _fb;
+    private bool _busy, _open;
+    private long _loadedFor;
+    private long? _ask;
+
+    [Parameter, EditorRequired] public long PatientId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor == PatientId) return;
+        _loadedFor = PatientId;
+        await LoadAsync();
+    }
+
+    private async Task ActAsync(Task<ApiResult<object>> call, string done)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = r.ToFeedback(done);
+        if (!r.Succeeded) return;
+        (_open, _ask) = (false, null);
+        await LoadAsync();
+    }
+
+    private const string Rejected = "Report rejected. The antigen profile was not changed.";
+    private List<GenotypeReportDto> _rows = new();
+    private readonly List<Line> _lines = [];
+    private string _lab = string.Empty, _number = string.Empty;
+    private DateOnly _date;
+
+    [Parameter] public IReadOnlyList<BloodAttributeListItemDto> Catalog { get; set; } = [];
+
+    /// <summary>Raised after an accepted report, so the antigen profile on the page is read again.</summary>
+    [Parameter] public EventCallback OnAccepted { get; set; }
+
+    private bool CanWrite => Session.Has(PermissionCodes.ImmunoRecord);
+
+    private sealed class Line
+    {
+        public long Antigen { get; set; }
+        public AntigenResult Predicted { get; set; } = AntigenResult.NotTested;
+        public string? Allele { get; set; }
+    }
+
+    private async Task LoadAsync() => _rows = (await Api.GetGenotypesAsync(PatientId)).Value ?? new();
+
+    private void Begin()
+    {
+        _lines.Clear();
+        _lines.AddRange([new(), new(), new()]);
+        (_open, _fb, _lab, _number, _date) = (true, null, _rows.FirstOrDefault()?.Laboratory ?? string.Empty, string.Empty, FacilityTime.Day(DateTime.UtcNow));
+    }
+
+    private Task SaveAsync() => ActAsync(Api.AddGenotypeAsync(PatientId, new SaveGenotypeRequest(_lab, _number, _date,
+        _lines.Where(l => l.Antigen > 0).Select(l => new GenotypeFindingRequest(l.Antigen, l.Predicted, l.Allele)).ToList())), "Report saved. A second person must review it.");
+
+    private async Task AcceptAsync(long id)
+    {
+        await ActAsync(Api.ReviewGenotypeAsync(id, new ReviewGenotypeRequest(true, null)), "Report accepted.");
+        if (_rows.Any(r => r.Id == id && r.Status == GenotypeStatus.Accepted)) await OnAccepted.InvokeAsync();
+    }
+}

@@ -1,0 +1,52 @@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+@* Lets lists offer "Save as CSV" to people who may run reports, and records each file in the audit trail before it is made. *@
+
+@code {
+    private DotNetObjectReference<TableExportHost>? _reference;
+    private bool _on;
+
+    protected override void OnInitialized() => Session.Changed += OnChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var allowed = Session.IsSignedIn && Session.Has(PermissionCodes.ReportRun);
+        if (allowed == _on) return;
+        _on = allowed;
+        _reference ??= DotNetObjectReference.Create(this);
+        try
+        {
+            await Js.InvokeVoidAsync("bbTables.setHost", allowed ? _reference : null);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+        }
+    }
+
+    /// <summary>Null when the export was recorded and the file may be made; otherwise what to tell the user.</summary>
+    [JSInvokable]
+    public async Task<string?> RecordExportAsync(string page, string columns, int rows)
+    {
+        var result = await Api.RecordTableExportAsync(page, columns, rows);
+        return result.Succeeded ? null : result.Error ?? "The export could not be recorded, so no file was made.";
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public async ValueTask DisposeAsync()
+    {
+        Session.Changed -= OnChanged;
+        try
+        {
+            if (_on) await Js.InvokeVoidAsync("bbTables.setHost", (object?)null);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+        }
+
+        _reference?.Dispose();
+    }
+}

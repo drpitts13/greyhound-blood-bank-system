@@ -1,0 +1,79 @@
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+@* Short notes that stay at the top of a record until they end. They inform people; no rule reads them. *@
+<Outcome Value="_fb" />
+@foreach (var n in _rows)
+{
+    <div class="bb-note" @key="n.Id">
+        <p>@n.Text<span class="sub">@n.WrittenBy @n.WrittenUtc.FacilityStamp()@(n.LastDay is DateOnly d ? $", shows through {d:yyyy-MM-dd}" : "")</span></p>
+        @if (CanWrite) { <button type="button" class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => EndAsync(n.Id)">Take down</button> }
+    </div>
+}
+@if (CanWrite)
+{
+    @if (_adding)
+    {
+        <div class="bb-card" data-scroll-on-show>
+            <div class="field"><label>Note for everyone who opens this record</label><textarea rows="2" maxlength="@RecordNoteRule.MaxLength" @bind="_text" @bind:event="oninput"></textarea></div>
+            <div class="field" style="max-width:16rem;"><label>Last day to show (optional)</label><input type="date" @bind="_lastDay" /></div>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_text))" @onclick="AddAsync">Pin note</button>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _adding = false">Cancel</button>
+        </div>
+    }
+    else { <button type="button" class="btn btn-ghost btn-sm no-print" style="margin-bottom:.5rem;" @onclick="() => _adding = true">Pin a note</button> }
+}
+
+@code {
+    [Parameter, EditorRequired] public RecordKind Kind { get; set; }
+    [Parameter, EditorRequired] public long RecordId { get; set; }
+
+    /// <summary>Runs after a note is added or taken down.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private List<RecordNoteDto> _rows = [];
+    private long _loadedFor;
+    private bool _adding, _busy;
+    private string _text = string.Empty;
+    private DateOnly? _lastDay;
+    private Feedback? _fb;
+
+    private bool CanWrite => Session.HasAny(PermissionCodes.PatientWrite, PermissionCodes.SpecimenAccession, PermissionCodes.ResultEnter, PermissionCodes.InventoryReceive, PermissionCodes.CompatibilityAllocate, PermissionCodes.IssueCreate, PermissionCodes.DeviationManage);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor == RecordId) return;
+        _loadedFor = RecordId;
+        (_adding, _text, _lastDay, _fb) = (false, string.Empty, null, null);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetNotesAsync(Kind, RecordId);
+        if (r.Succeeded) _rows = r.Value!;
+        else _fb = Feedback.Fail($"Notes could not be loaded: {r.Error}");
+    }
+
+    private async Task AddAsync()
+    {
+        _busy = true;
+        var r = await Api.AddNoteAsync(new(Kind, RecordId, _text, _lastDay));
+        _busy = false;
+        _fb = r.Succeeded ? null : r.ToFeedback();
+        if (!r.Succeeded) return;
+        (_adding, _text, _lastDay) = (false, string.Empty, null);
+        await LoadAsync();
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task EndAsync(long id)
+    {
+        _busy = true;
+        var r = await Api.EndNoteAsync(id);
+        _busy = false;
+        _fb = r.Succeeded ? null : r.ToFeedback();
+        await LoadAsync();
+        await OnChanged.InvokeAsync();
+    }
+}

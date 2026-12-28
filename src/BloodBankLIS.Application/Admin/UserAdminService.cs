@@ -1,5 +1,6 @@
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Application.Common;
+using BloodBankLIS.Application.Identity;
 using BloodBankLIS.Domain.Entities.Identity;
 using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Domain.Rules;
@@ -256,12 +257,18 @@ public sealed class UserAdminService : ConfigAdminServiceBase
             return OperationResult<AdminUserDto>.Fail("You cannot deactivate your own account.");
         }
 
+        if (AccessChangeReasonRule.Missing(reason) is { } missingReason)
+        {
+            return OperationResult<AdminUserDto>.Fail(missingReason);
+        }
+
+        var before = await GetUserAsync(id, ct);
         user.IsActive = active;
         _users.Update(user);
 
         var action = active ? ConfigChangeAction.Activate : ConfigChangeAction.Deactivate;
         var dto = await GetUserAsync(id, ct);
-        RecordChange(UserEntity, user.Id, 1, action, ToAuditType(action), null, dto, reason);
+        RecordChange(UserEntity, user.Id, 1, action, ToAuditType(action), before, dto, reason!.Trim());
         await UnitOfWork.SaveChangesAsync(ct);
         if (!active && _sessions is not null)
         {
@@ -291,11 +298,25 @@ public sealed class UserAdminService : ConfigAdminServiceBase
             return OperationResult<AdminUserDto>.Fail("You cannot lock your own account.");
         }
 
+        // Locking protects; unlocking lets someone act again, so it records why.
+        if (!locked && AccessChangeReasonRule.Missing(reason) is { } missingReason)
+        {
+            return OperationResult<AdminUserDto>.Fail(missingReason);
+        }
+
+        var before = await GetUserAsync(id, ct);
         user.IsLocked = locked;
+        if (!locked)
+        {
+            // Otherwise the next single typing mistake would lock the account again.
+            user.FailedSignInCount = 0;
+        }
+
         _users.Update(user);
 
         var dto = await GetUserAsync(id, ct);
-        RecordChange(UserEntity, user.Id, 1, ConfigChangeAction.Update, AuditEventType.UserRole, null, dto, reason ?? (locked ? "Locked" : "Unlocked"));
+        RecordChange(UserEntity, user.Id, 1, ConfigChangeAction.Update, AuditEventType.UserRole, before, dto,
+            string.IsNullOrWhiteSpace(reason) ? (locked ? "Locked" : "Unlocked") : reason.Trim());
         await UnitOfWork.SaveChangesAsync(ct);
         if (locked && _sessions is not null)
         {
@@ -305,27 +326,22 @@ public sealed class UserAdminService : ConfigAdminServiceBase
         return OperationResult<AdminUserDto>.Ok(dto!);
     }
 
-    /// <summary>Password reset placeholder: records the request for audit; no credential store yet.</summary>
-    public async Task<OperationResult<AdminUserDto>> RequestPasswordResetAsync(long id, string? reason, CancellationToken ct = default)
+    /// <summary>
+    /// Sets a random one-time password and returns it, to be given to the person directly.
+    /// A new account cannot sign in until this is done.
+    /// </summary>
+    public async Task<OperationResult<TemporaryPasswordDto>> SetTemporaryPasswordAsync(long id, string? reason, CancellationToken ct = default)
     {
-        var denied = await RejectUnauthorizedAsync<AdminUserDto>(
+        var denied = await RejectUnauthorizedAsync<TemporaryPasswordDto>(
             PermissionCodes.AdminUsersManage, AdminAuthorizationRule.EvaluatePasswordReset, ct);
         if (denied is not null)
         {
             return denied;
         }
 
-        var user = await _users.GetByIdAsync(id, ct);
-        if (user is null)
-        {
-            return OperationResult<AdminUserDto>.Fail("User not found.");
-        }
-
-        Audit.Record(AuditEventType.UserRole, UserEntity, user.Id, reason: reason ?? "Password reset requested (placeholder).");
-        await UnitOfWork.SaveChangesAsync(ct);
-
-        var dto = await GetUserAsync(id, ct);
-        return OperationResult<AdminUserDto>.Ok(dto!);
+        return _sessions is null
+            ? OperationResult<TemporaryPasswordDto>.Fail("Passwords are not managed here.")
+            : await _sessions.SetTemporaryPasswordAsync(id, reason, CurrentUser.UserName, ct);
     }
 
     // ---- Role mutations ----
@@ -396,8 +412,18 @@ public sealed class UserAdminService : ConfigAdminServiceBase
         }
 
         var before = await GetRoleAsync(id, ct);
+        var newLevel = Math.Max(0, req.SecurityLevel);
+        var accessChanged = before is not null
+            && (before.SecurityLevel != newLevel
+                || !before.Permissions.ToHashSet(StringComparer.OrdinalIgnoreCase)
+                    .SetEquals((req.Permissions ?? []).Select(p => p.Trim()).Where(p => p.Length > 0)));
+        if (accessChanged && AccessChangeReasonRule.Missing(req.ChangeReason) is { } missingReason)
+        {
+            return OperationResult<AdminRoleDto>.Fail(missingReason);
+        }
+
         role.Description = req.Description?.Trim();
-        role.SecurityLevel = Math.Max(0, req.SecurityLevel);
+        role.SecurityLevel = newLevel;
         _roles.Update(role);
         await _identity.StageRolePermissionsAsync(role.Id, permissionIds, ct);
 
@@ -449,9 +475,10 @@ public sealed class UserAdminService : ConfigAdminServiceBase
         var currentlyAdmin = await UserGrantsAdminAsync(user.Id, ct);
         var willBeAdmin = await GrantsAdminAsync(roleIds, ct);
 
-        if (willBeAdmin && !currentlyAdmin && string.IsNullOrWhiteSpace(reason))
+        var currentRoleIds = (await _userRoles.ListAsync(ur => ur.UserId == user.Id, ct)).Select(l => l.RoleId).ToHashSet();
+        if (!currentRoleIds.SetEquals(roleIds) && AccessChangeReasonRule.Missing(reason) is { } missingReason)
         {
-            return OperationResult<bool>.Fail("A change reason is required when granting administrative roles.");
+            return OperationResult<bool>.Fail(missingReason);
         }
 
         if (editingSelf && currentlyAdmin && !willBeAdmin)
@@ -536,7 +563,7 @@ public sealed class UserAdminService : ConfigAdminServiceBase
         var names = rolesByUser.TryGetValue(u.Id, out var ids)
             ? ids.Where(roleNames.ContainsKey).Select(id => roleNames[id]).OrderBy(n => n).ToList()
             : new List<string>();
-        return new AdminUserDto(u.Id, u.UserName, u.DisplayName, u.Email, u.IsActive, u.IsLocked, u.IsServiceAccount, u.LastLoginUtc, names);
+        return new AdminUserDto(u.Id, u.UserName, u.DisplayName, u.Email, u.IsActive, u.IsLocked, u.IsServiceAccount, u.LastLoginUtc, names, !string.IsNullOrEmpty(u.PasswordHash), u.MustChangePassword);
     }
 
     private async Task<OperationResult<T>?> RejectUnauthorizedAsync<T>(

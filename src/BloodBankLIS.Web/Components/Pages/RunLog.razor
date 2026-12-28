@@ -1,0 +1,101 @@
+@page "/inventory/runs"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Run log &middot; HemoCore</PageTitle>
+<h1>Run log</h1>
+<p class="muted">One entry for a load through an irradiator, thaw bath, or washer. It records the change on every unit in the load.</p>
+<Outcome Value="_fb" />
+
+@if (Session.Has(PermissionCodes.InventoryModify))
+{
+    <div class="bb-card">
+        <h2>Record a run</h2>
+        <div class="form-row">
+            <div class="field"><label>Work</label><select @bind="_type">@foreach (var t in ModificationRunRule.Types) { <option value="@t">@Text(t)</option> }</select></div>
+            <div class="field"><label>Device</label><select @bind="_device"><option value="0">Choose</option>@foreach (var d in _devices.Where(d => d.InService)) { <option value="@d.Id">@d.Code @d.Name</option> }</select></div>
+            <div class="field"><label>Load number</label><input class="mono" @bind="_load" @bind:event="oninput" maxlength="50" /></div>
+            <div class="field"><label>Started</label><input type="datetime-local" @bind="_start" /></div>
+            <div class="field"><label>Ended</label><input type="datetime-local" @bind="_end" /></div>
+            <div class="field"><label>Run by</label><input @bind="_operator" @bind:event="oninput" maxlength="100" /></div>
+            <div class="field"><label>Settings, such as dose or program (optional)</label><input @bind="_settings" maxlength="200" /></div>
+            <div class="field"><label>Supply lot (optional)</label><input class="mono" @bind="_lot" list="run-lots" maxlength="60" /><datalist id="run-lots">@foreach (var l in _lots) { <option value="@l"></option> }</datalist></div>
+        </div>
+        @if (_devices.FirstOrDefault(d => d.Id == _device) is { } device && device.Checks.FirstOrDefault(c => c.NeedsAction) is { } check) { <div class="alert alert-warning">@device.Name, @check.Name: @check.StatusText. See <a href="/equipment">Equipment</a>.</div> }
+        @if (_devices.Count == 0) { <p class="muted">Add the device under <a href="/equipment">Equipment</a> first.</p> }
+        <div class="field"><label>Units in the load, one on each line</label><textarea class="mono" rows="5" @bind="_units" @bind:event="oninput"></textarea></div>
+        <fieldset style="border:0;padding:0;margin:0 0 .75rem;"><legend>Indicator or readout</legend>
+            <label class="checkbox-item"><input type="radio" name="run-ok" checked="@(_passed == true)" @onchange="() => _passed = true" /> The run was good</label>
+            <label class="checkbox-item"><input type="radio" name="run-ok" checked="@(_passed == false)" @onchange="() => _passed = false" /> The run failed. No unit is changed</label>
+        </fieldset>
+        <div class="field"><label>Notes@(_passed == false ? "" : " (optional)")</label><input @bind="_notes" @bind:event="oninput" maxlength="500" /></div>
+        <button type="button" class="btn btn-primary" disabled="@(_busy || _device == 0 || _passed is null || Units.Count == 0 || string.IsNullOrWhiteSpace(_load) || string.IsNullOrWhiteSpace(_operator) || (_passed == false && string.IsNullOrWhiteSpace(_notes)))" @onclick="SaveAsync">Record @Units.Count @(Units.Count == 1 ? "unit" : "units")</button>
+    </div>
+}
+<div class="bb-card">
+    <h2>Runs</h2>
+    <div class="form-row">
+        <div class="field"><label>From</label><input type="date" @bind="_from" /></div>
+        <div class="field"><label>Through</label><input type="date" @bind="_through" /></div>
+        <div class="field"><label>&nbsp;</label><button type="button" class="btn btn-secondary" @onclick="LoadAsync">Show</button></div>
+    </div>
+    @if (_rows.Count == 0) { <p class="muted">No runs in these days.</p> }
+    else
+    {
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb"><thead><tr><th>Started</th><th>Work</th><th>Device</th><th>Load</th><th>Run by</th><th>Result</th><th>Units</th></tr></thead><tbody>
+            @foreach (var r in _rows)
+            {
+                <tr @key="r.Id"><td class="nowrap">@r.StartedUtc.FacilityText()<span class="sub">to @r.EndedUtc.FacilityHour()</span></td><td>@Text(r.Type)<span class="sub">@r.Settings</span></td><td>@r.Device</td><td class="mono">@r.LoadNumber</td><td>@r.OperatorName<span class="sub">entered by @r.RecordedBy</span></td>
+                    <td><span class="badge @(r.Passed ? "badge-green" : "badge-red")">@(r.Passed ? "Good" : "Failed")</span><span class="sub">@r.Notes</span></td>
+                    <td>@foreach (var u in r.Units) { <div><UnitLink Id="u.UnitId" Number="@u.UnitNumber" /> @if (u.Problem is not null) { <span class="text-error">Not changed: @u.Problem</span> }</div> }</td></tr>
+            }
+        </tbody></table>
+        </div></div>
+    }
+</div>
+
+@code {
+    private Feedback? _fb;
+    private bool _busy;
+    private List<RunDto> _rows = [];
+    private List<EquipmentDto> _devices = [];
+    private List<string> _lots = [];
+    private ModificationType _type = ModificationType.Irradiate;
+    private long _device;
+    private DateTime _start = FacilityTime.NowMinute(DateTime.UtcNow), _end = FacilityTime.NowMinute(DateTime.UtcNow);
+    private DateOnly _from = FacilityTime.Day(DateTime.UtcNow).AddDays(-7), _through = FacilityTime.Day(DateTime.UtcNow);
+    private bool? _passed;
+    private string _load = "", _operator = "", _settings = "", _lot = "", _units = "", _notes = "";
+
+    private List<string> Units => _units.Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    private static string Text(ModificationType t) => t switch { ModificationType.VolumeReduction => "Volume reduction", ModificationType.Irradiate => "Irradiation", _ => t.ToString() };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _operator = Session.DisplayName ?? "";
+        _devices = (await Api.GetEquipmentAsync()).Value ?? [];
+        _lots = ((await Api.GetSuppliesAsync()).Value ?? []).SelectMany(i => i.Lots).Where(l => l.HoldReason is null && l.State != DueState.Overdue).Select(l => l.LotNumber).Distinct().ToList();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetRunsAsync(_from, _through);
+        if (r.Succeeded) _rows = r.Value!;
+        else _fb = r.ToFeedback();
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var r = await Api.RecordRunAsync(new(_type, _device, _load, FacilityTime.ToUtc(_start), FacilityTime.ToUtc(_end), _operator, _settings, _passed == true, _notes, Units, null, _lot));
+        _busy = false;
+        if (!r.Succeeded) { _fb = r.ToFeedback(); return; }
+        var left = r.Value!.Units.Count(u => u.Problem is not null);
+        _fb = left > 0 ? Feedback.Fail($"The run is recorded, but {left} units were not changed. See the reasons below.") : Feedback.Succeed(r.Value.Passed ? $"Load {r.Value.LoadNumber} recorded. {r.Value.Units.Count} units changed." : $"Load {r.Value.LoadNumber} recorded as failed. No unit was changed.");
+        (_load, _units, _notes, _passed) = ("", "", "", null);
+        await LoadAsync();
+    }
+}

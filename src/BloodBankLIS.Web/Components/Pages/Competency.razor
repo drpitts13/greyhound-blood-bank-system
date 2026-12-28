@@ -1,0 +1,226 @@
+@page "/competency"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Competency &middot; HemoCore</PageTitle>
+
+<h1>Competency</h1>
+<p class="muted">Staff assessments and when they expire. An expired one shows here and raises an alert. It never stops anyone from working; your facility decides what it means.</p>
+<Outcome Value="_fb" />
+@if (Manages)
+{
+    <div class="flex gap" style="margin-bottom:1rem;">
+        @foreach (var (key, label) in Tabs) { <button type="button" class="btn @(_tab == key ? "btn-primary" : "btn-secondary")" @onclick="() => ShowAsync(key)">@label</button> }
+    </div>
+}
+@if (_tab == "setup")
+{
+    <div class="bb-card">
+        <h2>@(_editId is null ? "Add an assessment" : "Edit assessment")</h2>
+        <div class="form-row">
+            <div class="field"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label>Lasts (months, 0 = never expires)</label><input type="number" min="0" max="120" @bind="_months" @bind:event="oninput" /></div>
+            <div class="field" style="flex:2;"><label>What it covers (optional)</label><input @bind="_about" maxlength="1000" /></div>
+        </div>
+        <label class="checkbox-item"><input type="checkbox" @bind="_active" /> In use</label>
+        <div style="margin-top:.5rem;">
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_name) || _months is null)" @onclick="SaveAsync">Save</button>
+            @if (_editId is not null) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Edit(null)">Cancel</button> }
+        </div>
+    </div>
+    <div class="bb-card">
+        @if (_definitions.Count == 0) { <p class="muted">No assessments are set up.</p> }
+        else
+        {
+            <div class="table-scroll">
+            <table class="bb">
+                <thead><tr><th>Assessment</th><th>Lasts</th><th>Assigned to</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var d in _definitions)
+                    {
+                        <tr @key="d.Id">
+                            <td><strong>@d.Name</strong> @if (!d.IsActive) { <span class="badge badge-gray">Off</span> }<span class="sub">@d.Description</span></td>
+                            <td>@(d.ValidMonths == 0 ? "Never expires" : $"{d.ValidMonths} months")</td>
+                            <td>@(d.AssignedTo.Count == 0 ? "Nobody" : string.Join(", ", d.AssignedTo))</td>
+                            <td class="right nowrap">@if (d.IsActive) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => StartAssign(d.Id)">Assign</button> } <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Edit(d)">Edit</button></td>
+                        </tr>
+                        @if (_assignId == d.Id)
+                        {
+                            <tr data-scroll-on-show><td colspan="4">
+                                @foreach (var u in _users.Where(u => !d.AssignedTo.Contains(u.UserName, StringComparer.OrdinalIgnoreCase)))
+                                {
+                                    <label class="checkbox-item" @key="u.UserName"><input type="checkbox" checked="@_chosen.Contains(u.UserName)" @onchange="() => Toggle(u.UserName)" /> @u.Label</label>
+                                }
+                                <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _chosen.Count == 0)" @onclick="AssignAsync">Assign @(_chosen.Count == 0 ? "" : _chosen.Count.ToString())</button>
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _assignId = null">Close</button>
+                            </td></tr>
+                        }
+                    }
+                </tbody>
+            </table>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="bb-card">
+        @if (_rows is null) { <div class="loading">Loading...</div> }
+        else if (_rows.Count == 0) { <p class="muted">@(_tab == "mine" ? "Nothing is assigned to you." : "Nothing is assigned to anyone yet.")</p> }
+        else
+        {
+            <div class="table-scroll">
+            <table class="bb">
+                <thead><tr>@if (_tab == "staff") { <th>Person</th> }<th>Assessment</th><th>State</th><th>Last assessed</th><th>Expires</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var s in _rows)
+                    {
+                        <tr @key="(s.UserName, s.CompetencyId)">
+                            @if (_tab == "staff") { <td>@s.DisplayName<span class="sub">@s.UserName</span></td> }
+                            <td>@s.Competency</td>
+                            <td>@if (s.LastFailed) { <span class="badge badge-red">Needs training</span> } else { <DueBadge State="s.State" OverdueText="Expired" /> }</td>
+                            <td class="nowrap">@(s.AssessedOn?.ToString("yyyy-MM-dd") ?? "—")<span class="sub">@s.AssessedBy</span></td>
+                            <td class="nowrap">@(s.ExpiresOn?.ToString("yyyy-MM-dd") ?? "—")</td>
+                            <td class="right nowrap">
+                                @if (_tab == "staff")
+                                {
+                                    @if (!string.Equals(s.UserName, Session.UserName, StringComparison.OrdinalIgnoreCase)) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => StartRecord(s)">Record</button> }
+                                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => HistoryAsync(s.UserName)">History</button>
+                                }
+                            </td>
+                        </tr>
+                        @if (_record?.UserName == s.UserName && _record?.CompetencyId == s.CompetencyId)
+                        {
+                            <tr data-scroll-on-show><td colspan="6">
+                                <div class="form-row">
+                                    <div class="field"><label>Assessed on</label><input type="date" @bind="_on" /></div>
+                                    <div class="field"><label>Result</label><select @bind="_passed"><option value="">Choose</option><option value="true">Competent</option><option value="false">Needs training</option></select></div>
+                                    <div class="field" style="flex:2;"><label>@(_passed == "false" ? "What needs more training" : "Notes (optional)")</label><input @bind="_notes" @bind:event="oninput" maxlength="1000" /></div>
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _passed == "" || (_passed == "false" && string.IsNullOrWhiteSpace(_notes)))" @onclick="RecordAsync">Save assessment</button>
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _record = null">Cancel</button>
+                            </td></tr>
+                        }
+                    }
+                </tbody>
+            </table>
+            </div>
+        }
+    </div>
+    @if (_history is not null)
+    {
+        <div class="bb-card" data-scroll-on-show>
+            <div class="bb-card-title"><h2>History@(_historyFor is null ? "" : $" for {_historyFor}")</h2></div>
+            @if (_history.Count == 0) { <p class="muted">No assessments recorded.</p> }
+            else
+            {
+                <div class="table-scroll">
+                <table class="bb">
+                    <thead><tr><th>Date</th><th>Assessment</th><th>Result</th><th>Assessed by</th><th>Notes</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var h in _history)
+                        {
+                            <tr @key="h.Id"><td class="nowrap">@h.AssessedOn.ToString("yyyy-MM-dd")</td><td>@h.Competency</td>
+                                <td>@if (h.VoidReason is not null) { <span class="badge badge-gray">Removed</span> } else { <span class="badge @(h.Passed ? "badge-green" : "badge-red")">@(h.Passed ? "Competent" : "Needs training")</span> }</td>
+                                <td>@h.AssessedBy</td><td>@h.Notes<span class="sub">@h.VoidReason</span></td>
+                                <td class="right">@if (Manages && _tab == "staff" && h.VoidReason is null) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => (_voidId, _reason) = (h.Id, null)">Remove</button> }</td></tr>
+                            @if (_voidId == h.Id)
+                            {
+                                <tr><td colspan="6"><div class="field"><label>Why is it wrong?</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
+                                    <button type="button" class="btn btn-danger btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="VoidAsync">Remove it</button>
+                                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _voidId = null">Cancel</button></td></tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private static readonly (string Key, string Label)[] Tabs = [("staff", "Staff"), ("mine", "Mine"), ("setup", "Assessments")];
+    private string _tab = "mine";
+    private List<CompetencyStatusDto>? _rows;
+    private List<CompetencyDto> _definitions = [];
+    private List<CompetencyRecordDto>? _history;
+    private List<DirectoryUserDto> _users = [];
+    private readonly HashSet<string> _chosen = new(StringComparer.OrdinalIgnoreCase);
+    private CompetencyStatusDto? _record;
+    private string? _historyFor, _name, _about, _notes, _reason;
+    private string _passed = string.Empty;
+    private int? _months;
+    private long? _editId, _assignId, _voidId;
+    private bool _busy, _active = true;
+    private DateOnly _on = FacilityTime.Day(DateTime.UtcNow);
+    private Feedback? _fb;
+
+    private bool Manages => Session.HasAny(PermissionCodes.DeviationManage, PermissionCodes.AdminUsersManage);
+
+    protected override Task OnInitializedAsync() => ShowAsync(Manages ? "staff" : "mine");
+
+    private Task ShowAsync(string tab)
+    {
+        (_tab, _rows, _history, _historyFor, _record, _assignId, _fb) = (tab, null, null, null, null, null, null);
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (_tab == "setup")
+        {
+            var d = await Api.GetCompetenciesAsync();
+            if (d.Succeeded) _definitions = d.Value!;
+            else _fb = d.ToFeedback();
+            if (_users.Count == 0) _users = (await Api.GetDirectoryUsersAsync()).Value ?? [];
+            return;
+        }
+
+        var r = await Api.GetCompetencyStatusAsync(_tab == "mine");
+        if (r.Succeeded) _rows = r.Value;
+        else _fb = r.ToFeedback();
+        if (_tab == "mine") _history = (await Api.GetCompetencyHistoryAsync(null)).Value;
+        else if (_historyFor is not null) _history = (await Api.GetCompetencyHistoryAsync(_historyFor)).Value;
+    }
+
+    private async Task HistoryAsync(string userName)
+    {
+        (_historyFor, _voidId) = (userName, null);
+        _history = (await Api.GetCompetencyHistoryAsync(userName)).Value;
+    }
+
+    private void StartRecord(CompetencyStatusDto s) => (_record, _passed, _notes, _on) = (s, string.Empty, null, FacilityTime.Day(DateTime.UtcNow));
+
+    private void StartAssign(long id)
+    {
+        _assignId = id;
+        _chosen.Clear();
+    }
+
+    private void Toggle(string userName)
+    {
+        if (!_chosen.Remove(userName)) _chosen.Add(userName);
+    }
+
+    private void Edit(CompetencyDto? d) => (_editId, _name, _about, _months, _active) = (d?.Id, d?.Name, d?.Description, d?.ValidMonths, d?.IsActive ?? true);
+
+    private Task SaveAsync() => RunAsync(() => Api.SaveCompetencyAsync(_editId, new(_name!, _about, _months!.Value, _active)), "Assessment saved.", () => Edit(null));
+
+    private Task AssignAsync() => RunAsync(() => Api.AssignCompetencyAsync(_assignId!.Value, new(_chosen.ToList())), "Assigned.", () => _assignId = null);
+
+    private Task RecordAsync() => RunAsync(() => Api.RecordCompetencyAsync(new(_record!.CompetencyId, _record.UserName, _on, _passed == "true", _notes)), "Assessment recorded.", () => _record = null);
+
+    private Task VoidAsync() => RunAsync(() => Api.VoidCompetencyAsync(_voidId!.Value, _reason!), "Assessment removed.", () => _voidId = null);
+
+    private async Task RunAsync(Func<Task<ApiResult<object>>> call, string message, Action reset)
+    {
+        _busy = true;
+        var r = await call();
+        _busy = false;
+        _fb = r.ToFeedback(message);
+        if (!r.Succeeded) return;
+        reset();
+        await LoadAsync();
+    }
+}

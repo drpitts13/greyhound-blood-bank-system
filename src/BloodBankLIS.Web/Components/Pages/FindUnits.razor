@@ -1,0 +1,115 @@
+@page "/inventory/find"
+@inject BloodBankApiClient Api
+
+<PageTitle>Find units &middot; HemoCore</PageTitle>
+
+<h1>Find units</h1>
+<p class="muted">Search available units by antigen typing and product attribute. Add a patient to list compatible units in the order to use them, with the reasons.</p>
+<Outcome Value="_fb" />
+<div class="bb-card">
+    <div class="form-row">
+        <div class="field"><label>Patient MRN (optional)</label><input class="mono" @bind="_mrn" @bind:event="oninput" placeholder="Scan or type" /></div>
+        <div class="field"><label>Component</label><select @bind="_component"><option value="">Any</option>@foreach (var c in Components) { <option value="@c.Value">@c.Name</option> }</select></div>
+        <div class="field"><label>Product</label><select @bind="_productId"><option value="">Any</option>@foreach (var p in _products.Where(p => _component is null || p.ComponentClass == _component)) { <option value="@p.Id">@p.ChoiceLabel</option> }</select></div>
+        <div class="field"><label>ABO</label><select @bind="_abo"><option value="">Any</option>@foreach (var a in new[] { AboGroup.O, AboGroup.A, AboGroup.B, AboGroup.AB }) { <option value="@a">@(a)</option> }</select></div>
+        <div class="field"><label>Rh(D)</label><select @bind="_rh"><option value="">Any</option><option value="@RhType.Positive">Positive</option><option value="@RhType.Negative">Negative</option></select></div>
+    </div>
+    <div class="field"><label>Negative for</label>
+        <div class="flex gap" style="flex-wrap:wrap;">
+            @foreach (var a in _choices.Antigens) { <label class="checkbox-item"><input type="checkbox" checked="@_antigens.Contains(a.Id)" @onchange="e => Toggle(_antigens, a.Id, e)" /> @a.Name</label> }
+        </div>
+    </div>
+    <div class="field"><label>Must be</label>
+        <div class="flex gap" style="flex-wrap:wrap;">
+            @foreach (var a in _choices.ProductAttributes) { <label class="checkbox-item"><input type="checkbox" checked="@_attributes.Contains(a.Id)" @onchange="e => Toggle(_attributes, a.Id, e)" /> @a.Name</label> }
+        </div>
+    </div>
+    <label class="checkbox-item"><input type="checkbox" @bind="_untyped" /> Also show units not typed for these antigens, so they can be tested</label>
+    <div class="flex gap" style="margin-top:.75rem;">
+        <button type="button" class="btn btn-primary" disabled="@(_busy || (!string.IsNullOrWhiteSpace(_mrn) && _component is null && _productId is null))" @onclick="FindAsync">@(_busy ? "Searching..." : "Find units")</button>
+        <button type="button" class="btn btn-secondary" @onclick="Clear">Clear</button>
+        @if (!string.IsNullOrWhiteSpace(_mrn) && _component is null && _productId is null) { <span class="muted">Choose a component or a product for the patient.</span> }
+    </div>
+</div>
+@if (_result is not null)
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>@(_result.PatientId is null ? "Available units" : $"For {_result.PatientName}, {_result.PatientType}")</h2>
+        @if (_result.PatientId is not null) { <p class="muted">Units with the patient's own type come first, then the earliest expiry. Units with a caution come last. Every check runs again when you allocate and issue.</p> }
+        @if (_result.Units.Count == 0) { <div class="empty">No unit fits.</div> }
+        else
+        {
+            <div style="overflow-x:auto;">
+            <div class="table-scroll">
+            <table class="bb">
+                <thead><tr><th></th><th>Unit</th><th>ABO/Rh</th><th>Product</th><th>Location</th><th>Expires</th><th>Why</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var (u, i) in _result.Units.Select((u, i) => (u, i + 1)))
+                    {
+                        <tr @key="u.UnitId">
+                            <td class="muted">@i</td><td><UnitLink Id="u.UnitId" Number="@u.UnitNumber" /></td><td><strong>@u.BloodType</strong></td><td>@u.ProductName</td><td>@(u.Location ?? "—")</td>
+                            <td class="nowrap">@UtcForm.Text(u.ExpiresUtc)</td>
+                            <td>@string.Join(" · ", u.Reasons)@foreach (var c in u.Cautions) { <div class="text-error">@c</div> }</td>
+                            <td class="right">@if (_result.PatientId is long pid) { <a class="btn btn-secondary btn-sm" href="/patients/@pid?tab=products">Allocate</a> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div>
+            </div>
+        }
+        @if (_result.More) { <p class="muted">Not every unit is shown. Add a filter to see the rest.</p> }
+        @foreach (var e in _result.Excluded) { <div class="muted">@e</div> }
+    </div>
+}
+
+@code {
+    private static readonly (ComponentClass Value, string Name)[] Components =
+    [
+        (ComponentClass.RedBloodCells, "Red cells"), (ComponentClass.Plasma, "Plasma"), (ComponentClass.Platelets, "Platelets"), (ComponentClass.Cryoprecipitate, "Cryo"),
+        (ComponentClass.WholeBlood, "Whole blood"), (ComponentClass.Granulocytes, "Granulocytes"), (ComponentClass.Other, "Other")
+    ];
+
+    private FindUnitsChoices _choices = new([], []);
+    private List<ProductTypeDto> _products = [];
+    private readonly HashSet<long> _antigens = [], _attributes = [];
+    private string? _mrn;
+    private long? _productId;
+    private ComponentClass? _component;
+    private AboGroup? _abo;
+    private RhType? _rh;
+    private bool _untyped, _busy;
+    private FindUnitsResult? _result;
+    private Feedback? _fb;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var choices = await Api.GetFindUnitsChoicesAsync();
+        if (choices.Succeeded) _choices = choices.Value!;
+        else _fb = choices.ToFeedback();
+        var products = await Api.GetProductTypesAsync();
+        if (products.Succeeded) _products = products.Value!;
+    }
+
+    private static void Toggle(HashSet<long> set, long id, ChangeEventArgs e)
+    {
+        if ((bool)(e.Value ?? false)) set.Add(id);
+        else set.Remove(id);
+    }
+
+    private void Clear()
+    {
+        (_mrn, _component, _productId, _abo, _rh, _untyped, _result, _fb) = (null, null, null, null, null, false, null, null);
+        _antigens.Clear();
+        _attributes.Clear();
+    }
+
+    private async Task FindAsync()
+    {
+        (_busy, _result, _fb) = (true, null, null);
+        var r = await Api.FindUnitsAsync(new(_mrn, _productId, _abo, _rh, _antigens.ToList(), _attributes.ToList(), _untyped, _component));
+        _busy = false;
+        if (r.Succeeded) _result = r.Value;
+        else _fb = r.ToFeedback();
+    }
+}

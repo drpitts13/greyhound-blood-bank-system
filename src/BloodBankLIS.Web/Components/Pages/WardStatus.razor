@@ -1,0 +1,73 @@
+@page "/ward-status"
+@inject BloodBankApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Ward status &middot; HemoCore</PageTitle>
+<h1>Ward status</h1>
+<p class="muted">Is the specimen good, is testing done, is blood ready? This page changes nothing.</p>
+<LiveRefresh OnRefresh="LoadAsync" Seconds="60" />
+<Outcome Value="_fb" />
+
+<div class="bb-card">
+    <div class="form-row">
+        <div class="field"><label>Location</label><select value="@Location" @onchange="@(e => Go(e.Value?.ToString(), null))"><option value="">Choose a location</option>@foreach (var l in _data?.Locations ?? []) { <option value="@l">@Ui.EnumText(l)</option> }</select></div>
+        <div class="field"><label>Or one patient, by medical record number</label>
+            <form class="flex" style="gap:.4rem;" @onsubmit="() => Go(null, _mrn)"><input class="mono" @bind="_mrn" @bind:event="oninput" /><button type="submit" class="btn btn-secondary" disabled="@string.IsNullOrWhiteSpace(_mrn)">Show</button></form>
+        </div>
+    </div>
+</div>
+
+@if (_data is { } data && (Location ?? Mrn) is { Length: > 0 })
+{
+    @if (data.Patients.Count == 0) { <div class="empty">No patient found.</div> }
+    else
+    {
+        <div class="bb-card"><div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb">
+            <thead><tr><th>Patient</th><th>Location</th><th>Blood type on file</th><th>Specimen</th><th>Testing</th><th>Blood</th></tr></thead>
+            <tbody>
+                @foreach (var p in data.Patients)
+                {
+                    <tr @key="p.PatientId">
+                        <td><strong>@p.Name</strong><span class="sub mono">@p.Mrn</span></td>
+                        <td>@(p.Location ?? "None")</td>
+                        <td>@(p.BloodType ?? "None")</td>
+                        <td>@if (p.Specimen is null) { <span class="badge badge-amber">No current specimen</span> } else { <span class="badge badge-green">Good</span> <span class="sub">@(p.SpecimenExpiresUtc is { } until ? $"Until {until.FacilityText()}" : "No expiration set") <span class="mono">@p.Specimen</span></span> }</td>
+                        <td>@(p.TestsWaiting == 0 ? "Nothing waiting" : $"{p.TestsWaiting} test order{(p.TestsWaiting == 1 ? "" : "s")} not finished")</td>
+                        <td>
+                            @if (p.Units.Count == 0) { <span class="muted">None held</span> }
+                            @foreach (var g in p.Units.GroupBy(u => u).OrderByDescending(g => g.Key.IsReady)) { <div><span class="badge @(g.Key.IsReady ? "badge-green" : "badge-gray")">@g.Count() @g.Key.Status</span> @g.Key.Product</div> }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div></div></div>
+        <p class="muted">"@WardStatusService.Ready" means nothing is holding the unit back now. The blood bank checks again when it is handed over.</p>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery] public string? Location { get; set; }
+    [SupplyParameterFromQuery] public string? Mrn { get; set; }
+
+    private WardStatusDto? _data;
+    private Feedback? _fb;
+    private string? _mrn;
+
+    protected override Task OnParametersSetAsync()
+    {
+        _mrn = Mrn;
+        return LoadAsync();
+    }
+
+    // In the address, so a ward can keep its own page as a bookmark.
+    private void Go(string? location, string? mrn) => Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["location"] = string.IsNullOrWhiteSpace(location) ? null : location, ["mrn"] = string.IsNullOrWhiteSpace(mrn) ? null : mrn.Trim() }));
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetWardStatusAsync(Location, Mrn);
+        _fb = r.Succeeded ? null : r.ToFeedback();
+        if (r.Succeeded) _data = r.Value;
+    }
+}

@@ -1,0 +1,78 @@
+@page "/hl7/test"
+@inject BloodBankApiClient Api
+
+<PageTitle>HL7 test bench &middot; HemoCore</PageTitle>
+
+<h1>HL7 test bench</h1>
+<p class="muted">Paste a message to see what this system would read from it and what it would do. Nothing is saved, and nothing is sent.</p>
+<Outcome Value="_fb" />
+<div class="bb-card">
+    <div class="field"><label for="hl7-connection">Connection</label>
+        <select id="hl7-connection" @bind="_endpoint"><option value="">Chosen by the kind of message</option>@foreach (var c in _connections) { <option value="@c.Id">@c.Name</option> }</select></div>
+    <div class="field"><label for="hl7-message">Message</label><textarea id="hl7-message" rows="9" class="mono" spellcheck="false" @bind="_message" @bind:event="oninput" placeholder="MSH|^~\&amp;|..."></textarea></div>
+    <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_message))" @onclick="TryAsync">Try it</button>
+    <button type="button" class="btn btn-secondary" @onclick="Sample">Use a sample</button>
+</div>
+@if (_result is { } r)
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>What would happen</h2>
+        @if (r.Accepted) { <div class="alert alert-success" role="status">The message would be accepted.</div> } else { <div class="alert alert-danger" role="status">The message would be refused. @r.Problem</div> }
+        @if (r.AlreadyReceived) { <div class="alert alert-warning">A message with this control id was already applied. If it is sent again, it is acknowledged and skipped. Below is what a new one would do.</div> }
+        <p class="muted">@(r.MessageType ?? "Unknown kind") &middot; @(r.Connection is null ? "No connection is set up for this kind, so the standard mapping is used." : $"Connection: {r.Connection}")</p>
+        @if (r.Accepted && r.Changes.Count == 0) { <p>No record would change.</p> }
+        @foreach (var c in r.Changes)
+        {
+            <h3>@c.Action: @c.Record</h3>
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb" data-no-sort><thead><tr><th>Field</th>@if (c.Action != "Add") { <th>Now</th> }<th>After</th></tr></thead><tbody>
+                @foreach (var d in c.Differences) { <tr><td>@d.Field</td>@if (c.Action != "Add") { <td>@(d.Before ?? "—")</td> }<td>@(d.After ?? "—")</td></tr> }
+            </tbody></table>
+            </div></div>
+        }
+        <details style="margin-top:1rem;"><summary>Answer that would be sent back</summary><div class="pre">@r.Ack.Replace('\r', '\n')</div></details>
+    </div>
+    @if (r.Fields.Count > 0)
+    {
+        <div class="bb-card">
+            <h2>What was read</h2>
+            <p class="muted">For messages with repeated segments, this shows the first of each.</p>
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb"><thead><tr><th>Item</th><th>Place</th><th>In the message</th><th>Used as</th></tr></thead><tbody>
+                @foreach (var f in r.Fields)
+                {
+                    <tr><td>@f.Name</td><td class="mono">@f.Path</td><td>@if (f.Sent != "") { @f.Sent } else if (f.Required) { <span class="badge badge-red">Missing</span> } else { <span class="muted">Empty</span> }</td><td>@(f.Value == f.Sent ? "" : f.Value)</td></tr>
+                }
+            </tbody></table>
+            </div></div>
+            <p class="muted">Change places under <a href="/admin/hl7">Interface Setup</a>.</p>
+        </div>
+    }
+}
+
+@code {
+    private List<NamedIdVm> _connections = [];
+    private Hl7TrialVm? _result;
+    private Feedback? _fb;
+    private bool _busy;
+    private long? _endpoint;
+    private string _message = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r = await Api.GetHl7TestConnectionsAsync();
+        if (r.Succeeded) _connections = r.Value!;
+        else _fb = r.ToFeedback();
+    }
+
+    private void Sample() => _message = $"MSH|^~\\&|HIS|HOSP|BBLIS|LAB|{DateTime.UtcNow:yyyyMMddHHmmss}||ADT^A04|TEST-{DateTime.UtcNow:HHmmss}|T|2.5.1\nPID|1||TEST-0001^^^HOSP^MR||Sample^Test||19700101|F\nPV1|1|I|4W^401^1";
+
+    private async Task TryAsync()
+    {
+        (_busy, _result) = (true, null);
+        var r = await Api.TryHl7Async(_message, _endpoint);
+        _busy = false;
+        _fb = r.Succeeded ? null : r.ToFeedback();
+        _result = r.Value;
+    }
+}

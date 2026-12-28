@@ -1,0 +1,142 @@
+@page "/specimen-follow-up"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Specimen follow-up &middot; HemoCore</PageTitle>
+<h1>Specimen follow-up</h1>
+<Outcome Value="_fb" />
+
+<div class="bb-card">
+    <div class="bb-card-title"><h3>About to expire</h3></div>
+    <p class="muted">Accepted specimens that expire soon while units are held on them or an order still needs them.</p>
+    @if (_expiring.Count == 0) { <p class="muted">None.</p> }
+    else
+    {
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb">
+            <thead><tr><th>Expires</th><th>Specimen</th><th>Patient</th><th>Units held</th><th>Open orders</th></tr></thead>
+            <tbody>
+                @foreach (var s in _expiring)
+                {
+                    <tr @key="s.SpecimenId">
+                        <td class="nowrap"><strong>@s.ExpiresUtc.FacilityText()</strong><span class="sub">In @Left(s.ExpiresUtc)</span></td>
+                        <td class="mono">@s.AccessionNumber</td>
+                        <td><a href="@($"/patients/{s.PatientId}?tab=specimens")">@s.PatientName</a><span class="sub mono">@s.Mrn</span></td>
+                        <td class="mono">@(s.HeldUnits.Count == 0 ? "None" : string.Join(", ", s.HeldUnits))</td>
+                        <td class="mono">@(s.OpenOrders.Count == 0 ? "None" : string.Join(", ", s.OpenOrders))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div></div>
+    }
+</div>
+
+<div class="bb-card">
+    <div class="bb-card-title"><h3>Rejected, waiting for a new specimen</h3></div>
+    <p class="muted">A row leaves when a newer specimen arrives for the patient, or when someone closes it.</p>
+    @if (_waiting.Count == 0) { <p class="muted">None.</p> }
+    else
+    {
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb">
+            <thead><tr><th>Rejected</th><th>Specimen</th><th>Patient</th><th>Reason</th><th>Drawn at, by</th><th>Open orders</th><th>Told</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var r in _waiting)
+                {
+                    <tr @key="r.Id">
+                        <td class="nowrap">@r.RejectedUtc.FacilityText()<span class="sub">@r.RejectedBy</span></td>
+                        <td class="mono">@r.AccessionNumber</td>
+                        <td><a href="@($"/patients/{r.PatientId}?tab=specimens")">@r.PatientName</a><span class="sub mono">@r.Mrn</span></td>
+                        <td>@r.Reason</td>
+                        <td>@(r.Location ?? "Not recorded")<span class="sub">@r.Collector</span></td>
+                        <td class="mono">@(r.OpenOrders.Count == 0 ? "None" : string.Join(", ", r.OpenOrders))</td>
+                        <td>@if (r.NotifiedPerson is null) { <span class="badge badge-amber">Nobody yet</span> } else { @r.NotifiedPerson <span class="sub">@r.NotifiedUtc.FacilityText() by @r.NotifiedBy</span> }</td>
+                        <td class="right nowrap">@if (CanAct)
+                        {
+                            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => (_tell, _close) = (r.Id, null)">Record who was told</button>
+                            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => (_tell, _close) = (null, r.Id)">Close</button>
+                        }</td>
+                    </tr>
+                    @if (_tell == r.Id) { <tr><td colspan="8"><AskReason Label="Who was told?" Confirm="Save" Danger="false" MaxLength="100" Busy="_busy" OnConfirm="t => ActAsync(Api.RecollectionNotifiedAsync(r.Id, t))" OnCancel="() => _tell = null" /></td></tr> }
+                    @if (_close == r.Id) { <tr><td colspan="8"><AskReason Label="Why is no new specimen needed?" Confirm="Close it" Danger="false" Busy="_busy" OnConfirm="t => ActAsync(Api.CloseRecollectionAsync(r.Id, t))" OnCancel="() => _close = null" /></td></tr> }
+                }
+            </tbody>
+        </table>
+        </div></div>
+    }
+</div>
+
+@if (Session.Has(PermissionCodes.ReportRun))
+{
+    <div class="bb-card">
+        <div class="bb-card-title"><h3>Rejected specimens</h3></div>
+        <div class="form-row">
+            <div class="field"><label>Collected from</label><input type="date" @bind="_from" @bind:after="LoadReportAsync" /></div>
+            <div class="field"><label>Through</label><input type="date" @bind="_to" @bind:after="LoadReportAsync" /></div>
+        </div>
+        @if (_report is { } report)
+        {
+            <p><strong>@report.Rejected</strong> of @report.Received specimens were rejected@(report.Received == 0 ? "." : $" ({100m * report.Rejected / report.Received:0.0}%).")</p>
+            @if (report.Rejected > 0)
+            {
+                <div class="flex gap" style="flex-wrap:wrap;align-items:flex-start;">
+                    @foreach (var (title, column, rows) in new[] { ("By reason", "Share", report.ByReason), ("By where it was drawn", "Of specimens drawn there", report.ByLocation), ("By who drew it", "Of specimens they drew", report.ByCollector) })
+                    {
+                        <div style="flex:1 1 18rem;">
+                            <h4>@title</h4>
+                            <div class="table-scroll">
+                            <table class="bb">
+                                <thead><tr><th>@title[3..]</th><th class="right">Rejected</th><th class="right">@column</th></tr></thead>
+                                <tbody>@foreach (var c in rows) { <tr><td>@c.Name</td><td class="right">@c.Rejected</td><td class="right">@c.Percent.ToString("0.0")%</td></tr> }</tbody>
+                            </table>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </div>
+}
+
+@code {
+    private List<ExpiringSpecimenDto> _expiring = new();
+    private List<RecollectionDto> _waiting = new();
+    private RejectionReportDto? _report;
+    private Feedback? _fb;
+    private bool _busy;
+    private long? _tell, _close;
+    private DateOnly _to = FacilityTime.Day(DateTime.UtcNow);
+    private DateOnly _from = FacilityTime.Day(DateTime.UtcNow).AddDays(-30);
+
+    private bool CanAct => Session.Has(PermissionCodes.SpecimenReject) || Session.Has(PermissionCodes.SpecimenAccession);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        await LoadReportAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var expiring = await Api.GetExpiringSpecimensAsync();
+        var waiting = await Api.GetRecollectionsAsync();
+        (_expiring, _waiting) = (expiring.Value ?? new(), waiting.Value ?? new());
+        if (!expiring.Succeeded) _fb = expiring.ToFeedback();
+    }
+
+    private async Task LoadReportAsync() => _report = Session.Has(PermissionCodes.ReportRun) && _from <= _to ? (await Api.GetSpecimenRejectionsAsync(_from, _to)).Value : null;
+
+    private async Task ActAsync(Task<ApiResult<object>> call)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = r.ToFeedback("Saved.");
+        if (!r.Succeeded) return;
+        (_tell, _close) = (null, null);
+        await LoadAsync();
+    }
+
+    private static string Left(DateTime utc) => (utc - DateTime.UtcNow) is { TotalHours: >= 1 } t ? $"{t.TotalHours:0} h" : $"{Math.Max(0, (utc - DateTime.UtcNow).TotalMinutes):0} min";
+}

@@ -10,12 +10,15 @@
 <div class="flex-between">
     <h1>Crossmatch Settings</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/compatibility-rules">Open Compatibility Tables</a>
-        <a class="btn btn-ghost" href="/admin/facility-policies">Open Facility Policy</a>
-        <a class="btn btn-ghost" href="/admin/tests">Open Tests</a>
     </div>
 </div>
 <p class="muted">Default serologic crossmatch tests by antibody history, plus electronic XM candidate minimums. Settings are versioned and audited. The facility allow-electronic-XM switch remains on Facility Policy.</p>
+@* Loop 3 tick 150: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/compatibility-rules">Compatibility tables</a> ·
+    <a href="/admin/facility-policies">Facility policy</a> ·
+    <a href="/admin/tests">Tests</a>
+</p>
 
 <Outcome Value="_feedback" />
 
@@ -31,18 +34,18 @@ else if (_settings is not null)
             <div class="field">
                 <label>Default test — negative antibody history</label>
                 <select @bind="_negCode" disabled="@(!CanEdit)">
-                    @foreach (var t in SerologicTests)
+                    @foreach (var t in SerologicChoices)
                     {
-                        <option value="@t.Code">@t.Name (@t.Code) — @t.ResultValueType</option>
+                        <option value="@t.Code">@t.Name (@t.Code) — @Ui.EnumText(t.ResultValueType)</option>
                     }
                 </select>
             </div>
             <div class="field">
                 <label>Default test — positive antibody history</label>
                 <select @bind="_posCode" disabled="@(!CanEdit)">
-                    @foreach (var t in SerologicTests)
+                    @foreach (var t in SerologicChoices)
                     {
-                        <option value="@t.Code">@t.Name (@t.Code) — @t.ResultValueType</option>
+                        <option value="@t.Code">@t.Name (@t.Code) — @Ui.EnumText(t.ResultValueType)</option>
                     }
                 </select>
             </div>
@@ -114,8 +117,15 @@ else if (_settings is not null)
     private IEnumerable<CrossmatchTestOptionDto> SerologicTests =>
         _settings?.CrossmatchTests ?? Enumerable.Empty<CrossmatchTestOptionDto>();
 
+    // One test cannot be both: the serologic lists leave out the electronic test, and the electronic list leaves out
+    // the serologic defaults.
+    private IEnumerable<CrossmatchTestOptionDto> SerologicChoices =>
+        SerologicTests.Where(t => !string.Equals(t.Code, _exmCode, StringComparison.OrdinalIgnoreCase));
+
     private IEnumerable<CrossmatchTestOptionDto> ElectronicTests =>
-        SerologicTests.Where(t => t.ResultValueType == ResultValueType.Crossmatch);
+        SerologicTests.Where(t => t.ResultValueType == ResultValueType.Crossmatch
+            && !string.Equals(t.Code, _negCode, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(t.Code, _posCode, StringComparison.OrdinalIgnoreCase));
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 

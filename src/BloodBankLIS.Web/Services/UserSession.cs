@@ -32,6 +32,17 @@ public sealed class UserSession
 
     public bool IsIdle => IsSignedIn && DateTime.UtcNow - LastActivityUtc > IdleTimeout;
 
+    /// <summary>The screen is covered until the same person enters their password. The API refuses everything else meanwhile.</summary>
+    public bool IsLocked { get; private set; }
+
+    public void SetLocked(bool locked)
+    {
+        if (IsLocked == locked) return;
+        IsLocked = locked;
+        if (!locked) Touch();
+        Changed?.Invoke();
+    }
+
     public event Action? Changed;
 
     public void Touch() => LastActivityUtc = DateTime.UtcNow;
@@ -106,6 +117,7 @@ public sealed class UserSession
 
     public void SignOut()
     {
+        IsLocked = false;
         SessionToken = null;
         UserName = null;
         DisplayName = null;

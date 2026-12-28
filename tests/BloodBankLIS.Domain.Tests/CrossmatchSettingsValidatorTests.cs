@@ -50,6 +50,27 @@ public class CrossmatchSettingsValidatorTests
         Assert.Contains(evaluation.HardStops, r => r.Code == CrossmatchSettingsValidator.ElectronicTestCode);
     }
 
+    // TEST-BB-1451: the electronic crossmatch test cannot also be a serologic default.
+    [Fact]
+    public void Validate_ElectronicTestUsedAsSerologicDefault_IsHardStop()
+    {
+        var settings = CrossmatchSettings.CreateDefault();
+        settings.NegativeAntibodyHistoryTestCode = "EXM";
+        var evaluation = CrossmatchSettingsValidator.Validate(
+            settings,
+            "Try EXM as the serologic default",
+            Active("EXM", ResultValueType.Crossmatch),
+            Active("CXM", ResultValueType.ComplexCrossmatch),
+            Active("EXM", ResultValueType.Crossmatch));
+
+        Assert.Contains(evaluation.HardStops, r => r.Code == CrossmatchSettingsValidator.ElectronicSameAsSerologicCode);
+        Assert.DoesNotContain(
+            CrossmatchSettingsValidator.Validate(CrossmatchSettings.CreateDefault(), "Defaults",
+                Active("XM", ResultValueType.Crossmatch), Active("CXM", ResultValueType.ComplexCrossmatch),
+                Active("EXM", ResultValueType.Crossmatch)).HardStops,
+            r => r.Code == CrossmatchSettingsValidator.ElectronicSameAsSerologicCode);
+    }
+
     [Fact]
     public void Validate_ZeroMinimums_AreHardStops()
     {

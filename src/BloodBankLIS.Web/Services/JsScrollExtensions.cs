@@ -8,6 +8,18 @@ namespace BloodBankLIS.Web.Services;
 /// </summary>
 public static class JsScrollExtensions
 {
+    /// <summary>A tone and a colored frame after a scan, as the user chose in Preferences. Never the only sign: the page also says it in words.</summary>
+    public static async Task ScanSignalAsync(this IJSRuntime js, bool good)
+    {
+        try
+        {
+            await js.InvokeVoidAsync("bbScan.signal", good ? "ok" : "bad");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+        }
+    }
+
     /// <summary>Focus a field and select its text, so the next scan or keystroke replaces it.</summary>
     public static async Task FocusSelectAsync(this IJSRuntime js, string elementId, bool preventScroll = false)
     {

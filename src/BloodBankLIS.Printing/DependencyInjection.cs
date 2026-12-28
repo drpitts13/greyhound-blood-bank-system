@@ -19,8 +19,12 @@ public static class DependencyInjection
         services.AddSingleton<IPdfDocumentPrinter, UnavailablePdfDocumentPrinter>();
         services.AddSingleton<IZebraLabelSender>(sp => new ZebraLabelSender(sp.GetService<IRawSpooler>()));
         services.AddSingleton<IReportDocumentRenderer, TabularReportRenderer>();
+        services.AddSingleton<BloodBankLIS.Application.Reporting.IDowntimePacketRenderer, DowntimePacketRenderer>();
+        services.AddSingleton<BloodBankLIS.Application.Bench.IBenchWorksheetRenderer, BenchWorksheetRenderer>();
+        services.AddSingleton<BloodBankLIS.Application.Supply.IShelfLabelRenderer, ShelfLabelRenderer>();
         services.AddScoped<PrintService>();
         services.AddScoped<PrintDeliveryService>();
+        services.AddScoped<SpecimenLabelTestPrintService>();
         return services;
     }
 }

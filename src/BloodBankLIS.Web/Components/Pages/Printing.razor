@@ -1,8 +1,9 @@
 @page "/printing"
 @inject BloodBankApiClient Api
 @inject UserSession Session
+@inject UserPreferences Preferences
 
-<PageTitle>Printing &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Printing &middot; HemoCore</PageTitle>
 
 <h1>Label &amp; Tag Printing</h1>
 @if (!CanPrint)
@@ -21,7 +22,30 @@
                 <select @bind="_specFormat">@foreach (var f in Enum.GetValues<LabelFormat>()) { <option value="@f">@FormatLabel(f)</option> }</select>
             </div>
         </div>
-        <button class="btn btn-primary" disabled="@(_busy || !CanPrint)" @onclick="PrintSpecimenAsync">Print</button>
+        @if (_specDesigns.Count > 0)
+        {
+            @* The label designs from Administration › Specimen labels; an aliquot design prints one label per aliquot. *@
+            <div class="form-row">
+                <div class="field"><label>Label design</label>
+                    <select @bind="_specDesignCode" data-spec-design>
+                        @foreach (var d in _specDesigns)
+                        {
+                            <option value="@d.Code">@d.Name@(d.Purpose == SpecimenLabelPurpose.Aliquot ? " (aliquot)" : "")@(d.IsDefault ? " · default" : "")</option>
+                        }
+                    </select>
+                </div>
+                @if (SpecDesignIsAliquot)
+                {
+                    <div class="field"><label>Aliquots</label><input type="number" min="1" max="50" data-aliquot-count @bind="_aliquotCount" /></div>
+                }
+            </div>
+        }
+        <button class="btn btn-primary" disabled="@(_busy || !CanPrint || string.IsNullOrWhiteSpace(_specimenAccession))" @onclick="PrintSpecimenAsync">@(SpecDesignIsAliquot ? $"Print {_aliquotCount} aliquot label{(_aliquotCount == 1 ? "" : "s")}" : "Print")</button>
+        @* Loop 3 tick 132: each Print waits for what it prints, and says so. *@
+        @if (string.IsNullOrWhiteSpace(_specimenAccession))
+        {
+            <span class="muted" data-print-needs="specimen">Enter an accession number to print.</span>
+        }
     </div>
 
     <div class="bb-card">
@@ -33,7 +57,11 @@
                 <select @bind="_tagFormat">@foreach (var f in Enum.GetValues<LabelFormat>()) { <option value="@f">@FormatLabel(f)</option> }</select>
             </div>
         </div>
-        <button class="btn btn-primary" disabled="@(_busy || !CanPrint)" @onclick="PrintTagAsync">Print</button>
+        <button class="btn btn-primary" disabled="@(_busy || !CanPrint || string.IsNullOrWhiteSpace(_tagUnitNumber))" @onclick="PrintTagAsync">Print</button>
+        @if (string.IsNullOrWhiteSpace(_tagUnitNumber))
+        {
+            <span class="muted" data-print-needs="tag">Enter an issued unit's number to print.</span>
+        }
     </div>
 
     <div class="bb-card">
@@ -48,6 +76,10 @@
             </div>
         </div>
         <button class="btn btn-primary" disabled="@(_busy || _unitId is null || !CanPrint)" @onclick="PrintComponentAsync">Print</button>
+        @if (_unitId is null)
+        {
+            <span class="muted" data-print-needs="component">Choose a unit to print.</span>
+        }
     </div>
 </div>
 
@@ -56,8 +88,8 @@
     <div class="bb-card">
         <Outcome Value="_outputFb" />
         <div class="bb-card-title"><h3>Rendered output &middot; job #@_lastJob.Id</h3>
-            <span class="@Ui.Badge(_lastJob.Status)">@_lastJob.Status</span>
-            <span class="muted">@_lastJob.DeliveryStatus</span>
+            <span class="@Ui.Badge(_lastJob.Status)">@Ui.EnumText(_lastJob.Status)</span>
+            <span class="muted">@Ui.EnumText(_lastJob.DeliveryStatus)</span>
         </div>
         @if (!string.IsNullOrEmpty(_lastJob.DeliveryError))
         {
@@ -81,6 +113,10 @@
                     </div>
                     <button class="btn btn-primary btn-sm" disabled="@(_busy || !CanPrint)" @onclick="DeliverPdfAsync">Print to</button>
                 }
+                else
+                {
+                    <span class="muted">@NoPrinterHint("PDF")</span>
+                }
             </div>
         }
         else if (!string.IsNullOrEmpty(_lastJob.RenderedZpl))
@@ -101,6 +137,10 @@
                     <button class="btn btn-primary btn-sm" disabled="@(_busy || !CanPrint)" @onclick="DeliverZebraAsync">Send to Zebra</button>
                 </div>
             }
+            else if (_lastJob.Format == LabelFormat.Zpl)
+            {
+                <p class="muted" style="margin:.6rem 0 0;">@NoPrinterHint("Zebra")</p>
+            }
         }
     </div>
 }
@@ -120,27 +160,29 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
-            <thead><tr><th>Id</th><th>Type</th><th>Template</th><th>Format</th><th>Context</th><th>Status</th><th>By</th><th></th></tr></thead>
+            <thead><tr><th>Printed</th><th>Type</th><th>Template</th><th>Format</th><th>For</th><th>Status</th><th>By</th><th></th></tr></thead>
             <tbody>
                 @foreach (var j in _jobs)
                 {
                     <tr>
-                        <td>@j.Id</td>
-                        <td>@j.JobType @(j.IsReprint ? "(reprint)" : "")</td>
+                        @* End-user testing pass 32: the list showed internal ids ("Specimen#16") and code names. *@
+                        <td class="nowrap">@(j.PrintedUtc?.FacilityText() ?? "—")</td>
+                        <td>@Ui.EnumText(j.JobType) @(j.IsReprint ? "(reprint)" : "")</td>
                         <td class="mono">@j.TemplateCode</td>
-                        <td>@j.Format</td>
+                        <td>@Ui.EnumText(j.Format)</td>
                         <td class="muted">
                             @if (ContextHref(j) is { } href)
                             {
-                                <a href="@href">@j.ContextType @(j.ContextId is null ? "" : $"#{j.ContextId}")</a>
+                                <a href="@href">@(j.ContextName ?? Ui.CodeNameText(j.ContextType ?? ""))</a>
                             }
                             else
                             {
-                                @j.ContextType @(j.ContextId is null ? "" : $"#{j.ContextId}")
+                                @(j.ContextName ?? Ui.CodeNameText(j.ContextType ?? ""))
                             }
                         </td>
-                        <td><span class="@Ui.Badge(j.Status)">@j.Status</span></td>
+                        <td><span class="@Ui.Badge(j.Status)">@Ui.EnumText(j.Status)</span></td>
                         <td>@j.PrintedBy</td>
                         <td class="right nowrap">
                             <button class="btn btn-ghost btn-sm" @onclick="() => ViewJobAsync(j.Id)">View</button>
@@ -154,8 +196,8 @@
                     {
                         <tr><td colspan="8">
                             <div class="flex gap">
-                                <input @bind="_reprintReason" placeholder="Reprint reason" style="flex:1;" />
-                                <button class="btn btn-danger btn-sm" disabled="@_busy" @onclick="() => ReprintAsync(j.Id)">Confirm reprint</button>
+                                <input @bind="_reprintReason" @bind:event="oninput" placeholder="Reprint reason" style="flex:1;" />
+                                <button class="btn btn-danger btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_reprintReason))" @onclick="() => ReprintAsync(j.Id)">Confirm reprint</button>
                                 <button class="btn btn-secondary btn-sm" @onclick="() => _reprintId = null">Cancel</button>
                             </div>
                         </td></tr>
@@ -163,12 +205,20 @@
                 }
             </tbody>
         </table>
+        <Pager Skip="_skip" Take="PageSize" Total="_total" OnPage="s => { _skip = s; return LoadJobsAsync(); }" />
+        </div>
     }
 </div>
 
 @code {
     private string _specimenAccession = string.Empty;
     private LabelFormat _specFormat = LabelFormat.Pdf;
+    private List<SpecimenLabelDesignListItemDto> _specDesigns = new();
+    private string? _specDesignCode;
+    private int _aliquotCount = 2;
+
+    private bool SpecDesignIsAliquot =>
+        _specDesigns.FirstOrDefault(d => d.Code == _specDesignCode)?.Purpose == SpecimenLabelPurpose.Aliquot;
     private Feedback? _specFb;
     private Feedback? _outputFb;
     private bool CanPrint => Session.Has(PermissionCodes.PrintLabel);
@@ -195,6 +245,8 @@
     private LabelFormat _compFormat = LabelFormat.Pdf;
     private Feedback? _compFb;
 
+    private const int PageSize = 50;
+    private int _skip, _total;
     private List<PrintJobVm> _jobs = new();
     private bool _loading = true;
     private bool _busy;
@@ -202,6 +254,23 @@
     private string? _pdfUrl;
     private List<PrinterChoiceDto> _pdfPrinters = new();
     private List<PrinterChoiceDto> _zebraPrinters = new();
+
+    // Without a printer the send control is hidden; say why instead of leaving a preview with no way to print.
+    private RenderFragment NoPrinterHint(string kind) => builder =>
+    {
+        builder.AddContent(0, $"No active {kind} printer is set up, so this label can't be sent from here. ");
+        if (Session.Has(PermissionCodes.AdminConfigEdit))
+        {
+            builder.OpenElement(1, "a");
+            builder.AddAttribute(2, "href", "/admin/printers");
+            builder.AddContent(3, "Set one up on Admin → Printers.");
+            builder.CloseElement();
+        }
+        else
+        {
+            builder.AddContent(4, "Ask an administrator to add one on Admin → Printers.");
+        }
+    };
     private long _deliverPdfId;
     private long _deliverZebraId;
     private long? _reprintId;
@@ -209,6 +278,14 @@
 
     protected override async Task OnInitializedAsync()
     {
+        var designs = await Api.GetPrintableSpecimenLabelDesignsAsync();
+        if (designs.Succeeded && designs.Value is not null)
+        {
+            _specDesigns = designs.Value;
+            _specDesignCode = _specDesigns.FirstOrDefault(d => d.IsDefault && d.Purpose == SpecimenLabelPurpose.Tube)?.Code
+                ?? _specDesigns.FirstOrDefault()?.Code;
+        }
+
         if (IssueId is long issueId)
         {
             // Links from an issue pass its id; show the unit number on the bag and keep printing that exact issue.
@@ -258,21 +335,25 @@
         var zebra = await Api.GetActiveZebraPrintersAsync();
         _pdfPrinters = pdf.Succeeded ? pdf.Value ?? new() : new();
         _zebraPrinters = zebra.Succeeded ? zebra.Value ?? new() : new();
-        _deliverPdfId = _pdfPrinters.FirstOrDefault(p => p.IsDefault)?.Id ?? _pdfPrinters.FirstOrDefault()?.Id ?? 0;
-        _deliverZebraId = _zebraPrinters.FirstOrDefault(p => p.IsDefault)?.Id ?? _zebraPrinters.FirstOrDefault()?.Id ?? 0;
+        await Preferences.EnsureLoadedAsync();
+        var myPdf = Preferences.GetId(UserPreferenceRule.DefaultPdfPrinter);
+        var myZebra = Preferences.GetId(UserPreferenceRule.DefaultZebraPrinter);
+        _deliverPdfId = _pdfPrinters.FirstOrDefault(p => p.Id == myPdf)?.Id ?? _pdfPrinters.FirstOrDefault(p => p.IsDefault)?.Id ?? _pdfPrinters.FirstOrDefault()?.Id ?? 0;
+        _deliverZebraId = _zebraPrinters.FirstOrDefault(p => p.Id == myZebra)?.Id ?? _zebraPrinters.FirstOrDefault(p => p.IsDefault)?.Id ?? _zebraPrinters.FirstOrDefault()?.Id ?? 0;
     }
 
     private async Task LoadJobsAsync()
     {
         _loading = true;
-        var r = await Api.GetPrintJobsAsync();
+        var r = await Api.GetPrintJobsAsync(_skip, PageSize);
         _loading = false;
-        if (r.Succeeded) _jobs = r.Value!;
+        if (r.Succeeded) (_jobs, _total) = (r.Value!.Items.ToList(), r.Value.Total);
+        else _jobsFb = r.ToFeedback();
     }
 
     private async Task OnSpecimenKey(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter" && !_busy && CanPrint) await PrintSpecimenAsync();
+        if (e.Key == "Enter" && !_busy && CanPrint && !string.IsNullOrWhiteSpace(_specimenAccession)) await PrintSpecimenAsync();
     }
 
     private async Task PrintSpecimenAsync()
@@ -292,7 +373,16 @@
             return;
         }
 
-        var r = await Api.PrintSpecimenLabelAsync(specimen.Value.Id, new PrintRequestVm(_specFormat));
+        if (SpecDesignIsAliquot)
+        {
+            var aliquots = await Api.PrintSpecimenAliquotLabelsAsync(specimen.Value.Id, new PrintAliquotLabelsVm(_aliquotCount, _specFormat, _specDesignCode));
+            _busy = false;
+            _specFb = aliquots.ToFeedback($"{aliquots.Value?.Count ?? _aliquotCount} aliquot labels queued, one print job each.");
+            if (aliquots.Succeeded) { await ShowJobAsync(aliquots.Value?.LastOrDefault()); await LoadJobsAsync(); }
+            return;
+        }
+
+        var r = await Api.PrintSpecimenLabelAsync(specimen.Value.Id, new PrintRequestVm(_specFormat, _specDesignCode));
         _busy = false;
         _specFb = r.ToFeedback("Specimen label queued.");
         if (r.Succeeded) { await ShowJobAsync(r.Value); await LoadJobsAsync(); }
@@ -300,7 +390,7 @@
 
     private async Task OnTagKey(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter" && !_busy && CanPrint) await PrintTagAsync();
+        if (e.Key == "Enter" && !_busy && CanPrint && !string.IsNullOrWhiteSpace(_tagUnitNumber)) await PrintTagAsync();
     }
 
     private async Task PrintTagAsync()

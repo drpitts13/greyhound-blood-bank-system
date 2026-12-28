@@ -3,28 +3,115 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 @inject NavigationManager Nav
+@inject UserPreferences Preferences
 
-<PageTitle>Dashboard &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Dashboard &middot; HemoCore</PageTitle>
 
 <div class="flex-between" style="margin-bottom:1rem;">
     <h1>Transfusion Service Dashboard</h1>
     <span class="muted">Signed in as <strong>@Session.DisplayName</strong></span>
 </div>
 
+<div class="flex" style="justify-content:flex-end;margin-bottom:.5rem;">
+    <LiveRefresh OnRefresh="LoadCountsAsync" Seconds="60" />
+</div>
+
 @if (_cards.Count > 0)
 {
-    <h2 style="font-size:1rem;margin:0 0 .75rem;">Your work</h2>
-    <div class="bb-grid cols-4">
-        @foreach (var card in _cards)
+    <div class="flex-between" style="margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem;">
+        <h2 style="font-size:1rem;margin:0;">Your work</h2>
+        <div class="flex gap" role="group" aria-label="Work focus">
+            <span class="muted" style="font-size:.85rem;">Focus:</span>
+            @foreach (var choice in DashboardHome.Choices)
+            {
+                var c = choice;
+                <button type="button" class="btn btn-sm @(_focus == c ? "btn-primary" : "btn-secondary")"
+                        aria-pressed="@(_focus == c ? "true" : "false")" @onclick="() => SetFocusAsync(c)">@DashboardHome.Label(c)</button>
+            }
+        </div>
+    </div>
+
+    @if (!_loaded)
+    {
+        <div class="loading">Loading your queues...</div>
+    }
+    else
+    {
+        var home = Layout;
+        var attention = DashboardHome.BelowStartHere(home.Attention, home.StartHere);
+        var queues = DashboardHome.BelowStartHere(home.Queues, home.StartHere);
+        @if (home.StartHere is { } start)
         {
-            <a class="stat" href="@card.Href">
-                <div class="label">@card.Label</div>
-                <div class="value">@CountText(card.Key)</div>
-                @if (Note(card.Key) is { } note)
-                {
-                    <div class="detail">@note</div>
-                }
+            <a class="bb-start-here @(home.Attention.Contains(start) ? "urgent" : "")" href="@start.Card.Href">
+                <span class="bb-start-label">Start here</span>
+                <span class="bb-start-title">@start.Card.Label: @start.Count</span>
+                @if (start.Note is not null) { <span class="bb-start-note">@start.Note</span> }
+                <span class="bb-start-go">Open &rarr;</span>
             </a>
+        }
+        else if (home.Unavailable.Count == 0)
+        {
+            <div class="alert alert-success" style="margin-bottom:1rem;">All of your @(DashboardHome.Label(_focus).ToLowerInvariant() == "everything" ? "" : DashboardHome.Label(_focus).ToLowerInvariant() + " ")queues are clear.</div>
+        }
+
+        @if (attention.Count > 0)
+        {
+            <h3 class="bb-home-section">Needs attention</h3>
+            <div class="bb-grid cols-4">
+                @foreach (var card in attention) { @Card(card, "attention") }
+            </div>
+        }
+
+        @if (queues.Count > 0)
+        {
+            <h3 class="bb-home-section">@(_focus == WorkFocus.Everything ? "Queues with work" : $"{DashboardHome.Label(_focus)} queues with work")</h3>
+            <div class="bb-grid cols-4">
+                @foreach (var card in queues) { @Card(card, null) }
+            </div>
+        }
+
+        @if (home.Unavailable.Count > 0)
+        {
+            <div class="alert alert-warning" style="margin-top:1rem;">
+                Could not load:
+                @foreach (var card in home.Unavailable)
+                {
+                    <a class="bb-chip" href="@card.Card.Href">@card.Card.Label</a>
+                }
+                Open the queue to check it. A queue that did not load is not counted as clear.
+            </div>
+        }
+
+        @if (home.Clear.Count > 0)
+        {
+            <div class="bb-home-clear">
+                <span class="muted">Clear:</span>
+                @foreach (var card in home.Clear)
+                {
+                    <a class="bb-chip" href="@card.Card.Href">@card.Card.Label</a>
+                }
+            </div>
+        }
+
+        @if (home.OtherDesks.Count > 0)
+        {
+            <details class="bb-help" style="margin-top:.75rem;">
+                <summary>Other desks (@home.OtherDesks.Sum(c => c.Count ?? 0) item@(home.OtherDesks.Sum(c => c.Count ?? 0) == 1 ? "" : "s") in @home.OtherDesks.Count queue@(home.OtherDesks.Count == 1 ? "" : "s"))</summary>
+                <div class="bb-grid cols-4" style="margin-top:.5rem;">
+                    @foreach (var card in home.OtherDesks) { @Card(card, null) }
+                </div>
+            </details>
+        }
+    }
+}
+
+@if (_focus == WorkFocus.Everything && AdminLinks.Any(l => Session.Has(l.Permission)))
+{
+    <h2 style="font-size:1rem;margin:1.25rem 0 .75rem;">System</h2>
+    <div class="admin-grid">
+        @foreach (var link in AdminLinks.Where(l => Session.Has(l.Permission)))
+        {
+            <a class="admin-card" href="@link.Href"><h3>@link.Label</h3><p>@link.Detail</p></a>
         }
     </div>
 }
@@ -34,9 +121,14 @@
         <div class="label">Patients</div>
         <div class="value">@Format(_patients)</div>
     </a>
-    <a class="stat" href="/inventory">
+    <a class="stat" href="/inventory?status=Available">
         <div class="label">Available units</div>
         <div class="value">@Format(_available)</div>
+        @if (_availableReserved is { } reservedNote)
+        {
+            @* Pass 297: units reserved for a patient are available in status but not free stock (as Minimum stock counts them). *@
+            <div class="sub muted" data-available-reserved>@reservedNote</div>
+        }
     </a>
     <a class="stat" href="/inventory?board=quarantine">
         <div class="label">In quarantine</div>
@@ -90,16 +182,37 @@
     private const string Missing = "\u2014";
 
     private IReadOnlyList<DashboardQueueCatalog.Card> _cards = [];
+    private WorkFocus _focus = WorkFocus.Everything;
+    private bool _loaded;
     private readonly Dictionary<string, int> _counts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _notes = new(StringComparer.Ordinal);
     private int? _patients;
     private int? _available;
+    private string? _availableReserved;
     private int? _quarantine;
     private int? _pendingCharges;
+
+    private static readonly (string Label, string Detail, string Href, string Permission)[] AdminLinks =
+    [
+        ("Users", "Accounts, roles, and sign-in resets.", "/admin/users", PermissionCodes.AdminUsersManage),
+        ("Facility policy", "Settings the medical director and supervisor decide.", "/admin/facility-policies", PermissionCodes.AdminConfigView),
+        ("Database backups", "Last backup, its check, and back up now.", "/admin/backups", PermissionCodes.AdminConfigView),
+        ("Interfaces", "HL7 messages, errors, and replays.", "/hl7", PermissionCodes.Hl7Manage),
+        ("Configuration history", "Who changed which setting, and why.", "/admin/history", PermissionCodes.AdminAuditReview)
+    ];
 
     protected override async Task OnInitializedAsync()
     {
         _cards = DashboardQueueCatalog.Select(Session.Has);
+        await Preferences.EnsureLoadedAsync();
+        _focus = DashboardHome.ResolveFocus(Preferences.Get(UserPreferenceRule.HomeView), Session.Has);
+        await LoadCountsAsync();
+    }
+
+    private async Task LoadCountsAsync()
+    {
+        _counts.Clear();
+        _notes.Clear();
         var loads = _cards.Select(LoadCardAsync).ToList();
         loads.Add(LoadSnapshotAsync());
         var loaded = await Task.WhenAll(loads);
@@ -115,10 +228,34 @@
                 _notes[item.Key] = item.Note;
             }
         }
+
+        _loaded = true;
     }
 
-    private string CountText(string key) =>
-        _counts.TryGetValue(key, out var count) ? count.ToString() : Missing;
+    private DashboardHomeLayout Layout => DashboardHome.Arrange(
+        _cards.Select(card => new DashboardCardState(
+            card,
+            _counts.TryGetValue(card.Key, out var count) ? count : null,
+            Note(card.Key))),
+        _focus);
+
+    private RenderFragment Card(DashboardCardState state, string? css) => __builder =>
+    {
+        <a class="stat @css" href="@state.Card.Href">
+            <div class="label">@state.Card.Label</div>
+            <div class="value">@(state.Count?.ToString() ?? Missing)</div>
+            @if (state.Note is { } note)
+            {
+                <div class="detail">@note</div>
+            }
+        </a>
+    };
+
+    private async Task SetFocusAsync(WorkFocus focus)
+    {
+        _focus = focus;
+        await Preferences.SaveAsync(UserPreferenceRule.HomeView, DashboardHome.Key(focus));
+    }
 
     private string? Note(string key) =>
         _notes.TryGetValue(key, out var note) ? note : null;
@@ -127,16 +264,17 @@
 
     private async Task<(string Key, int? Count, string? Note)> LoadSnapshotAsync()
     {
-        var patients = await Api.GetPatientsAsync();
+        var patients = await Api.SearchPatientsAsync(null, 0, 1);
         if (patients.Succeeded)
         {
-            _patients = patients.Value!.Count;
+            _patients = patients.Value!.Total;
         }
 
         var available = await Api.SearchUnitsAsync(new InventorySearchCriteria(Status: UnitStatus.Available));
         if (available.Succeeded)
         {
             _available = available.Value!.Count;
+            _availableReserved = AvailableStockText.ReservedNote(available.Value!);
         }
 
         var quarantine = await Api.SearchUnitsAsync(new InventorySearchCriteria(Status: UnitStatus.Quarantine));
@@ -162,9 +300,25 @@
         switch (card.Key)
         {
             case DashboardQueueCatalog.Ready:
-                return await CountList(card.Key, Api.GetReadyToIssueAllocationsAsync());
+            {
+                var result = await Api.GetReadyToIssueAllocationsAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                return (card.Key, result.Value.Count, ReadyToIssueAttentionRule.CardNote(result.Value, DateTime.UtcNow));
+            }
             case DashboardQueueCatalog.SecondAbo:
-                return await CountList(card.Key, Api.GetPendingSecondAboAsync());
+            {
+                var result = await Api.GetPendingSecondAboAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                return (card.Key, result.Value.Count, DashboardQueueCatalog.SecondAboNote(result.Value));
+            }
             case DashboardQueueCatalog.Retrospective:
             {
                 var result = await Api.GetPendingRetrospectiveCrossmatchesAsync();
@@ -174,7 +328,9 @@
                 }
 
                 var overdue = RetrospectiveCrossmatchAttentionRule.CountOverdue(result.Value);
-                return (card.Key, result.Value.Count, DashboardQueueCatalog.AttentionNote(overdue, "past due", "past due"));
+                // Pass 117: physician statements of urgency still to collect are worked on the same board.
+                var statements = await Api.GetUrgencyStatementsOutstandingAsync();
+                return (card.Key, result.Value.Count, DashboardQueueCatalog.RetrospectiveNote(overdue, statements.Succeeded ? statements.Value?.Count ?? 0 : 0));
             }
             case DashboardQueueCatalog.InTransit:
             {
@@ -185,16 +341,80 @@
                 }
 
                 var overdue = InTransitAttentionRule.CountOverdue(result.Value.Select(item => item.IsOverdue));
-                return (card.Key, result.Value.Count, DashboardQueueCatalog.AttentionNote(overdue, "past the arrival window", "past the arrival window"));
+                var coolers = await Api.GetOpenCoolersAsync();
+                return (card.Key, result.Value.Count, DashboardQueueCatalog.InTransitNote(overdue, coolers.Succeeded ? coolers.Value : null));
             }
             case DashboardQueueCatalog.Outstanding:
-                return await CountList(card.Key, Api.GetOutstandingIssuesAsync());
+            {
+                var result = await Api.GetOutstandingIssuesAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                return (card.Key, result.Value.Count, DashboardQueueCatalog.OutstandingNote(result.Value));
+            }
             case DashboardQueueCatalog.Disposition:
-                return await CountList(card.Key, Api.GetOverdueDispositionAsync());
+            {
+                var result = await Api.GetOverdueDispositionAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                return (card.Key, result.Value.Count, DashboardQueueCatalog.DispositionNote(result.Value, DateTime.UtcNow));
+            }
+            case DashboardQueueCatalog.ToVerify:
+            {
+                var result = await PendingTestsOnce();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                var (mine, note) = DashboardQueueCatalog.ToVerifyCard(result.Value, Session.UserName);
+                return (card.Key, mine, note);
+            }
             case DashboardQueueCatalog.PendingTests:
-                return await CountList(card.Key, Api.GetPendingTestWorklistAsync());
+            {
+                var result = await PendingTestsOnce();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                return (card.Key, result.Value.Count, DashboardQueueCatalog.PendingTestsNote(result.Value));
+            }
+            case DashboardQueueCatalog.CriticalResults:
+                return await CountList(card.Key, Api.GetCriticalResultsAsync());
+            case DashboardQueueCatalog.MassiveTransfusion:
+                return await CountList(card.Key, Api.GetActiveMtpAsync());
+            case DashboardQueueCatalog.Pickups:
+            {
+                var result = await Api.GetPickupsAsync(closed: false);
+                return (card.Key, result.Value?.Count, DashboardQueueCatalog.AttentionNote(result.Value?.Count(p => p.IsLate) ?? 0, "late", "late"));
+            }
+            case DashboardQueueCatalog.Coolers:
+            {
+                var result = await Api.GetOpenCoolersAsync();
+                return (card.Key, result.Value?.Count, DashboardQueueCatalog.AttentionNote(result.Value?.Count(c => c.Overdue) ?? 0, "past its receipt time", "past their receipt times"));
+            }
+            case DashboardQueueCatalog.Surgery:
+            {
+                var result = await Api.GetSurgicalCasesAsync(closed: false);
+                return (card.Key, result.Value?.Count(c => !c.IsReady), null);
+            }
             case DashboardQueueCatalog.PendingSpecimens:
-                return await CountList(card.Key, Api.GetPendingSpecimensAsync());
+            {
+                var result = await Api.GetPendingSpecimensAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                var expired = PendingSpecimenAttentionRule.CountExpired(result.Value);
+                return (card.Key, result.Value.Count, DashboardQueueCatalog.AttentionNote(expired, "expired, to reject", "expired, to reject"));
+            }
             case DashboardQueueCatalog.Reactions:
             {
                 var result = await Api.GetReactionInvestigationsAsync();
@@ -204,11 +424,287 @@
                 }
 
                 var open = OpenReactionInvestigationRule.Count(result.Value.Select(item => item.Status));
-                var followUp = OpenReactionInvestigationRule.CountFatalityFollowUpDue(result.Value);
-                return (card.Key, open, DashboardQueueCatalog.AttentionNote(followUp, "fatality follow-up", "fatality follow-ups"));
+                return (card.Key, open, DashboardQueueCatalog.ReactionsNote(result.Value, DateTime.UtcNow));
+            }
+            case DashboardQueueCatalog.NearExpiry:
+            {
+                var result = await Api.GetNearExpiryUnitsAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                return (card.Key, result.Value.Count,
+                    DashboardQueueCatalog.NearExpiryNote(result.Value.Count(u => u.ReservedPatientId is not null)));
             }
             case DashboardQueueCatalog.Supervisor:
-                return await CountList(card.Key, Api.GetSupervisorQueueAsync());
+            {
+                var result = await Api.GetSupervisorQueueAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                return (card.Key, result.Value.Count, DashboardQueueCatalog.SupervisorNote(result.Value));
+            }
+            case DashboardQueueCatalog.ReagentQc:
+            {
+                var result = await Api.GetReagentQcWorklistAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                return (card.Key, result.Value.Count, DashboardQueueCatalog.ReagentQcNote(result.Value));
+            }
+            case DashboardQueueCatalog.Deviations:
+            {
+                var result = await Api.GetDeviationsAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                var (open, note) = DashboardQueueCatalog.DeviationsCard(result.Value, FacilityTime.Day(DateTime.UtcNow));
+                return (card.Key, open, note);
+            }
+            case DashboardQueueCatalog.ExpiredOnShelf:
+            {
+                var result = await Api.GetExpiredOnShelfAsync();
+                return result.Succeeded && result.Value is not null
+                    ? (card.Key, result.Value.Count, DashboardQueueCatalog.ExpiredOnShelfNote(result.Value, DateTime.UtcNow))
+                    : (card.Key, null, null);
+            }
+            case DashboardQueueCatalog.RecalledToPull:
+            {
+                var result = await Api.GetRecalledUnitsAsync();
+                return result.Succeeded && result.Value is not null
+                    ? (card.Key, result.Value.Count, DashboardQueueCatalog.RecalledToPullNote(result.Value, DateTime.UtcNow))
+                    : (card.Key, null, null);
+            }
+            case DashboardQueueCatalog.BloodOrders:
+            {
+                var result = await Api.GetBloodOrdersToPrepareAsync();
+                return result.Succeeded && result.Value is not null
+                    ? (card.Key, result.Value.Count, DashboardQueueCatalog.BloodOrdersNote(result.Value))
+                    : (card.Key, null, null);
+            }
+            case DashboardQueueCatalog.Unidentified:
+            {
+                var result = await Api.GetUnidentifiedPatientsAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                return (card.Key, result.Value.Count, DashboardQueueCatalog.UnidentifiedNote(result.Value, DateTime.UtcNow));
+            }
+            case DashboardQueueCatalog.TubesDueForDiscard:
+            {
+                var tubes = await Api.GetTubesDueForDiscardAsync();
+                if (!tubes.Succeeded || tubes.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                var retention = await Api.GetFacilityPolicyFlagAsync(FacilityPolicyKeys.SpecimenRetentionDays);
+                var days = retention.Succeeded && retention.Value is { } r ? r.Value : 1;
+                var (tubeCount, tubeNote) = DashboardQueueCatalog.TubesDueForDiscardCard(tubes.Value.Count, days);
+                return (card.Key, tubeCount, tubeNote);
+            }
+            case DashboardQueueCatalog.LowStock:
+            {
+                var result = await Api.GetMinimumStockAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                var (shortCount, note) = DashboardQueueCatalog.LowStockCard(result.Value);
+                return (card.Key, shortCount, note);
+            }
+            case DashboardQueueCatalog.TemperatureReadingsDue:
+            {
+                var result = await Api.GetStorageTemperatureLocationsAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                var (due, readingsNote) = DashboardQueueCatalog.TemperatureReadingsCard(result.Value);
+                return (card.Key, due, readingsNote);
+            }
+            case DashboardQueueCatalog.TemperatureExcursions:
+            {
+                var result = await Api.GetOpenTemperatureExcursionsAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                var (ongoing, note) = DashboardQueueCatalog.ExcursionsCard(result.Value);
+                return (card.Key, ongoing, note);
+            }
+            case DashboardQueueCatalog.InstrumentFailures:
+            {
+                var result = await Api.GetOpenInstrumentFailuresAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                var (open, note) = DashboardQueueCatalog.InstrumentFailuresCard(result.Value, DateTime.UtcNow);
+                return (card.Key, open, note);
+            }
+            case DashboardQueueCatalog.Hl7Errors:
+            {
+                var result = await Api.GetHl7ErrorsAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                return (card.Key, result.Value.Count, DashboardQueueCatalog.OldestWaitingNote(result.Value.Select(e => e.QueuedUtc), DateTime.UtcNow));
+            }
+            case DashboardQueueCatalog.Hl7OutboundWaiting:
+            {
+                var result = await Api.GetHl7OutboundWaitingAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                var stuck = result.Value.Where(w => w.Stuck).Select(w => (w.QueuedUtc, w.Reason)).ToList();
+                return (card.Key, stuck.Count, DashboardQueueCatalog.OutboundWaitingNote(stuck, DateTime.UtcNow));
+            }
+            case DashboardQueueCatalog.OutageOpen:
+            {
+                var result = await Api.GetDowntimeEpisodesAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                var open = result.Value.Where(e => e.EndedUtc is null).ToList();
+                return (card.Key, open.Count, DashboardQueueCatalog.OutageOpenNote(open.FirstOrDefault(), DateTime.UtcNow));
+            }
+            case DashboardQueueCatalog.TubesToStore:
+            {
+                var result = await Api.GetTubesNotStoredAsync();
+                return result.Succeeded && result.Value is not null
+                    ? (card.Key, result.Value.Count, DashboardQueueCatalog.TubesToStoreNote(result.Value, DateTime.UtcNow))
+                    : (card.Key, null, null);
+            }
+            case DashboardQueueCatalog.SupplierOrders:
+            {
+                var result = await Api.GetSupplierOrdersAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                var (count, note) = DashboardQueueCatalog.SupplierOrdersCard(result.Value, DateTime.UtcNow);
+                return (card.Key, count, note);
+            }
+            case DashboardQueueCatalog.OpenDeliveries:
+            {
+                var result = await Api.GetOpenDeliveriesAsync();
+                return result.Succeeded && result.Value is not null
+                    ? (card.Key, result.Value.Count, DashboardQueueCatalog.OpenDeliveriesNote(result.Value, DateTime.UtcNow))
+                    : (card.Key, null, null);
+            }
+            case DashboardQueueCatalog.Retypes:
+            {
+                var result = await Api.GetPendingRetypesAsync();
+                return result.Succeeded && result.Value is not null
+                    ? (card.Key, result.Value.Count, DashboardQueueCatalog.RetypeNote(result.Value, DateTime.UtcNow))
+                    : (card.Key, null, null);
+            }
+            case DashboardQueueCatalog.LookbackDue:
+            {
+                var result = await Api.GetOpenLookbackNotificationsAsync();
+                return result.Succeeded && result.Value is not null
+                    ? (card.Key, result.Value.Count, DashboardQueueCatalog.LookbackNote(result.Value))
+                    : (card.Key, null, null);
+            }
+            case DashboardQueueCatalog.OpenRhig:
+            {
+                var result = await Api.GetOpenRhigEvaluationsAsync();
+                return result.Succeeded && result.Value is not null
+                    ? (card.Key, result.Value.Count, DashboardQueueCatalog.RhigQueueNote(result.Value))
+                    : (card.Key, null, null);
+            }
+            case DashboardQueueCatalog.AntibodyWorkups:
+            {
+                var result = await Api.GetOpenAntibodyIdSummaryAsync();
+                return result.Succeeded && result.Value is not null
+                    ? (card.Key, result.Value.OpenCount, DashboardQueueCatalog.AntibodyWorkupsNote(result.Value))
+                    : (card.Key, null, null);
+            }
+            case DashboardQueueCatalog.SettingsToEnter:
+            {
+                var result = await Api.GetAdminFacilityPoliciesAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                var waiting = result.Value.Where(p => p.AwaitsEntry).Select(p => p.DisplayName).ToList();
+                // Cycle 684: an active thaw code without its open-system or pooled shelf life refuses that thaw.
+                var thaw = await Api.GetAdminAutoThawProductsAsync(includeInactive: false);
+                if (thaw.Succeeded && thaw.Value is not null)
+                {
+                    waiting.AddRange(AutoThawShelfLivesToEnter.Describe(thaw.Value).Select(code => "Thawed shelf life " + code));
+                }
+
+                return (card.Key, waiting.Count, DashboardQueueCatalog.SettingsToEnterNote(waiting));
+            }
+            case DashboardQueueCatalog.EquipmentChecks:
+            {
+                var result = await Api.GetEquipmentDueAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                // Pass 252: equipment out of service counts too, named on the card.
+                var equipment = await Api.GetEquipmentAsync();
+                var (count, note) = DashboardQueueCatalog.EquipmentCard(result.Value, equipment.Succeeded ? equipment.Value ?? new() : new(), DateTime.UtcNow);
+                return (card.Key, count, note);
+            }
+            case DashboardQueueCatalog.PanelLotsToReplace:
+            {
+                var result = await Api.GetAntibodyPanelLotSupplyAsync();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return (card.Key, null, null);
+                }
+
+                var (count, note) = DashboardQueueCatalog.PanelLotsCard(result.Value);
+                return (card.Key, count, note);
+            }
+            case DashboardQueueCatalog.OutsideAntibodies:
+            {
+                var result = await Api.GetOutsideAntibodiesToConfirmAsync();
+                return result.Succeeded && result.Value is not null
+                    ? (card.Key, result.Value.Count, DashboardQueueCatalog.OutsideAntibodiesNote(result.Value, DateTime.UtcNow))
+                    : (card.Key, null, null);
+            }
+            case DashboardQueueCatalog.PossibleDuplicates:
+            {
+                var result = await Api.GetPossibleDuplicatePairsAsync();
+                return result.Succeeded && result.Value is not null
+                    ? (card.Key, result.Value.Count, DashboardQueueCatalog.PossibleDuplicatesNote(result.Value))
+                    : (card.Key, null, null);
+            }
+            case DashboardQueueCatalog.UnmappedInterfaceValues:
+            {
+                // Pass 205: name the ones that are already LIS codes and only need dismissing (pass 204).
+                var result = await Api.GetAdminHl7UnmappedValuesAsync();
+                return result.Succeeded && result.Value is not null
+                    ? (card.Key, result.Value.Count, DashboardQueueCatalog.UnmappedNote(result.Value))
+                    : (card.Key, null, null);
+            }
             case DashboardQueueCatalog.Handoff:
             {
                 var result = await Api.GetOpenShiftHandoffAsync();
@@ -218,12 +714,17 @@
                 }
 
                 var open = result.Value is not null;
-                return (card.Key, open ? 1 : 0, DashboardQueueCatalog.HandoffNote(open));
+                return (card.Key, open ? 1 : 0, DashboardQueueCatalog.HandoffNote(result.Value));
             }
             default:
                 return (card.Key, null, null);
         }
     }
+
+    // Pending tests and Results to verify read the same worklist: fetch it once per load.
+    private Task<ApiResult<List<TestWorkItemDto>>>? _pendingTests;
+
+    private Task<ApiResult<List<TestWorkItemDto>>> PendingTestsOnce() => _pendingTests ??= Api.GetPendingTestWorklistAsync();
 
     private static async Task<(string Key, int? Count, string? Note)> CountList<T>(string key, Task<ApiResult<List<T>>> call)
     {

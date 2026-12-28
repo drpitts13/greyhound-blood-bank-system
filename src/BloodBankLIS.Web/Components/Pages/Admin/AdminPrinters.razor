@@ -14,7 +14,14 @@
         }
     </div>
 </div>
-<p class="muted">PDF printers are Windows queues already installed on this computer, including network printers Windows has a connection to. Zebra printers use a network port, a Windows queue, USB, serial, or a Bluetooth COM port. Printing still opens a PDF preview first.</p>
+<p class="muted">PDF printers are Windows queues on this computer; Zebra printers use a network port, Windows queue, USB, serial, or Bluetooth COM port.</p>
+<details class="bb-help">
+    <summary>How it works</summary>
+    <ul>
+        <li>PDF printers include network printers Windows already has a connection to.</li>
+        <li>Printing still opens a PDF preview first.</li>
+    </ul>
+</details>
 
 <Outcome Value="_feedback" />
 
@@ -32,6 +39,7 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Name</th><th>Windows printer</th><th>Default</th><th>Status</th><th></th></tr></thead>
             <tbody>
@@ -63,12 +71,14 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 
 @if (_pdfDraft is not null && CanEdit)
 {
-    <div class="bb-card" style="margin-top:1rem;">
+    @* Editors open below the printer lists; keyed so each opening scrolls into view. *@
+    <div @key="_pdfEditId" class="bb-card" style="margin-top:1rem;" data-scroll-on-show>
         <h2>@(_pdfEditId is null ? "New PDF printer" : "Edit PDF printer")</h2>
         <div class="form-row">
             <div class="field"><label>Display name</label><input @bind="_pdfDraft.Name" /></div>
@@ -80,7 +90,7 @@
                         <option value="">Choose…</option>
                         @foreach (var name in _installed)
                         {
-                            <option value="@name">@name</option>
+                            <option value="@name">@Ui.EnumText(name)</option>
                         }
                     </select>
                 </div>
@@ -103,6 +113,7 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Name</th><th>Connection</th><th>Address</th><th>DPI</th><th>Status</th><th></th></tr></thead>
             <tbody>
@@ -136,12 +147,13 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 
 @if (_zebraDraft is not null && CanEdit)
 {
-    <div class="bb-card" style="margin-top:1rem;">
+    <div @key="_zebraEditId" class="bb-card" style="margin-top:1rem;" data-scroll-on-show>
         <h2>@(_zebraEditId is null ? "New Zebra printer" : "Edit Zebra printer")</h2>
         <div class="form-row">
             <div class="field"><label>Display name</label><input @bind="_zebraDraft.Name" /></div>
@@ -178,7 +190,7 @@
                         <option value="">Choose…</option>
                         @foreach (var name in _installed)
                         {
-                            <option value="@name">@name</option>
+                            <option value="@name">@Ui.EnumText(name)</option>
                         }
                     </select>
                 </div>
@@ -192,12 +204,12 @@
                 <div class="field"><label>Data bits</label><input type="number" @bind="_zebraDraft.DataBits" /></div>
                 <div class="field"><label>Parity</label>
                     <select @bind="_zebraDraft.Parity">
-                        @foreach (var p in Enum.GetValues<ZebraParity>()) { <option value="@p">@p</option> }
+                        @foreach (var p in Enum.GetValues<ZebraParity>()) { <option value="@p">@Ui.EnumText(p)</option> }
                     </select>
                 </div>
                 <div class="field"><label>Stop bits</label>
                     <select @bind="_zebraDraft.StopBits">
-                        @foreach (var s in Enum.GetValues<ZebraStopBits>()) { <option value="@s">@s</option> }
+                        @foreach (var s in Enum.GetValues<ZebraStopBits>()) { <option value="@s">@Ui.EnumText(s)</option> }
                     </select>
                 </div>
             </div>

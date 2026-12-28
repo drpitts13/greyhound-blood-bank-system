@@ -286,7 +286,7 @@ public static class AntibodyIdentificationHistoryPostRule
 
         return RuleResult.Warning(
             TypeCorrectionOpenCode,
-            "An open antibody-identification workup is the identification of record. This ABO/Rh or antigen correction is not yet verified. Complete and supervisor Accept HardStop until it is verified or invalidated. This warning does not identify antibodies or change stored type.");
+            "An open antibody-identification workup is the identification of record. This ABO/Rh or antigen correction is not yet verified. The workup cannot be completed or accepted until the correction is verified or invalidated. This warning does not identify antibodies or change stored type.");
     }
 
     /// <summary>

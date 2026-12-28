@@ -1,3 +1,4 @@
+using BloodBankLIS.Domain.Rules;
 namespace BloodBankLIS.Domain.Isbt128.Parsing;
 
 /// <summary>
@@ -49,7 +50,7 @@ public static class ProductParser
         var division = data[6..8];
 
         lookupByPdc.TryGetValue(pdc, out var row);
-        var isRetired = row?.RetiredDate is not null && row.RetiredDate < (asOf ?? DateOnly.FromDateTime(DateTime.UtcNow));
+        var isRetired = row?.RetiredDate is not null && row.RetiredDate < (asOf ?? FacilityTime.Day(DateTime.UtcNow));
 
         if (row is null)
         {

@@ -7,6 +7,31 @@ public static class AppBreadcrumbTrail
 
     private static readonly Dictionary<string, string> Exact = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["account/security"] = "Password and Sessions",
+        ["tasks"] = "Tasks",
+        ["announcements"] = "Announcements",
+        ["care-plans"] = "Transfusion plans",
+        ["specimen-follow-up"] = "Specimen follow-up",
+        ["downtime/forms"] = "Enter downtime forms",
+        ["holds"] = "Unit holds",
+        ["preparation"] = "Preparation board",
+        ["ward-status"] = "Ward status",
+        ["override-reviews"] = "Override review",
+        ["printing/many"] = "Print many labels",
+        ["inventory/shelves"] = "Shelves and put away",
+        ["inventory/short-dated"] = "Short-dated units",
+        ["inventory/discrepancies"] = "Delivery problems",
+        ["inventory/standing-orders"] = "Standing orders",
+        ["inventory/costs"] = "Costs",
+        ["inventory/supplies"] = "Supplies",
+        ["inventory/runs"] = "Run log",
+        ["storage-temps/import"] = "Read a temperature file",
+        ["procedures"] = "Procedures",
+        ["proficiency"] = "Proficiency testing",
+        ["inspections"] = "Inspections",
+        ["transfusion-use"] = "Transfusion use",
+        ["workload"] = "Workload",
+        ["chart-access"] = "Chart Access",
         ["patients"] = "Patients",
         ["test-worklist"] = "Test Worklist",
         ["antibody-id"] = "Antibody ID",
@@ -19,14 +44,38 @@ public static class AppBreadcrumbTrail
         ["printing"] = "Printing",
         ["billing"] = "Billing",
         ["hl7"] = "HL7 Interface",
+        ["hl7/test"] = "HL7 Test Bench",
         ["instruments"] = "Instrument Interfaces",
         ["audit"] = "Audit Trail",
-        ["downtime"] = "Downtime Snapshot",
+        ["downtime"] = "Downtime",
+        ["critical-results"] = "Critical Results",
+        ["batch-results"] = "Batch Results",
+        ["pickups"] = "Blood Pickups",
+        ["equipment"] = "Equipment",
+        ["competency"] = "Competency",
+        ["quality"] = "Quality Indicators",
+        ["reagents"] = "Reagent QC",
+        ["reports"] = "Reports",
+        ["reagents/trends"] = "Reagent Trends",
+        ["reactions/summary"] = "Hemovigilance Summary",
+        ["reports/stored"] = "Scheduled Reports",
+        ["specimens/store"] = "Store Tubes",
+        ["send-outs"] = "Reference Lab Send-outs",
+        ["surgery"] = "Surgery Schedule",
+        ["utilization"] = "Blood Utilization",
+        ["issuing/several"] = "Issue Several",
+        ["inventory/find"] = "Find Units",
+        ["inventory/counts"] = "Stock Counts",
+        ["inventory/orders"] = "Supplier Orders",
         ["admin"] = "Administration"
     };
 
     private static readonly Dictionary<string, string> AdminPages = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["setup"] = "Go-live Checklist",
+        ["approvals"] = "Change Approvals",
+        ["move-settings"] = "Move Settings",
+        ["access-review"] = "Access Review",
         ["antibody-panel-lots"] = "Antibody Panel Lots",
         ["blood-attributes"] = "Blood Attributes",
         ["action-billing"] = "Action Billing",
@@ -36,6 +85,7 @@ public static class AppBreadcrumbTrail
         ["phases"] = "Phases",
         ["product-billing"] = "Product Billing",
         ["products"] = "Products",
+        ["mtp-packs"] = "Massive Transfusion Packs",
         ["providers"] = "Providers",
         ["special-requirements"] = "Special Requirements",
         ["specimen-types"] = "Specimen Types",
@@ -46,6 +96,7 @@ public static class AppBreadcrumbTrail
         ["charge-rules"] = "Charge Rules",
         ["compatibility-rules"] = "Compatibility Tables",
         ["crossmatch-settings"] = "Crossmatch Settings",
+        ["reaction-workup"] = "Reaction Workup",
         ["exceptions"] = "Exceptions",
         ["facility-policies"] = "Facility Policy",
         ["modification-rules"] = "Modification Rules",
@@ -59,6 +110,7 @@ public static class AppBreadcrumbTrail
         ["translations"] = "Translations",
         ["history"] = "Config History",
         ["roles"] = "Roles",
+        ["access-keys"] = "Access Keys",
         ["users"] = "Users"
     };
 
@@ -71,6 +123,8 @@ public static class AppBreadcrumbTrail
         ["tests"] = "Tests",
         ["test-history"] = "Test History",
         ["dat-elution"] = "DAT / Elution",
+        ["care"] = "Care",
+        ["rhig"] = "RhIG",
         ["products"] = "Products",
         ["history"] = "Product History"
     };
@@ -146,6 +200,18 @@ public static class AppBreadcrumbTrail
             {
                 crumbs.Add(new("Modify Products", null));
             }
+            else if (parts.Length == 2 && Exact.TryGetValue(path, out var stockPage))
+            {
+                crumbs.Add(new(stockPage, null));
+            }
+            else if (parts.Length >= 2 && parts[1].Equals("move", StringComparison.OrdinalIgnoreCase))
+            {
+                crumbs.Add(new("Move units", null));
+            }
+            else if (parts.Length >= 2 && parts[1].Equals("count", StringComparison.OrdinalIgnoreCase))
+            {
+                crumbs.Add(new("Stock count", null));
+            }
             else if (parts.Length >= 2 && parts[1].Equals("units", StringComparison.OrdinalIgnoreCase))
             {
                 crumbs.Add(new("Unit", null));
@@ -167,11 +233,21 @@ public static class AppBreadcrumbTrail
             crumbs.Add(new("Administration", "/admin"));
             for (var i = 1; i < parts.Length; i++)
             {
-                var label = AdminPages.TryGetValue(parts[i], out var mapped) ? mapped : TitleCase(parts[i]);
+                // Pass 226: an id segment (/admin/reports/design/3) reads "#3", not "3".
+                var label = AdminPages.TryGetValue(parts[i], out var mapped) ? mapped
+                    : long.TryParse(parts[i], out _) ? $"#{parts[i]}"
+                    : TitleCase(parts[i]);
                 var href = i < parts.Length - 1 ? "/" + string.Join('/', parts.Take(i + 1)) : null;
                 crumbs.Add(new(label, href));
             }
 
+            return Finalize(crumbs);
+        }
+
+        // A page whose first segment has no page of its own, such as account/security.
+        if (parts.Length == 2 && !Exact.ContainsKey(parts[0]) && Exact.TryGetValue(path, out var alone))
+        {
+            crumbs.Add(new(alone, null));
             return Finalize(crumbs);
         }
 
@@ -184,10 +260,38 @@ public static class AppBreadcrumbTrail
             }
 
             crumbs.Add(new(exact, parts.Length > 1 ? $"/{parts[0]}" : null));
+            if (parts.Length == 2 && parts[0].Equals("reports", StringComparison.OrdinalIgnoreCase) && long.TryParse(parts[1], out _))
+            {
+                crumbs.Add(new("Run report", null));
+                return Finalize(crumbs);
+            }
+
+            if (parts.Length == 2 && Exact.TryGetValue(path, out var childPage))
+            {
+                crumbs.Add(new(childPage, null));
+                return Finalize(crumbs);
+            }
+
             if (parts[0].Equals("instruments", StringComparison.OrdinalIgnoreCase)
                 && parts.Length >= 2 && parts[1].Equals("simulator", StringComparison.OrdinalIgnoreCase))
             {
                 crumbs.Add(new("Simulator", null));
+                return Finalize(crumbs);
+            }
+
+            if (parts[0].Equals("reactions", StringComparison.OrdinalIgnoreCase)
+                && parts.Length >= 3 && long.TryParse(parts[1], out var reactionId)
+                && parts[2].Equals("report", StringComparison.OrdinalIgnoreCase))
+            {
+                crumbs.Add(new($"Investigation #{reactionId}", $"/reactions?id={reactionId}"));
+                crumbs.Add(new("Report", null));
+                return Finalize(crumbs);
+            }
+
+            if (parts[0].Equals("downtime", StringComparison.OrdinalIgnoreCase)
+                && parts.Length >= 2 && parts[1].Equals("patients", StringComparison.OrdinalIgnoreCase))
+            {
+                crumbs.Add(new("Patient summary", null));
                 return Finalize(crumbs);
             }
 
@@ -228,6 +332,24 @@ public static class AppBreadcrumbTrail
                 crumbs.Add(new("Investigation", null));
             }
 
+            return Finalize(crumbs);
+        }
+
+        // Pass 226: a page under an id (/reports/17, /mtp/pack-records/5) read "Dashboard / 17".
+        if (parts[0].Equals("reports", StringComparison.OrdinalIgnoreCase))
+        {
+            crumbs.Add(new("Reports", "/reports"));
+            if (parts.Length >= 2)
+            {
+                crumbs.Add(new("Run report", null));
+            }
+
+            return Finalize(crumbs);
+        }
+
+        if (parts.Length >= 2 && long.TryParse(parts[^1], out _))
+        {
+            crumbs.Add(new($"{TitleCase(parts[^2])} #{parts[^1]}", null));
             return Finalize(crumbs);
         }
 

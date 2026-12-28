@@ -1,0 +1,88 @@
+@page "/quality"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Quality indicators &middot; HemoCore</PageTitle>
+
+<div class="flex-between" style="margin-bottom:1rem;">
+    <h1>Quality indicators</h1>
+    <div class="field" style="margin:0;"><select aria-label="Months to show" value="@_months" @onchange="MonthsAsync"><option value="6">6 months</option><option value="12">12 months</option><option value="24">24 months</option></select></div>
+</div>
+<p class="muted">Counted from the records by month. The current month is not finished. Targets are your facility's own; none are supplied.</p>
+<Outcome Value="_fb" />
+@if (_rows is null) { <div class="loading">Counting...</div> }
+else
+{
+    <div class="bb-grid cols-2">
+        @foreach (var i in _rows)
+        {
+            var latest = i.Points.LastOrDefault(p => p.Value is not null);
+            var meets = QualityIndicatorRule.MeetsTarget(i.Indicator, latest?.Value, i.Target);
+            <div class="bb-card" @key="i.Indicator">
+                <div class="bb-card-title"><h3>@i.Name</h3>
+                    @if (meets is bool ok) { <span class="badge @(ok ? "badge-green" : "badge-red")">@(ok ? "Meets target" : "Misses target")</span> }
+                </div>
+                <p><strong style="font-size:1.4rem;">@QualityIndicatorRule.Text(latest?.Value)</strong> <span class="muted">@(latest is null ? "Nothing to measure yet" : latest.Month.ToString("MMMM yyyy"))@(i.Target is decimal g ? $", target {(i.HigherIsBetter ? "at least" : "at most")} {QualityIndicatorRule.Text(g)}" : "")</span></p>
+                @if (latest is not null)
+                {
+                    <TrendChart Label="@($"{i.Name} by month")" Target="i.Target" WholeNumbers="@(i.Indicator is QualityIndicator.WastedUnits or QualityIndicator.DeviationsReported)" Points="@i.Points.Select(p => new TrendChart.Point(p.Month.ToString("MMM yy"), p.Value, $"{p.Month:MMMM yyyy}: {QualityIndicatorRule.Text(p.Value)}", QualityIndicatorRule.MeetsTarget(i.Indicator, p.Value, i.Target) == false)).ToList()" />
+                }
+                <details><summary>Numbers</summary>
+                    <div class="table-scroll">
+                    <table class="bb"><thead><tr><th>Month</th><th>Value</th></tr></thead><tbody>@foreach (var p in i.Points.Reverse()) { <tr><td>@p.Month.ToString("yyyy-MM")</td><td>@QualityIndicatorRule.Text(p.Value)</td></tr> }</tbody></table>
+                    </div>
+                </details>
+                @if (CanSetTargets)
+                {
+                    @if (_editing == i.Indicator)
+                    {
+                        <div class="flex gap" style="margin-top:.5rem;">
+                            <input type="number" min="0" step="0.01" aria-label="Target" @bind="_target" style="max-width:9rem;" />
+                            <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="SaveAsync">Save</button>
+                            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _editing = null">Cancel</button>
+                            <span class="muted">Leave it empty for no target.</span>
+                        </div>
+                    }
+                    else { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => (_editing, _target) = (i.Indicator, i.Target)">@(i.Target is null ? "Set a target" : "Change target")</button> }
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<QualityIndicatorDto>? _rows;
+    private QualityIndicator? _editing;
+    private decimal? _target;
+    private int _months = 12;
+    private bool _busy;
+    private Feedback? _fb;
+
+    private bool CanSetTargets => Session.HasAny(PermissionCodes.DeviationManage, PermissionCodes.AdminConfigEdit);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task MonthsAsync(ChangeEventArgs e)
+    {
+        _months = int.Parse((string)e.Value!);
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetQualityIndicatorsAsync(_months);
+        _rows = r.Value ?? [];
+        if (!r.Succeeded) _fb = r.ToFeedback();
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var r = await Api.SaveQualityTargetAsync(_editing!.Value, _target);
+        _busy = false;
+        _fb = r.ToFeedback("Target saved.");
+        if (!r.Succeeded) return;
+        _editing = null;
+        await LoadAsync();
+    }
+}

@@ -1,0 +1,225 @@
+@page "/procedures"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+@inject ReportDownloadCache Downloads
+@inject IJSRuntime Js
+
+<PageTitle>Procedures &middot; HemoCore</PageTitle>
+
+<h1>Procedures</h1>
+<p class="muted">The version in force of each procedure, and what you still have to read and sign.</p>
+<Outcome Value="_fb" />
+@if (CanManage)
+{
+    <div class="flex gap" style="margin-bottom:1rem;">
+        <label class="checkbox-item"><input type="checkbox" checked="@Manage" @onchange="ToggleAsync" /> Manage procedures</label>
+        @if (Manage && !_editing) { <button type="button" class="btn btn-primary btn-sm" @onclick="() => Edit(null)">Add a procedure</button> }
+    </div>
+}
+@if (_editing)
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>@(_id is null ? "Add a procedure" : "Edit procedure")</h2>
+        <div class="form-row">
+            <div class="field"><label>Number</label><input class="mono" @bind="_number" @bind:event="oninput" maxlength="40" /></div>
+            <div class="field" style="flex:2;"><label>Title</label><input @bind="_title" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label>Category (optional)</label><input @bind="_category" maxlength="100" /></div>
+            <div class="field"><label>Review every (months, 0 = no set review)</label><input type="number" min="0" max="120" @bind="_months" /></div>
+        </div>
+        <label class="checkbox-item"><input type="checkbox" @bind="_everyone" /> Everyone must read and sign it</label>
+        @if (!_everyone)
+        {
+            <fieldset style="border:0;padding:0;margin:.5rem 0;"><legend>Who must read and sign it</legend><div class="flex gap" style="flex-wrap:wrap;">
+                @foreach (var s in _staff) { <label class="checkbox-item"><input type="checkbox" checked="@_readers.Contains(s.UserName)" @onchange="() => { if (!_readers.Remove(s.UserName)) _readers.Add(s.UserName); }" /> @s.DisplayName</label> }
+            </div></fieldset>
+        }
+        <label class="checkbox-item" style="margin-bottom:.75rem;"><input type="checkbox" @bind="_active" /> In use</label>
+        <div class="flex gap">
+            <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_number) || string.IsNullOrWhiteSpace(_title))" @onclick="() => ActAsync(Api.SaveProcedureAsync(_id, new(_number, _title, _category, _months, _everyone, _active, _readers.ToList())))">Save</button>
+            <button type="button" class="btn btn-secondary" @onclick="() => _editing = false">Cancel</button>
+        </div>
+    </div>
+}
+@if (_rows is { Count: 0 }) { <div class="bb-card"><p class="muted" style="margin:0;">@(Manage ? "No procedures yet." : "No procedure is in force.")</p></div> }
+@foreach (var p in _rows ?? [])
+{
+    <div class="bb-card" @key="p.Id">
+        <div class="flex-between">
+            <h2><span class="mono">@p.Number</span> @p.Title</h2>
+            <div class="flex gap">
+                @if (!p.IsActive) { <span class="badge badge-gray">Not in use</span> }
+                @if (p.IMustSign) { <span class="badge badge-amber">Read and sign</span> }
+                @if (p.ReviewState != DueState.Current && Manage) { <DueBadge State="p.ReviewState" OverdueText="Review overdue" /> }
+            </div>
+        </div>
+        @if (p.InForce is { } now)
+        {
+            <p>Version @now.Label, in force since @now.EffectiveOn?.ToString("yyyy-MM-dd"). <span class="muted">Approved by @now.ApprovedBy.@(p.ReviewDueOn is { } due ? $" Next review {due:yyyy-MM-dd}." : "")</span></p>
+            <div class="flex gap">
+                <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => OpenAsync(now)">Open version @now.Label</button>
+                @if (Manage && p.ReviewMonths > 0) { <button type="button" class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => ActAsync(Api.ReviewProcedureAsync(now.Id))">Reviewed, no change needed</button> }
+            </div>
+        }
+        else { <p class="muted">No version is in force.</p> }
+        @if (p.ToRead is { State: ProcedureVersionState.Scheduled } next)
+        {
+            <p style="margin-top:.5rem;">Version @next.Label starts @next.EffectiveOn?.ToString("yyyy-MM-dd"): @next.ChangeSummary <button type="button" class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => OpenAsync(next)">Open version @next.Label</button></p>
+        }
+        @if (p.ISignedUtc is { } signed) { <p class="muted">You signed version @p.ToRead!.Label on @signed.FacilityText().</p> }
+        else if (p.IMustSign && p.ToRead is { } read)
+        {
+            <div class="flex gap" style="align-items:flex-end;margin-top:.5rem;">
+                <div class="field" style="margin:0;"><label>Password or PIN, to sign that you read version @read.Label</label><input type="password" autocomplete="off" value="@(_signing == read.Id ? _secret : "")" @oninput="e => (_signing, _secret) = (read.Id, (string)e.Value!)" /></div>
+                <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || !_opened.Contains(read.Id) || _signing != read.Id || _secret.Length == 0)" @onclick="() => ActAsync(Api.SignProcedureAsync(read.Id, new(_secret)))">Sign</button>
+                @if (!_opened.Contains(read.Id)) { <span class="muted">Open it first.</span> }
+            </div>
+        }
+        @if (Manage)
+        {
+            <details style="margin-top:.75rem;" open="@(p.Versions!.Any(v => v.State == ProcedureVersionState.Draft))"><summary>Versions (@p.Versions!.Count)</summary>
+                <div style="overflow-x:auto;"><div class="table-scroll">
+                <table class="bb"><thead><tr><th>Version</th><th>What changed</th><th>Added</th><th>Approved</th><th></th></tr></thead><tbody>
+                    @foreach (var v in p.Versions!)
+                    {
+                        <tr @key="v.Id">
+                            <td>@v.Label <span class="badge @(v.State switch { ProcedureVersionState.InForce => "badge-green", ProcedureVersionState.Draft => "badge-amber", ProcedureVersionState.Scheduled => "badge-blue", _ => "badge-gray" })">@(v.State == ProcedureVersionState.InForce ? "In force" : v.State.ToString())</span></td>
+                            <td>@v.ChangeSummary<span class="sub">@v.WithdrawReason</span></td><td>@v.AddedUtc.FacilityDay()<span class="sub">@v.AddedBy</span></td><td>@(v.ApprovedBy ?? "—")<span class="sub">@(v.EffectiveOn is { } on ? $"from {on:yyyy-MM-dd}" : "")</span></td>
+                            <td class="right nowrap">
+                                <button type="button" class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => OpenAsync(v)">Open</button>
+                                @if (v.State == ProcedureVersionState.Draft && !string.Equals(v.AddedBy, Session.UserName, StringComparison.OrdinalIgnoreCase)) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => (_act, _acting, _secret, _from) = (v.Id, false, string.Empty, Today)">Approve</button> }
+                                @if (v.State != ProcedureVersionState.Withdrawn && v.State != ProcedureVersionState.Replaced) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => (_act, _acting) = (v.Id, true)">Withdraw</button> }
+                            </td>
+                        </tr>
+                        @if (_act == v.Id)
+                        {
+                            <tr data-scroll-on-show><td colspan="5">
+                                @if (_acting) { <AskReason Label="Why withdraw it?" Confirm="Withdraw" Danger="true" Busy="_busy" OnConfirm="r => ActAsync(Api.WithdrawProcedureAsync(v.Id, r))" OnCancel="() => _act = null" /> }
+                                else
+                                {
+                                    <div class="flex gap" style="align-items:flex-end;flex-wrap:wrap;">
+                                        <div class="field" style="margin:0;"><label>In force from</label><input type="date" @bind="_from" /></div>
+                                        <div class="field" style="margin:0;"><label>Password or PIN to sign</label><input type="password" autocomplete="off" @bind="_secret" @bind:event="oninput" /></div>
+                                        <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _secret.Length == 0)" @onclick="() => ActAsync(Api.ApproveProcedureAsync(v.Id, new(_from, _secret)))">Approve</button>
+                                        <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _act = null">Cancel</button>
+                                    </div>
+                                }
+                            </td></tr>
+                        }
+                    }
+                </tbody></table>
+                </div></div>
+            </details>
+            @if (p.Receipts is { Count: > 0 } receipts)
+            {
+                <details><summary>Signed by @receipts.Count(r => r.SignedUtc is not null) of @receipts.Count</summary>
+                    <div class="table-scroll">
+                    <table class="bb"><thead><tr><th>Person</th><th>Signed version @p.ToRead!.Label</th></tr></thead><tbody>@foreach (var r in receipts) { <tr><td>@r.DisplayName</td><td>@(r.SignedUtc is { } at ? at.FacilityText() : "Not yet")</td></tr> }</tbody></table>
+                    </div>
+                </details>
+            }
+            <div class="flex gap" style="margin-top:.75rem;">
+                @if (p.IsActive) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => (_adding, _label, _change, _chosen) = (p.Id, string.Empty, string.Empty, null)">Add a version</button> }
+                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Edit(p)">Edit</button>
+            </div>
+            @if (_adding == p.Id)
+            {
+                <div class="form-row" data-scroll-on-show style="margin-top:.75rem;">
+                    <div class="field"><label>File (PDF is best, up to 10 MB)</label><InputFile accept="@RecordFileRule.Accept" OnChange="e => _chosen = e.File" /></div>
+                    <div class="field"><label>Version</label><input @bind="_label" @bind:event="oninput" maxlength="40" placeholder="For example, 3.0" /></div>
+                    <div class="field" style="flex:2;"><label>What changed</label><input @bind="_change" @bind:event="oninput" maxlength="1000" /></div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _chosen is null || string.IsNullOrWhiteSpace(_label) || string.IsNullOrWhiteSpace(_change))" @onclick="AddVersionAsync">Save as a draft</button>
+                <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _adding = null">Cancel</button>
+                <p class="muted">Someone else must approve it before it is in force.</p>
+            }
+        }
+    </div>
+}
+
+@code {
+    private Feedback? _fb;
+    private bool _busy;
+    private List<ProcedureDto>? _rows;
+    private List<StaffPersonDto> _staff = [];
+    private readonly HashSet<long> _opened = [];
+    private HashSet<string> _readers = new(StringComparer.OrdinalIgnoreCase);
+    private bool _editing, _everyone, _active, _acting;
+    private long? _id, _adding, _act;
+    private long _signing;
+    private int _months;
+    private DateOnly _from = Today;
+    private string _number = "", _title = "", _category = "", _label = "", _change = "", _secret = "";
+    private IBrowserFile? _chosen;
+
+    [SupplyParameterFromQuery] public bool Manage { get; set; }
+
+    private bool CanManage => Session.Has(PermissionCodes.DeviationManage);
+
+    private static DateOnly Today => FacilityTime.Day(DateTime.UtcNow);
+
+    protected override async Task OnInitializedAsync()
+    {
+        Manage &= CanManage;
+        if (CanManage) _staff = (await Api.GetStaffPeopleAsync()).Value ?? [];
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetProceduresAsync(Manage);
+        if (r.Succeeded) _rows = r.Value!;
+        else _fb = r.ToFeedback();
+    }
+
+    private Task ToggleAsync()
+    {
+        (Manage, _editing) = (!Manage, false);
+        return LoadAsync();
+    }
+
+    private void Edit(ProcedureDto? p)
+    {
+        (_editing, _id, _number, _title, _category, _months, _everyone, _active) = (true, p?.Id, p?.Number ?? "", p?.Title ?? "", p?.Category ?? "", p?.ReviewMonths ?? 0, p?.EveryoneReads ?? false, p?.IsActive ?? true);
+        _readers = new(p?.Readers ?? [], StringComparer.OrdinalIgnoreCase);
+    }
+
+    private async Task OpenAsync(ProcedureVersionDto v)
+    {
+        _busy = true;
+        var r = await Api.OpenFileAsync(v.FileId);
+        _busy = false;
+        if (!r.Succeeded) { _fb = r.ToFeedback(); return; }
+        _opened.Add(v.Id);
+        await Js.InvokeVoidAsync("open", $"/downloads/reports/{Downloads.Put(v.FileName, RecordFileRule.ContentType(v.FileName), r.Value!)}", "_blank");
+    }
+
+    private async Task AddVersionAsync()
+    {
+        if (_chosen is not { } file) return;
+        if (file.Size > RecordFileRule.MaxBytes) { _fb = Feedback.Fail("The file is larger than 10 MB."); return; }
+        using var copy = new MemoryStream();
+        try
+        {
+            await using var stream = file.OpenReadStream(RecordFileRule.MaxBytes);
+            await stream.CopyToAsync(copy);
+        }
+        catch (IOException)
+        {
+            _fb = Feedback.Fail("The file could not be read. Choose it again.");
+            return;
+        }
+
+        await ActAsync(Api.AddProcedureVersionAsync(_adding!.Value, _label, _change, file.Name, copy.ToArray()));
+    }
+
+    private async Task ActAsync(Task<ApiResult<object>> call)
+    {
+        _busy = true;
+        var r = await call;
+        (_busy, _secret) = (false, "");
+        _fb = r.ToFeedback("Saved.");
+        if (!r.Succeeded) return;
+        (_editing, _adding, _act) = (false, null, null);
+        await LoadAsync();
+    }
+}

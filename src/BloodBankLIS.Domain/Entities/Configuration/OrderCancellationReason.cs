@@ -12,6 +12,9 @@ public class OrderCancellationReason : BaseEntity
 
     public string Text { get; set; } = string.Empty;
 
+    /// <summary>Loop 3 tick 192: a catch-all code such as Other can require a typed comment when an order is cancelled.</summary>
+    public bool RequiresComment { get; set; }
+
     public int SortOrder { get; set; }
 
     public bool IsActive { get; set; } = true;

@@ -13,7 +13,8 @@ public sealed record Feedback(
     bool Blocked,
     bool Overridable,
     IReadOnlyList<RuleMessage> HardStops,
-    string? Error)
+    string? Error,
+    bool Held = false)
 {
     public static Feedback Fail(string error) =>
         new(false, null, Array.Empty<RuleMessage>(), false, false, Array.Empty<RuleMessage>(), error);
@@ -45,6 +46,9 @@ public sealed class ApiResult<T>
     public string? Error { get; init; }
 
     public int StatusCode { get; init; }
+
+    /// <summary>The change was not made; it waits for someone else to approve it.</summary>
+    public bool Held { get; init; }
 
     public bool HasWarnings => Warnings.Count > 0;
 
@@ -80,7 +84,8 @@ public sealed class ApiResult<T>
         Blocked: Blocked,
         Overridable: Overridable,
         HardStops: HardStops,
-        Error: Succeeded || Blocked ? null : FailureSummary());
+        Error: Succeeded || Blocked ? null : FailureSummary(),
+        Held: Held);
 
     /// <summary>A short, user-facing summary of why the call did not succeed.</summary>
     public string FailureSummary()

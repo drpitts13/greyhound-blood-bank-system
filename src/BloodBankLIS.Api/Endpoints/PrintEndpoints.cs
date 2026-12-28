@@ -1,5 +1,8 @@
+using BloodBankLIS.Application.Abstractions;
+using BloodBankLIS.Domain.Entities;
 using BloodBankLIS.Api.Auth;
 using BloodBankLIS.Application.Admin;
+using BloodBankLIS.Application.Common;
 using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Domain.Rules;
 using BloodBankLIS.Printing;
@@ -28,6 +31,18 @@ public static class PrintEndpoints
                 j => ($"/api/print/jobs/{j.Id}", (object)PrintJobDto.Full(j))))
             .RequirePermission(PermissionCodes.PrintLabel);
 
+        // The active specimen label designs the print desk can choose from (tube and aliquot, defaults first).
+        group.MapGet("/specimen-label-designs", async (SpecimenLabelDesignAdminService designs, CancellationToken ct) =>
+            Results.Ok(await designs.ListAsync(activeOnly: true, ct)))
+            .RequirePermission(PermissionCodes.PrintLabel);
+
+        group.MapPost("/specimen-labels/{specimenId:long}/aliquots", async (long specimenId, PrintAliquotLabelsRequest request, PrintService service, CancellationToken ct) =>
+            EndpointResults.From(
+                await service.PrintSpecimenAliquotLabelsAsync(specimenId, request.Count,
+                    new PrintRequest(request.Format, request.TemplateCode, request.TargetPrinter), ct),
+                jobs => jobs.Select(PrintJobDto.Full).ToList()))
+            .RequirePermission(PermissionCodes.PrintLabel);
+
         group.MapGet("/ptag-id-required", async (LabelLayoutAdminService layouts, CancellationToken ct) =>
             Results.Ok(new { required = await layouts.RequiresPtagIdAsync(ct) }))
             // Issuers must scan the P-tag ID even when someone else prints the tag.
@@ -54,14 +69,20 @@ public static class PrintEndpoints
                 j => ($"/api/print/jobs/{j.Id}", (object)PrintJobDto.Full(j))))
             .RequirePermission(PermissionCodes.PrintLabel);
 
+        group.MapPost("/many", async (PrintManyRequest request, PrintService service, CancellationToken ct) => EndpointResults.From(await service.PrintManyAsync(request, ct), x => x))
+            .RequirePermission(PermissionCodes.PrintLabel);
+        group.MapPost("/many/pdf", async (long[] ids, PrintService service, CancellationToken ct) => await service.GetPdfAsync(ids, ct) is { } pdf ? Results.File(pdf, "application/pdf", "labels.pdf") : Results.NotFound())
+            .RequirePermission(PermissionCodes.PrintLabel);
+
         group.MapPost("/jobs/{id:long}/reprint", async (long id, ReprintRequest request, PrintService service, CancellationToken ct) =>
             EndpointResults.From(await service.ReprintAsync(id, request.Reason, ct), j => PrintJobDto.Full(j)))
             .RequirePermission(PermissionCodes.PrintReprint);
 
-        group.MapGet("/jobs", async (PrintService service, CancellationToken ct) =>
+        group.MapGet("/jobs", async (int? skip, int? take, IRepository<PrintJob> jobs, PrintService service, CancellationToken ct) =>
         {
-            var jobs = await service.ListAsync(ct);
-            return Results.Ok(jobs.OrderByDescending(j => j.CreatedUtc).Select(PrintJobDto.Summary));
+            var (from, size) = PagedResult<PrintJobDto>.Clamp(skip, take);
+            var rows = await jobs.PageAsync(q => q.OrderByDescending(j => j.CreatedUtc).ThenByDescending(j => j.Id), from, size, ct);
+            return Results.Ok(new PagedResult<PrintJobDto>(await service.SummariesAsync(rows, ct), await jobs.CountAsync(q => q, ct), from, size));
         });
 
         group.MapGet("/jobs/{id:long}", async (long id, PrintService service, CancellationToken ct) =>

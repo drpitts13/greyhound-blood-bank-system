@@ -35,5 +35,13 @@ public sealed class EfRepository<TEntity> : IRepository<TEntity> where TEntity :
 
     public void Update(TEntity entity) => _context.Set<TEntity>().Update(entity);
 
+    public async Task<IReadOnlyList<TEntity>> PageAsync(
+        Func<IQueryable<TEntity>, IQueryable<TEntity>> shape, int skip, int take, CancellationToken cancellationToken = default) =>
+        await shape(_context.Set<TEntity>().AsNoTracking()).Skip(skip).Take(take).ToListAsync(cancellationToken);
+
+    public Task<int> CountAsync(
+        Func<IQueryable<TEntity>, IQueryable<TEntity>> shape, CancellationToken cancellationToken = default) =>
+        shape(_context.Set<TEntity>().AsNoTracking()).CountAsync(cancellationToken);
+
     public IQueryable<TEntity> Query() => _context.Set<TEntity>().AsQueryable();
 }

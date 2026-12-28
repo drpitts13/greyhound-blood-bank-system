@@ -1,10 +1,11 @@
 @page "/hl7"
 @inject BloodBankApiClient Api
+@inject UserSession Session
 
-<PageTitle>HL7 Interface &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>HL7 Interface &middot; HemoCore</PageTitle>
 
 <h1>HL7 Interface</h1>
-<p class="muted">Operational view of the HL7 v2.x message log.</p>
+<p class="muted">Operational view of the HL7 v2.x message log. <a href="/hl7/test">Try a message without saving it</a></p>
 <details class="bb-help">
     <summary>About this page</summary>
     <ul>
@@ -15,121 +16,217 @@
     </ul>
 </details>
 
-<div class="bb-grid cols-2">
-    <div class="bb-card">
-        <div class="bb-card-title"><h3>Submit inbound message</h3></div>
-        @if (_ackFb is not null)
-        {
-            <Outcome Value="_ackFb" />
-        }
-        @if (!string.IsNullOrEmpty(_ack))
-        {
-            <div class="bb-card-title"><strong>ACK / NAK</strong></div>
-            <div class="pre">@_ack</div>
-        }
-        <div class="field">
-            <label>Raw HL7 (use \r or new lines between segments)</label>
-            <textarea rows="8" class="mono" @bind="_raw" placeholder="MSH|^~\&amp;|..."></textarea>
-        </div>
-        <button class="btn btn-primary" disabled="@_busy" @onclick="SubmitAsync">Submit</button>
-        <button class="btn btn-secondary" @onclick="LoadSample">Load ADT sample</button>
-    </div>
+<InterfaceHealthCard OnChanged="LoadAsync" />
 
-    <div class="bb-card">
-        <div class="bb-card-title"><h3>Error queue</h3>
-            <button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="LoadAsync">Refresh</button>
-        </div>
-        @if (_errors.Count == 0)
-        {
-            <div class="empty">No unresolved errors.</div>
-        }
-        else
-        {
-            <table class="bb">
-                <thead>
+@* The error queue is the operational work, so it leads at full width; manual submit is occasional. *@
+<div class="bb-card">
+    <div class="bb-card-title"><h3>Error queue</h3>
+        <button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="LoadAsync">Refresh</button>
+    </div>
+    <Outcome Value="_queueFb" />
+    @if (_errors.Count == 0)
+    {
+        <div class="empty">No unresolved errors.</div>
+    }
+    else
+    {
+        <div class="table-scroll">
+        <table class="bb">
+            <thead>
+                <tr>
+                    <th>Control id</th>
+                    <th>Dir</th>
+                    <th>Patient</th>
+                    <th>MRN</th>
+                    <th>Order / test / unit</th>
+                    <th>Message</th>
+                    <th>Error</th>
+                    <th>Detail</th>
+                    <th>Retries</th>
+                    <th>Waiting</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var e in _errors)
+                {
                     <tr>
-                        <th>Control id</th>
-                        <th>Dir</th>
-                        <th>Patient</th>
-                        <th>MRN</th>
-                        <th>Order / test / unit</th>
-                        <th>Message</th>
-                        <th>Error</th>
-                        <th>Detail</th>
-                        <th>Retries</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var e in _errors)
-                    {
-                        <tr>
-                            <td class="mono">@(e.MessageControlId ?? "—")</td>
-                            <td>@(e.Direction?.ToString() ?? "—")</td>
-                            <td>
-                                @if (e.PatientId is long patientId)
+                        <td class="mono">@(e.MessageControlId ?? "—")</td>
+                        <td>@(e.Direction?.ToString() ?? "—")</td>
+                        <td class="nowrap">
+                            @if (e.PatientId is long patientId)
+                            {
+                                <a href="@($"/patients/{patientId}")">@(e.PatientDisplayName ?? e.PatientMrn)</a>
+                            }
+                            else
+                            {
+                                @(e.PatientDisplayName ?? "—")
+                            }
+                        </td>
+                        <td class="mono">@(e.PatientMrn ?? "—")</td>
+                        <td class="mono">@FormatContext(e.PlacerOrderNumber, e.TestCode, e.UnitNumber)</td>
+                        <td>@(string.IsNullOrEmpty(e.MessageType) ? $"#{e.Hl7MessageId}" : $"{e.MessageType}{(string.IsNullOrEmpty(e.TriggerEvent) ? "" : $"^{e.TriggerEvent}")}")</td>
+                        <td>@Ui.EnumText(e.ErrorType)</td>
+                        <td>@e.ErrorDetail</td>
+                        <td>@e.RetryCount</td>
+                        <td class="nowrap" data-error-waiting="@e.Id" title="@e.QueuedUtc?.FacilityText()">@(e.QueuedUtc is { } queued ? AlertInboxView.OpenFor(queued, DateTime.UtcNow) : "—")</td>
+                        <td class="right nowrap">
+                            <button class="btn btn-ghost btn-sm" @onclick="() => ViewAsync(e.Hl7MessageId)">View</button>
+                            @if (e.Direction is null or Hl7Direction.Inbound)
+                            {
+                                @if (e.ReplayAllowed == false)
                                 {
-                                    <a href="@($"/patients/{patientId}")">@(e.PatientDisplayName ?? e.PatientMrn)</a>
+                                    <span class="muted">Replay off</span>
+                                }
+                                else if (e.ControlAlreadyApplied == true)
+                                {
+                                    <span class="muted" title="This control id already applied. Replay is not offered.">Applied</span>
+                                    @if (e.AppliedByMessageId is long errorAppliedBy)
+                                    {
+                                        @* End-user testing pass 286: which message applied it, in view (hover text never shows on a touch screen). *@
+                                        <div class="sub muted" data-applied-by="@errorAppliedBy">Applied by message @errorAppliedBy; replay is not offered. <button type="button" class="btn btn-ghost btn-sm" @onclick="() => ViewAsync(errorAppliedBy)">View @errorAppliedBy</button></div>
+                                    }
                                 }
                                 else
                                 {
-                                    @(e.PatientDisplayName ?? "—")
+                                    <button class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => ReplayAsync(e.Hl7MessageId)">Replay</button>
                                 }
-                            </td>
-                            <td class="mono">@(e.PatientMrn ?? "—")</td>
-                            <td class="mono">@FormatContext(e.PlacerOrderNumber, e.TestCode, e.UnitNumber)</td>
-                            <td>@(string.IsNullOrEmpty(e.MessageType) ? $"#{e.Hl7MessageId}" : $"{e.MessageType}{(string.IsNullOrEmpty(e.TriggerEvent) ? "" : $"^{e.TriggerEvent}")}")</td>
-                            <td>@e.ErrorType</td>
-                            <td>@e.ErrorDetail</td>
-                            <td>@e.RetryCount</td>
-                            <td class="right nowrap">
-                                @if (e.PatientId is long errorChartId)
+                            }
+                            <button class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => BeginResolve(e)">Resolve</button>
+                            @if (e.Direction == Hl7Direction.Outbound)
+                            {
+                                @if (e.RetriesExhausted == true)
                                 {
-                                    <a class="btn btn-ghost btn-sm" href="@($"/patients/{errorChartId}")">Open chart</a>
+                                    <span class="muted" title="This outbound message has used the endpoint retry limit. Resolve the row, or raise Max retries on the interface.">Retries used</span>
                                 }
-                                <button class="btn btn-ghost btn-sm" @onclick="() => ViewAsync(e.Hl7MessageId)">View</button>
-                                @if (e.Direction is null or Hl7Direction.Inbound)
+                                else
                                 {
-                                    @if (e.ReplayAllowed == false)
-                                    {
-                                        <span class="muted">Replay off</span>
-                                    }
-                                    else if (e.ControlAlreadyApplied == true)
-                                    {
-                                        <span class="muted" title="This control id already applied. Replay is not offered.">Applied</span>
-                                    }
-                                    else
-                                    {
-                                        <button class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => ReplayAsync(e.Hl7MessageId)">Replay</button>
-                                    }
+                                    <button class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => SendAsync(e.Hl7MessageId)">Send</button>
                                 }
-                                <button class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => BeginResolve(e)">Resolve</button>
-                                @if (e.Direction == Hl7Direction.Outbound)
-                                {
-                                    @if (e.RetriesExhausted == true)
-                                    {
-                                        <span class="muted" title="This outbound message has used the endpoint retry limit. Resolve the row, or raise Max retries on the interface.">Retries used</span>
-                                    }
-                                    else
-                                    {
-                                        <button class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => SendAsync(e.Hl7MessageId)">Send</button>
-                                    }
-                                }
-                            </td>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div>
+        @if (_resolveId is not null)
+        {
+            <div @key="_resolveId" class="alert alert-info" style="margin-top:1rem;" data-scroll-on-show>
+                <strong>Resolve @_resolveLabel without replay</strong>
+                <div class="field" style="margin-top:.5rem;"><label>Reason for resolving without replay</label><input @bind="_resolveReason" @bind:event="oninput" /></div>
+                <button class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_resolveReason))" @onclick="ResolveAsync">Resolve without replay</button>
+                <button class="btn btn-ghost btn-sm" @onclick="() => _resolveId = null">Cancel</button>
+            </div>
+        }
+    }
+    @if (_resolvedErrors.Count > 0)
+    {
+        @* Who closed each error and why: a reason given by hand, or the replay or resend that delivered it. *@
+        <details style="margin-top:1rem;">
+            <summary>Recently resolved (@_resolvedErrors.Count)</summary>
+            <div class="table-scroll">
+            <table class="bb" style="margin-top:.5rem;">
+                <thead><tr><th>Resolved</th><th>By</th><th>Message</th><th>Error</th><th>Why</th></tr></thead>
+                <tbody>
+                    @foreach (var r in _resolvedErrors)
+                    {
+                        <tr>
+                            <td class="nowrap">@(r.ResolvedUtc?.FacilityText() ?? "—")</td>
+                            <td>@(r.ResolvedBy ?? "—")</td>
+                            <td>@(string.IsNullOrEmpty(r.MessageType) ? $"#{r.Hl7MessageId}" : $"{r.MessageType}{(string.IsNullOrEmpty(r.TriggerEvent) ? "" : $"^{r.TriggerEvent}")}")<span class="sub mono">@r.MessageControlId</span></td>
+                            <td>@Ui.EnumText(r.ErrorType)<span class="sub">@r.ErrorDetail</span></td>
+                            <td>@(r.ResolutionNote ?? "Not recorded (resolved before notes were kept)")</td>
                         </tr>
                     }
                 </tbody>
             </table>
-            @if (_resolveId is not null)
-            {
-                <div class="alert alert-info" style="margin-top:1rem;">
-                    <div class="field"><label>Reason for resolving without replay</label><input @bind="_resolveReason" /></div>
-                    <button class="btn btn-primary btn-sm" disabled="@_busy" @onclick="ResolveAsync">Resolve without replay</button>
-                    <button class="btn btn-ghost btn-sm" @onclick="() => _resolveId = null">Cancel</button>
-                </div>
-            }
+            </div>
+        </details>
+    }
+</div>
+
+@* Results and charges that have not gone out: none of them is an error, so they never reached the error queue (Cycle 660). *@
+@if (_waiting.Count > 0)
+{
+    <div class="bb-card" data-outbound-waiting>
+        <div class="bb-card-title"><h3>Waiting to send (@_waiting.Count)</h3></div>
+        <p class="muted">Outbound messages not yet acknowledged. Those waiting longer than @((int)OutboundMessageWaitRule.StuckAfter.TotalMinutes) minutes will not go by themselves.</p>
+        @* Loop 3 tick 133: when every message waits for the same reason, say it once (with one setup link), not on each row. *@
+        @{ var sharedWhy = SharedWaitingReason(_waiting.Select(x => x.Reason)); }
+        @if (sharedWhy is not null)
+        {
+            <div class="alert alert-warning" data-waiting-shared-reason>
+                All @_waiting.Count: @sharedWhy
+                @if (sharedWhy == OutboundMessageWaitRule.NoInterface && Session.Has(PermissionCodes.AdminHl7Manage))
+                {
+                    <a class="btn btn-ghost btn-sm" href="/admin/hl7" data-waiting-setup>Set up an interface</a>
+                }
+            </div>
         }
+        <div class="table-scroll">
+        <table class="bb">
+            <thead><tr><th>Message</th><th>Control id</th><th>Waiting</th>@if (sharedWhy is null) {<th>Why</th>}<th></th></tr></thead>
+            <tbody>
+                @foreach (var w in _waiting)
+                {
+                    <tr data-waiting="@w.Id">
+                        <td>@w.MessageType</td>
+                        <td class="mono">@w.ControlId</td>
+                        <td class="nowrap" title="@w.QueuedUtc.FacilityText()">
+                            @if (w.Stuck)
+                            {
+                                <span class="badge badge-amber">@AlertInboxView.OpenFor(w.QueuedUtc, DateTime.UtcNow)</span>
+                            }
+                            else
+                            {
+                                @AlertInboxView.OpenFor(w.QueuedUtc, DateTime.UtcNow)
+                            }
+                        </td>
+                        @if (sharedWhy is null)
+                        {
+                            <td>@w.Reason</td>
+                        }
+                        <td class="right">
+                            @if (w.Reason == OutboundMessageWaitRule.NoInterface)
+                            {
+                                @* Pass 219: with no interface to take it, Send cannot go; point to where one is set up. *@
+                                @if (sharedWhy is null && Session.Has(PermissionCodes.AdminHl7Manage))
+                                {
+                                    <a class="btn btn-ghost btn-sm" href="/admin/hl7" data-waiting-setup>Set up an interface</a>
+                                }
+                            }
+                            else
+                            {
+                                <button class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => SendAsync(w.Id)">Send</button>
+                            }
+                            <button class="btn btn-ghost btn-sm" @onclick="() => ViewAsync(w.Id)">View</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div>
     </div>
+}
+
+<div class="bb-card">
+    <div class="bb-card-title"><h3>Submit inbound message</h3></div>
+    @if (_ackFb is not null)
+    {
+        <Outcome Value="_ackFb" />
+    }
+    @if (!string.IsNullOrEmpty(_ack))
+    {
+        <div class="bb-card-title"><strong>ACK / NAK</strong></div>
+        <div class="pre">@_ack</div>
+    }
+    <div class="field">
+        <label>Raw HL7 (use \r or new lines between segments)</label>
+        <textarea rows="8" class="mono" @bind="_raw" placeholder="MSH|^~\&amp;|..."></textarea>
+    </div>
+    <button class="btn btn-primary" disabled="@_busy" @onclick="SubmitAsync">Submit</button>
+    <button class="btn btn-secondary" @onclick="LoadSample">Load ADT sample</button>
 </div>
 
 <div class="bb-card">
@@ -141,16 +238,39 @@
         </div>
     </div>
     <Outcome Value="_logFb" />
+    @* Pass 96: find one patient's, order's or control id's messages. *@
+    <div class="form-row" style="align-items:flex-end;" data-hl7-log-filter>
+        <div class="field" style="flex:2;"><label>Search</label>
+            <input @bind="_logSearch" @bind:event="oninput" @onkeydown="OnLogSearchKey" placeholder="MRN, name, order, unit or control id" data-hl7-log-search />
+        </div>
+        <div class="field"><label>Type</label>
+            <select @bind="_logType" data-hl7-log-type>
+                <option value="">Any</option>
+                @foreach (var t in new[] { "ADT", "ORM", "OML", "ORU", "RAS", "BPS", "BTS", "DFT", "ACK" })
+                {
+                    <option value="@t">@t.ToUpperInvariant()</option>
+                }
+            </select>
+        </div>
+        <div class="field"><label>Direction</label>
+            <select @bind="_logDirection"><option value="">Any</option>@foreach (var d in Enum.GetValues<Hl7Direction>()) { <option value="@d">@Ui.EnumText(d)</option> }</select>
+        </div>
+        <div class="field"><label>Status</label>
+            <select @bind="_logStatus"><option value="">Any</option>@foreach (var s in Enum.GetValues<Hl7MessageStatus>()) { <option value="@s">@Ui.EnumText(s)</option> }</select>
+        </div>
+        <button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="FilterAsync" data-hl7-log-apply>Search</button>
+    </div>
     @if (_loading)
     {
         <div class="loading">Loading messages...</div>
     }
     else if (_messages.Count == 0)
     {
-        <div class="empty">No messages logged.</div>
+        <div class="empty">@(LogFiltered ? "No message matches the search." : "No messages logged.")</div>
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Id</th><th>Dir</th><th>Type</th><th>Patient</th><th>MRN</th><th>Order / test / unit</th><th>Control id</th><th>Received</th><th>Status</th><th>Ack</th><th></th></tr></thead>
             <tbody>
@@ -158,7 +278,7 @@
                 {
                     <tr>
                         <td>@m.Id</td>
-                        <td>@m.Direction</td>
+                        <td>@Ui.EnumText(m.Direction)</td>
                         <td>@m.MessageType@(string.IsNullOrEmpty(m.TriggerEvent) ? "" : $"^{m.TriggerEvent}")</td>
                         <td>
                             @if (m.PatientId is long patientId)
@@ -173,8 +293,9 @@
                         <td class="mono">@(m.PatientMrn ?? "—")</td>
                         <td class="mono">@FormatContext(m.PlacerOrderNumber, m.TestCode, m.UnitNumber)</td>
                         <td class="mono">@m.MessageControlId</td>
-                        <td class="nowrap">@m.ReceivedUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
-                        <td><span class="@Ui.Badge(m.Status)">@m.Status</span></td>
+                        <td class="nowrap">@m.ReceivedUtc.FacilitySeconds()</td>
+                        @* An outbound message the LIS has written but not yet sent is queued, not received. *@
+                        <td><span class="@Ui.Badge(m.Status)">@(m.Direction == Hl7Direction.Outbound && m.Status == Hl7MessageStatus.Received ? "Queued" : Ui.EnumText(m.Status))</span></td>
                         <td class="mono">@m.AckCode</td>
                         <td class="right nowrap">
                             @if (m.PatientId is long logChartId)
@@ -192,6 +313,11 @@
                                     || m.ControlAlreadyApplied == true)
                                 {
                                     <span class="muted" title="This control id already applied. Replay is not offered.">Applied</span>
+                                    @if (m.AppliedByMessageId is long logAppliedBy)
+                                    {
+                                        @* End-user testing pass 286: an errored copy says which message applied its control id. *@
+                                        <div class="sub muted" data-applied-by="@logAppliedBy">Applied by message @logAppliedBy; replay is not offered. <button type="button" class="btn btn-ghost btn-sm" @onclick="() => ViewAsync(logAppliedBy)">View @logAppliedBy</button></div>
+                                    }
                                 }
                                 else
                                 {
@@ -202,11 +328,15 @@
                             {
                                 <span class="muted" title="The charge was cancelled before this DFT was sent.">Charge cancelled</span>
                             }
-                            else if (m.Direction == Hl7Direction.Outbound && m.Status is Hl7MessageStatus.Received or Hl7MessageStatus.Errored or Hl7MessageStatus.Nacked)
+                            else if (m.Direction == Hl7Direction.Outbound && m.Status is Hl7MessageStatus.Received or Hl7MessageStatus.Sending or Hl7MessageStatus.Errored or Hl7MessageStatus.Nacked)
                             {
                                 @if (m.RetriesExhausted == true)
                                 {
                                     <span class="muted" title="This outbound message has used the endpoint retry limit. Resolve the error, or raise Max retries on the interface.">Retries used</span>
+                                }
+                                else if (NoInterfaceFor(m.Id))
+                                {
+                                    <span class="muted" data-log-no-interface title="@OutboundMessageWaitRule.NoInterface">No interface</span>
                                 }
                                 else
                                 {
@@ -222,13 +352,15 @@
                             {
                                 <div class="alert alert-danger">@m.ErrorDetail</div>
                             }
-                            <div class="pre">@_detail.Raw</div>
+                            <div class="pre" data-hl7-raw>@MessageRawText.ForDisplay(_detail.Raw)</div>
                         </td></tr>
                     }
                 }
             </tbody>
         </table>
+        </div>
     }
+    <Pager Skip="_skip" Take="PageSize" Total="_total" OnPage="s => { _skip = s; return LoadAsync(); }" />
     @if (_detail is not null && _viewId is long viewedId && !_messages.Any(m => m.Id == viewedId))
     {
         @* The message is not in the loaded page of the log (e.g. opened from the error queue). *@
@@ -237,7 +369,7 @@
                 <h4 style="margin:0;">Message #@viewedId</h4>
                 <button class="btn btn-ghost btn-sm" @onclick="() => { _viewId = null; _detail = null; }">Close</button>
             </div>
-            <div class="pre">@_detail.Raw</div>
+            <div class="pre" data-hl7-raw>@MessageRawText.ForDisplay(_detail.Raw)</div>
         </div>
     }
 </div>
@@ -247,9 +379,29 @@
     private string? _ack;
     private Feedback? _ackFb;
     private Feedback? _logFb;
+    // Results show in the card whose button was pressed, not in the manual-submit card.
+    private Feedback? _queueFb;
+    private string? _resolveLabel;
 
+    private const int PageSize = 50;
+    private int _skip, _total;
     private List<Hl7MessageVm> _messages = new();
+    private string _logSearch = string.Empty;
+    private string _logType = string.Empty;
+    private Hl7Direction? _logDirection;
+    private Hl7MessageStatus? _logStatus;
+
+    private bool LogFiltered => !string.IsNullOrWhiteSpace(_logSearch) || !string.IsNullOrWhiteSpace(_logType) || _logDirection is not null || _logStatus is not null;
+
+    private async Task OnLogSearchKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await FilterAsync();
+        }
+    }
     private List<Hl7ErrorVm> _errors = new();
+    private List<Hl7ErrorVm> _resolvedErrors = new();
     private bool _loading = true;
     private bool _busy;
     private long? _viewId;
@@ -260,7 +412,26 @@
     [SupplyParameterFromQuery]
     public long? MessageId { get; set; }
 
-    protected override async Task OnInitializedAsync() => await LoadAsync();
+    /// <summary>The reason every waiting message shares, when two or more wait and all for the same reason; otherwise null.</summary>
+    public static string? SharedWaitingReason(IEnumerable<string?> reasons)
+    {
+        var list = reasons.ToList();
+        return list.Count >= 2 && list[0] is string first && list.All(x => x == first) ? first : null;
+    }
+
+    /// <summary>Pass 276: a control ID (or MRN, order, unit) to search the message log for, from the Unmapped values list.</summary>
+    [SupplyParameterFromQuery(Name = "search")]
+    public string? SearchQuery { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(SearchQuery))
+        {
+            _logSearch = SearchQuery.Trim();
+        }
+
+        await LoadAsync();
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -270,14 +441,25 @@
         }
     }
 
+    private Task FilterAsync()
+    {
+        _skip = 0;
+        return LoadAsync();
+    }
+
     private async Task LoadAsync()
     {
         _loading = true;
         _busy = true;
-        var messages = await Api.GetHl7MessagesAsync();
+        var messages = await Api.GetHl7MessagesAsync(_logSearch, _logType, _logDirection, _logStatus, _skip, PageSize);
         var errors = await Api.GetHl7ErrorsAsync();
-        _messages = messages.Value ?? new();
+        _messages = messages.Value?.Items.ToList() ?? new();
+        _total = messages.Value?.Total ?? 0;
         _errors = errors.Value ?? new();
+        var waiting = await Api.GetHl7OutboundWaitingAsync();
+        _waiting = waiting.Value ?? new();
+        var resolved = await Api.GetResolvedHl7ErrorsAsync();
+        _resolvedErrors = resolved.Value ?? new();
         // A refused or failed load must not look like an empty log.
         _logFb = !messages.Succeeded ? messages.ToFeedback() : !errors.Succeeded ? errors.ToFeedback() : null;
         _loading = false;
@@ -309,6 +491,7 @@
     private void BeginResolve(Hl7ErrorVm error)
     {
         _resolveId = error.Id;
+        _resolveLabel = error.MessageControlId is { Length: > 0 } control ? $"message {control}" : $"message #{error.Hl7MessageId}";
         _resolveReason = string.Empty;
     }
 
@@ -318,7 +501,7 @@
         _busy = true;
         var r = await Api.ResolveHl7ErrorAsync(_resolveId.Value, _resolveReason);
         _busy = false;
-        _ackFb = r.ToFeedback("Error queue row resolved. The stored message was not replayed.");
+        _queueFb = r.ToFeedback("Error queue row resolved. The stored message was not replayed.");
         if (r.Succeeded)
         {
             _resolveId = null;
@@ -334,7 +517,7 @@
         var r = await Api.ReplayHl7Async(id);
         _busy = false;
         _ack = r.Value?.Ack;
-        _ackFb = r.Succeeded
+        _queueFb = r.Succeeded
             ? new Feedback(
                 true,
                 r.Value?.AckCode == "AA" ? "Replay accepted (AA). Mapping error cleared when the work item resolved." : $"Replay completed ({r.Value?.AckCode}).",
@@ -354,12 +537,18 @@
         return string.IsNullOrEmpty(text) ? "—" : text;
     }
 
+    private List<Hl7OutboundWaitingVm> _waiting = new();
+
+    // Pass 219: a queued message no interface will take; Send would only fail.
+    private bool NoInterfaceFor(long messageId) =>
+        _waiting.Any(w => w.Id == messageId && w.Reason == OutboundMessageWaitRule.NoInterface);
+
     private async Task SendAsync(long id)
     {
         _busy = true;
         var r = await Api.SendOutboundHl7Async(id);
         _busy = false;
-        _ackFb = r.ToFeedback(r.Value?.AckCode == "AA" ? "Outbound message acknowledged (AA)." : "Outbound send completed.");
+        _queueFb = r.ToFeedback(r.Value?.AckCode == "AA" ? "Outbound message acknowledged (AA)." : "Outbound send completed.");
         await LoadAsync();
     }
 
@@ -368,10 +557,12 @@
         _busy = true;
         var r = await Api.FlushOutboundHl7Async();
         _busy = false;
-        _ackFb = r.Succeeded
+        var fb = r.Succeeded
             ? new Feedback(true, $"Sent {r.Value!.Sent} queued outbound message(s).", Array.Empty<RuleMessage>(), false, false, Array.Empty<RuleMessage>(), null)
             : r.ToFeedback();
         await LoadAsync();
+        // LoadAsync clears the log message on success, so report after it (unless the reload failed).
+        _logFb ??= fb;
     }
 
     private async Task PollFileDropAsync()
@@ -379,10 +570,12 @@
         _busy = true;
         var r = await Api.PollHl7FileDropAsync();
         _busy = false;
-        _ackFb = r.Succeeded
+        var fb = r.Succeeded
             ? new Feedback(true, $"Processed {r.Value!.Processed} inbound file-drop message(s).", Array.Empty<RuleMessage>(), false, false, Array.Empty<RuleMessage>(), null)
             : r.ToFeedback();
         await LoadAsync();
+        // LoadAsync clears the log message on success, so report after it (unless the reload failed).
+        _logFb ??= fb;
     }
 
     private void LoadSample()

@@ -17,7 +17,7 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
     {
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            ReportViewSql.Apply(sql => migrationBuilder.Sql(sql), migrationBuilder.ActiveProvider);
+            // The report views are created by ModelSnapshotSync: they read columns added after this migration.
         }
 
         protected override void Down(MigrationBuilder migrationBuilder)

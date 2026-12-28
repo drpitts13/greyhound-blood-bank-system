@@ -30,4 +30,24 @@ public class SpecimenTypeCompatibilityRuleTests
 
         Assert.False(eval.IsHardStopped);
     }
+
+    // TEST-BB-1473 (OCD-095): a mismatch needs a reason and who authorized it to be saved; with the setting off it is refused.
+    [Fact]
+    public void EvaluateOverride_NeedsReasonAndAuthorizer_UnlessOff()
+    {
+        var mismatch = SpecimenTypeCompatibilityRule.Evaluate("EDTA", "ABSC", "SERUM", new HashSet<string>());
+
+        var missing = SpecimenTypeCompatibilityRule.EvaluateOverride(mismatch, true, "Only specimen", null);
+        Assert.Equal(SpecimenTypeCompatibilityRule.OverrideCode, missing.HardStops.Single().Code);
+
+        var allowed = SpecimenTypeCompatibilityRule.EvaluateOverride(mismatch, true, "Only specimen", "Dr. A");
+        Assert.False(allowed.IsHardStopped);
+        Assert.Equal(SpecimenTypeCompatibilityRule.RequiredCode, allowed.Warnings.Single().Code);
+
+        var off = SpecimenTypeCompatibilityRule.EvaluateOverride(mismatch, false, "Only specimen", "Dr. A");
+        Assert.Contains("Overrides are off", off.HardStops.Single().Message);
+
+        var accepted = SpecimenTypeCompatibilityRule.Evaluate("SERUM", "ABSC", "SERUM", new HashSet<string>());
+        Assert.False(SpecimenTypeCompatibilityRule.EvaluateOverride(accepted, true, null, null).IsHardStopped);
+    }
 }

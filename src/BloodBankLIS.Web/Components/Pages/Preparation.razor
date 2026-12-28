@@ -1,0 +1,135 @@
+@page "/preparation"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Preparation board &middot; HemoCore</PageTitle>
+<h1>Preparation board</h1>
+<p class="muted">Units to thaw, wash, irradiate, or divide. A row leaves when the change is recorded on the unit.</p>
+<LiveRefresh OnRefresh="LoadAsync" Seconds="30" />
+<Outcome Value="_fb" />
+
+@if (Session.HasAny(PermissionCodes.InventoryModify, PermissionCodes.CompatibilityAllocate, PermissionCodes.IssueCreate))
+{
+    <div class="bb-card">
+        @if (!_adding) { <button type="button" class="btn btn-primary" @onclick="Add">Ask for preparation</button> }
+        else
+        {
+            <div data-scroll-on-show>
+                <div class="form-row">
+                    <div class="field"><label>Unit</label><UnitPickerComboBox Scope="UnitPickerScope.OnHand" @bind-Value="_unitId" /></div>
+                    <div class="field"><label>Work</label><select @bind="_type">@foreach (var t in Enum.GetValues<ModificationType>()) { <option value="@t">@Name(t)</option> }</select></div>
+                    <div class="field"><label>Needed by</label><input type="datetime-local" @bind="_needed" /></div>
+                    <div class="field" style="flex:2;"><label>Comment (optional)</label><input maxlength="500" @bind="_comment" /></div>
+                </div>
+                <button type="button" class="btn btn-primary" disabled="@(_busy || _unitId is null)" @onclick="RequestAsync">Add to the board</button>
+                <button type="button" class="btn btn-secondary" @onclick="() => _adding = false">Cancel</button>
+            </div>
+        }
+    </div>
+}
+
+@if (_board is { } board)
+{
+    <div class="bb-card">
+        <div class="bb-card-title"><h3>To do</h3></div>
+        @if (board.Open.Count == 0) { <p class="muted">Nothing is waiting.</p> }
+        else
+        {
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb">
+                <thead><tr><th>Needed by</th><th>Work</th><th>Unit</th><th>Held for</th><th>Asked by</th><th>State</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in board.Open)
+                    {
+                        <tr @key="(r.TaskId, r.OrderActionId)">
+                            <td class="nowrap"><strong>@(r.NeededByUtc.FacilityText() ?? "Not given")</strong> @if (r.IsLate) { <span class="badge badge-red">Late</span> }</td>
+                            <td>@Name(r.Type)<span class="sub">@r.Comment</span></td>
+                            <td><a class="mono" href="@($"/inventory/units/{r.BloodUnitId}")">@r.UnitNumber</a><span class="sub">@r.Product, @r.BloodType</span></td>
+                            <td>@(r.For ?? "Nobody")</td>
+                            <td>@r.RequestedBy<span class="sub">@r.RequestedUtc.FacilityText()</span></td>
+                            <td>@State(r)<span class="sub">@r.StartedBy</span></td>
+                            <td class="right nowrap">
+                                @if (Session.Has(PermissionCodes.InventoryModify))
+                                {
+                                    @if (r is { TaskId: long id, StartedUtc: null }) { <button type="button" class="btn btn-primary btn-sm" @onclick="() => Start(id, r.Type)">Start</button> }
+                                    <a class="btn btn-secondary btn-sm" href="@($"{r.RecordLink}&returnUrl=/preparation")">Record it</a>
+                                }
+                                @if (r.TaskId is long task) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => (_cancel, _start) = (task, null)">Cancel</button> }
+                            </td>
+                        </tr>
+                        @if (_start is not null && _start == r.TaskId)
+                        {
+                            <tr><td colspan="7"><div class="flex gap" style="align-items:flex-end;">
+                                <div class="field" style="margin:0;"><label>Minutes it takes</label><input type="number" min="1" max="1440" @bind="_minutes" @bind:event="oninput" /></div>
+                                <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _minutes is null or < 1)" @onclick="() => ActAsync(Api.StartPreparationAsync(r.TaskId.Value, _minutes!.Value))">Start the timer</button>
+                                <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _start = null">Cancel</button>
+                            </div></td></tr>
+                        }
+                        @if (_cancel is not null && _cancel == r.TaskId) { <tr><td colspan="7"><AskReason Label="Why is it no longer needed?" Confirm="Take it off the board" Busy="_busy" OnConfirm="t => ActAsync(Api.CancelPreparationAsync(r.TaskId.Value, t))" OnCancel="() => _cancel = null" /></td></tr> }
+                    }
+                </tbody>
+            </table>
+            </div></div>
+        }
+    </div>
+    @if (board.Done.Count > 0)
+    {
+        <div class="bb-card">
+            <div class="bb-card-title"><h3>Done in the last 12 hours</h3></div>
+            <div class="table-scroll">
+            <table class="bb">
+                <thead><tr><th>Recorded</th><th>Work</th><th>Unit</th><th>By</th></tr></thead>
+                <tbody>@foreach (var d in board.Done) { <tr><td class="nowrap">@d.PerformedUtc.FacilityText() @if (d.PerformedUtc > d.NeededByUtc) { <span class="badge badge-amber">After it was needed</span> }</td><td>@Name(d.Type)</td><td class="mono">@d.UnitNumber</td><td>@d.PerformedBy</td></tr> }</tbody>
+            </table>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private PreparationBoardDto? _board;
+    private Feedback? _fb;
+    private bool _adding, _busy;
+    private long? _unitId, _start, _cancel;
+    private ModificationType _type = ModificationType.Thaw;
+    private DateTime _needed;
+    private string? _comment;
+    private int? _minutes;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetPreparationAsync();
+        if (r.Succeeded) _board = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private void Add() => (_adding, _unitId, _comment, _needed) = (true, null, null, FacilityTime.NowMinute(DateTime.UtcNow.AddHours(1)));
+
+    // The minutes last used for this kind of work are offered. The system knows no preparation time of its own.
+    private void Start(long id, ModificationType type) => (_start, _cancel, _minutes) = (id, null, _board!.UsualMinutes.TryGetValue(type, out var usual) ? usual : null);
+
+    private async Task RequestAsync()
+    {
+        await ActAsync(Api.RequestPreparationAsync(new RequestPreparationRequest(_unitId!.Value, _type, FacilityTime.ToUtc(_needed), _comment)));
+        if (_fb?.Error is null) _adding = false;
+    }
+
+    private async Task ActAsync(Task<ApiResult<object>> call)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = r.ToFeedback("Saved.");
+        if (!r.Succeeded) return;
+        (_start, _cancel) = (null, null);
+        await LoadAsync();
+    }
+
+    private static string State(PreparationRowDto r) => r.ReadyUtc is not { } ready ? "Waiting"
+        : ready <= DateTime.UtcNow ? $"Time is up since {ready.FacilityHour()}. Record it."
+        : $"Ready at {ready.FacilityHour()}, in {Math.Ceiling((ready - DateTime.UtcNow).TotalMinutes):0} min";
+
+    private static string Name(ModificationType type) => type == ModificationType.VolumeReduction ? "Volume reduction" : type.ToString();
+}

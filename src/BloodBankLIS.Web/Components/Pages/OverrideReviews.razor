@@ -1,0 +1,98 @@
+@page "/override-reviews"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Override review &middot; HemoCore</PageTitle>
+<h1>Override review</h1>
+@if (!Session.Has(PermissionCodes.OverrideApprove)) { <div class="muted">You do not have permission to review overrides.</div> }
+else
+{
+    <p class="muted">Every rule that was overridden and every emergency release, for a supervisor to sign off. You cannot sign off your own.</p>
+    <Outcome Value="_fb" />
+    <div class="bb-card">
+        <div class="form-row">
+            <div class="field"><label>From</label><input type="date" @bind="_from" @bind:after="LoadAsync" /></div>
+            <div class="field"><label>Through</label><input type="date" @bind="_to" @bind:after="LoadAsync" /></div>
+            <div class="field"><label>Show</label><select @bind="_reviewed" @bind:after="LoadAsync"><option value="false">Waiting for review</option><option value="true">Reviewed</option></select></div>
+        </div>
+        @if (_rows.Count == 0) { <p class="muted">None in this period.</p> }
+        else
+        {
+            @if (!_reviewed)
+            {
+                <div class="flex gap" style="align-items:flex-end;flex-wrap:wrap;margin-bottom:.6rem;">
+                    <div class="field" style="flex:1 1 16rem;margin:0;"><label>Comment (needed for follow-up)</label><input maxlength="1000" @bind="_comment" @bind:event="oninput" /></div>
+                    <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _chosen.Count == 0)" @onclick="() => ReviewAsync(OverrideReviewOutcome.Acceptable)">Sign off @_chosen.Count</button>
+                    <button type="button" class="btn btn-secondary btn-sm" disabled="@(_busy || _chosen.Count != 1 || string.IsNullOrWhiteSpace(_comment))" title="Choose one and say what is wrong" @onclick="() => ReviewAsync(OverrideReviewOutcome.FollowUpRequired)">Open a deviation</button>
+                </div>
+            }
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb">
+                <thead><tr>@if (!_reviewed) { <th><input type="checkbox" aria-label="Choose all" checked="@(Mine.Count > 0 && _chosen.Count == Mine.Count)" @onchange="e => ChooseAll((bool)(e.Value ?? false))" /></th> }<th>When</th><th>What</th><th>Rules</th><th>Reason given</th><th>Authorized by</th>@if (_reviewed) { <th>Review</th> }</tr></thead>
+                <tbody>
+                    @foreach (var r in _rows)
+                    {
+                        <tr @key="r.Id">
+                            @if (!_reviewed) { <td>@if (MayReview(r)) { <input type="checkbox" aria-label="@($"Choose {r.What}")" checked="@_chosen.Contains(r.Id)" @onchange="e => Choose(r.Id, (bool)(e.Value ?? false))" /> } else { <span class="sub">Yours</span> }</td> }
+                            <td class="nowrap">@r.OverriddenUtc.FacilityText()</td>
+                            <td>@if (r.Link is null) { @r.What } else { <a href="@r.Link">@r.What</a> } @if (r.Action == OverrideAction.EmergencyRelease) { <span class="badge badge-red">Emergency release</span> }</td>
+                            <td class="mono">@r.RuleCodes.Replace(",", ", ")</td>
+                            <td>@r.Reason</td>
+                            <td>@r.AuthorizedBy<span class="sub">Entered by @r.EnteredBy</span></td>
+                            @if (_reviewed) { <td>@if (r.DeviationId is { } d) { <a href="@($"/deviations?id={d}")">Follow-up in deviation @d</a> } else { <span>Signed off</span> }<span class="sub">@r.ReviewedBy, @r.ReviewedUtc.FacilityText()</span><span class="sub">@r.Comment</span></td> }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div></div>
+        }
+    </div>
+}
+
+@code {
+    private List<OverrideReviewRowDto> _rows = new();
+    private readonly HashSet<long> _chosen = new();
+    private DateOnly _to = FacilityTime.Day(DateTime.UtcNow);
+    private DateOnly _from = FacilityTime.Day(DateTime.UtcNow).AddDays(-30);
+    private bool _reviewed, _busy;
+    private string? _comment;
+    private Feedback? _fb;
+
+    private List<OverrideReviewRowDto> Mine => _rows.Where(MayReview).ToList();
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private bool MayReview(OverrideReviewRowDto r) => !string.Equals(r.AuthorizedBy, Session.UserName, StringComparison.OrdinalIgnoreCase) && !string.Equals(r.EnteredBy, Session.UserName, StringComparison.OrdinalIgnoreCase);
+
+    private async Task LoadAsync()
+    {
+        _chosen.Clear();
+        if (!Session.Has(PermissionCodes.OverrideApprove) || _from > _to) return;
+        var r = await Api.GetOverrideReviewsAsync(_reviewed, FacilityTime.StartOfDayUtc(_from), FacilityTime.StartOfDayUtc(_to.AddDays(1)));
+        if (r.Succeeded) _rows = r.Value!;
+        else _fb = r.ToFeedback();
+    }
+
+    private void Choose(long id, bool on)
+    {
+        if (on) _chosen.Add(id);
+        else _chosen.Remove(id);
+    }
+
+    private void ChooseAll(bool on)
+    {
+        _chosen.Clear();
+        if (on) _chosen.UnionWith(Mine.Take(200).Select(r => r.Id));
+    }
+
+    private async Task ReviewAsync(OverrideReviewOutcome outcome)
+    {
+        _busy = true;
+        var r = await Api.ReviewOverridesAsync(new ReviewOverridesRequest(_chosen.ToList(), outcome, _comment));
+        _busy = false;
+        _fb = !r.Succeeded ? r.ToFeedback() : r.Value!.Count == 0 ? Feedback.Succeed("Signed off.") : Feedback.Fail(string.Join(" ", r.Value));
+        if (!r.Succeeded) return;
+        _comment = null;
+        await LoadAsync();
+    }
+}

@@ -15,4 +15,12 @@
     <ProjectReference Include="..\BloodBankLIS.Help\BloodBankLIS.Help.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Same version as BloodBankLIS.Printing; reads an antigram imported from an Excel file. -->
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <!-- Same version as BloodBankLIS.Printing; draws the authenticator setup QR code. -->
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.8" />
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
+  </ItemGroup>
+
 </Project>

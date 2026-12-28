@@ -32,7 +32,7 @@ public class Phase8SecurityTests : IDisposable
     public async Task Seed_CreatesPermissionCatalogRolesAndUsers()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
 
         Assert.Equal(PermissionCodes.All.Count, await c.Permissions.CountAsync());
         Assert.True(await c.Roles.AnyAsync(r => r.Name == "Administrator"));
@@ -43,7 +43,7 @@ public class Phase8SecurityTests : IDisposable
     public async Task Administrator_HasEveryPermission()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
 
         var perms = await Evaluator(c).GetPermissionsAsync("admin");
         Assert.Equal(PermissionCodes.All.Count, perms.Count);
@@ -53,7 +53,7 @@ public class Phase8SecurityTests : IDisposable
     public async Task Technologist_HasRoutineButNotDangerousPermissions()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
 
         var evaluator = Evaluator(c);
         Assert.True(await evaluator.HasPermissionAsync("tech1", PermissionCodes.ResultEnter));
@@ -70,7 +70,7 @@ public class Phase8SecurityTests : IDisposable
     public async Task Supervisor_HasOverrideAndDangerousPermissions()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
 
         var evaluator = Evaluator(c);
         Assert.True(await evaluator.HasPermissionAsync("supervisor", PermissionCodes.IssueOverride));
@@ -84,7 +84,7 @@ public class Phase8SecurityTests : IDisposable
     public async Task ReadOnly_HasAuditReadAndReportRun()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
 
         var perms = await Evaluator(c).GetPermissionsAsync("viewer");
         Assert.Equal(2, perms.Count);
@@ -96,7 +96,7 @@ public class Phase8SecurityTests : IDisposable
     public async Task UnknownUser_HasNoPermissions()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
 
         var perms = await Evaluator(c).GetPermissionsAsync("ghost");
         Assert.Empty(perms);
@@ -106,7 +106,7 @@ public class Phase8SecurityTests : IDisposable
     public async Task InactiveUser_HasNoPermissions()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
 
         var role = await c.Roles.FirstAsync(r => r.Name == "Administrator");
         var inactive = new User { UserName = "retired", DisplayName = "Retired Admin", IsActive = false };
@@ -122,7 +122,7 @@ public class Phase8SecurityTests : IDisposable
     public async Task InactiveRole_GrantsNoPermissions()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
 
         // Build a user whose only role is inactive.
         var role = new Role { Name = "Suspended", IsActive = false };
@@ -145,7 +145,7 @@ public class Phase8SecurityTests : IDisposable
         long signatureId;
         await using (var setup = _factory.Create())
         {
-            await DatabaseSeeder.SeedAsync(setup);
+            await _factory.SeedAsync();
             // The factory's current user is "tech-test"; seed a matching account.
             setup.Users.Add(new User { UserName = _factory.CurrentUser.UserName, DisplayName = "Bench Tech" });
             await setup.SaveChangesAsync();
@@ -207,7 +207,7 @@ public class Phase8SecurityTests : IDisposable
     public async Task AssignRoles_WritesUserRoleAudit()
     {
         await using var c = _factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await _factory.SeedAsync();
 
         var env = new StaticEnvironmentInfo("Development", isDevMode: false);
         var users = new UserAdminService(

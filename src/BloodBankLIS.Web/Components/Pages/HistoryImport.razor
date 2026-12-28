@@ -1,0 +1,195 @@
+@page "/patients/history-import"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Import patient history &middot; HemoCore</PageTitle>
+
+<div class="flex-between" style="margin-bottom:1rem;">
+    <h1>Import patient history</h1>
+    <a class="btn btn-secondary" href="/patients">Back to patients</a>
+</div>
+
+@if (!Session.Has(PermissionCodes.ImmunoOverride))
+{
+    <div class="alert alert-warning">You need permission to record blood types and antibodies by hand to use this page.</div>
+}
+else
+{
+    <div class="bb-card" data-unsaved>
+        <div class="bb-card-title"><h3>Upload a file</h3></div>
+        <p class="muted">
+            Use a comma-separated (CSV) file whose first line is
+            <span class="mono">@string.Join(",", HistoricalImportRule.Columns)</span>.
+            Dates are yyyy-MM-dd. Separate several antibodies or requirements with semicolons.
+            Nothing reaches a chart until each row is accepted below.
+        </p>
+        <Outcome Value="_uploadFb" />
+        <div class="form-row">
+            <div class="field"><label>Import name</label><input @bind="_batch" @bind:event="oninput" placeholder="Such as the old system and date" /></div>
+            <div class="field"><label>File</label><InputFile OnChange="ReadAsync" accept=".csv" /></div>
+        </div>
+        <button class="btn btn-primary" disabled="@(_busy || _csv is null || string.IsNullOrWhiteSpace(_batch))" @onclick="UploadAsync">Upload for review</button>
+    </div>
+
+    <div class="bb-card">
+        <div class="bb-card-title"><h3>Review</h3></div>
+        <div class="flex gap" style="margin-bottom:.75rem;">
+            @foreach (var s in Enum.GetValues<HistoricalImportStatus>())
+            {
+                <button class="btn btn-sm @(_status == s ? "btn-primary" : "btn-secondary")" @onclick="() => ShowAsync(s)">@s</button>
+            }
+        </div>
+        <Outcome Value="_reviewFb" />
+        @foreach (var problem in _notDone) { <div class="alert alert-warning">@problem</div> }
+        @if (_page is null)
+        {
+            <div class="loading">Loading...</div>
+        }
+        else if (_page.Items.Count == 0)
+        {
+            <p class="muted">No @_status.ToString().ToLowerInvariant() rows.</p>
+        }
+        else
+        {
+            <div class="table-scroll">
+            <table class="bb">
+                <thead>
+                    <tr>
+                        @if (Pending)
+                        {
+                            <th><input type="checkbox" aria-label="Select every row on this page that has no problem" checked="@AllReadySelected" @onchange="ToggleAll" /></th>
+                        }
+                        <th>Import</th><th>Patient</th><th>ABO/Rh</th><th>Antibodies</th><th>Requirements</th><th>@(Pending ? "Check" : "Reviewed by")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in _page.Items)
+                    {
+                        <tr @key="r.Id">
+                            @if (Pending)
+                            {
+                                <td><input type="checkbox" aria-label="@($"Select {r.LastName}, {r.FirstName}")" checked="@_selected.Contains(r.Id)" @onchange="() => Toggle(r.Id)" /></td>
+                            }
+                            <td>@r.BatchName<br /><span class="muted">line @r.LineNumber, by @r.UploadedBy</span></td>
+                            <td>
+                                @if (r.PatientId is long pid) { <a href="/patients/@pid">@r.LastName, @r.FirstName</a> } else { <span>@r.LastName, @r.FirstName</span> }
+                                <br /><span class="muted">@r.MedicalRecordNumber &middot; @r.DateOfBirth &middot; @(r.Sex ?? "sex not given")</span>
+                                @if (Pending) { <br /><span class="badge @(r.PatientExists ? "badge-gray" : "badge-amber")">@(r.PatientExists ? "Existing patient" : "New patient")</span> }
+                            </td>
+                            <td>@r.AboRh</td>
+                            <td>@r.Antibodies?.Replace(";", "; ")</td>
+                            <td>@r.Requirements?.Replace(";", "; ")</td>
+                            <td>
+                                @if (Pending)
+                                {
+                                    @foreach (var p in r.Problems) { <div><span class="badge badge-red">Fix</span> @p</div> }
+                                    @foreach (var n in r.Notes) { <div><span class="badge badge-amber">Note</span> @n</div> }
+                                    @if (r.Problems.Count == 0 && r.Notes.Count == 0) { <span class="badge badge-green">Ready</span> }
+                                }
+                                else { @r.ReviewedBy }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div>
+            <Pager Skip="_page.Skip" Take="_page.Take" Total="_page.Total" OnPage="LoadAsync" />
+            @if (Pending)
+            {
+                <div class="field" style="margin-top:.75rem;"><label>Reason (required to reject)</label><input @bind="_reason" @bind:event="oninput" /></div>
+                <div class="flex gap">
+                    <button class="btn btn-primary" disabled="@(_busy || _selected.Count == 0)" @onclick="() => ReviewAsync(true)">Accept @_selected.Count into charts</button>
+                    <button class="btn btn-danger" disabled="@(_busy || _selected.Count == 0 || string.IsNullOrWhiteSpace(_reason))" @onclick="() => ReviewAsync(false)">Reject @_selected.Count</button>
+                </div>
+            }
+        }
+    </div>
+}
+
+@code {
+    private const long MaxFileBytes = 5 * 1024 * 1024;
+    private const int PageSize = 50;
+    private string _batch = string.Empty, _reason = string.Empty;
+    private string? _csv;
+    private Feedback? _uploadFb, _reviewFb;
+    private bool _busy;
+    private HistoricalImportStatus _status;
+    private PagedResult<HistoricalImportRowDto>? _page;
+    private readonly HashSet<long> _selected = new();
+    private IReadOnlyList<string> _notDone = [];
+
+    private bool Pending => _status == HistoricalImportStatus.Pending;
+
+    private IEnumerable<long> Ready => _page?.Items.Where(r => r.Problems.Count == 0).Select(r => r.Id) ?? [];
+
+    private bool AllReadySelected => Ready.Any() && Ready.All(_selected.Contains);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Session.Has(PermissionCodes.ImmunoOverride)) await LoadAsync(0);
+    }
+
+    private async Task LoadAsync(int skip)
+    {
+        _selected.Clear();
+        var r = await Api.GetHistoryImportAsync(_status, skip, PageSize);
+        _page = r.Value ?? new PagedResult<HistoricalImportRowDto>([], 0, 0, PageSize);
+        if (!r.Succeeded) _reviewFb = r.ToFeedback();
+    }
+
+    private async Task ShowAsync(HistoricalImportStatus status)
+    {
+        (_status, _reviewFb, _notDone) = (status, null, []);
+        await LoadAsync(0);
+    }
+
+    private async Task ReadAsync(InputFileChangeEventArgs e)
+    {
+        (_csv, _uploadFb) = (null, null);
+        if (e.File.Size > MaxFileBytes)
+        {
+            _uploadFb = Feedback.Fail("The file is larger than 5 MB. Split it into smaller files.");
+            return;
+        }
+
+        using var reader = new StreamReader(e.File.OpenReadStream(MaxFileBytes));
+        _csv = await reader.ReadToEndAsync();
+    }
+
+    private async Task UploadAsync()
+    {
+        _busy = true;
+        var r = await Api.UploadHistoryImportAsync(new UploadHistoryRequest(_batch, _csv!));
+        _busy = false;
+        _uploadFb = r.ToFeedback("Uploaded. Review the rows below.");
+        if (!r.Succeeded) return;
+        _batch = string.Empty;
+        await ShowAsync(HistoricalImportStatus.Pending);
+    }
+
+    private void Toggle(long id)
+    {
+        if (!_selected.Remove(id)) _selected.Add(id);
+    }
+
+    private void ToggleAll()
+    {
+        var all = AllReadySelected;
+        _selected.Clear();
+        if (!all) _selected.UnionWith(Ready);
+    }
+
+    private async Task ReviewAsync(bool accept)
+    {
+        _busy = true;
+        var r = await Api.ReviewHistoryImportAsync(new ReviewHistoryRequest(_selected.ToList(), accept, _reason));
+        _busy = false;
+        _notDone = r.Value?.NotDone ?? [];
+        _reviewFb = r.Succeeded && r.Value!.Done == 0 ? null : r.ToFeedback($"{r.Value?.Done} row(s) {(accept ? "accepted" : "rejected")}.");
+        if (r.Succeeded)
+        {
+            _reason = string.Empty;
+            await LoadAsync(0);
+        }
+    }
+}

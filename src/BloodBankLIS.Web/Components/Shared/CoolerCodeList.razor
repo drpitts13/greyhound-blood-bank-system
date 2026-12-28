@@ -1,0 +1,15 @@
+@inject BloodBankApiClient Api
+
+@* The coolers on file, to pick from while typing. *@
+<datalist id="cooler-codes">
+    @foreach (var c in _coolers.Where(c => c.IsActive))
+    {
+        <option value="@c.Code">@c.Name</option>
+    }
+</datalist>
+
+@code {
+    private List<TransportContainerDto> _coolers = new();
+
+    protected override async Task OnInitializedAsync() => _coolers = (await Api.GetTransportContainersAsync()).Value ?? new();
+}

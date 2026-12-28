@@ -1,0 +1,127 @@
+@page "/inspections"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Inspections &middot; HemoCore</PageTitle>
+
+<h1>Inspections</h1>
+<p class="muted">Your own checklists for self-inspection. Each finding opens a deviation when you finish.</p>
+<Outcome Value="_fb" />
+@if (_data is { } data)
+{
+    @foreach (var i in data.Inspections.Where(i => i.FinishedUtc is null && i.CancelReason is null))
+    {
+        <div class="bb-card" @key="i.Id">
+            <div class="flex-between"><h2>@i.Form@(i.Area is null ? "" : $", {i.Area}")</h2><span>@i.Answers.Count(a => a.Result is not null) of @i.Answers.Count answered</span></div>
+            <p class="muted">Started @i.StartedUtc.FacilityText() by @i.StartedBy. Answers are saved as you go.</p>
+            <div class="table-scroll">
+            <table class="bb" data-no-sort><thead><tr><th>Question</th><th style="width:12rem;">Answer</th><th>Note</th></tr></thead><tbody>
+                @foreach (var a in i.Answers)
+                {
+                    <tr @key="a.Id"><td>@a.Question</td>
+                        <td><select aria-label="@a.Question" value="@a.Result" @onchange="e => AnswerAsync(a, Enum.TryParse<InspectionResult>((string?)e.Value, out var v) ? v : null, a.Note)"><option value="">Choose</option><option value="@InspectionResult.Meets">Meets</option><option value="@InspectionResult.Finding">Finding</option><option value="@InspectionResult.NotApplicable">Does not apply</option></select></td>
+                        <td><input aria-label="@($"Note: {a.Question}")" value="@a.Note" maxlength="1000" @onchange="e => AnswerAsync(a, a.Result, (string?)e.Value)" placeholder="@(a.Result == InspectionResult.Finding ? "What was found (needed)" : "")" /></td></tr>
+                }
+            </tbody></table>
+            </div>
+            <div class="flex gap" style="margin-top:.75rem;">
+                <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="() => ActAsync(Api.FinishInspectionAsync(i.Id))">Finish</button>
+                <button type="button" class="btn btn-ghost" @onclick="() => _cancel = i.Id">Cancel this inspection</button>
+            </div>
+            @if (_cancel == i.Id) { <AskReason Label="Why cancel it?" Confirm="Cancel the inspection" Danger="true" Busy="_busy" OnConfirm="r => ActAsync(Api.CancelInspectionAsync(i.Id, r))" OnCancel="() => _cancel = null" /> }
+        </div>
+    }
+    <div class="bb-card">
+        <div class="flex-between"><h2>Checklists</h2>@if (!_editing) { <button type="button" class="btn btn-primary btn-sm" @onclick="() => Edit(null)">Add a checklist</button> }</div>
+        @if (_editing)
+        {
+            <div class="form-row" data-scroll-on-show>
+                <div class="field" style="flex:2;"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="150" /></div>
+                <div class="field"><label>Every (days, 0 = no set day)</label><input type="number" min="0" max="3650" @bind="_interval" /></div>
+                <div class="field"><label>Next due</label><input type="date" @bind="_next" /></div>
+            </div>
+            <div class="field"><label>Questions, one on each line</label><textarea rows="8" @bind="_questions" @bind:event="oninput"></textarea></div>
+            <label class="checkbox-item" style="margin-bottom:.75rem;"><input type="checkbox" @bind="_active" /> In use</label>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_name) || string.IsNullOrWhiteSpace(_questions))" @onclick="() => ActAsync(Api.SaveInspectionFormAsync(_id, new(_name, _interval, _next, _active, _questions)))">Save</button>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _editing = false">Cancel</button>
+        }
+        @if (data.Forms.Count == 0) { <p class="muted">No checklists yet. None come with the software.</p> }
+        else
+        {
+            <div class="table-scroll">
+            <table class="bb"><thead><tr><th>Checklist</th><th class="right">Questions</th><th>Next due</th><th></th></tr></thead><tbody>
+                @foreach (var f in data.Forms)
+                {
+                    <tr @key="f.Id"><td>@f.Name @if (!f.IsActive) { <span class="badge badge-gray">Not in use</span> }</td><td class="right">@f.Questions.Count</td><td class="nowrap">@(f.NextDueOn?.ToString("yyyy-MM-dd") ?? "—") <DueBadge State="f.State" ShowCurrent="false" /></td>
+                        <td class="right nowrap">@if (f.IsActive) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => (_start, _area) = (f.Id, string.Empty)">Start</button> } <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Edit(f)">Edit</button></td></tr>
+                    @if (_start == f.Id)
+                    {
+                        <tr><td colspan="4"><div class="flex gap" style="align-items:flex-end;"><div class="field" style="margin:0;"><label>Area (optional)</label><input @bind="_area" maxlength="120" /></div>
+                            <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="() => ActAsync(Api.StartInspectionAsync(f.Id, new(_area)))">Start</button><button type="button" class="btn btn-secondary btn-sm" @onclick="() => _start = null">Cancel</button></div></td></tr>
+                    }
+                }
+            </tbody></table>
+            </div>
+        }
+    </div>
+    @if (data.Inspections.Where(i => i.FinishedUtc is not null || i.CancelReason is not null).ToList() is { Count: > 0 } past)
+    {
+        <div class="bb-card">
+            <h2>Past inspections</h2>
+            <div class="table-scroll">
+            <table class="bb" data-no-sort><thead><tr><th>Checklist</th><th>Finished</th><th class="right">Findings</th><th></th></tr></thead><tbody>
+                @foreach (var i in past)
+                {
+                    <tr @key="i.Id"><td>@i.Form<span class="sub">@i.Area</span></td><td>@(i.FinishedUtc is { } done ? done.FacilityText() : "Cancelled")<span class="sub">@(i.FinishedBy ?? i.CancelReason)</span></td><td class="right">@i.Findings</td><td class="right"><button type="button" class="btn btn-ghost btn-sm" @onclick="() => _show = _show == i.Id ? null : i.Id">@(_show == i.Id ? "Hide" : "Show")</button></td></tr>
+                    @if (_show == i.Id)
+                    {
+                        <tr><td colspan="4"><table class="bb"><thead><tr><th>Question</th><th>Answer</th><th>Note</th></tr></thead><tbody>
+                            @foreach (var a in i.Answers) { <tr><td>@a.Question</td><td>@(a.Result switch { InspectionResult.NotApplicable => "Does not apply", null => "—", _ => a.Result.ToString() })</td><td>@a.Note @if (a.DeviationId is long d) { <a href="@($"/deviations?id={d}")">Open the deviation</a> }</td></tr> }
+                        </tbody></table></td></tr>
+                    }
+                }
+            </tbody></table>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private Feedback? _fb;
+    private bool _busy;
+    private InspectionBoardDto? _data;
+    private bool _editing, _active;
+    private long? _id, _start, _cancel, _show;
+    private int _interval;
+    private DateOnly? _next;
+    private string _name = "", _questions = "", _area = "";
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetInspectionsAsync();
+        if (r.Succeeded) _data = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private void Edit(InspectionFormDto? f) => (_editing, _id, _name, _interval, _next, _active, _questions) = (true, f?.Id, f?.Name ?? "", f?.IntervalDays ?? 0, f?.NextDueOn, f?.IsActive ?? true, string.Join("\n", f?.Questions ?? []));
+
+    private async Task AnswerAsync(InspectionAnswerDto a, InspectionResult? result, string? note)
+    {
+        var r = await Api.AnswerInspectionAsync(a.Id, new(result, note));
+        _fb = r.Succeeded ? null : r.ToFeedback();
+        await LoadAsync();
+    }
+
+    private async Task ActAsync(Task<ApiResult<object>> call)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = r.ToFeedback("Saved.");
+        if (!r.Succeeded) return;
+        (_editing, _start, _cancel) = (false, null, null);
+        await LoadAsync();
+    }
+}

@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/BloodBankLIS.Api/BloodBankLIS.Api.csproj" />
     <Project Path="src/BloodBankLIS.Application/BloodBankLIS.Application.csproj" />
+    <Project Path="src/BloodBankLIS.DbMigrator/BloodBankLIS.DbMigrator.csproj" />
     <Project Path="src/BloodBankLIS.Domain/BloodBankLIS.Domain.csproj" />
     <Project Path="src/BloodBankLIS.Help/BloodBankLIS.Help.csproj" />
     <Project Path="src/BloodBankLIS.HL7/BloodBankLIS.HL7.csproj" />
@@ -12,8 +13,10 @@
     <Project Path="src/BloodBankLIS.Web/BloodBankLIS.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/BloodBankLIS.Api.Tests/BloodBankLIS.Api.Tests.csproj" />
     <Project Path="tests/BloodBankLIS.Application.Tests/BloodBankLIS.Application.Tests.csproj" />
     <Project Path="tests/BloodBankLIS.Domain.Tests/BloodBankLIS.Domain.Tests.csproj" />
+    <Project Path="tests/BloodBankLIS.E2E.Tests/BloodBankLIS.E2E.Tests.csproj" />
     <Project Path="tests/BloodBankLIS.Help.Tests/BloodBankLIS.Help.Tests.csproj" />
     <Project Path="tests/BloodBankLIS.HL7.Tests/BloodBankLIS.HL7.Tests.csproj" />
     <Project Path="tests/BloodBankLIS.Astm.Tests/BloodBankLIS.Astm.Tests.csproj" />

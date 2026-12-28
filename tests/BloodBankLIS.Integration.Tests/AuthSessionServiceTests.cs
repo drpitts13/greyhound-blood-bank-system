@@ -30,7 +30,7 @@ public class AuthSessionServiceTests
             factory.Clock,
             new AuditWriter(c, factory.Clock, factory.CurrentUser, env),
             new FixedPermissionEvaluator(2, PermissionCodes.IssueCreate, PermissionCodes.IssueEmergencyRelease),
-            options ?? new AuthSessionOptions());
+            options ?? new AuthSessionOptions { AllowDemoPassword = true });
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var service = Sessions(c, factory);
 
         var login = await service.LoginAsync("supervisor", "demo", "BB-1");
@@ -57,11 +57,22 @@ public class AuthSessionServiceTests
     }
 
     [Fact]
+    public async Task Login_WithTheDemoPassword_IsRefusedOnALiveSystem()
+    {
+        using var factory = new SqliteContextFactory();
+        await using var c = factory.Create();
+        await factory.SeedAsync();
+
+        Assert.False((await Sessions(c, factory, new AuthSessionOptions()).LoginAsync("supervisor", "demo", "BB-1")).Succeeded);
+        Assert.Empty(await c.AuthSessions.ToListAsync());
+    }
+
+    [Fact]
     public async Task Login_WrongPassword_FailsAndDoesNotIssueSession()
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
 
         var login = await Sessions(c, factory).LoginAsync("supervisor", "wrong", "BB-1");
         Assert.False(login.Succeeded);
@@ -92,7 +103,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var user = await c.Users.SingleAsync(u => u.UserName == "tech1");
         user.IsLocked = true;
         await c.SaveChangesAsync();
@@ -107,7 +118,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var service = Sessions(c, factory);
         var first = await service.LoginAsync("tech1", "demo", "BB-1");
         Assert.True(first.Succeeded, first.Error);
@@ -129,7 +140,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var service = Sessions(c, factory);
         var login = await service.LoginAsync("tech1", "demo", "BB-1");
         Assert.True(login.Succeeded, login.Error);
@@ -145,8 +156,8 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
-        var options = new AuthSessionOptions { IdleTimeoutMinutes = 30, AbsoluteTimeoutHours = 12 };
+        await factory.SeedAsync();
+        var options = new AuthSessionOptions { AllowDemoPassword = true, IdleTimeoutMinutes = 30, AbsoluteTimeoutHours = 12 };
         var service = Sessions(c, factory, options);
         var login = await service.LoginAsync("tech1", "demo", "BB-1");
         Assert.True(login.Succeeded, login.Error);
@@ -160,8 +171,8 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
-        var options = new AuthSessionOptions { IdleTimeoutMinutes = 30, AbsoluteTimeoutHours = 1 };
+        await factory.SeedAsync();
+        var options = new AuthSessionOptions { AllowDemoPassword = true, IdleTimeoutMinutes = 30, AbsoluteTimeoutHours = 1 };
         var service = Sessions(c, factory, options);
         var login = await service.LoginAsync("tech1", "demo", "BB-1");
         Assert.True(login.Succeeded, login.Error);
@@ -175,7 +186,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var service = Sessions(c, factory);
         var login = await service.LoginAsync("tech1", "demo", "BB-1");
         Assert.True(login.Succeeded, login.Error);
@@ -199,7 +210,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var sessions = Sessions(c, factory);
         var login = await sessions.LoginAsync("tech1", "demo", "BB-1");
         Assert.True(login.Succeeded, login.Error);
@@ -217,7 +228,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var sessions = Sessions(c, factory);
         var login = await sessions.LoginAsync("tech1", "demo", "BB-1");
         Assert.True(login.Succeeded, login.Error);
@@ -234,7 +245,7 @@ public class AuthSessionServiceTests
     {
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
-        await DatabaseSeeder.SeedAsync(c);
+        await factory.SeedAsync();
         var sessions = Sessions(c, factory);
         var login = await sessions.LoginAsync("tech1", "demo", "BB-1");
         Assert.True(login.Succeeded, login.Error);
@@ -275,5 +286,81 @@ public class AuthSessionServiceTests
             new ConfigurationHistoryWriter(c, factory.Clock, factory.CurrentUser, env),
             new FixedPermissionEvaluator(1, permissions),
             sessions);
+    }
+
+    private const string Good = "copper lantern river 42";
+
+    [Fact]
+    public async Task TemporaryPassword_GivesNoSessionUntilAGoodNewOneIsChosen()
+    {
+        using var factory = new SqliteContextFactory();
+        await using var c = factory.Create();
+        await factory.SeedAsync();
+        var service = Sessions(c, factory);
+        var before = await service.LoginAsync("tech1", "demo", "BB-1");
+        var tech = await c.Users.SingleAsync(u => u.UserName == "tech1");
+
+        var temporary = (await service.SetTemporaryPasswordAsync(tech.Id, "Forgot.", "admin")).Value!.TemporaryPassword;
+        Assert.Null(await service.ResolveAsync(before.Value!.SessionToken));
+        Assert.False((await service.LoginAsync("tech1", "demo", "BB-1")).Succeeded);
+
+        foreach (var refused in new[] { null, "short", temporary, "tech1 tech1 tech1" })
+        {
+            var asked = (await service.LoginAsync("tech1", temporary, "BB-1", newPassword: refused)).Value!;
+            Assert.False(asked.SignedIn);
+            Assert.Empty(asked.Permissions);
+            Assert.Equal(MfaRequirement.PasswordChange, asked.Challenge!.Kind);
+        }
+
+        Assert.True((await service.LoginAsync("tech1", temporary, "BB-1", newPassword: Good)).Value!.SignedIn);
+        Assert.False((await service.LoginAsync("tech1", temporary, "BB-1")).Succeeded);
+        Assert.True((await service.LoginAsync("tech1", Good, "BB-1")).Value!.SignedIn);
+        Assert.DoesNotContain(await c.AuditEvents.ToListAsync(), e => (e.NewValueJson ?? "").Contains(temporary) || (e.NewValueJson ?? "").Contains("PBKDF2"));
+    }
+
+    [Fact]
+    public async Task ChangePassword_NeedsTheCurrentOne_EndsOtherSessions_AndLocksAfterGuessing()
+    {
+        using var factory = new SqliteContextFactory();
+        await using var c = factory.Create();
+        await factory.SeedAsync();
+        var service = Sessions(c, factory);
+        var here = (await service.LoginAsync("tech1", "demo", "BB-1")).Value!.SessionToken;
+        var there = (await service.LoginAsync("tech1", "demo", "BB-2")).Value!.SessionToken;
+        var mine = (await service.ResolveAsync(here))!.SessionId;
+
+        Assert.False((await service.ChangePasswordAsync("tech1", mine, new("wrong", Good))).Succeeded);
+        Assert.False((await service.ChangePasswordAsync("tech1", mine, new("demo", "password1234"))).Succeeded);
+        Assert.True((await service.ChangePasswordAsync("tech1", mine, new("demo", Good))).Succeeded);
+        Assert.NotNull(await service.ResolveAsync(here));
+        Assert.Null(await service.ResolveAsync(there));
+
+        for (var i = 0; i < AuthSessionService.FailedSignInLockoutThreshold; i++)
+        {
+            Assert.False((await service.ChangePasswordAsync("tech1", mine, new("guess", Good + "!"))).Succeeded);
+        }
+
+        Assert.True((await c.Users.SingleAsync(u => u.UserName == "tech1")).IsLocked);
+        Assert.Null(await service.ResolveAsync(here));
+    }
+
+    [Fact]
+    public async Task Sessions_OnlyTheOwnerOrAnAdministratorCanEndOne()
+    {
+        using var factory = new SqliteContextFactory();
+        await using var c = factory.Create();
+        await factory.SeedAsync();
+        var service = Sessions(c, factory);
+        var token = (await service.LoginAsync("tech1", "demo", "BB-1")).Value!.SessionToken;
+        await service.LoginAsync("supervisor", "demo", "BB-2");
+        var id = (await service.ResolveAsync(token))!.SessionId;
+
+        Assert.Equal("BB-1", Assert.Single(await service.ListOpenSessionsAsync("tech1", id)).Workstation);
+        Assert.Equal(2, (await service.ListOpenSessionsAsync(null, null)).Count);
+        Assert.False((await service.RevokeSessionAsync(id, "supervisor", "Not mine", "supervisor")).Succeeded);
+        Assert.NotNull(await service.ResolveAsync(token));
+        Assert.True((await service.RevokeSessionAsync(id, null, "Ended by an administrator", "admin")).Succeeded);
+        Assert.Null(await service.ResolveAsync(token));
+        Assert.Empty(await service.ListOpenSessionsAsync("tech1", id));
     }
 }

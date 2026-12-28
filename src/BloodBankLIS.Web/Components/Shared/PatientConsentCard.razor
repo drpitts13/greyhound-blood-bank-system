@@ -1,0 +1,115 @@
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<div class="bb-card">
+    <div class="bb-card-title">
+        <h3>Transfusion consent</h3>
+        @if (CanWrite && !_open) { <button type="button" class="btn btn-secondary btn-sm" @onclick="Begin">Record consent or refusal</button> }
+    </div>
+    <Outcome Value="_fb" />
+    @if (_open)
+    {
+        <div data-scroll-on-show>
+            <div class="form-row">
+                <div class="field"><label>The patient</label><select @bind="_kind"><option value="@ConsentKind.Consent">Consents</option><option value="@ConsentKind.Refusal">Refuses</option></select></div>
+                <div class="field"><label>Signed</label><input type="datetime-local" @bind="_signed" /></div>
+                <div class="field"><label>Last day it applies (optional)</label><input type="date" @bind="_lastDay" /></div>
+                <div class="field"><label>Obtained by</label><input @bind="_by" @bind:event="oninput" maxlength="100" /></div>
+            </div>
+            <fieldset class="field"><legend>Products. Choose none to cover every blood product.</legend>
+                <div class="flex gap" style="flex-wrap:wrap;">
+                    @foreach (var c in Classes)
+                    {
+                        <label class="check"><input type="checkbox" checked="@_classes.Contains(c)" @onchange="e => { if (e.Value is true) _classes.Add(c); else _classes.Remove(c); }" /> @ConsentRule.Name(c.ToString())</label>
+                    }
+                </div>
+            </fieldset>
+            <div class="field"><label>Comment (optional)</label><input @bind="_comment" maxlength="500" /></div>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_by))" @onclick="SaveAsync">Save</button>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _open = false">Cancel</button>
+        </div>
+    }
+    @if (_rows.Count == 0 && !_open) { <p class="muted">No consent or refusal recorded.</p> }
+    @if (_rows.Count > 0)
+    {
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb">
+            <thead><tr><th>Record</th><th>Products</th><th>Signed</th><th>Last day</th><th>Obtained by</th><th>Comment</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var r in _rows)
+                {
+                    <tr @key="r.Id" class="@(r.IsActive ? null : "row-muted")">
+                        <td><span class="badge @(!r.IsActive ? "badge-gray" : r.Kind == ConsentKind.Refusal ? "badge-red" : "badge-green")">@(r.Kind == ConsentKind.Refusal ? "Refusal" : "Consent")@(r.IsActive ? null : r.EndedUtc is null ? ", passed" : ", ended")</span></td>
+                        <td>@r.Products</td>
+                        <td class="nowrap">@r.SignedUtc.FacilityText()</td>
+                        <td class="nowrap">@(r.LastDay?.ToString("yyyy-MM-dd") ?? "Until ended")</td>
+                        <td>@r.ObtainedBy<span class="sub">Recorded by @r.RecordedBy</span></td>
+                        <td>@r.Comment@if (r.EndReason is not null) { <span class="sub">Ended by @r.EndedBy: @r.EndReason</span> }</td>
+                        <td class="right">@if (r.IsActive && CanWrite) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _ask = r.Id">End</button> }</td>
+                    </tr>
+                    @if (_ask == r.Id)
+                    {
+                        <tr><td colspan="7"><AskReason Label="Why does it end?" Busy="_busy" OnConfirm="t => ActAsync(Api.EndConsentAsync(r.Id, t), Ended)" OnCancel="() => _ask = null" /></td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+        </div></div>
+    }
+    <p class="muted">Staff see a refusal, or a missing consent, when they allocate and issue. It never stops an issue.</p>
+</div>
+
+@code {
+    private Feedback? _fb;
+    private bool _busy, _open;
+    private long _loadedFor;
+    private long? _ask;
+
+    [Parameter, EditorRequired] public long PatientId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor == PatientId) return;
+        _loadedFor = PatientId;
+        await LoadAsync();
+    }
+
+    private async Task ActAsync(Task<ApiResult<object>> call, string done)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = r.ToFeedback(done);
+        if (!r.Succeeded) return;
+        (_open, _ask) = (false, null);
+        await LoadAsync();
+    }
+
+    private const string Ended = "Record ended.";
+    private static readonly ComponentClass[] Classes = [ComponentClass.RedBloodCells, ComponentClass.WholeBlood, ComponentClass.Plasma, ComponentClass.Platelets, ComponentClass.Cryoprecipitate, ComponentClass.Granulocytes];
+    private readonly HashSet<ComponentClass> _classes = [];
+    private List<ConsentDto> _rows = new();
+    private ConsentKind _kind;
+    private DateTime _signed;
+    private DateOnly? _lastDay;
+    private string _by = string.Empty;
+    private string? _comment;
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private bool CanWrite => Session.Has(PermissionCodes.PatientWrite);
+
+    private async Task LoadAsync()
+    {
+        _rows = (await Api.GetConsentsAsync(PatientId)).Value ?? new();
+        await OnChanged.InvokeAsync();
+    }
+
+    private void Begin()
+    {
+        _classes.Clear();
+        (_open, _fb, _kind, _signed, _lastDay, _by, _comment) = (true, null, ConsentKind.Consent, FacilityTime.NowMinute(DateTime.UtcNow), null, string.Empty, null);
+    }
+
+    private Task SaveAsync() => ActAsync(Api.AddConsentAsync(PatientId, new SaveConsentRequest(_kind, _classes.Order().ToList(), FacilityTime.ToUtc(_signed), _lastDay, _by, _comment)), "Saved.");
+}

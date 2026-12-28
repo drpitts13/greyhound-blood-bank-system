@@ -1,3 +1,4 @@
+using BloodBankLIS.Api.Approval;
 using BloodBankLIS.Api.Auth;
 using BloodBankLIS.Application.Admin;
 using BloodBankLIS.Application.Immunohematology;
@@ -38,6 +39,7 @@ public static class AdminEndpoints
         MapInventoryLocations(app);
         MapFacilityPolicies(app);
         MapCrossmatchSettings(app);
+        MapReactionWorkupSettings(app);
         MapChargeCodes(app);
         MapChargeRules(app);
         MapTestServiceBillings(app);
@@ -47,18 +49,22 @@ public static class AdminEndpoints
         MapExceptions(app);
         MapCodedComments(app);
         MapOrderCancellationReasons(app);
+        MapUnitDiscardReasons(app);
+        MapSpecimenRejectionReasons(app);
+        MapReactionCatalog(app);
         MapCompatibilityRules(app);
         MapHl7(app);
         MapInstruments(app);
         MapPrinters(app);
         MapLabelLayouts(app);
+        MapSpecimenLabelDesigns(app);
         MapUsersAndRoles(app);
         MapHistory(app);
     }
 
     private static void MapTests(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/tests").WithTags("Admin: Tests").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/tests").WithMetadata(new HoldForApproval("Tests")).WithTags("Admin: Tests").RequireAuthenticatedUser();
 
         group.MapGet("", async (TestDefinitionAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -93,7 +99,7 @@ public static class AdminEndpoints
 
     private static void MapBloodAttributes(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/blood-attributes").WithTags("Admin: Blood Attributes").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/blood-attributes").WithMetadata(new HoldForApproval("Clinical rules")).WithTags("Admin: Blood Attributes").RequireAuthenticatedUser();
 
         group.MapGet("", async (BloodAttributeAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -124,7 +130,7 @@ public static class AdminEndpoints
 
     private static void MapSpecialRequirements(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/special-requirements").WithTags("Admin: Special Requirements").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/special-requirements").WithMetadata(new HoldForApproval("Clinical rules")).WithTags("Admin: Special Requirements").RequireAuthenticatedUser();
 
         group.MapGet("", async (SpecialRequirementAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -161,6 +167,11 @@ public static class AdminEndpoints
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
             .RequirePermission(PermissionCodes.AdminConfigView);
 
+        // Lots to replace soon (Cycle 707): the bench sees it on the home card too, so immuno.record may read it.
+        group.MapGet("/supply", async (AntibodyPanelLotAdminService svc, CancellationToken ct) =>
+            Results.Ok(await svc.ListSupplyAsync(ct)))
+            .RequireAnyPermission(PermissionCodes.AdminConfigView, PermissionCodes.ImmunoRecord);
+
         group.MapGet("/{id:long}", async (long id, AntibodyPanelLotAdminService svc, CancellationToken ct) =>
         {
             var lot = await svc.GetAsync(id, ct);
@@ -181,6 +192,10 @@ public static class AdminEndpoints
             EndpointResults.FromEvaluation(await svc.CreateManufacturerAsync(request, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigEdit);
 
+        group.MapPut("/manufacturers/{id:long}", async (long id, RenameAntibodyPanelManufacturerRequest request, AntibodyPanelLotAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.RenameManufacturerAsync(id, request, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+
         group.MapPost("/manufacturers/{id:long}/activate", async (long id, ReasonOnlyRequest? req, AntibodyPanelLotAdminService svc, CancellationToken ct) =>
             EndpointResults.FromEvaluation(await svc.ActivateManufacturerAsync(id, req?.Reason, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigActivate);
@@ -191,6 +206,15 @@ public static class AdminEndpoints
 
         group.MapPost("", async (CreateAntibodyPanelLotRequest request, AntibodyPanelLotAdminService svc, CancellationToken ct) =>
             EndpointResults.FromEvaluation(await svc.CreateAsync(request, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+
+        // Correct a lot's antigram before any workup uses it (Cycle 706).
+        group.MapPut("/{id:long}/details", async (long id, UpdateAntibodyPanelLotDetailsRequest request, AntibodyPanelLotAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.UpdateDetailsAsync(id, request, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+
+        group.MapPost("/{id:long}/antigram", async (long id, CorrectAntibodyPanelLotAntigramRequest request, AntibodyPanelLotAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.CorrectAntigramAsync(id, request, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigEdit);
 
         group.MapPost("/{id:long}/activate", async (long id, ReasonOnlyRequest? req, AntibodyPanelLotAdminService svc, CancellationToken ct) =>
@@ -204,7 +228,7 @@ public static class AdminEndpoints
 
     private static void MapSpecimenTypes(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/specimen-types").WithTags("Admin: Specimen Types").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/specimen-types").WithMetadata(new HoldForApproval("Tests")).WithTags("Admin: Specimen Types").RequireAuthenticatedUser();
 
         group.MapGet("", async (SpecimenTypeAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -235,7 +259,7 @@ public static class AdminEndpoints
 
     private static void MapSubtests(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/subtests").WithTags("Admin: Subtests").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/subtests").WithMetadata(new HoldForApproval("Tests")).WithTags("Admin: Subtests").RequireAuthenticatedUser();
 
         group.MapGet("", async (SubtestDefinitionAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -266,7 +290,7 @@ public static class AdminEndpoints
 
     private static void MapPhases(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/phases").WithTags("Admin: Phases").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/phases").WithMetadata(new HoldForApproval("Tests")).WithTags("Admin: Phases").RequireAuthenticatedUser();
 
         group.MapGet("", async (PhaseDefinitionAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -297,7 +321,7 @@ public static class AdminEndpoints
 
     private static void MapTestGroupers(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/test-groupers").WithTags("Admin: Test Groupers").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/test-groupers").WithMetadata(new HoldForApproval("Tests")).WithTags("Admin: Test Groupers").RequireAuthenticatedUser();
 
         group.MapGet("", async (TestGrouperAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -328,7 +352,7 @@ public static class AdminEndpoints
 
     private static void MapReflexRules(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/reflex-rules").WithTags("Admin: Reflex Rules").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/reflex-rules").WithMetadata(new HoldForApproval("Clinical rules")).WithTags("Admin: Reflex Rules").RequireAuthenticatedUser();
 
         group.MapGet("", async (ReflexRuleAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -359,7 +383,7 @@ public static class AdminEndpoints
 
     private static void MapRules(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/rules").WithTags("Admin: Order and Test Rules").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/rules").WithMetadata(new HoldForApproval("Clinical rules")).WithTags("Admin: Order and Test Rules").RequireAuthenticatedUser();
 
         group.MapGet("", async (RuleDefinitionAdminService svc, bool? includeInactive, RuleLevel? level, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, level, ct)))
@@ -402,11 +426,15 @@ public static class AdminEndpoints
 
     private static void MapProducts(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/products").WithTags("Admin: Products").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/products").WithMetadata(new HoldForApproval("Products")).WithTags("Admin: Products").RequireAuthenticatedUser();
 
         group.MapGet("/attributes", async (ProductAdminService svc, CancellationToken ct) =>
             Results.Ok(await svc.ListAttributesAsync(ct)))
             .RequirePermission(PermissionCodes.AdminConfigView);
+
+        group.MapPost("/attributes", async (CreateProductAttributeRequest req, ProductAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.CreateAttributeAsync(req, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminProductsManage);
 
         group.MapGet("", async (ProductAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -437,7 +465,7 @@ public static class AdminEndpoints
 
     private static void MapModificationRules(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/modification-rules").WithTags("Admin: Modification Rules").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/modification-rules").WithMetadata(new HoldForApproval("Products")).WithTags("Admin: Modification Rules").RequireAuthenticatedUser();
 
         group.MapGet("", async (ModificationRuleAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -468,7 +496,7 @@ public static class AdminEndpoints
 
     private static void MapExpirationModificationCodes(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/expiration-codes").WithTags("Admin: Expiration Codes").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/expiration-codes").WithMetadata(new HoldForApproval("Products")).WithTags("Admin: Expiration Codes").RequireAuthenticatedUser();
 
         group.MapGet("", async (ExpirationModificationCodeAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -503,6 +531,11 @@ public static class AdminEndpoints
 
         group.MapGet("", async (IsbtProductCodeAdminService svc, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(ct)))
+            .RequirePermission(PermissionCodes.AdminConfigView);
+
+        // OCD-004: read-only report of what still relies on placeholder or unknown ISBT codes.
+        group.MapGet("/readiness", async (IsbtReadinessService svc, CancellationToken ct) =>
+            Results.Ok(await svc.GetAsync(ct)))
             .RequirePermission(PermissionCodes.AdminConfigView);
 
         group.MapGet("/extracts", (IsbtProductCodeAdminService svc) =>
@@ -561,6 +594,10 @@ public static class AdminEndpoints
             EndpointResults.FromEvaluation(await svc.CreateAsync(req, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigEdit);
 
+        group.MapPost("/outside", async (AddOutsideProviderRequest req, OrderingProviderAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.AddOutsideAsync(req, ct), d => d))
+            .RequirePermission(PermissionCodes.ProviderOutsideAdd);
+
         group.MapPut("/{id:long}", async (long id, SaveOrderingProviderRequest req, OrderingProviderAdminService svc, CancellationToken ct) =>
             EndpointResults.FromEvaluation(await svc.UpdateAsync(id, req, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigEdit);
@@ -576,7 +613,7 @@ public static class AdminEndpoints
 
     private static void MapExceptions(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/exceptions").WithTags("Admin: Exceptions").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/exceptions").WithMetadata(new HoldForApproval("Clinical rules")).WithTags("Admin: Exceptions").RequireAuthenticatedUser();
 
         group.MapGet("", async (ExceptionDefinitionAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -602,12 +639,12 @@ public static class AdminEndpoints
             EndpointResults.FromEvaluation(await svc.UpdateAsync(id, req, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigEdit);
 
-        group.MapPost("/{id:long}/activate", async (long id, ExceptionDefinitionAdminService svc, CancellationToken ct) =>
-            EndpointResults.FromEvaluation(await svc.SetActiveAsync(id, true, ct), d => d))
+        group.MapPost("/{id:long}/activate", async (long id, ExceptionDefinitionActiveRequest? req, ExceptionDefinitionAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.SetActiveAsync(id, true, ct, req?.Reason), d => d))
             .RequirePermission(PermissionCodes.AdminConfigActivate);
 
-        group.MapPost("/{id:long}/deactivate", async (long id, ExceptionDefinitionAdminService svc, CancellationToken ct) =>
-            EndpointResults.FromEvaluation(await svc.SetActiveAsync(id, false, ct), d => d))
+        group.MapPost("/{id:long}/deactivate", async (long id, ExceptionDefinitionActiveRequest? req, ExceptionDefinitionAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.SetActiveAsync(id, false, ct, req?.Reason), d => d))
             .RequirePermission(PermissionCodes.AdminConfigActivate);
     }
 
@@ -640,6 +677,99 @@ public static class AdminEndpoints
             .RequirePermission(PermissionCodes.AdminConfigActivate);
 
         group.MapPost("/{id:long}/deactivate", async (long id, OrderCancellationReasonAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.SetActiveAsync(id, false, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigActivate);
+    }
+
+    private static void MapUnitDiscardReasons(WebApplication app)
+    {
+        var group = app.MapGroup("/api/admin/discard-reasons")
+            .WithTags("Admin: Discard Reasons")
+            .RequireAuthenticatedUser();
+
+        group.MapGet("", async (UnitDiscardReasonAdminService svc, bool? includeInactive, CancellationToken ct) =>
+            Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
+            .RequirePermission(PermissionCodes.AdminConfigView);
+
+        group.MapGet("/{id:long}", async (long id, UnitDiscardReasonAdminService svc, CancellationToken ct) =>
+        {
+            var dto = await svc.GetAsync(id, ct);
+            return dto is null ? Results.NotFound(new { error = "Discard reason not found." }) : Results.Ok(dto);
+        }).RequirePermission(PermissionCodes.AdminConfigView);
+
+        group.MapPost("", async (SaveUnitDiscardReasonRequest req, UnitDiscardReasonAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.CreateAsync(req, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+
+        group.MapPut("/{id:long}", async (long id, SaveUnitDiscardReasonRequest req, UnitDiscardReasonAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.UpdateAsync(id, req, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+
+        group.MapPost("/{id:long}/activate", async (long id, UnitDiscardReasonAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.SetActiveAsync(id, true, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigActivate);
+
+        group.MapPost("/{id:long}/deactivate", async (long id, UnitDiscardReasonAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.SetActiveAsync(id, false, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigActivate);
+    }
+
+    private static void MapReactionCatalog(WebApplication app)
+    {
+        var group = app.MapGroup("/api/admin/reaction-catalog")
+            .WithTags("Admin: Reaction Lists")
+            .RequireAuthenticatedUser();
+
+        group.MapGet("", async (ReactionCatalogAdminService svc, ReactionCatalogKind? kind, bool? includeInactive, CancellationToken ct) =>
+            Results.Ok(await svc.ListAsync(kind, includeInactive ?? true, ct)))
+            .RequirePermission(PermissionCodes.AdminConfigView);
+
+        group.MapPost("", async (SaveReactionCatalogEntryRequest req, ReactionCatalogAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.CreateAsync(req, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+
+        group.MapPut("/{id:long}", async (long id, SaveReactionCatalogEntryRequest req, ReactionCatalogAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.UpdateAsync(id, req, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+
+        group.MapPost("/{id:long}/activate", async (long id, ReactionCatalogAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.SetActiveAsync(id, true, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigActivate);
+
+        group.MapPost("/{id:long}/deactivate", async (long id, ReactionCatalogAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.SetActiveAsync(id, false, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigActivate);
+    }
+
+    private static void MapSpecimenRejectionReasons(WebApplication app)
+    {
+        var group = app.MapGroup("/api/admin/specimen-rejection-reasons")
+            .WithTags("Admin: Specimen Rejection Reasons")
+            .RequireAuthenticatedUser();
+
+        group.MapGet("", async (SpecimenRejectionReasonAdminService svc, bool? includeInactive, CancellationToken ct) =>
+            Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
+            .RequirePermission(PermissionCodes.AdminConfigView);
+
+        group.MapGet("/{id:long}", async (long id, SpecimenRejectionReasonAdminService svc, CancellationToken ct) =>
+        {
+            var dto = await svc.GetAsync(id, ct);
+            return dto is null ? Results.NotFound(new { error = "Rejection reason not found." }) : Results.Ok(dto);
+        }).RequirePermission(PermissionCodes.AdminConfigView);
+
+        group.MapPost("", async (SaveSpecimenRejectionReasonRequest req, SpecimenRejectionReasonAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.CreateAsync(req, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+
+        group.MapPut("/{id:long}", async (long id, SaveSpecimenRejectionReasonRequest req, SpecimenRejectionReasonAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.UpdateAsync(id, req, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+
+        group.MapPost("/{id:long}/activate", async (long id, SpecimenRejectionReasonAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.SetActiveAsync(id, true, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigActivate);
+
+        group.MapPost("/{id:long}/deactivate", async (long id, SpecimenRejectionReasonAdminService svc, CancellationToken ct) =>
             EndpointResults.FromEvaluation(await svc.SetActiveAsync(id, false, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigActivate);
     }
@@ -677,7 +807,7 @@ public static class AdminEndpoints
 
     private static void MapCompatibilityRules(WebApplication app)
     {
-        var versions = app.MapGroup("/api/admin/compatibility-rule-versions")
+        var versions = app.MapGroup("/api/admin/compatibility-rule-versions").WithMetadata(new HoldForApproval("Clinical rules"))
             .WithTags("Admin: Compatibility Rules")
             .RequireAuthenticatedUser();
 
@@ -718,7 +848,7 @@ public static class AdminEndpoints
             EndpointResults.FromEvaluation(await svc.CreateRuleAsync(id, req, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigEdit);
 
-        var rules = app.MapGroup("/api/admin/compatibility-rules")
+        var rules = app.MapGroup("/api/admin/compatibility-rules").WithMetadata(new HoldForApproval("Clinical rules"))
             .WithTags("Admin: Compatibility Rules")
             .RequireAuthenticatedUser();
 
@@ -726,12 +856,12 @@ public static class AdminEndpoints
             EndpointResults.FromEvaluation(await svc.UpdateRuleAsync(id, req, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigEdit);
 
-        rules.MapPost("/{id:long}/activate", async (long id, CompatibilityRuleAdminService svc, CancellationToken ct) =>
-            EndpointResults.FromEvaluation(await svc.SetRuleActiveAsync(id, true, ct), d => d))
+        rules.MapPost("/{id:long}/activate", async (long id, ReasonOnlyRequest? req, CompatibilityRuleAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.SetRuleActiveAsync(id, true, ct, req?.Reason), d => d))
             .RequirePermission(PermissionCodes.AdminConfigActivate);
 
-        rules.MapPost("/{id:long}/deactivate", async (long id, CompatibilityRuleAdminService svc, CancellationToken ct) =>
-            EndpointResults.FromEvaluation(await svc.SetRuleActiveAsync(id, false, ct), d => d))
+        rules.MapPost("/{id:long}/deactivate", async (long id, ReasonOnlyRequest? req, CompatibilityRuleAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.SetRuleActiveAsync(id, false, ct, req?.Reason), d => d))
             .RequirePermission(PermissionCodes.AdminConfigActivate);
     }
 
@@ -791,6 +921,37 @@ public static class AdminEndpoints
             .RequirePermission(PermissionCodes.AdminConfigView);
         group.MapPut("/ptag", async (LabelLayoutDocument document, LabelLayoutAdminService svc, CancellationToken ct) =>
             EndpointResults.FromEvaluation(await svc.SaveAsync(LabelLayoutKind.Ptag, document, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+    }
+
+    private static void MapSpecimenLabelDesigns(WebApplication app)
+    {
+        var group = app.MapGroup("/api/admin/specimen-label-designs").WithTags("Admin: Specimen label designs").RequireAuthenticatedUser();
+        group.MapGet("", async (SpecimenLabelDesignAdminService svc, CancellationToken ct) =>
+            Results.Ok(await svc.ListAsync(ct: ct)))
+            .RequirePermission(PermissionCodes.AdminConfigView);
+        group.MapGet("/{id:long}", async (long id, SpecimenLabelDesignAdminService svc, CancellationToken ct) =>
+            await svc.GetAsync(id, ct) is { } design ? Results.Ok(design) : Results.NotFound(new { error = "Label design not found." }))
+            .RequirePermission(PermissionCodes.AdminConfigView);
+        group.MapPost("", async (CreateSpecimenLabelDesignRequest req, SpecimenLabelDesignAdminService svc, CancellationToken ct) =>
+            EndpointResults.CreatedEvaluation(await svc.CreateAsync(req, ct), d => ($"/api/admin/specimen-label-designs/{d.Id}", (object)d)))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+        group.MapPut("/{id:long}", async (long id, SaveSpecimenLabelDesignRequest req, SpecimenLabelDesignAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.SaveAsync(id, req, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+        // A test label of the layout on the designer, saved or not: shown, or sent to a printer (audited).
+        group.MapPost("/{id:long}/test-print", async (long id, BloodBankLIS.Printing.Delivery.SpecimenLabelTestPrintRequest req,
+                BloodBankLIS.Printing.Delivery.SpecimenLabelTestPrintService svc, CancellationToken ct) =>
+            EndpointResults.From(await svc.TestPrintAsync(id, req, ct), r => r))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+        group.MapPost("/{id:long}/default", async (long id, SpecimenLabelDesignAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.MakeDefaultAsync(id, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+        group.MapPost("/{id:long}/activate", async (long id, SpecimenLabelDesignAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.SetActiveAsync(id, true, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+        group.MapPost("/{id:long}/deactivate", async (long id, SpecimenLabelDesignAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.SetActiveAsync(id, false, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigEdit);
     }
 
@@ -878,18 +1039,18 @@ public static class AdminEndpoints
             EndpointResults.FromEvaluation(await svc.UpdateAsync(id, req, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigEdit);
 
-        group.MapPost("/{id:long}/activate", async (long id, InventoryLocationAdminService svc, CancellationToken ct) =>
-            EndpointResults.FromEvaluation(await svc.SetActiveAsync(id, true, ct), d => d))
+        group.MapPost("/{id:long}/activate", async (long id, InventoryLocationActiveRequest? req, InventoryLocationAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.SetActiveAsync(id, true, req?.Reason, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigActivate);
 
-        group.MapPost("/{id:long}/deactivate", async (long id, InventoryLocationAdminService svc, CancellationToken ct) =>
-            EndpointResults.FromEvaluation(await svc.SetActiveAsync(id, false, ct), d => d))
+        group.MapPost("/{id:long}/deactivate", async (long id, InventoryLocationActiveRequest? req, InventoryLocationAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.SetActiveAsync(id, false, req?.Reason, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigActivate);
     }
 
     private static void MapFacilityPolicies(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/facility-policies").WithTags("Admin: Facility Policy").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/facility-policies").WithMetadata(new HoldForApproval("Facility policies")).WithTags("Admin: Facility Policy").RequireAuthenticatedUser();
 
         group.MapGet("", async (FacilityPolicyAdminService svc, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(ct)))
@@ -902,13 +1063,26 @@ public static class AdminEndpoints
 
     private static void MapCrossmatchSettings(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/crossmatch-settings").WithTags("Admin: Crossmatch Settings").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/crossmatch-settings").WithMetadata(new HoldForApproval("Clinical rules")).WithTags("Admin: Crossmatch Settings").RequireAuthenticatedUser();
 
         group.MapGet("", async (CrossmatchSettingsAdminService svc, CancellationToken ct) =>
             Results.Ok(await svc.GetAsync(ct)))
             .RequirePermission(PermissionCodes.AdminConfigView);
 
         group.MapPut("", async (SaveCrossmatchSettingsRequest req, CrossmatchSettingsAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.UpdateAsync(req, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+    }
+
+    private static void MapReactionWorkupSettings(WebApplication app)
+    {
+        var group = app.MapGroup("/api/admin/reaction-workup-settings").WithTags("Admin: Reaction Workup").RequireAuthenticatedUser();
+
+        group.MapGet("", async (ReactionWorkupSettingsAdminService svc, CancellationToken ct) =>
+            Results.Ok(await svc.GetAsync(ct)))
+            .RequirePermission(PermissionCodes.AdminConfigView);
+
+        group.MapPut("", async (SaveReactionWorkupSettingsRequest req, ReactionWorkupSettingsAdminService svc, CancellationToken ct) =>
             EndpointResults.FromEvaluation(await svc.UpdateAsync(req, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigEdit);
     }
@@ -1008,7 +1182,7 @@ public static class AdminEndpoints
 
     private static void MapAutoThawProducts(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/auto-thaw-products").WithTags("Admin: Auto Thaw Products").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/auto-thaw-products").WithMetadata(new HoldForApproval("Products")).WithTags("Admin: Auto Thaw Products").RequireAuthenticatedUser();
 
         group.MapGet("", async (AutoThawProductAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -1022,6 +1196,10 @@ public static class AdminEndpoints
 
         group.MapPost("", async (SaveAutoThawProductRequest req, AutoThawProductAdminService svc, CancellationToken ct) =>
             EndpointResults.FromEvaluation(await svc.CreateAsync(req, ct), d => d))
+            .RequirePermission(PermissionCodes.AdminConfigEdit);
+
+        group.MapPut("/{id:long}/shelf-life", async (long id, SetAutoThawShelfLifeRequest req, AutoThawProductAdminService svc, CancellationToken ct) =>
+            EndpointResults.FromEvaluation(await svc.SetShelfLifeAsync(id, req, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigEdit);
 
         group.MapPost("/{id:long}/activate", async (long id, AutoThawProductAdminService svc, CancellationToken ct) =>
@@ -1180,13 +1358,28 @@ public static class AdminEndpoints
 
         var translations = app.MapGroup("/api/admin/hl7/translations").WithTags("Admin: HL7").RequireAuthenticatedUser();
 
-        translations.MapGet("", async (string dataItemKey, InterfaceTranslationAdminService svc, CancellationToken ct) =>
+        translations.MapGet("", async (string dataItemKey, long? endpointId, InterfaceTranslationAdminService svc, CancellationToken ct) =>
         {
-            var result = await svc.GetAsync(dataItemKey, ct);
+            var result = await svc.GetAsync(dataItemKey, ct, endpointId);
             return result.Succeeded
                 ? Results.Ok(result.Value)
                 : Results.BadRequest(new { error = result.Error });
         }).RequirePermission(PermissionCodes.AdminConfigView);
+
+        translations.MapGet("/fields", async (InterfaceTranslationAdminService svc, CancellationToken ct) =>
+            Results.Ok(await svc.ListFieldsAsync(ct))).RequirePermission(PermissionCodes.AdminConfigView);
+
+        translations.MapGet("/check", async (string dataItemKey, string? value, bool inbound, long? endpointId, InterfaceTranslationAdminService svc, CancellationToken ct) =>
+            Results.Ok(await svc.CheckAsync(dataItemKey, value, inbound, endpointId, ct))).RequirePermission(PermissionCodes.AdminConfigView);
+
+        translations.MapGet("/unmapped", async (bool? openOnly, InterfaceUnmappedValueService svc, CancellationToken ct) =>
+            Results.Ok(await svc.ListAsync(openOnly ?? true, ct))).RequirePermission(PermissionCodes.AdminConfigView);
+
+        translations.MapPost("/unmapped/{id:long}/dismiss", async (long id, ReasonOnlyRequest? req, InterfaceUnmappedValueService svc, CancellationToken ct) =>
+        {
+            var result = await svc.DismissAsync(id, req?.Reason, ct);
+            return result.Succeeded ? Results.Ok(result.Value) : Results.BadRequest(new { error = result.Error });
+        }).RequireAnyPermission(PermissionCodes.AdminHl7Manage, PermissionCodes.AdminInstrumentsManage);
 
         translations.MapPut("/{dataItemKey}", async (string dataItemKey, SaveInterfaceTranslationsRequest req, InterfaceTranslationAdminService svc, CancellationToken ct) =>
             EndpointResults.FromEvaluation(await svc.ReplaceAsync(dataItemKey, req, ct), d => d))
@@ -1203,6 +1396,16 @@ public static class AdminEndpoints
         meta.MapGet("", async (InstrumentInterfaceAdminService svc, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(ct)))
             .RequirePermission(PermissionCodes.AdminConfigView);
+
+        meta.MapGet("/translation-fields", async (InstrumentInterfaceAdminService svc, CancellationToken ct) =>
+            Results.Ok(await svc.TranslationFieldsAsync(ct)))
+            .RequirePermission(PermissionCodes.AdminConfigView);
+
+        meta.MapGet("/{id:long}/translations/check", async (long id, string key, string? value, string? context, InstrumentInterfaceAdminService svc, CancellationToken ct) =>
+        {
+            var result = await svc.CheckAsync(id, key, value, context, ct);
+            return result.Succeeded ? Results.Ok(result.Value) : Results.BadRequest(new { error = result.Error });
+        }).RequirePermission(PermissionCodes.AdminConfigView);
 
         meta.MapGet("/{id:long}", async (long id, InstrumentInterfaceAdminService svc, CancellationToken ct) =>
         {
@@ -1262,7 +1465,7 @@ public static class AdminEndpoints
             .RequirePermission(PermissionCodes.AdminUsersManage);
 
         users.MapPost("/{id:long}/reset-password", async (long id, ReasonOnlyRequest? req, UserAdminService svc, CancellationToken ct) =>
-            EndpointResults.From(await svc.RequestPasswordResetAsync(id, req?.Reason, ct), d => d))
+            EndpointResults.From(await svc.SetTemporaryPasswordAsync(id, req?.Reason, ct), d => d))
             .RequirePermission(PermissionCodes.AdminUsersManage);
 
         var roles = app.MapGroup("/api/admin/roles").WithTags("Admin: Roles").RequireAuthenticatedUser();

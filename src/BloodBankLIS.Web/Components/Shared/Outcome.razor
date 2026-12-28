@@ -43,7 +43,7 @@
 
     @if (!string.IsNullOrEmpty(Value.Error))
     {
-        <div class="alert alert-danger">@Value.Error</div>
+        <div class="alert @(Value.Held ? "alert-info" : "alert-danger")" role="status">@Value.Error @if (Value.Held) { <a href="/admin/approvals">Open change approvals</a> }</div>
     }
 }
 

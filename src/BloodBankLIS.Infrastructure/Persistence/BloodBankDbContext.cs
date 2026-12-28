@@ -77,20 +77,35 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
     public DbSet<SpecialRequirementDefinition> SpecialRequirementDefinitions => Set<SpecialRequirementDefinition>();
     public DbSet<PatientIdentifier> PatientIdentifiers => Set<PatientIdentifier>();
     public DbSet<PatientMerge> PatientMerges => Set<PatientMerge>();
+    public DbSet<PatientDuplicateDismissal> PatientDuplicateDismissals => Set<PatientDuplicateDismissal>();
+    public DbSet<RhigEvaluation> RhigEvaluations => Set<RhigEvaluation>();
+    public DbSet<RhigLot> RhigLots => Set<RhigLot>();
+    public DbSet<Equipment> Equipment => Set<Equipment>();
+    public DbSet<EquipmentCheck> EquipmentChecks => Set<EquipmentCheck>();
+    public DbSet<EquipmentCheckRecord> EquipmentCheckRecords => Set<EquipmentCheckRecord>();
+    public DbSet<SpecimenStorageEvent> SpecimenStorageEvents => Set<SpecimenStorageEvent>();
     public DbSet<PatientMergeMove> PatientMergeMoves => Set<PatientMergeMove>();
     public DbSet<LookbackNotification> LookbackNotifications => Set<LookbackNotification>();
     public DbSet<Deviation> Deviations => Set<Deviation>();
     public DbSet<ShiftHandoff> ShiftHandoffs => Set<ShiftHandoff>();
     public DbSet<DatElutionWorkup> DatElutionWorkups => Set<DatElutionWorkup>();
+    public DbSet<DatElutionEluateFinding> DatElutionEluateFindings => Set<DatElutionEluateFinding>();
+    public DbSet<MtpActivation> MtpActivations => Set<MtpActivation>();
+    public DbSet<MtpPackDefinition> MtpPackDefinitions => Set<MtpPackDefinition>();
+    public DbSet<TransportContainer> TransportContainers => Set<TransportContainer>();
+    public DbSet<MtpPackRecord> MtpPackRecords => Set<MtpPackRecord>();
     public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
     public DbSet<Override> Overrides => Set<Override>();
     public DbSet<InterfaceEndpoint> InterfaceEndpoints => Set<InterfaceEndpoint>();
     public DbSet<InterfaceFieldMapping> InterfaceFieldMappings => Set<InterfaceFieldMapping>();
     public DbSet<InterfaceValueTranslation> InterfaceValueTranslations => Set<InterfaceValueTranslation>();
+    public DbSet<InterfaceUnmappedValue> InterfaceUnmappedValues => Set<InterfaceUnmappedValue>();
     public DbSet<Hl7MessageLog> Hl7Messages => Set<Hl7MessageLog>();
     public DbSet<InterfaceErrorQueueItem> InterfaceErrorQueue => Set<InterfaceErrorQueueItem>();
     public DbSet<PrintJob> PrintJobs => Set<PrintJob>();
     public DbSet<LabelLayout> LabelLayouts => Set<LabelLayout>();
+    public DbSet<SpecimenLabelDesign> SpecimenLabelDesigns => Set<SpecimenLabelDesign>();
+    public DbSet<DowntimeEpisode> DowntimeEpisodes => Set<DowntimeEpisode>();
     public DbSet<PtagIdentifier> PtagIdentifiers => Set<PtagIdentifier>();
     public DbSet<PdfPrinter> PdfPrinters => Set<PdfPrinter>();
     public DbSet<ZebraPrinter> ZebraPrinters => Set<ZebraPrinter>();
@@ -128,7 +143,12 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
     public DbSet<ExceptionDefinition> ExceptionDefinitions => Set<ExceptionDefinition>();
     public DbSet<CodedCommentDefinition> CodedCommentDefinitions => Set<CodedCommentDefinition>();
     public DbSet<OrderCancellationReason> OrderCancellationReasons => Set<OrderCancellationReason>();
+    public DbSet<UnitDiscardReason> UnitDiscardReasons => Set<UnitDiscardReason>();
+    public DbSet<SpecimenRejectionReason> SpecimenRejectionReasons => Set<SpecimenRejectionReason>();
+    public DbSet<ReactionCatalogEntry> ReactionCatalogEntries => Set<ReactionCatalogEntry>();
+    public DbSet<TransfusionIndicationCriterion> TransfusionIndicationCriteria => Set<TransfusionIndicationCriterion>();
     public DbSet<CrossmatchSettings> CrossmatchSettings => Set<CrossmatchSettings>();
+    public DbSet<ReactionWorkupSettings> ReactionWorkupSettings => Set<ReactionWorkupSettings>();
     public DbSet<ExpirationModificationCode> ExpirationModificationCodes => Set<ExpirationModificationCode>();
     public DbSet<AutoThawProduct> AutoThawProducts => Set<AutoThawProduct>();
     public DbSet<AutoThawRequest> AutoThawRequests => Set<AutoThawRequest>();
@@ -138,7 +158,159 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
     public DbSet<Reagent> Reagents => Set<Reagent>();
     public DbSet<ReagentLot> ReagentLots => Set<ReagentLot>();
     public DbSet<ReagentDailyQc> ReagentDailyQcs => Set<ReagentDailyQc>();
-    public DbSet<StockParLevel> StockParLevels => Set<StockParLevel>();
+    public DbSet<TestResultReagentLot> TestResultReagentLots => Set<TestResultReagentLot>();
+    public DbSet<TestResultEquipment> TestResultEquipment => Set<TestResultEquipment>();
+    public DbSet<StorageTemperatureReading> StorageTemperatureReadings => Set<StorageTemperatureReading>();
+    public DbSet<Alert> Alerts => Set<Alert>();
+    public DbSet<UserPreference> UserPreferences => Set<UserPreference>();
+    public DbSet<RecentItem> RecentItems => Set<RecentItem>();
+    public DbSet<PatientTransplant> PatientTransplants => Set<PatientTransplant>();
+    public DbSet<HistoricalImportRow> HistoricalImportRows => Set<HistoricalImportRow>();
+    public DbSet<BenchAssignment> BenchAssignments => Set<BenchAssignment>();
+    public DbSet<AntibodyTiter> AntibodyTiters => Set<AntibodyTiter>();
+    public DbSet<ReferenceSendOut> ReferenceSendOuts => Set<ReferenceSendOut>();
+    public DbSet<CriticalResultDefinition> CriticalResultDefinitions => Set<CriticalResultDefinition>();
+    public DbSet<CriticalResultNotice> CriticalResultNotices => Set<CriticalResultNotice>();
+    public DbSet<OrderSet> OrderSets => Set<OrderSet>();
+    public DbSet<SurgicalCase> SurgicalCases => Set<SurgicalCase>();
+
+    public DbSet<BloodPickupRequest> BloodPickupRequests => Set<BloodPickupRequest>();
+
+    public DbSet<TransfusionVital> TransfusionVitals => Set<TransfusionVital>();
+
+    public DbSet<InventoryCount> InventoryCounts => Set<InventoryCount>();
+
+    public DbSet<InventoryCountScan> InventoryCountScans => Set<InventoryCountScan>();
+
+    public DbSet<InventoryCountLine> InventoryCountLines => Set<InventoryCountLine>();
+
+    public DbSet<DerivativeProduct> DerivativeProducts => Set<DerivativeProduct>();
+
+    public DbSet<DerivativeLot> DerivativeLots => Set<DerivativeLot>();
+
+    public DbSet<DerivativeMove> DerivativeMoves => Set<DerivativeMove>();
+
+    public DbSet<DeviationTask> DeviationTasks => Set<DeviationTask>();
+
+    public DbSet<CompetencyDefinition> CompetencyDefinitions => Set<CompetencyDefinition>();
+
+    public DbSet<CompetencyAssignment> CompetencyAssignments => Set<CompetencyAssignment>();
+
+    public DbSet<CompetencyRecord> CompetencyRecords => Set<CompetencyRecord>();
+
+    public DbSet<ReagentLotComparison> ReagentLotComparisons => Set<ReagentLotComparison>();
+
+    public DbSet<QualityTarget> QualityTargets => Set<QualityTarget>();
+
+    public DbSet<HemovigilanceTerm> HemovigilanceTerms => Set<HemovigilanceTerm>();
+
+    public DbSet<ReportSchedule> ReportSchedules => Set<ReportSchedule>();
+
+    public DbSet<StoredReport> StoredReports => Set<StoredReport>();
+
+    public DbSet<RecordNote> RecordNotes => Set<RecordNote>();
+
+    public DbSet<Announcement> Announcements => Set<Announcement>();
+
+    public DbSet<AnnouncementReceipt> AnnouncementReceipts => Set<AnnouncementReceipt>();
+
+    public DbSet<StaffTask> StaffTasks => Set<StaffTask>();
+
+    public DbSet<RecordFile> RecordFiles => Set<RecordFile>();
+
+    public DbSet<RecordFileContent> RecordFileContents => Set<RecordFileContent>();
+
+    public DbSet<AccessKey> AccessKeys => Set<AccessKey>();
+
+    public DbSet<TransfusionConsent> TransfusionConsents => Set<TransfusionConsent>();
+
+    public DbSet<CordBloodWorkup> CordBloodWorkups => Set<CordBloodWorkup>();
+
+    public DbSet<GenotypeReport> GenotypeReports => Set<GenotypeReport>();
+
+    public DbSet<GenotypeFinding> GenotypeFindings => Set<GenotypeFinding>();
+
+    public DbSet<PlateletResponse> PlateletResponses => Set<PlateletResponse>();
+
+    public DbSet<PatientLabValue> PatientLabValues => Set<PatientLabValue>();
+
+    public DbSet<TransfusionCarePlan> TransfusionCarePlans => Set<TransfusionCarePlan>();
+
+    public DbSet<AdsorptionWorkup> AdsorptionWorkups => Set<AdsorptionWorkup>();
+
+    public DbSet<SpecimenRejection> SpecimenRejections => Set<SpecimenRejection>();
+
+    public DbSet<DowntimeEntry> DowntimeEntries => Set<DowntimeEntry>();
+
+    public DbSet<PreparationTask> PreparationTasks => Set<PreparationTask>();
+
+    public DbSet<OverrideReview> OverrideReviews => Set<OverrideReview>();
+
+    public DbSet<StorageShelf> StorageShelves => Set<StorageShelf>();
+
+    public DbSet<UnitOffer> UnitOffers => Set<UnitOffer>();
+
+    public DbSet<DeliveryDiscrepancy> DeliveryDiscrepancies => Set<DeliveryDiscrepancy>();
+
+    public DbSet<StandingOrder> StandingOrders => Set<StandingOrder>();
+
+    public DbSet<StandingOrderLine> StandingOrderLines => Set<StandingOrderLine>();
+
+    public DbSet<ProductCost> ProductCosts => Set<ProductCost>();
+
+    public DbSet<SupplyItem> SupplyItems => Set<SupplyItem>();
+
+    public DbSet<SupplyLot> SupplyLots => Set<SupplyLot>();
+
+    public DbSet<SupplyMove> SupplyMoves => Set<SupplyMove>();
+
+    public DbSet<MonitorDevice> MonitorDevices => Set<MonitorDevice>();
+
+    public DbSet<TemperatureImport> TemperatureImports => Set<TemperatureImport>();
+
+    public DbSet<ModificationRun> ModificationRuns => Set<ModificationRun>();
+
+    public DbSet<ModificationRunUnit> ModificationRunUnits => Set<ModificationRunUnit>();
+
+    public DbSet<Procedure> Procedures => Set<Procedure>();
+
+    public DbSet<ProcedureVersion> ProcedureVersions => Set<ProcedureVersion>();
+
+    public DbSet<ProcedureReader> ProcedureReaders => Set<ProcedureReader>();
+
+    public DbSet<ProcedureReceipt> ProcedureReceipts => Set<ProcedureReceipt>();
+
+    public DbSet<ProficiencySurvey> ProficiencySurveys => Set<ProficiencySurvey>();
+
+    public DbSet<ProficiencyResult> ProficiencyResults => Set<ProficiencyResult>();
+
+    public DbSet<InspectionForm> InspectionForms => Set<InspectionForm>();
+
+    public DbSet<InspectionQuestion> InspectionQuestions => Set<InspectionQuestion>();
+
+    public DbSet<Inspection> Inspections => Set<Inspection>();
+
+    public DbSet<InspectionAnswer> InspectionAnswers => Set<InspectionAnswer>();
+
+    public DbSet<HeldChange> HeldChanges => Set<HeldChange>();
+
+    public DbSet<SetupSignOff> SetupSignOffs => Set<SetupSignOff>();
+
+    public DbSet<ChartAccess> ChartAccesses => Set<ChartAccess>();
+
+    public DbSet<AccessReview> AccessReviews => Set<AccessReview>();
+
+    public DbSet<AccessReviewItem> AccessReviewItems => Set<AccessReviewItem>();
+
+    public DbSet<RestoreTest> RestoreTests => Set<RestoreTest>();
+
+    public DbSet<AuditChainCheck> AuditChainChecks => Set<AuditChainCheck>();
+
+    public DbSet<DerivativeDispense> DerivativeDispenses => Set<DerivativeDispense>();
+    public DbSet<DatabaseBackup> DatabaseBackups => Set<DatabaseBackup>();
+    public DbSet<SupplierOrder> SupplierOrders => Set<SupplierOrder>();
+    public DbSet<SupplierOrderLine> SupplierOrderLines => Set<SupplierOrderLine>();
+    public DbSet<MinimumStockLevel> MinimumStockLevels => Set<MinimumStockLevel>();
 
     // ISBT 128 component identity / lookups / workflow
     public DbSet<BloodComponentRawScan> BloodComponentRawScans => Set<BloodComponentRawScan>();
@@ -158,6 +330,7 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
     public DbSet<InstrumentConnection> InstrumentConnections => Set<InstrumentConnection>();
     public DbSet<InstrumentFieldMapping> InstrumentFieldMappings => Set<InstrumentFieldMapping>();
     public DbSet<InstrumentTestMapping> InstrumentTestMappings => Set<InstrumentTestMapping>();
+    public DbSet<InstrumentValueTranslation> InstrumentValueTranslations => Set<InstrumentValueTranslation>();
     public DbSet<InstrumentInterfaceRule> InstrumentInterfaceRules => Set<InstrumentInterfaceRule>();
     public DbSet<InstrumentMessageLog> InstrumentMessages => Set<InstrumentMessageLog>();
     public DbSet<InstrumentInterfaceLog> InstrumentInterfaceLogs => Set<InstrumentInterfaceLog>();
@@ -196,6 +369,7 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         RejectAuditEventMutations();
+        await StampOverrideAuthorizersAsync(cancellationToken);
         ApplyAuditMetadata();
         var captures = CaptureAuditEntries();
 
@@ -225,6 +399,41 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
     {
         // Route synchronous saves through the async pipeline to keep one audit path.
         return SaveChangesAsync(acceptAllChangesOnSuccess).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Records, on each new override, how its typed authorizer matched the active provider and user
+    /// directory at that moment. Done here so every service that records an override is covered.
+    /// </summary>
+    private async Task StampOverrideAuthorizersAsync(CancellationToken cancellationToken)
+    {
+        var pending = ChangeTracker.Entries<Override>()
+            .Where(e => e.State == EntityState.Added && e.Entity.AuthorizerMatch is null)
+            .Select(e => e.Entity)
+            .ToList();
+        if (pending.Count == 0)
+        {
+            return;
+        }
+
+        var providers = (await OrderingProviders.AsNoTracking()
+                .Where(p => p.IsActive)
+                .Select(p => new { p.ProviderId, p.Name, p.SourceSystem })
+                .ToListAsync(cancellationToken))
+            .Select(p => new AuthorizerDirectoryRule.Entry(p.ProviderId, p.Name, OutsideProviderRule.IsOutside(p.SourceSystem)))
+            .ToList();
+        var users = (await Users.AsNoTracking()
+                .Where(u => u.IsActive && !u.IsServiceAccount)
+                .Select(u => new { u.UserName, u.DisplayName })
+                .ToListAsync(cancellationToken))
+            .Select(u => new AuthorizerDirectoryRule.Entry(u.UserName, u.DisplayName))
+            .ToList();
+        foreach (var row in pending)
+        {
+            var match = AuthorizerDirectoryRule.Match(row.AuthorizedBy, providers, users);
+            row.AuthorizerMatch = match.Match;
+            row.AuthorizerReference = match.Reference;
+        }
     }
 
     private void RejectAuditEventMutations()
@@ -287,7 +496,7 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
                 _ => null
             };
 
-            if (eventType is null || entry.Entity is AuthSession)
+            if (eventType is null || entry.Entity is AuthSession or IUserInterfaceState or ChartAccess)
             {
                 continue;
             }
@@ -413,13 +622,24 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
         }
     }
 
+    /// <summary>Never copied into the audit trail, where anyone who reads the trail could see them.</summary>
+    private static readonly HashSet<string> SecretProperties =
+        [nameof(User.PasswordHash), nameof(User.PinHash), nameof(AccessKey.KeyHash), nameof(User.TotpSecretProtected), nameof(User.TotpPendingSecretProtected)];
+
     private static string SerializeValues(PropertyValues values)
     {
         var snapshot = new Dictionary<string, object?>();
         foreach (var property in values.Properties)
         {
-            if (property.Name == nameof(BaseEntity.RowVersion))
+            // Stored files are too big for the trail, and their size and name are recorded anyway.
+            if (property.Name == nameof(BaseEntity.RowVersion) || property.ClrType == typeof(byte[]))
             {
+                continue;
+            }
+
+            if (SecretProperties.Contains(property.Name))
+            {
+                snapshot[property.Name] = values[property.Name] is null ? null : "(hidden)";
                 continue;
             }
 
