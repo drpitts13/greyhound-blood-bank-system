@@ -32,7 +32,7 @@ public sealed class InventoryService
     {
         UnitStatus.Quarantine, UnitStatus.Available, UnitStatus.Allocated, UnitStatus.Returned,
         UnitStatus.Received, UnitStatus.Selected, UnitStatus.Assigned, UnitStatus.Crossmatched,
-        UnitStatus.Transferred, UnitStatus.OnHold
+        UnitStatus.OnHold
     };
 
     private readonly IInventoryRepository _repository;
@@ -1749,6 +1749,18 @@ public sealed class InventoryService
             reason: "Unit transferred.");
         await _unitOfWork.SaveChangesAsync(ct);
         return InventoryActionResult.Ok(unit);
+    }
+
+    /// <summary>Records that an available unit left for another facility. It is out of stock from then on.</summary>
+    public async Task<InventoryActionResult> SendOutAsync(long unitId, long externalLocationId, string reason, CancellationToken ct = default)
+    {
+        if (_locations is null || await _locations.GetByIdAsync(externalLocationId, ct) is not { IsActive: true, LocationType: LocationType.External } place)
+            return InventoryActionResult.Fail("Choose an outside location that is in use.");
+        var unit = await _repository.GetUnitAsync(unitId, ct);
+        if (unit is null) return InventoryActionResult.Fail("Unit not found.");
+        if (unit.Status != UnitStatus.Available) return InventoryActionResult.Fail($"A unit with status {unit.Status} cannot be sent out.");
+        var moved = await TransferAsync(unitId, place.Id, reason, ct);
+        return moved.Succeeded ? await ChangeStatusAsync(unit, UnitStatus.Transferred, reason, ct) : moved;
     }
 
     /// <summary>

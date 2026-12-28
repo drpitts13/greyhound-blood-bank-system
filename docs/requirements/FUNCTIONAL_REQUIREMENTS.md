@@ -476,3 +476,11 @@
 | FRS-BB-505 | Ends after the facility hours or a set time; automatic release is off unless turned on | URS-BB-470 | PR-004 | TEST-BB-360 |
 | FRS-BB-506 | One review each, never by the person who entered or authorized it; follow-up opens a deviation | URS-BB-471 | PR-004 | TEST-BB-361 |
 | FRS-BB-507 | Each number is its own print job; failures are listed and do not stop the rest; one combined PDF | URS-BB-472 | PR-004 | TEST-BB-362 |
+| FRS-BB-508 | A shelf scan then unit scans; a unit from another location moves through the normal transfer; the shelf clears on a move | URS-BB-473 | PR-004 | TEST-BB-363 |
+| FRS-BB-509 | Only free units; the unit stays available until shipped; shipping rechecks it | URS-BB-474 | PR-004 | TEST-BB-364 |
+| FRS-BB-510 | Closed deliveries with a count difference are listed until explained | URS-BB-475 | PR-004 | TEST-BB-365 |
+| FRS-BB-511 | One draft a day; a person signs and sends it; an alert shows waiting drafts | URS-BB-476 | PR-004 | TEST-BB-366 |
+| FRS-BB-512 | Costs are entered by the facility and dated; units with no cost are counted | URS-BB-477 | PR-004 | TEST-BB-367 |
+| FRS-BB-513 | Receipts, use, discards, and counts are kept as moves; held and expired lots cannot be used | URS-BB-478 | PR-004 | TEST-BB-368 |
+| FRS-BB-514 | Preview first; a row that cannot be read is named; out of range opens a deviation | URS-BB-479 | PR-004 | TEST-BB-369 |
+| FRS-BB-515 | One entry changes every unit through the modification rules; a failed run changes none | URS-BB-480 | PR-004 | TEST-BB-370 |

@@ -58,6 +58,9 @@ html, body {
 
 h1, h2, h3, h4 { font-weight: 600; letter-spacing: -0.01em; }
 h1 { font-size: 1.5rem; }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 1.05rem; }
+h4 { font-size: 1rem; }
 a { color: var(--bb-accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
@@ -218,6 +221,7 @@ table.bb td { overflow-wrap: break-word; }
 table.bb tbody tr:hover { background: var(--bb-hover); }
 /* Row action cells: let several buttons wrap onto a second line instead of widening the table. */
 table.bb td.right.nowrap { white-space: normal; }
+table.bb th.right, table.bb td.right { text-align: right; }
 table.bb td .btn { white-space: nowrap; margin: .1rem 0; }
 /* One record across several rows (facts, details, actions): a single rule under the whole record. */
 table.bb tbody.record { border-bottom: 1px solid var(--bb-border); }

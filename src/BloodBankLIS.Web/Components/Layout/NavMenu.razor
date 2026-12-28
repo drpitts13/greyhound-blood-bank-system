@@ -32,9 +32,24 @@
     <NavLink href="inventory" Match="NavLinkMatch.All" ActiveClass="active">Inventory</NavLink>
     <NavLink href="inventory/find" ActiveClass="active">Find Units</NavLink>
     <NavLink href="inventory/counts" ActiveClass="active">Stock Counts</NavLink>
+    <NavLink href="inventory/shelves" ActiveClass="active">Shelves &amp; Put Away</NavLink>
+    <NavLink href="inventory/short-dated" ActiveClass="active">Short-dated Units</NavLink>
     <NavLink href="derivatives" ActiveClass="active">Derivatives</NavLink>
     <NavLink href="inventory/par" ActiveClass="active">Stock par</NavLink>
     <NavLink href="inventory/orders" ActiveClass="active">Supplier orders</NavLink>
+    <details class="nav-group" open="@PurchasingOpen()">
+        <summary>Purchasing &amp; supplies</summary>
+        <NavLink href="inventory/standing-orders" ActiveClass="active">Standing Orders</NavLink>
+        @if (Session.HasAny(PermissionCodes.InventoryReceive, PermissionCodes.ReportRun))
+        {
+            <NavLink href="inventory/discrepancies" ActiveClass="active">Delivery Problems</NavLink>
+        }
+        <NavLink href="inventory/supplies" ActiveClass="active">Supplies</NavLink>
+        @if (Session.HasAny(PermissionCodes.ReportRun, PermissionCodes.AdminProductsManage))
+        {
+            <NavLink href="inventory/costs" ActiveClass="active">Costs</NavLink>
+        }
+    </details>
     <NavLink href="storage-temps" ActiveClass="active">Storage temps</NavLink>
     @if (Session.HasAny(PermissionCodes.InventoryReceive, PermissionCodes.InventoryModify))
     {
@@ -47,6 +62,7 @@
             @if (Session.Has(PermissionCodes.InventoryModify))
             {
                 <NavLink href="inventory/modify" ActiveClass="active">Modify Products</NavLink>
+                <NavLink href="inventory/runs" ActiveClass="active">Run Log</NavLink>
             }
         </details>
     }
@@ -277,10 +293,17 @@
         return path.StartsWith("instruments", StringComparison.OrdinalIgnoreCase);
     }
 
+    private bool PurchasingOpen()
+    {
+        var path = Nav.ToBaseRelativePath(Nav.Uri).TrimStart('/').Split('?', 2)[0];
+        return path is "inventory/standing-orders" or "inventory/discrepancies" or "inventory/supplies" or "inventory/costs";
+    }
+
     private bool InventoryDeskOpen()
     {
         var path = Nav.ToBaseRelativePath(Nav.Uri).TrimStart('/').Split('?', 2)[0];
         return path.StartsWith("inventory/isbt-receive", StringComparison.OrdinalIgnoreCase)
-            || path.StartsWith("inventory/modify", StringComparison.OrdinalIgnoreCase);
+            || path.StartsWith("inventory/modify", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("inventory/runs", StringComparison.OrdinalIgnoreCase);
     }
 }

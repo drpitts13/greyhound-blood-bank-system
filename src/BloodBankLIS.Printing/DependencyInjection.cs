@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddSingleton<BloodBankLIS.Application.Patients.IAntibodyCardRenderer, AntibodyCardRenderer>();
         services.AddSingleton<BloodBankLIS.Application.Reporting.IDowntimePacketRenderer, DowntimePacketRenderer>();
         services.AddSingleton<BloodBankLIS.Application.Bench.IBenchWorksheetRenderer, BenchWorksheetRenderer>();
+        services.AddSingleton<BloodBankLIS.Application.Supply.IShelfLabelRenderer, ShelfLabelRenderer>();
         services.AddScoped<PrintService>();
         services.AddScoped<PrintDeliveryService>();
         return services;

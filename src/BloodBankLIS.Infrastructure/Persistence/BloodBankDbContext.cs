@@ -249,6 +249,32 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
 
     public DbSet<OverrideReview> OverrideReviews => Set<OverrideReview>();
 
+    public DbSet<StorageShelf> StorageShelves => Set<StorageShelf>();
+
+    public DbSet<UnitOffer> UnitOffers => Set<UnitOffer>();
+
+    public DbSet<DeliveryDiscrepancy> DeliveryDiscrepancies => Set<DeliveryDiscrepancy>();
+
+    public DbSet<StandingOrder> StandingOrders => Set<StandingOrder>();
+
+    public DbSet<StandingOrderLine> StandingOrderLines => Set<StandingOrderLine>();
+
+    public DbSet<ProductCost> ProductCosts => Set<ProductCost>();
+
+    public DbSet<SupplyItem> SupplyItems => Set<SupplyItem>();
+
+    public DbSet<SupplyLot> SupplyLots => Set<SupplyLot>();
+
+    public DbSet<SupplyMove> SupplyMoves => Set<SupplyMove>();
+
+    public DbSet<MonitorDevice> MonitorDevices => Set<MonitorDevice>();
+
+    public DbSet<TemperatureImport> TemperatureImports => Set<TemperatureImport>();
+
+    public DbSet<ModificationRun> ModificationRuns => Set<ModificationRun>();
+
+    public DbSet<ModificationRunUnit> ModificationRunUnits => Set<ModificationRunUnit>();
+
     public DbSet<AuditChainCheck> AuditChainChecks => Set<AuditChainCheck>();
 
     public DbSet<DerivativeDispense> DerivativeDispenses => Set<DerivativeDispense>();

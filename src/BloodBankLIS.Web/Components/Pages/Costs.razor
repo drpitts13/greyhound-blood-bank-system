@@ -1,0 +1,101 @@
+@page "/inventory/costs"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Costs &middot; Greyhound Blood Bank LIS</PageTitle>
+<h1>Costs</h1>
+<p class="muted">What stock is worth and what waste cost, from the unit costs you enter.</p>
+<Outcome Value="_fb" />
+
+@if (_report is { } report)
+{
+    <div class="bb-card">
+        <h2>In stock now</h2>
+        @if (report.Stock.Count == 0) { <p class="muted">No units in stock.</p> } else { @Table(report.Stock, false) }
+    </div>
+    <div class="bb-card">
+        <h2>Discarded and expired</h2>
+        <div class="form-row">
+            <div class="field"><label>From</label><input type="date" @bind="_from" /></div>
+            <div class="field"><label>Through</label><input type="date" @bind="_through" /></div>
+            <div class="field"><label>&nbsp;</label><button type="button" class="btn btn-secondary" @onclick="ReportAsync">Show</button></div>
+        </div>
+        @if (report.Waste.Count == 0) { <p class="muted">Nothing was discarded or expired in these days.</p> } else { @Table(report.Waste, true) }
+    </div>
+}
+<div class="bb-card">
+    <h2>Unit costs</h2>
+    <p class="muted">A unit takes the cost in force on the day it was received. A supplier's own cost comes first.</p>
+    @if (CanEdit)
+    {
+        <div class="form-row">
+            <div class="field" style="flex:2;"><label>Product</label><select @bind="_product"><option value="0">Choose</option>@foreach (var p in _products) { <option value="@p.Id">@p.ProductCode @p.Name</option> }</select></div>
+            <div class="field"><label>Supplier</label><select @bind="_supplier"><option value="0">Any supplier</option>@foreach (var s in _suppliers) { <option value="@s.Id">@s.DisplayName</option> }</select></div>
+            <div class="field"><label>Cost of one unit</label><input type="number" min="0" step="0.01" @bind="_cost" @bind:event="oninput" /></div>
+            <div class="field"><label>In force from</label><input type="date" @bind="_since" /></div>
+            <div class="field"><label>&nbsp;</label><button type="button" class="btn btn-primary" disabled="@(_busy || _product == 0 || _cost is null or <= 0)" @onclick="() => ActAsync(Api.AddProductCostAsync(new(_product, _supplier == 0 ? null : _supplier, _cost!.Value, _since)))">Add</button></div>
+        </div>
+    }
+    @if (_rows.Count == 0) { <p class="muted">No costs yet.</p> }
+    else
+    {
+        <table class="bb"><thead><tr><th>Product</th><th>Supplier</th><th class="right">Cost</th><th>In force from</th><th></th></tr></thead><tbody>
+            @foreach (var c in _rows)
+            {
+                <tr @key="c.Id"><td>@c.Product</td><td>@(c.Supplier ?? "Any")</td><td class="right">@c.UnitCost.ToString("N2")</td><td>@c.EffectiveFrom.ToString("yyyy-MM-dd")</td>
+                    <td class="right">@if (c.IsVoided) { <span class="badge badge-gray">Removed</span> } else if (CanEdit) { <button type="button" class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => ActAsync(Api.VoidProductCostAsync(c.Id))">Remove</button> }</td></tr>
+            }
+        </tbody></table>
+    }
+</div>
+
+@code {
+    private Feedback? _fb;
+    private bool _busy;
+    private List<ProductCostDto> _rows = [];
+    private List<ProductTypeDto> _products = [];
+    private List<BloodSupplierRefDto> _suppliers = [];
+    private CostReportDto? _report;
+    private DateOnly _from = FacilityTime.Day(DateTime.UtcNow).AddDays(-30), _through = FacilityTime.Day(DateTime.UtcNow), _since = FacilityTime.Day(DateTime.UtcNow);
+    private long _product, _supplier;
+    private decimal? _cost;
+
+    private bool CanEdit => Session.Has(PermissionCodes.AdminProductsManage);
+
+    private RenderFragment Table(IReadOnlyList<CostLineDto> lines, bool reason) => @<table class="bb">
+        <thead><tr><th>Product</th>@if (reason) { <th>Why</th> }<th class="right">Units</th><th class="right">Without a cost</th><th class="right">Total</th></tr></thead>
+        <tbody>@foreach (var l in lines) { <tr><td>@l.Product</td>@if (reason) { <td>@l.Reason</td> }<td class="right">@l.Units</td><td class="right">@(l.WithoutCost == 0 ? "" : l.WithoutCost)</td><td class="right">@l.Total.ToString("N2")</td></tr> }</tbody>
+        <tfoot><tr><th>Total</th>@if (reason) { <th></th> }<th class="right">@lines.Sum(l => l.Units)</th><th class="right">@lines.Sum(l => l.WithoutCost)</th><th class="right">@lines.Sum(l => l.Total).ToString("N2")</th></tr></tfoot>
+    </table>;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _products = (await Api.GetProductTypesAsync()).Value ?? [];
+        _suppliers = (await Api.GetBloodSuppliersAsync()).Value ?? [];
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _rows = (await Api.GetProductCostsAsync()).Value ?? [];
+        await ReportAsync();
+    }
+
+    private async Task ReportAsync()
+    {
+        var r = await Api.GetCostReportAsync(_from, _through);
+        if (r.Succeeded) _report = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private async Task ActAsync(Task<ApiResult<object>> call)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = r.ToFeedback("Saved.");
+        if (!r.Succeeded) return;
+        _cost = null;
+        await LoadAsync();
+    }
+}

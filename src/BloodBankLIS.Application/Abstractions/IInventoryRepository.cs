@@ -1,3 +1,4 @@
+using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Application.Inventory;
 using BloodBankLIS.Domain.Entities;
 
@@ -42,4 +43,7 @@ public interface IInventoryRepository
 
     /// <summary>Units waiting for a product ABO/Rh retype (Received + product RequiresRetype).</summary>
     Task<IReadOnlyList<BloodUnit>> ListPendingRetypeAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Every change into one of the statuses before a time, for all units.</summary>
+    Task<IReadOnlyList<InventoryStatusHistory>> ListStatusChangesAsync(IReadOnlyCollection<UnitStatus> to, DateTime beforeUtc, CancellationToken cancellationToken = default);
 }

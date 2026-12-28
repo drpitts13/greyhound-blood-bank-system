@@ -65,6 +65,8 @@ public sealed record BloodUnitDto(
 {
     public long? BloodSupplierId { get; init; }
 
+    public long? StorageShelfId { get; init; }
+
     /// <summary>True when this unit was produced by a modification and release still needs a matching label scan.</summary>
     public bool RequiresModificationLabelScan { get; init; }
 
@@ -90,7 +92,7 @@ public sealed record BloodUnitDto(
         u.DirectedConversionReason, u.DirectedConvertedUtc, u.DirectedConvertedBy,
         u.ExpectedArrivalDueUtc, u.QuarantineReasonCode,
         u.Volume, u.DivisionCode, u.CollectionTypeCode,
-        u.Supplier, u.CollectionFacility, u.CollectionDateTime, u.ProcessingFacilityCode, u.DeliveryId);
+        u.Supplier, u.CollectionFacility, u.CollectionDateTime, u.ProcessingFacilityCode, u.DeliveryId) { StorageShelfId = u.StorageShelfId };
 }
 
 public sealed record ExpectedInboundWorkItemDto(

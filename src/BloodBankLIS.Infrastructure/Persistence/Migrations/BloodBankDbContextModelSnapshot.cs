@@ -2664,6 +2664,9 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<long?>("StorageShelfId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Supplier")
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
@@ -2702,6 +2705,8 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                     b.HasIndex("ReservedPatientId");
 
                     b.HasIndex("Status");
+
+                    b.HasIndex("StorageShelfId");
 
                     b.HasIndex("UnitNumber")
                         .IsUnique();
@@ -5213,6 +5218,100 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                     b.HasIndex("StartedUtc");
 
                     b.ToTable("DatabaseBackups", (string)null);
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.DeliveryDiscrepancy", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal?>("AmountClaimed")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal?>("AmountCredited")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<long>("BloodDeliveryId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Claim")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ClaimReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ClaimedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ClaimedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("FoundBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("FoundUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("SettleNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SettledBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("SettledUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UnitNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BloodDeliveryId");
+
+                    b.ToTable("DeliveryDiscrepancies", (string)null);
                 });
 
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.DerivativeDispense", b =>
@@ -8697,6 +8796,178 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                     b.ToTable("MaternalLinks", (string)null);
                 });
 
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.ModificationRun", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EndedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("EquipmentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("LoadNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("OperatorName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("Passed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("RecordedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Settings")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("StartedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EquipmentId", "LoadNumber")
+                        .IsUnique();
+
+                    b.ToTable("ModificationRuns", (string)null);
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.ModificationRunUnit", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BloodUnitId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("ModificationRunId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Problem")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<long?>("UnitModificationId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BloodUnitId");
+
+                    b.HasIndex("ModificationRunId");
+
+                    b.HasIndex("UnitModificationId");
+
+                    b.ToTable("ModificationRunUnits", (string)null);
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.MonitorDevice", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("InventoryLocationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InventoryLocationId");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("MonitorDevices", (string)null);
+                });
+
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.MtpPackDefinition", b =>
                 {
                     b.Property<long>("Id")
@@ -10427,6 +10698,63 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("ProductBillings", (string)null);
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.ProductCost", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("BloodSupplierId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("ProductTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<string>("VoidedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("VoidedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BloodSupplierId");
+
+                    b.HasIndex("ProductTypeId");
+
+                    b.ToTable("ProductCosts", (string)null);
                 });
 
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.ProductRetypeResult", b =>
@@ -12260,6 +12588,107 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                     b.ToTable("StaffTasks", (string)null);
                 });
 
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.StandingOrder", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BloodSupplierId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateOnly?>("LastDraftedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Weekdays")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BloodSupplierId");
+
+                    b.ToTable("StandingOrders", (string)null);
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.StandingOrderLine", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int?>("Abo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("ProductTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<long>("StandingOrderId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductTypeId");
+
+                    b.HasIndex("StandingOrderId");
+
+                    b.ToTable("StandingOrderLines", (string)null);
+                });
+
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.StockParLevel", b =>
                 {
                     b.Property<long>("Id")
@@ -12300,6 +12729,53 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProductTypeId");
 
                     b.ToTable("StockParLevels");
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.StorageShelf", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("InventoryLocationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InventoryLocationId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("StorageShelves", (string)null);
                 });
 
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.StorageTemperatureReading", b =>
@@ -12495,6 +12971,9 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<long?>("StandingOrderId")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -12565,6 +13044,185 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                     b.HasIndex("SupplierOrderId");
 
                     b.ToTable("SupplierOrderLines", (string)null);
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.SupplyItem", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("CatalogNumber")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("ReorderPoint")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReorderQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("UnitOfCount")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Vendor")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("SupplyItems", (string)null);
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.SupplyLot", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly?>("ExpiresOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("HoldReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("LotNumber")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("QuantityOnHand")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<long>("SupplyItemId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SupplyItemId", "LotNumber")
+                        .IsUnique();
+
+                    b.ToTable("SupplyLots", (string)null);
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.SupplyMove", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Change")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("MovedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("MovedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("QuantityAfter")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<long>("SupplyLotId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SupplyLotId");
+
+                    b.ToTable("SupplyMoves", (string)null);
                 });
 
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.SurgicalCase", b =>
@@ -12697,6 +13355,88 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("SystemSettings", (string)null);
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.TemperatureImport", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Added")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AlreadyThere")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("DayFirst")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("DeviceColumn")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<bool>("Fahrenheit")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ImportedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("ImportedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("NotRead")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OutOfRange")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("TimeColumn")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<bool>("TimesAreUtc")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ValueColumn")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TemperatureImports", (string)null);
                 });
 
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.TestResult", b =>
@@ -13450,6 +14190,87 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                     b.ToTable("UnitModificationUnits", (string)null);
                 });
 
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.UnitOffer", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AnsweredBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("AnsweredUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("BloodUnitId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Contact")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("OfferedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("OfferedTo")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime>("OfferedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("ShippedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ShippedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BloodUnitId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("UnitOffers", (string)null);
+                });
+
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.UserPreference", b =>
                 {
                     b.Property<long>("Id")
@@ -13821,6 +14642,11 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("BloodBankLIS.Domain.Entities.StorageShelf", null)
+                        .WithMany()
+                        .HasForeignKey("StorageShelfId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("CurrentLocation");
 
                     b.Navigation("Delivery");
@@ -13957,6 +14783,17 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Unit");
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.DeliveryDiscrepancy", b =>
+                {
+                    b.HasOne("BloodBankLIS.Domain.Entities.BloodDelivery", "BloodDelivery")
+                        .WithMany()
+                        .HasForeignKey("BloodDeliveryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BloodDelivery");
                 });
 
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.DerivativeDispense", b =>
@@ -14305,6 +15142,54 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.ModificationRun", b =>
+                {
+                    b.HasOne("BloodBankLIS.Domain.Entities.EquipmentItem", "Equipment")
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Equipment");
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.ModificationRunUnit", b =>
+                {
+                    b.HasOne("BloodBankLIS.Domain.Entities.BloodUnit", "BloodUnit")
+                        .WithMany()
+                        .HasForeignKey("BloodUnitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BloodBankLIS.Domain.Entities.ModificationRun", "ModificationRun")
+                        .WithMany("Units")
+                        .HasForeignKey("ModificationRunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BloodBankLIS.Domain.Entities.UnitModification", "UnitModification")
+                        .WithMany()
+                        .HasForeignKey("UnitModificationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("BloodUnit");
+
+                    b.Navigation("ModificationRun");
+
+                    b.Navigation("UnitModification");
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.MonitorDevice", b =>
+                {
+                    b.HasOne("BloodBankLIS.Domain.Entities.InventoryLocation", "InventoryLocation")
+                        .WithMany()
+                        .HasForeignKey("InventoryLocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("InventoryLocation");
+                });
+
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.MtpRound", b =>
                 {
                     b.HasOne("BloodBankLIS.Domain.Entities.MassiveTransfusionEvent", null)
@@ -14540,6 +15425,24 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                     b.Navigation("ChargeCode");
                 });
 
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.ProductCost", b =>
+                {
+                    b.HasOne("BloodBankLIS.Domain.Entities.BloodSupplier", "BloodSupplier")
+                        .WithMany()
+                        .HasForeignKey("BloodSupplierId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("BloodBankLIS.Domain.Entities.ProductType", "ProductType")
+                        .WithMany()
+                        .HasForeignKey("ProductTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BloodSupplier");
+
+                    b.Navigation("ProductType");
+                });
+
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.ProductRetypeResult", b =>
                 {
                     b.HasOne("BloodBankLIS.Domain.Entities.BloodUnit", "Unit")
@@ -14734,6 +15637,36 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.StandingOrder", b =>
+                {
+                    b.HasOne("BloodBankLIS.Domain.Entities.BloodSupplier", "BloodSupplier")
+                        .WithMany()
+                        .HasForeignKey("BloodSupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BloodSupplier");
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.StandingOrderLine", b =>
+                {
+                    b.HasOne("BloodBankLIS.Domain.Entities.ProductType", "ProductType")
+                        .WithMany()
+                        .HasForeignKey("ProductTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BloodBankLIS.Domain.Entities.StandingOrder", "StandingOrder")
+                        .WithMany()
+                        .HasForeignKey("StandingOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ProductType");
+
+                    b.Navigation("StandingOrder");
+                });
+
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.StockParLevel", b =>
                 {
                     b.HasOne("BloodBankLIS.Domain.Entities.ProductType", "ProductType")
@@ -14743,6 +15676,17 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("ProductType");
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.StorageShelf", b =>
+                {
+                    b.HasOne("BloodBankLIS.Domain.Entities.InventoryLocation", "InventoryLocation")
+                        .WithMany()
+                        .HasForeignKey("InventoryLocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("InventoryLocation");
                 });
 
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.StorageTemperatureReading", b =>
@@ -14782,6 +15726,28 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("SupplierOrder");
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.SupplyLot", b =>
+                {
+                    b.HasOne("BloodBankLIS.Domain.Entities.SupplyItem", "SupplyItem")
+                        .WithMany()
+                        .HasForeignKey("SupplyItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("SupplyItem");
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.SupplyMove", b =>
+                {
+                    b.HasOne("BloodBankLIS.Domain.Entities.SupplyLot", "SupplyLot")
+                        .WithMany()
+                        .HasForeignKey("SupplyLotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("SupplyLot");
                 });
 
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.SurgicalCase", b =>
@@ -14907,6 +15873,17 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                     b.Navigation("UnitModification");
                 });
 
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.UnitOffer", b =>
+                {
+                    b.HasOne("BloodBankLIS.Domain.Entities.BloodUnit", "BloodUnit")
+                        .WithMany()
+                        .HasForeignKey("BloodUnitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BloodUnit");
+                });
+
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.BloodComponentScanSession", b =>
                 {
                     b.Navigation("Lines");
@@ -14980,6 +15957,11 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.InterfaceEndpoint", b =>
                 {
                     b.Navigation("FieldMappings");
+                });
+
+            modelBuilder.Entity("BloodBankLIS.Domain.Entities.ModificationRun", b =>
+                {
+                    b.Navigation("Units");
                 });
 
             modelBuilder.Entity("BloodBankLIS.Domain.Entities.Order", b =>

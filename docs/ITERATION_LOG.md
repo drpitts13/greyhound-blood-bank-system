@@ -7320,3 +7320,9 @@ Added batch entry and verification, titers, reference send-outs, specimen storag
 - Downtime forms: an outage, its paper forms filed through the live checks at the time on the form, a second-person check, and a form count before it closes. Expiration, return time, and crossmatch are judged at the paper time.
 - Preparation board, ward status page, unit holds with an alert and optional automatic release (off), override review with a supervisor queue row, and printing many labels with one PDF.
 - Migration `DeskWork` (4 tables). OCD-054 and OCD-055 recorded.
+
+## Iteration 272 (2026-12-28) - Improvement backlog 75-82: stock and supply
+
+- Shelves with scan put-away, short-dated offers, delivery problems with claims and a supplier scorecard, standing orders, facility-entered costs, supplies by lot, temperature files, and a run log for loads.
+- Fixed: the SQLite to SQL Server copy listed some child tables before their parents, so a copy with those rows would fail. The list is now parent first and a test checks it.
+- Migration `SupplyWork`. OCD-056 to OCD-058 recorded.

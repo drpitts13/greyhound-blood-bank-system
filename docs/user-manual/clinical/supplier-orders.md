@@ -29,3 +29,5 @@ When the supplier's delivery arrives and is entered under Deliveries, open the o
 ## Cancel
 
 A draft or submitted order can be cancelled with a reason. A received order cannot be cancelled.
+
+To have a regular order drafted for you, see [Standing orders](standing-orders).

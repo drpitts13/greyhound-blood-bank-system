@@ -8,6 +8,7 @@
 <div class="flex-between">
     <h1>Storage temperatures</h1>
     <div class="flex gap">
+        @if (Session.Has(PermissionCodes.InventoryReceive)) { <a class="btn btn-ghost" href="/storage-temps/import">Read a monitoring file</a> }
         <a class="btn btn-ghost" href="/storage-temps/report">Temperature history report</a>
         @if (Session.Has(PermissionCodes.AdminConfigView))
         {

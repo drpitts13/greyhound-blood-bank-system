@@ -159,30 +159,7 @@ public sealed class StorageTemperatureService
         }
         else if (StorageTemperatureRule.IsExcursion(status))
         {
-            var stored = await CountStoredUnitsAsync(location.Id, ct);
-            var deviation = new Deviation
-            {
-                Title = $"Storage temperature excursion at {location.Code}",
-                Description =
-                    $"{location.Name} read {reading.ReadingC} °C at {readingUtc:u} against a range of {RangeText(location.StorageTempMinC, location.StorageTempMaxC)}. " +
-                    $"{stored} unit(s) were stored there. Review the units before release or issue.",
-                Severity = DeviationSeverity.Major,
-                Status = DeviationStatus.Open,
-                ContextType = DeviationContextType,
-                ContextId = reading.Id,
-                ReportedBy = _currentUser.UserName,
-                ReportedUtc = now
-            };
-            await _deviations.AddAsync(deviation, ct);
-            await _unitOfWork.SaveChangesAsync(ct);
-            reading.DeviationId = deviation.Id;
-            _audit.Record(
-                AuditEventType.Deviation,
-                nameof(Deviation),
-                deviation.Id,
-                null,
-                new { deviation.Title, deviation.Severity, deviation.ContextType, deviation.ContextId },
-                "Storage temperature excursion.");
+            await OpenDeviationAsync(location, reading, ct);
         }
 
         _audit.Record(
@@ -194,20 +171,94 @@ public sealed class StorageTemperatureService
             StorageTemperatureRule.IsExcursion(status) ? "Storage temperature excursion recorded." : "Storage temperature recorded.");
         await _unitOfWork.SaveChangesAsync(ct);
 
-        if (_alerts is not null && StorageTemperatureRule.IsExcursion(status))
-        {
-            // One alert per excursion: the key follows the excursion's deviation.
-            await _alerts.RaiseAsync(new AlertCandidate(
-                AlertRule.TemperatureExcursion,
-                $"TEMP:DEV-{reading.DeviationId}",
-                AlertSeverity.Critical,
-                $"Temperature excursion at {location.Code}",
-                $"{location.Name} read {reading.ReadingC} °C at {readingUtc.FacilityStamp()}. Deviation DEV-{reading.DeviationId} is open.",
-                "/storage-temps"), ct);
-        }
+        if (StorageTemperatureRule.IsExcursion(status)) await AlertAsync(location, reading, ct);
 
         await EnforceLocationAsync(location, ct);
         return OperationResult<StorageTemperatureReadingDto>.Ok(ToDto(reading, location.Code));
+    }
+
+    /// <summary>
+    /// Files many readings for one location, oldest first. A reading already on file is skipped, so the same
+    /// file can be read twice. Each stretch out of range opens one deviation, as typed readings do.
+    /// </summary>
+    internal async Task<(int Added, int AlreadyThere, int OutOfRange)> ImportAsync(long locationId, IReadOnlyList<(DateTime Utc, decimal Celsius)> readings, string comment, CancellationToken ct)
+    {
+        var location = (await _locations.GetByIdAsync(locationId, ct))!;
+        var onFile = await _readings.ListAsync(r => r.InventoryLocationId == locationId, ct);
+        var seen = onFile.Select(r => (r.ReadingUtc, r.ReadingC)).ToHashSet();
+        var fresh = readings.OrderBy(r => r.Utc).Where(r => seen.Add((r.Utc, r.Celsius))).ToList();
+        if (fresh.Count == 0) return (0, readings.Count, 0);
+
+        // The reading just before the file says whether an excursion was already under way.
+        var before = onFile.Where(r => r.ReadingUtc < fresh[0].Utc).OrderByDescending(r => r.ReadingUtc).ThenByDescending(r => r.Id).FirstOrDefault();
+        var open = before is not null && StorageTemperatureRule.IsExcursion(before.Status) && before.DeviationId is long id && await _deviations.GetByIdAsync(id, ct) is { Status: not DeviationStatus.Closed } running ? running.Id : (long?)null;
+        var outside = 0;
+        foreach (var (utc, celsius) in fresh)
+        {
+            var reading = new StorageTemperatureReading
+            {
+                InventoryLocationId = locationId, ReadingC = celsius, ReadingUtc = utc, RecordedBy = _currentUser.UserName, RangeMinC = location.StorageTempMinC, RangeMaxC = location.StorageTempMaxC,
+                Status = StorageTemperatureRule.Evaluate(celsius, location.StorageTempMinC, location.StorageTempMaxC), Comment = comment
+            };
+            await _readings.AddAsync(reading, ct);
+            if (!StorageTemperatureRule.IsExcursion(reading.Status)) { open = null; continue; }
+            outside++;
+            if (open is null)
+            {
+                await _unitOfWork.SaveChangesAsync(ct);
+                await OpenDeviationAsync(location, reading, ct);
+                await _unitOfWork.SaveChangesAsync(ct);
+                await AlertAsync(location, reading, ct);
+                open = reading.DeviationId;
+            }
+
+            reading.DeviationId = open;
+        }
+
+        await _unitOfWork.SaveChangesAsync(ct);
+        await EnforceLocationAsync(location, ct);
+        return (fresh.Count, readings.Count - fresh.Count, outside);
+    }
+
+    private async Task OpenDeviationAsync(InventoryLocation location, StorageTemperatureReading reading, CancellationToken ct)
+    {
+        var stored = await CountStoredUnitsAsync(location.Id, ct);
+        var deviation = new Deviation
+        {
+            Title = $"Storage temperature excursion at {location.Code}",
+            Description =
+                $"{location.Name} read {reading.ReadingC} °C at {reading.ReadingUtc:u} against a range of {RangeText(location.StorageTempMinC, location.StorageTempMaxC)}. " +
+                $"{stored} unit(s) were stored there. Review the units before release or issue.",
+            Severity = DeviationSeverity.Major,
+            Status = DeviationStatus.Open,
+            ContextType = DeviationContextType,
+            ContextId = reading.Id,
+            ReportedBy = _currentUser.UserName,
+            ReportedUtc = _clock.UtcNow
+        };
+        await _deviations.AddAsync(deviation, ct);
+        await _unitOfWork.SaveChangesAsync(ct);
+        reading.DeviationId = deviation.Id;
+        _audit.Record(
+            AuditEventType.Deviation,
+            nameof(Deviation),
+            deviation.Id,
+            null,
+            new { deviation.Title, deviation.Severity, deviation.ContextType, deviation.ContextId },
+            "Storage temperature excursion.");
+    }
+
+    // One alert per excursion: the key follows the excursion's deviation.
+    private async Task AlertAsync(InventoryLocation location, StorageTemperatureReading reading, CancellationToken ct)
+    {
+        if (_alerts is null) return;
+        await _alerts.RaiseAsync(new AlertCandidate(
+            AlertRule.TemperatureExcursion,
+            $"TEMP:DEV-{reading.DeviationId}",
+            AlertSeverity.Critical,
+            $"Temperature excursion at {location.Code}",
+            $"{location.Name} read {reading.ReadingC} °C at {reading.ReadingUtc.FacilityStamp()}. Deviation DEV-{reading.DeviationId} is open.",
+            "/storage-temps"), ct);
     }
 
     /// <summary>

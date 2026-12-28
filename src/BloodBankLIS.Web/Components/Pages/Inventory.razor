@@ -687,7 +687,7 @@
                                 <span class="badge badge-amber">Overdue</span>
                             }
                         </td>
-                        <td>@LocationName(u.CurrentLocationId)</td>
+                        <td>@LocationName(u.CurrentLocationId)@if (u.StorageShelfId is long shelf && _shelves.TryGetValue(shelf, out var shelfName)) { <span class="sub">@shelfName</span> }</td>
                         <td class="right"><a class="btn btn-ghost btn-sm" href="@InventoryUrls.Unit(u.Id)">Manage</a></td>
                     </tr>
                 }
@@ -714,6 +714,7 @@
     private ProductRetypeDetailDto? _boardRetypeDetail;
     private List<ProductTypeDto> _productTypes = new();
     private List<InventoryLocationDto> _locations = new();
+    private Dictionary<long, string> _shelves = new();
     private bool _loading = true;
     private bool _busy;
     private Feedback? _topFb;
@@ -820,6 +821,7 @@
         _requireReceiveVerifier = policy.Succeeded && policy.Value?.RequireSecondVerifier == true;
         _productTypes = (await Api.GetProductTypesAsync()).Value ?? new();
         _locations = (await Api.GetLocationsAsync()).Value ?? new();
+        _shelves = ((await Api.GetShelvesAsync()).Value ?? new()).ToDictionary(s => s.Id, s => s.Name);
         if (Session.Has(PermissionCodes.InventoryReceive))
         {
             await LoadOpenDeliveriesAsync();

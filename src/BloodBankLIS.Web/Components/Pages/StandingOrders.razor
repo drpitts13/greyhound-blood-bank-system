@@ -1,0 +1,107 @@
+@page "/inventory/standing-orders"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Standing orders &middot; Greyhound Blood Bank LIS</PageTitle>
+<h1>Standing orders</h1>
+<p class="muted">An order you place on the same weekdays. On those days it becomes a draft for you to check, sign, and send.</p>
+<Outcome Value="_fb" />
+
+@if (CanEdit && !_editing) { <button type="button" class="btn btn-primary" style="margin-bottom:1rem;" @onclick="() => Edit(null)">Add a standing order</button> }
+@if (_editing)
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>@(_id is null ? "Add a standing order" : "Edit standing order")</h2>
+        <div class="form-row">
+            <div class="field"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="100" placeholder="For example, Monday red cells" /></div>
+            <div class="field"><label>Supplier</label><select @bind="_supplier"><option value="0">Choose</option>@foreach (var s in _suppliers) { <option value="@s.Id">@s.DisplayName</option> }</select></div>
+        </div>
+        <fieldset style="border:0;padding:0;margin:0 0 .75rem;"><legend>Draft on</legend><div class="flex gap" style="flex-wrap:wrap;">@foreach (var d in Enum.GetValues<DayOfWeek>()) { <label class="checkbox-item"><input type="checkbox" checked="@WeekdayRule.Has(_days, d)" @onchange="() => _days ^= 1 << (int)d" /> @d</label> }</div></fieldset>
+        <table class="bb" data-no-sort><thead><tr><th>Product</th><th>ABO</th><th>Quantity</th><th></th></tr></thead><tbody>
+            @foreach (var line in _lines)
+            {
+                <tr @key="line">
+                    <td><select aria-label="Product" @bind="line.ProductTypeId"><option value="0">Choose</option>@foreach (var p in _products.Where(p => p.IsActive)) { <option value="@p.Id">@p.ProductCode @p.Name</option> }</select></td>
+                    <td><select aria-label="ABO" @bind="line.Abo"><option value="">Any</option>@foreach (var a in new[] { AboGroup.O, AboGroup.A, AboGroup.B, AboGroup.AB }) { <option value="@a">@a</option> }</select></td>
+                    <td><input aria-label="Quantity" type="number" min="1" max="999" style="width:6rem;" @bind="line.Quantity" /></td>
+                    <td class="right"><button type="button" class="btn btn-ghost btn-sm" @onclick="() => _lines.Remove(line)">Remove</button></td>
+                </tr>
+            }
+        </tbody></table>
+        <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _lines.Add(new())">Add a product</button>
+        <label class="checkbox-item" style="margin:.75rem 0;"><input type="checkbox" @bind="_active" /> In use</label>
+        <div class="flex gap">
+            <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_name) || _supplier == 0 || _days == 0 || !_lines.Any(l => l.ProductTypeId != 0))" @onclick="SaveAsync">Save</button>
+            <button type="button" class="btn btn-secondary" @onclick="() => _editing = false">Cancel</button>
+        </div>
+    </div>
+}
+<div class="bb-card">
+    @if (_rows.Count == 0) { <p class="muted">No standing orders yet.</p> }
+    else
+    {
+        <table class="bb"><thead><tr><th>Name</th><th>Supplier</th><th>Days</th><th>Products</th><th>Last draft</th><th></th></tr></thead><tbody>
+            @foreach (var s in _rows)
+            {
+                <tr @key="s.Id"><td>@s.Name @if (!s.IsActive) { <span class="badge badge-gray">Not in use</span> }</td><td>@s.Supplier</td><td>@WeekdayRule.Text(s.Weekdays)</td>
+                    <td>@foreach (var l in s.Lines) { <div>@l.Quantity &times; @l.ProductName @(l.Abo is null ? "" : $"({l.Abo})")</div> }</td><td class="nowrap">@(s.LastDraftedOn?.ToString("yyyy-MM-dd") ?? "—")</td>
+                    <td class="right">@if (CanEdit) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Edit(s)">Edit</button> }</td></tr>
+            }
+        </tbody></table>
+    }
+    <p class="muted">Drafts are under <a href="/inventory/orders">Supplier orders</a>. Nothing is sent to the supplier by itself.</p>
+</div>
+
+@code {
+    private Feedback? _fb;
+    private bool _busy;
+    private sealed class Line
+    {
+        public long ProductTypeId { get; set; }
+        public AboGroup? Abo { get; set; }
+        public int Quantity { get; set; } = 1;
+    }
+
+    private List<StandingOrderDto> _rows = [];
+    private List<BloodSupplierRefDto> _suppliers = [];
+    private List<ProductTypeDto> _products = [];
+    private List<Line> _lines = [];
+    private bool _editing, _active;
+    private long? _id;
+    private long _supplier;
+    private int _days;
+    private string _name = "";
+
+    private bool CanEdit => Session.Has(PermissionCodes.InventoryReceive);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _suppliers = (await Api.GetBloodSuppliersAsync()).Value ?? [];
+        _products = (await Api.GetProductTypesAsync()).Value ?? [];
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetStandingOrdersAsync();
+        if (r.Succeeded) _rows = r.Value!;
+        else _fb = r.ToFeedback();
+    }
+
+    private void Edit(StandingOrderDto? s)
+    {
+        (_editing, _id, _name, _supplier, _days, _active) = (true, s?.Id, s?.Name ?? "", s?.SupplierId ?? (_suppliers.Count == 1 ? _suppliers[0].Id : 0), s?.Weekdays ?? 0, s?.IsActive ?? true);
+        _lines = s?.Lines.Select(l => new Line { ProductTypeId = l.ProductTypeId, Abo = l.Abo, Quantity = l.Quantity }).ToList() ?? [new()];
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var r = await Api.SaveStandingOrderAsync(_id, new(_name, _supplier, _days, _active, _lines.Where(l => l.ProductTypeId != 0).Select(l => new SupplierOrderLineInput(l.ProductTypeId, l.Abo, l.Quantity)).ToList()));
+        _busy = false;
+        _fb = r.ToFeedback("Saved.");
+        if (!r.Succeeded) return;
+        _editing = false;
+        await LoadAsync();
+    }
+}

@@ -1,6 +1,7 @@
 using BloodBankLIS.Application.Audit;
 using BloodBankLIS.Application.Desk;
 using BloodBankLIS.Application.Reporting;
+using BloodBankLIS.Application.Supply;
 
 namespace BloodBankLIS.Api.Hosting;
 
@@ -38,6 +39,11 @@ public sealed class ScheduledWorkService(IServiceScopeFactory scopes, IConfigura
                     var (released, problems) = await services.GetRequiredService<HoldService>().ReleaseEndedAsync(stoppingToken);
                     if (released > 0) logger.LogInformation("Ended holds: {Count} released.", released);
                     if (problems.Count > 0) logger.LogWarning("Ended holds not released: {Problems}", string.Join("; ", problems));
+                }, stoppingToken);
+                await RunAsync("Standing orders", async services =>
+                {
+                    var made = await services.GetRequiredService<StandingOrderService>().DraftDueAsync(stoppingToken);
+                    if (made > 0) logger.LogInformation("Standing orders: {Count} drafted.", made);
                 }, stoppingToken);
                 await RunAsync("Audit trail check", async services =>
                 {

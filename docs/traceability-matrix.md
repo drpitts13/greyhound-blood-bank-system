@@ -509,6 +509,14 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-470 / FRS-BB-505 | Unit holds: List holds that end and let staff keep or release them | PR-004 | TEST-BB-360 | Integration | OCD-054 |
 | URS-BB-471 / FRS-BB-506 | Override review: Give supervisors every override and emergency release to sign off | PR-004 | TEST-BB-361 | Integration |  |
 | URS-BB-472 / FRS-BB-507 | Printing: Print labels and tags for many specimens or units at once | PR-004 | TEST-BB-362 | Integration |  |
+| URS-BB-473 / FRS-BB-508 | Shelves: Record the shelf of each unit by scanning | PR-004 | TEST-BB-363 | Integration |  |
+| URS-BB-474 / FRS-BB-509 | Short-dated units: Offer short-dated units and record that they left | PR-004 | TEST-BB-364 | Integration |  |
+| URS-BB-475 / FRS-BB-510 | Deliveries: Record delivery problems, credit claims, and supplier performance | PR-004 | TEST-BB-365 | Integration |  |
+| URS-BB-476 / FRS-BB-511 | Supplier orders: Draft regular supplier orders on their weekdays | PR-004 | TEST-BB-366 | Integration |  |
+| URS-BB-477 / FRS-BB-512 | Costs: Report the value of stock and the cost of waste | PR-004 | TEST-BB-367 | Integration |  |
+| URS-BB-478 / FRS-BB-513 | Supplies: Count supplies by lot with reorder alerts | PR-004 | TEST-BB-368 | Integration |  |
+| URS-BB-479 / FRS-BB-514 | Storage temperatures: Read temperature readings from a monitoring file | PR-004 | TEST-BB-369 | Integration |  |
+| URS-BB-480 / FRS-BB-515 | Preparation: Record a load through an irradiator, thaw bath, or washer | PR-004 | TEST-BB-370 | Integration |  |
 
 Citations support validation evidence. They are **not** a claim that this software is AABB-accredited or FDA-cleared.
 

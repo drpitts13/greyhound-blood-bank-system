@@ -371,5 +371,13 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-360 | Integration | `Phase4IssuingTests.Holds_AreListedAndExtended_AndReleasedAloneOnlyWhenTurnedOn`, `DeskRulesTests.Hold_EndsAtItsOwnTime_OrAfterTheUsualHours`, `DeskRulesTests.Hold_StateFollowsTheNoticeHours` | URS-BB-470 / FRS-BB-505 / RISK-BB-572 |
 | TEST-BB-361 | Integration | `Phase4IssuingTests.OverrideReview_NeedsSomeoneElse_AndFollowUpOpensADeviation`, `DeskRulesTests.OverrideReview_IsNeverByTheOneWhoEnteredOrAuthorizedIt` | URS-BB-471 / FRS-BB-506 / RISK-BB-573 |
 | TEST-BB-362 | Integration | `Phase6PrintingTests.PrintMany_PrintsEachNumberOnce_AndNamesTheOnesItCannot` | URS-BB-472 / FRS-BB-507 / RISK-BB-574 |
+| TEST-BB-363 | Integration | `SupplyTests.PutAway_SetsTheShelf_MovesFromAnotherLocation_AndRefusesUnitsThatShouldNotBeThere`, `SupplyRulesTests.Shelf_IsClearedWhenAUnitMovesOrLeaves` | URS-BB-473 / FRS-BB-508 / RISK-BB-575 |
+| TEST-BB-364 | Integration | `SupplyTests.Offer_KeepsTheUnitInStockUntilItLeaves`, `SupplyTests.Offer_DoesNotShipAUnitHeldSinceForAPatient_AndASupplierReturnUsesTheSupplierStatus` | URS-BB-474 / FRS-BB-509 / RISK-BB-576 |
+| TEST-BB-365 | Integration | `SupplyTests.Discrepancy_ShowsUnexplainedCounts_TracksTheClaim_AndScoresTheSupplier` | URS-BB-475 / FRS-BB-510 / RISK-BB-577 |
+| TEST-BB-366 | Integration | `SupplyTests.StandingOrder_DraftsOnceOnItsDay_AndSendsNothing`, `SupplyRulesTests.StandingOrder_IsDueOnceOnEachChosenDay` | URS-BB-476 / FRS-BB-511 / RISK-BB-578 |
+| TEST-BB-367 | Integration | `SupplyTests.Cost_ValuesStockAndWaste_AndSaysWhatHasNoCost`, `SupplyRulesTests.Cost_TakesTheSupplierFirst_ThenTheLatestInForce` | URS-BB-477 / FRS-BB-512 / RISK-BB-579 |
+| TEST-BB-368 | Integration | `SupplyTests.Supply_CountsByLot_AndMarksWhatToOrder`, `SupplyRulesTests.Supply_HeldOrExpiredLotsDoNotCount_AndCannotBeUsed` | URS-BB-478 / FRS-BB-513 / RISK-BB-580 |
+| TEST-BB-369 | Integration | `SupplyTests.TemperatureFile_IsPreviewed_FiledOnce_AndOpensOneDeviationForEachExcursion`, `SupplyRulesTests.MonitorTime_FollowsTheChosenDayOrderAndOffset`, `SupplyRulesTests.MonitorValue_ReadsTheNumberAndTurnsFahrenheitIntoCelsius` | URS-BB-479 / FRS-BB-514 / RISK-BB-581 |
+| TEST-BB-370 | Integration | `SupplyTests.Run_ChangesEveryUnitInTheLoad_OrNoneWhenOneIsNotEligible`, `SupplyTests.Run_ThatFailedIsKept_AndChangesNoUnit_AndADeviceOutOfServiceIsRefused`, `SupplyRulesTests.Run_NeedsALoadAnOperatorAndSensibleTimes` | URS-BB-480 / FRS-BB-515 / RISK-BB-582 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

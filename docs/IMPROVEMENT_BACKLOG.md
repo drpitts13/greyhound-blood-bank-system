@@ -100,14 +100,14 @@ The product owner picked all 50 on 2026-12-28. Status values and the "Decision" 
 | 72 | Issue | Allocation expiry: list of holds about to lapse, with extend and automatic release (Decision) | M | Done |
 | 73 | Issue | Supervisor review queue for every override and emergency release, with sign-off | M | Done |
 | 74 | Issue | Print labels and forms for many units or specimens at once | S | Done |
-| 75 | Inventory | Shelf and position for each unit, with a printed location barcode | M | Picked |
-| 76 | Inventory | Short-dated units offered for transfer to another hospital or return to the supplier | M | Picked |
-| 77 | Inventory | Delivery discrepancies and supplier credit claims, with a supplier scorecard | M | Picked |
-| 78 | Inventory | Standing supplier orders by weekday, turned into drafts | S | Picked |
-| 79 | Inventory | Unit cost entered by the facility, with inventory value and cost of wastage | M | Picked |
-| 80 | Inventory | Supplies inventory: reagents, bags, and filters, with lots and reorder points | M | Picked |
-| 81 | Inventory | Import refrigerator and freezer readings from a monitoring system file | M | Picked |
-| 82 | Inventory | Irradiation and thaw run log: device, load, units, and operator in one entry | M | Picked |
+| 75 | Inventory | Shelf and position for each unit, with a printed location barcode | M | Done |
+| 76 | Inventory | Short-dated units offered for transfer to another hospital or return to the supplier | M | Done |
+| 77 | Inventory | Delivery discrepancies and supplier credit claims, with a supplier scorecard | M | Done |
+| 78 | Inventory | Standing supplier orders by weekday, turned into drafts | S | Done |
+| 79 | Inventory | Unit cost entered by the facility, with inventory value and cost of wastage | M | Done |
+| 80 | Inventory | Supplies inventory: reagents, bags, and filters, with lots and reorder points | M | Done |
+| 81 | Inventory | Import refrigerator and freezer readings from a monitoring system file | M | Done |
+| 82 | Inventory | Irradiation and thaw run log: device, load, units, and operator in one entry | M | Done |
 | 83 | Quality | Controlled procedures: versions, approval, review dates, and read-and-sign | L | Picked |
 | 84 | Quality | Proficiency testing: surveys, due dates, results, and follow-up | M | Picked |
 | 85 | Quality | Inspection checklists entered by the facility, with findings that open deviations | M | Picked |

@@ -473,3 +473,11 @@
 | SRS-BB-467 | `HoldRule`; `HoldService`; alert `hold-ending`; `Allocation.HoldHours`, `HoldNoticeHours`, `HoldAutoRelease` | FRS-BB-505 |
 | SRS-BB-468 | `OverrideReview`; `OverrideReviewRule`; `/override-reviews`; supervisor queue row | FRS-BB-506 |
 | SRS-BB-469 | `PrintService.PrintManyAsync`; `PdfLabelRenderer.RenderAll`; `/printing/many` | FRS-BB-507 |
+| SRS-BB-470 | `StorageShelf`; `ShelfService`; `BloodUnit.StorageShelfId`; `/inventory/shelves` | FRS-BB-508 |
+| SRS-BB-471 | `UnitOffer`; `UnitOfferService`; `InventoryService.SendOutAsync` | FRS-BB-509 |
+| SRS-BB-472 | `DeliveryDiscrepancy`; `DeliveryDiscrepancyService`; `/inventory/discrepancies` | FRS-BB-510 |
+| SRS-BB-473 | `StandingOrder`; `StandingOrderService`; scheduled step; alert `standing-draft` | FRS-BB-511 |
+| SRS-BB-474 | `ProductCost`; `ProductCostService`; `/inventory/costs` | FRS-BB-512 |
+| SRS-BB-475 | `SupplyItem`, `SupplyLot`, `SupplyMove`; `SupplyService`; alert `supply-low` | FRS-BB-513 |
+| SRS-BB-476 | `TemperatureImport`, `MonitorDevice`; `TemperatureImportService`; `MonitorFileRule` | FRS-BB-514 |
+| SRS-BB-477 | `ModificationRun`; `ModificationRunService`; `/inventory/runs` | FRS-BB-515 |

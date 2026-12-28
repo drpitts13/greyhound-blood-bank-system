@@ -18,6 +18,7 @@
         {
             <button class="btn btn-primary" type="button" disabled="@_busy" @onclick="EnterUnitsAsync">Enter units</button>
         }
+        @if (Session.Has(PermissionCodes.InventoryReceive)) { <a class="btn btn-ghost" href="@($"/inventory/discrepancies?delivery={Id}")">Record a problem</a> }
         <a class="btn btn-ghost" href="/inventory">Back to inventory</a>
     </div>
 </div>

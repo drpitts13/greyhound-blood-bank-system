@@ -478,3 +478,11 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-470 | List holds that end and let staff keep or release them | P7 | FRS-BB-505 |
 | URS-BB-471 | Give supervisors every override and emergency release to sign off | P7 | FRS-BB-506 |
 | URS-BB-472 | Print labels and tags for many specimens or units at once | P7 | FRS-BB-507 |
+| URS-BB-473 | Record the shelf of each unit by scanning | P7 | FRS-BB-508 |
+| URS-BB-474 | Offer short-dated units and record that they left | P7 | FRS-BB-509 |
+| URS-BB-475 | Record delivery problems, credit claims, and supplier performance | P7 | FRS-BB-510 |
+| URS-BB-476 | Draft regular supplier orders on their weekdays | P7 | FRS-BB-511 |
+| URS-BB-477 | Report the value of stock and the cost of waste | P7 | FRS-BB-512 |
+| URS-BB-478 | Count supplies by lot with reorder alerts | P7 | FRS-BB-513 |
+| URS-BB-479 | Read temperature readings from a monitoring file | P7 | FRS-BB-514 |
+| URS-BB-480 | Record a load through an irradiator, thaw bath, or washer | P7 | FRS-BB-515 |

@@ -28,6 +28,7 @@ using BloodBankLIS.Application.Specimens;
 using BloodBankLIS.Application.Common;
 using BloodBankLIS.Application.Workspace;
 using BloodBankLIS.Application.Desk;
+using BloodBankLIS.Application.Supply;
 using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Domain.Rules;
 using BloodBankLIS.Domain.ValueObjects;
@@ -582,6 +583,66 @@ public sealed class BloodBankApiClient
 
     public Task<ApiResult<List<PrintManyRowVm>>> PrintManyAsync(PrintJobType type, IReadOnlyList<string> items, LabelFormat format, CancellationToken ct = default) => SendAsync<List<PrintManyRowVm>>(HttpMethod.Post, "api/print/many", new { JobType = type, Items = items, Format = format }, ct);
     public Task<ApiResult<byte[]>> GetManyLabelsPdfAsync(IReadOnlyList<long> ids, CancellationToken ct = default) => SendForFileAsync(HttpMethod.Post, "api/print/many/pdf", ct, ids);
+
+    public Task<ApiResult<List<ShelfDto>>> GetShelvesAsync(CancellationToken ct = default) => SendAsync<List<ShelfDto>>(HttpMethod.Get, "api/shelves", ct: ct);
+
+    public Task<ApiResult<object>> SaveShelfAsync(long? id, SaveShelfRequest request, CancellationToken ct = default) => SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/shelves" : $"api/shelves/{id}", request, ct: ct);
+
+    public Task<ApiResult<PutAwayDto>> PutAwayAsync(long shelfId, string unit, CancellationToken ct = default) => SendAsync<PutAwayDto>(HttpMethod.Post, $"api/shelves/{shelfId}/units", new PutAwayRequest(unit), ct: ct);
+
+    public Task<ApiResult<byte[]>> GetShelfLabelsAsync(IReadOnlyList<long> ids, CancellationToken ct = default) => SendForFileAsync(HttpMethod.Post, "api/shelves/labels", ct, ids);
+
+    public Task<ApiResult<List<ShortDatedUnitDto>>> GetShortDatedAsync(int days, CancellationToken ct = default) => SendAsync<List<ShortDatedUnitDto>>(HttpMethod.Get, $"api/short-dated?days={days}", ct: ct);
+
+    public Task<ApiResult<int>> OfferUnitsAsync(OfferUnitsRequest request, CancellationToken ct = default) => SendAsync<int>(HttpMethod.Post, "api/short-dated/offers", request, ct: ct);
+
+    public Task<ApiResult<object>> AnswerOfferAsync(long id, AnswerOfferRequest request, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/short-dated/offers/{id}/answer", request, ct: ct);
+
+    public Task<ApiResult<object>> ShipOfferAsync(long id, long? locationId, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/short-dated/offers/{id}/ship", new ShipOfferRequest(locationId), ct: ct);
+
+    public Task<ApiResult<DiscrepancyBoardDto>> GetDiscrepanciesAsync(CancellationToken ct = default) => SendAsync<DiscrepancyBoardDto>(HttpMethod.Get, "api/delivery-discrepancies", ct: ct);
+
+    public Task<ApiResult<List<SupplierScoreDto>>> GetSupplierScorecardAsync(DateOnly from, DateOnly to, CancellationToken ct = default) => SendAsync<List<SupplierScoreDto>>(HttpMethod.Get, $"api/delivery-discrepancies/scorecard?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}", ct: ct);
+
+    public Task<ApiResult<object>> RecordDiscrepancyAsync(RecordDiscrepancyRequest request, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, "api/delivery-discrepancies", request, ct: ct);
+
+    public Task<ApiResult<object>> ClaimCreditAsync(long id, ClaimCreditRequest request, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/delivery-discrepancies/{id}/claim", request, ct: ct);
+
+    public Task<ApiResult<object>> SettleClaimAsync(long id, SettleClaimRequest request, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/delivery-discrepancies/{id}/settle", request, ct: ct);
+
+    public Task<ApiResult<List<StandingOrderDto>>> GetStandingOrdersAsync(CancellationToken ct = default) => SendAsync<List<StandingOrderDto>>(HttpMethod.Get, "api/standing-orders", ct: ct);
+
+    public Task<ApiResult<object>> SaveStandingOrderAsync(long? id, SaveStandingOrderRequest request, CancellationToken ct = default) => SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/standing-orders" : $"api/standing-orders/{id}", request, ct: ct);
+
+    public Task<ApiResult<List<ProductCostDto>>> GetProductCostsAsync(CancellationToken ct = default) => SendAsync<List<ProductCostDto>>(HttpMethod.Get, "api/product-costs", ct: ct);
+
+    public Task<ApiResult<CostReportDto>> GetCostReportAsync(DateOnly from, DateOnly to, CancellationToken ct = default) => SendAsync<CostReportDto>(HttpMethod.Get, $"api/product-costs/report?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}", ct: ct);
+
+    public Task<ApiResult<object>> AddProductCostAsync(SaveProductCostRequest request, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, "api/product-costs", request, ct: ct);
+
+    public Task<ApiResult<object>> VoidProductCostAsync(long id, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/product-costs/{id}/void", null, ct: ct);
+
+    public Task<ApiResult<List<SupplyItemDto>>> GetSuppliesAsync(CancellationToken ct = default) => SendAsync<List<SupplyItemDto>>(HttpMethod.Get, "api/supplies", ct: ct);
+
+    public Task<ApiResult<List<SupplyMoveDto>>> GetSupplyMovesAsync(long lotId, CancellationToken ct = default) => SendAsync<List<SupplyMoveDto>>(HttpMethod.Get, $"api/supplies/lots/{lotId}/moves", ct: ct);
+
+    public Task<ApiResult<object>> SaveSupplyAsync(long? id, SaveSupplyItemRequest request, CancellationToken ct = default) => SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/supplies" : $"api/supplies/{id}", request, ct: ct);
+
+    public Task<ApiResult<object>> ReceiveSupplyAsync(long id, ReceiveSupplyRequest request, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/supplies/{id}/lots", request, ct: ct);
+
+    public Task<ApiResult<object>> MoveSupplyAsync(long lotId, MoveSupplyRequest request, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/supplies/lots/{lotId}/moves", request, ct: ct);
+
+    public Task<ApiResult<object>> HoldSupplyAsync(long lotId, string? reason, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/supplies/lots/{lotId}/hold", new ReasonRequestVm(reason ?? ""), ct: ct);
+
+    public Task<ApiResult<List<TemperatureImportDto>>> GetTemperatureImportsAsync(CancellationToken ct = default) => SendAsync<List<TemperatureImportDto>>(HttpMethod.Get, "api/temperature-files", ct: ct);
+
+    public Task<ApiResult<TemperatureFilePreviewDto>> PreviewTemperatureFileAsync(TemperatureFileRequest request, CancellationToken ct = default) => SendAsync<TemperatureFilePreviewDto>(HttpMethod.Post, "api/temperature-files/preview", request, ct: ct);
+
+    public Task<ApiResult<TemperatureImportDto>> ImportTemperatureFileAsync(TemperatureFileRequest request, CancellationToken ct = default) => SendAsync<TemperatureImportDto>(HttpMethod.Post, "api/temperature-files", request, ct: ct);
+
+    public Task<ApiResult<List<RunDto>>> GetRunsAsync(DateOnly from, DateOnly to, CancellationToken ct = default) => SendAsync<List<RunDto>>(HttpMethod.Get, $"api/modification-runs?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}", ct: ct);
+
+    public Task<ApiResult<RunDto>> RecordRunAsync(RecordRunRequest request, CancellationToken ct = default) => SendAsync<RunDto>(HttpMethod.Post, "api/modification-runs", request, ct: ct);
 
     private async Task<ApiResult<byte[]>> SendForFileAsync(HttpMethod method, string path, CancellationToken ct, object? body = null)
     {

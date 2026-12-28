@@ -210,6 +210,7 @@ app.MapQualityEndpoints();
 app.MapTeamworkEndpoints();
 app.MapPatientCareEndpoints();
 app.MapDeskEndpoints();
+app.MapSupplyEndpoints();
 app.MapMfaEndpoints();
 app.MapPbmEndpoints();
 app.MapIsbtEndpoints();

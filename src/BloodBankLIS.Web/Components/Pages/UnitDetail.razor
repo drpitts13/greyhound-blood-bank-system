@@ -57,7 +57,7 @@ else
                 <div class="field"><label>ABO/Rh</label><div><strong>@Ui.BloodType(_unit.Abo, _unit.RhD)</strong></div></div>
                 <div class="field"><label>Expires</label><div class="nowrap">@_unit.ExpiresUtc.FacilityText()</div></div>
                 <div class="field"><label>Status</label><div><span class="@Ui.Badge(_unit.Status)">@Ui.StatusLabel(_unit.Status)</span></div></div>
-                <div class="field"><label>Location</label><div>@LocationName(_unit.CurrentLocationId)</div></div>
+                <div class="field"><label>Location</label><div>@LocationName(_unit.CurrentLocationId)@(_unit.StorageShelfId is long shelf && _shelves.TryGetValue(shelf, out var shelfName) ? $", {shelfName}" : "")</div></div>
                 <div class="field"><label>Volume</label><div>@(_unit.Volume is { } vol ? vol.ToString("0.###") : "—")</div></div>
                 <div class="field"><label>Supplier</label><div>@(_unit.SupplierLabel ?? "—")</div></div>
                 <div class="field"><label>Collection facility</label><div>@(string.IsNullOrWhiteSpace(_unit.CollectionFacility) ? "—" : _unit.CollectionFacility)</div></div>
@@ -527,6 +527,7 @@ else
 
     private List<ProductTypeDto> _productTypes = new();
     private List<InventoryLocationDto> _locations = new();
+    private Dictionary<long, string> _shelves = new();
     private List<DirectoryUserDto> _directoryUsers = new();
     private List<PatientDto> _patients = new();
     private List<UnitActivityDto> _activity = new();
@@ -641,6 +642,7 @@ else
         if (_locations.Count == 0)
         {
             _locations = (await Api.GetLocationsAsync()).Value ?? new();
+            _shelves = ((await Api.GetShelvesAsync()).Value ?? new()).ToDictionary(s => s.Id, s => s.Name);
         }
 
         if (_directoryUsers.Count == 0)

@@ -100,16 +100,8 @@ public sealed class InventoryCountService(
 
     private static InventoryCountRule.UnitFacts? Facts(BloodUnit? unit) => unit is null ? null : new(unit.Id, unit.Status, unit.CurrentLocationId);
 
-    private async Task<(BloodUnit? Unit, IReadOnlyList<string> Several)> ResolveAsync(string typed, long locationId, CancellationToken ct)
-    {
-        var din = ScanTextRule.DonationNumber(typed) ?? typed.ToUpperInvariant();
-        var matches = await units.ListAsync(u => u.UnitNumber == typed || u.UnitNumber == din || u.Din == din, ct);
-        if (matches.FirstOrDefault(u => string.Equals(u.UnitNumber, typed, StringComparison.OrdinalIgnoreCase)) is { } exact) return (exact, []);
-        // A donation number can cover several products. One of them here is the one in hand; otherwise the person must say which.
-        var here = matches.Where(u => InventoryCountRule.ForScan(Facts(u), locationId) == CountOutcome.Found).ToList();
-        if (matches.Count <= 1) return (matches.FirstOrDefault(), []);
-        return here.Count == 1 && matches.Count(u => InventoryCountRule.InHouse.Contains(u.Status)) == 1 ? (here[0], []) : (null, matches.Select(u => u.UnitNumber).Order().ToList());
-    }
+    private Task<(BloodUnit? Unit, IReadOnlyList<string> Several)> ResolveAsync(string typed, long locationId, CancellationToken ct) =>
+        Supply.UnitTextLookup.FindAsync(units, typed, u => InventoryCountRule.ForScan(Facts(u), locationId) == CountOutcome.Found, ct);
 
     private async Task<IReadOnlyList<CountRowDto>> CompareAsync(InventoryCount count, IReadOnlyDictionary<long, string> names, CancellationToken ct)
     {

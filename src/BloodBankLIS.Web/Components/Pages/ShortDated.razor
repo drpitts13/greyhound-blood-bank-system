@@ -1,0 +1,118 @@
+@page "/inventory/short-dated"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Short-dated units &middot; Greyhound Blood Bank LIS</PageTitle>
+<h1>Short-dated units</h1>
+<p class="muted">Free units close to expiration. Offer them to another hospital or the supplier while they can still be used.</p>
+<Outcome Value="_fb" />
+
+<div class="bb-card">
+    <div class="field" style="max-width:14rem;"><label>Expires within</label><select value="@_days" @onchange="DaysAsync">@foreach (var d in new[] { 2, 5, 7, 14, 30 }) { <option value="@d">@d days</option> }</select></div>
+    @if (_rows.Count == 0) { <p class="muted">No free unit expires in that time.</p> }
+    else
+    {
+        <div style="overflow-x:auto;"><table class="bb">
+            <thead><tr><th data-no-sort></th><th>Expires</th><th>Unit</th><th>Product</th><th>Type</th><th>Location</th><th>Offer</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var u in _rows)
+                {
+                    <tr @key="u.UnitId">
+                        <td>@if (CanEdit && u.Offer is null) { <input type="checkbox" aria-label="@($"Select {u.UnitNumber}")" checked="@_picked.Contains(u.UnitId)" @onchange="() => { if (!_picked.Remove(u.UnitId)) _picked.Add(u.UnitId); }" /> }</td>
+                        <td class="nowrap">@u.ExpiresUtc.FacilityText()</td>
+                        <td><UnitLink Id="u.UnitId" Number="@u.UnitNumber" /></td><td>@u.Product</td><td><strong>@u.BloodType</strong></td><td>@(u.Location ?? "—")<span class="sub">@u.Supplier</span></td>
+                        <td>@if (u.Offer is { } o) { <span class="badge @(o.Status == UnitOfferStatus.Accepted ? "badge-green" : "badge-amber")">@(o.Status == UnitOfferStatus.Accepted ? "Accepted" : "Offered")</span> @(o.Kind == UnitOfferKind.SupplierReturn ? "back to " : "")@o.OfferedTo<span class="sub">@o.OfferedUtc.FacilityText() @o.OfferedBy @o.Contact</span><span class="sub">@o.Note</span> }</td>
+                        <td class="right nowrap">@if (CanEdit && u.Offer is { } w)
+                        {
+                            @if (w.Status == UnitOfferStatus.Open)
+                            {
+                                <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => AnswerAsync(w.Id, UnitOfferStatus.Accepted)">Accepted</button>
+                                <button type="button" class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => AnswerAsync(w.Id, UnitOfferStatus.Declined)">Declined</button>
+                            }
+                            else { <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="() => _ship = w.Id">It left</button> }
+                            <button type="button" class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => AnswerAsync(w.Id, UnitOfferStatus.Withdrawn)">Withdraw</button>
+                        }</td>
+                    </tr>
+                    @if (u.Offer is { } s && _ship == s.Id)
+                    {
+                        <tr><td colspan="8"><div class="flex gap" style="align-items:flex-end;flex-wrap:wrap;">
+                            @if (s.Kind == UnitOfferKind.Transfer) { <div class="field" style="margin:0;"><label>Outside location it went to</label><select @bind="_to"><option value="0">Choose</option>@foreach (var l in Outside) { <option value="@l.Id">@l.Name</option> }</select>@if (Outside.Count == 0) { <span class="sub">Add a location of type External under Inventory Locations first.</span> }</div> }
+                            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || (s.Kind == UnitOfferKind.Transfer && _to == 0))" @onclick="() => ShipAsync(s, u.UnitNumber)">Take @u.UnitNumber out of stock</button>
+                            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _ship = null">Cancel</button>
+                        </div></td></tr>
+                    }
+                }
+            </tbody>
+        </table></div>
+    }
+    @if (_picked.Count > 0)
+    {
+        <h3 style="margin-top:1rem;">Offer @_picked.Count @(_picked.Count == 1 ? "unit" : "units")</h3>
+        <div class="form-row">
+            <div class="field"><label>How</label><select @bind="_kind"><option value="@UnitOfferKind.Transfer">Send to another hospital</option><option value="@UnitOfferKind.SupplierReturn">Return to the supplier</option></select></div>
+            <div class="field"><label>Offered to</label><input @bind="_who" @bind:event="oninput" maxlength="120" /></div>
+            <div class="field"><label>Person or phone (optional)</label><input @bind="_contact" maxlength="120" /></div>
+            <div class="field"><label>Note (optional)</label><input @bind="_note" maxlength="500" /></div>
+        </div>
+        <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_who))" @onclick="OfferAsync">Record the offer</button>
+        <p class="muted">Nothing is sent. Call or write to them yourself. The units stay in stock until you record that they left.</p>
+    }
+</div>
+
+@code {
+    private Feedback? _fb;
+    private bool _busy;
+    private List<ShortDatedUnitDto> _rows = [];
+    private List<InventoryLocationDto> _locations = [];
+    private readonly HashSet<long> _picked = [];
+    private UnitOfferKind _kind;
+    private int _days = 7;
+    private long? _ship;
+    private long _to;
+    private string _who = "", _contact = "", _note = "";
+
+    private bool CanEdit => Session.Has(PermissionCodes.InventoryTransfer);
+
+    private List<InventoryLocationDto> Outside => _locations.Where(l => l.IsActive && l.LocationType == LocationType.External).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _locations = (await Api.GetLocationsAsync()).Value ?? [];
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetShortDatedAsync(_days);
+        if (r.Succeeded) _rows = r.Value!;
+        else _fb = r.ToFeedback();
+        _picked.IntersectWith(_rows.Where(u => u.Offer is null).Select(u => u.UnitId));
+    }
+
+    private Task DaysAsync(ChangeEventArgs e)
+    {
+        _days = int.Parse((string)e.Value!);
+        return LoadAsync();
+    }
+
+    private Task AnswerAsync(long id, UnitOfferStatus answer) => ActAsync(Api.AnswerOfferAsync(id, new(answer, null)), "Saved.");
+
+    private Task ShipAsync(UnitOfferDto offer, string unit) => ActAsync(Api.ShipOfferAsync(offer.Id, _to == 0 ? null : _to), $"{unit} is out of stock.");
+
+    private async Task OfferAsync()
+    {
+        await ActAsync(Api.OfferUnitsAsync(new(_picked.ToList(), _kind, _who, _contact, _note)), "Offer recorded.");
+        if (_fb is { Success: true }) _picked.Clear();
+    }
+
+    private async Task ActAsync<T>(Task<ApiResult<T>> call, string done)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = r.ToFeedback(done);
+        if (!r.Succeeded) return;
+        _ship = null;
+        await LoadAsync();
+    }
+}

@@ -1,0 +1,145 @@
+@page "/inventory/shelves"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+@inject IJSRuntime Js
+
+<PageTitle>Shelves and put away &middot; Greyhound Blood Bank LIS</PageTitle>
+<h1>Shelves and put away</h1>
+<p class="muted">Scan a shelf, then every unit you put on it.</p>
+<Outcome Value="_fb" />
+
+@if (Session.Has(PermissionCodes.InventoryTransfer))
+{
+    <div class="bb-card">
+        <h2>Put away</h2>
+        <div class="field" style="max-width:26rem;"><label>@(_shelf is null ? "Scan a shelf label" : "Scan a unit, or another shelf")</label><input class="mono" @bind="_scan" @bind:event="oninput" @onkeydown="KeyAsync" placeholder="Scan or type, then Enter" /></div>
+        @if (_shelf is { } at) { <p>Putting units on <strong>@at.Name</strong>, @at.Location. <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _shelf = null">Done</button></p> }
+        @if (_done.Count > 0) { <ul role="status">@foreach (var line in _done.Take(10)) { <li>@line</li> }</ul> }
+    </div>
+}
+<div class="bb-card">
+    <div class="flex-between"><h2>Shelves</h2>
+        <div class="flex gap">
+            @if (Session.Has(PermissionCodes.PrintLabel)) { <button type="button" class="btn btn-secondary btn-sm" disabled="@(_busy || _picked.Count == 0)" @onclick="LabelsAsync">Labels for @_picked.Count</button> }
+            @if (CanEdit) { <button type="button" class="btn btn-primary btn-sm" @onclick="() => Edit(null)">Add a shelf</button> }
+        </div>
+    </div>
+    @if (_editing)
+    {
+        <div class="form-row" data-scroll-on-show>
+            <div class="field"><label>Location</label><select @bind="_locationId" disabled="@(_id is not null)"><option value="0">Choose</option>@foreach (var l in _locations.Where(l => l.IsActive)) { <option value="@l.Id">@l.Name</option> }</select></div>
+            <div class="field"><label>Shelf or position</label><input @bind="_name" @bind:event="oninput" maxlength="60" placeholder="For example, Shelf 2 left" /></div>
+            <label class="checkbox-item"><input type="checkbox" @bind="_active" /> In use</label>
+        </div>
+        <div class="flex gap" style="margin-bottom:.75rem;">
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _locationId == 0 || string.IsNullOrWhiteSpace(_name))" @onclick="SaveAsync">Save</button>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _editing = false">Close</button>
+        </div>
+    }
+    @if (_url is not null) { <iframe src="@_url" title="Shelf labels" style="width:100%;height:24rem;border:0;"></iframe> }
+    @if (_rows.Count == 0) { <p class="muted">No shelves yet.</p> }
+    else
+    {
+        <div style="overflow-x:auto;"><table class="bb">
+            <thead><tr><th data-no-sort><input type="checkbox" aria-label="Select every shelf in use" checked="@(_picked.Count > 0 && _picked.Count == _rows.Count(r => r.IsActive))" @onchange="e => PickAll((bool)(e.Value ?? false))" /></th><th>Location</th><th>Shelf</th><th class="right">Units</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var s in _rows)
+                {
+                    <tr @key="s.Id">
+                        <td>@if (s.IsActive) { <input type="checkbox" aria-label="@($"Select {s.Location} {s.Name}")" checked="@_picked.Contains(s.Id)" @onchange="() => { if (!_picked.Remove(s.Id)) _picked.Add(s.Id); }" /> }</td>
+                        <td>@s.Location</td><td>@s.Name @if (!s.IsActive) { <span class="badge badge-gray">Not in use</span> }</td><td class="right">@s.Units</td>
+                        <td class="right">@if (CanEdit) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Edit(s)">Edit</button> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table></div>
+    }
+</div>
+
+@code {
+    private Feedback? _fb;
+    private bool _busy;
+    private List<ShelfDto> _rows = [];
+    private List<InventoryLocationDto> _locations = [];
+    private readonly HashSet<long> _picked = [];
+    private readonly List<string> _done = [];
+    private ShelfDto? _shelf;
+    private long? _id;
+    private long _locationId;
+    private string _scan = "", _name = "";
+    private string? _url;
+    private bool _editing, _active = true;
+
+    private bool CanEdit => Session.HasAny(PermissionCodes.AdminConfigEdit, PermissionCodes.InventoryTransfer);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _locations = (await Api.GetLocationsAsync()).Value ?? [];
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetShelvesAsync();
+        if (r.Succeeded) _rows = r.Value!;
+        else _fb = r.ToFeedback();
+    }
+
+    private void Edit(ShelfDto? s) => (_editing, _id, _locationId, _name, _active) = (true, s?.Id, s?.LocationId ?? _locationId, s?.Name ?? "", s?.IsActive ?? true);
+
+    private void PickAll(bool on)
+    {
+        _picked.Clear();
+        if (on) _picked.UnionWith(_rows.Where(r => r.IsActive).Select(r => r.Id));
+    }
+
+    // The form stays open after a new shelf, since shelves are entered several at a time.
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var r = await Api.SaveShelfAsync(_id, new(_locationId, _name, _active));
+        _busy = false;
+        _fb = r.ToFeedback($"{_name.Trim()} saved.");
+        if (!r.Succeeded) return;
+        if (_id is not null) _editing = false;
+        _name = "";
+        await LoadAsync();
+    }
+
+    private async Task KeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key != "Enter" || _busy || _scan.Trim().Length == 0) return;
+        (var text, _scan, _fb) = (_scan, "", null);
+        if (ShelfRule.ReadBarcode(text) is { } id)
+        {
+            _shelf = _rows.FirstOrDefault(s => s.Id == id && s.IsActive);
+            if (_shelf is null) _fb = Feedback.Fail("That shelf is not in use.");
+            await Js.ScanSignalAsync(_shelf is not null);
+            return;
+        }
+
+        if (_shelf is null)
+        {
+            _fb = Feedback.Fail("Scan the shelf first.");
+            await Js.ScanSignalAsync(false);
+            return;
+        }
+
+        _busy = true;
+        var r = await Api.PutAwayAsync(_shelf.Id, text);
+        _busy = false;
+        await Js.ScanSignalAsync(r.Succeeded);
+        if (!r.Succeeded) { _fb = r.ToFeedback(); return; }
+        _done.Insert(0, r.Value!.Message);
+        await LoadAsync();
+    }
+
+    private async Task LabelsAsync()
+    {
+        _busy = true;
+        var r = await Api.GetShelfLabelsAsync(_picked.ToList());
+        _busy = false;
+        if (r.Succeeded) _url = "data:application/pdf;base64," + Convert.ToBase64String(r.Value!);
+        else _fb = r.ToFeedback();
+    }
+}
