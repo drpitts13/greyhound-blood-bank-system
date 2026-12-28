@@ -1,8 +1,9 @@
 @implements IDisposable
 @inject BloodBankApiClient Api
 @inject NavigationManager Nav
+@inject UserSession Session
 
-@* Open-alert count in the top bar. Reloads on navigation, every minute, and after an acknowledgement. *@
+@* Open-alert count in the top bar. Reloads on navigation, every minute without counting as activity, and after an acknowledgement. *@
 <a class="btn btn-sm @(_open > 0 ? "btn-danger" : "btn-ghost")" href="/alerts" title="Open alerts">
     Alerts@(_open > 0 ? $" ({_open})" : "")
 </a>
@@ -33,7 +34,7 @@
         {
             while (await timer.WaitForNextTickAsync(ct))
             {
-                await InvokeAsync(LoadAndRenderAsync);
+                await InvokeAsync(() => BackgroundRequests.RunAsync(LoadAndRenderAsync));
             }
         }
         catch (OperationCanceledException)
@@ -58,6 +59,12 @@
         {
             var result = await Api.GetOpenAlertCountAsync();
             if (result.Succeeded && result.Value is not null) _open = result.Value.Open;
+            else if (result.StatusCode == 401 && Session.IsSignedIn)
+            {
+                // The server ended the session (idle, expired, or revoked): do not leave records on screen.
+                Session.SignOut();
+                Nav.NavigateTo("/login");
+            }
         }
         catch (Exception)
         {

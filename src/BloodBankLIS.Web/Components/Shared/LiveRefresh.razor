@@ -1,0 +1,82 @@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@inject UserSession Session
+@inject NavigationManager Nav
+
+@* Reloads a worklist on a timer. It waits while the tab is hidden or something typed is not saved yet. *@
+<div class="live-refresh no-print">
+    <span class="muted">@(_paused ? "Paused" : "Live") &middot; updated @_updated.ToString("HH:mm:ss")</span>
+    <button type="button" class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="RefreshNowAsync">Refresh</button>
+    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _paused = !_paused">@(_paused ? "Resume" : "Pause")</button>
+</div>
+
+@code {
+    /// <summary>Loads the data again. The page re-renders when it finishes.</summary>
+    [Parameter, EditorRequired] public EventCallback OnRefresh { get; set; }
+
+    [Parameter] public int Seconds { get; set; } = 30;
+
+    private readonly CancellationTokenSource _cts = new();
+    private DateTime _updated = DateTime.Now;
+    private bool _paused;
+    private bool _busy;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) _ = RunAsync();
+    }
+
+    private async Task RunAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(Math.Max(10, Seconds)));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_cts.Token))
+            {
+                await InvokeAsync(TickAsync);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task TickAsync()
+    {
+        if (_paused || _busy || !Session.IsSignedIn) return;
+        try
+        {
+            if (!await Js.InvokeAsync<bool>("bbUi.canRefresh", _cts.Token)) return;
+            await LoadAsync(background: true);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or HttpRequestException)
+        {
+            // A missed refresh keeps the last data and its time; the next tick tries again.
+        }
+    }
+
+    private Task RefreshNowAsync() => LoadAsync(background: false);
+
+    private async Task LoadAsync(bool background)
+    {
+        _busy = true;
+        try
+        {
+            if (background) await BackgroundRequests.RunAsync(OnRefresh.InvokeAsync);
+            else await OnRefresh.InvokeAsync();
+            _updated = DateTime.Now;
+        }
+        finally
+        {
+            _busy = false;
+            StateHasChanged();
+        }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}

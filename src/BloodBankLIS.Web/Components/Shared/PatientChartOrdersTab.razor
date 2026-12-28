@@ -479,7 +479,7 @@
                                     </div>
                                     @if (NeedsOrderXmOverride)
                                     {
-                                        <div class="bb-card" style="background:#fff8f0;margin-top:.75rem;border:1px solid #e8c48a;">
+                                        <div class="bb-card" style="background:var(--bb-warn-soft);margin-top:.75rem;border:1px solid var(--bb-warn-line);">
                                             <strong>Exception: antibody history</strong>
                                             <p class="muted">Changing from a complex crossmatch to a simple crossmatch requires an authorized override. The exception is recorded and cannot be removed.</p>
                                             @if (Session.SecurityLevel < AllocXmMinLevel)

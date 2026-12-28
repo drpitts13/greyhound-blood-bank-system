@@ -37,6 +37,8 @@ public sealed class SqliteToSqlServerMigrator
         "InventoryLocations",
         "StorageTemperatureReadings",
         "Alerts",
+        "UserPreferences",
+        "RecentItems",
         "DatabaseBackups",
         "OrderingLocations",
         "OrderingProviders",

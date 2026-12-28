@@ -46,14 +46,14 @@
 <div class="bb-card">
     <div class="field" style="max-width:360px;">
         <label>Search by name or MRN</label>
-        <input @ref="_searchInput" @bind="_filter" @bind:event="oninput" @onkeydown="OnSearchKey" placeholder="Type or scan a name or MRN..." />
-        @if (!string.IsNullOrWhiteSpace(_filter) && Filtered.Count == 1)
+        <input @ref="_searchInput" type="search" @bind="_filter" @bind:event="oninput" @bind:after="OnFilterChangedAsync" @onkeydown="OnSearchKey" placeholder="Type or scan a name or MRN..." />
+        @if (!string.IsNullOrWhiteSpace(_filter) && _patients.Count == 1 && !_loading)
         {
-            <span class="muted" style="font-size:.82rem;">Press Enter to open @Filtered[0].LastName, @Filtered[0].FirstName.</span>
+            <span class="muted" style="font-size:.82rem;">Press Enter to open @_patients[0].LastName, @_patients[0].FirstName.</span>
         }
     </div>
 
-    @if (_loading)
+    @if (_loading && _patients.Count == 0)
     {
         <div class="loading">Loading patients...</div>
     }
@@ -61,7 +61,7 @@
     {
         <div class="alert alert-danger">@_error</div>
     }
-    else if (Filtered.Count == 0)
+    else if (_patients.Count == 0)
     {
         <div class="empty">
             No patients found.
@@ -78,7 +78,7 @@
                 <tr><th>MRN</th><th>Name</th><th>DOB</th><th>Sex</th><th>Status</th><th></th></tr>
             </thead>
             <tbody>
-                @foreach (var p in Filtered)
+                @foreach (var p in _patients)
                 {
                     <tr>
                         <td class="mono"><a href="@($"/patients/{p.Id}")">@p.MedicalRecordNumber</a></td>
@@ -103,6 +103,7 @@
                 }
             </tbody>
         </table>
+        <Pager Skip="_skip" Take="PageSize" Total="_total" OnPage="GoToAsync" />
     }
 </div>
 
@@ -117,9 +118,10 @@
     private Feedback? _createFb;
     private NewPatient _new = new();
 
-    private List<PatientDto> Filtered => string.IsNullOrWhiteSpace(_filter)
-        ? _patients
-        : _patients.Where(p => p.MatchesSearch(_filter)).ToList();
+    private const int PageSize = 50;
+    private int _skip;
+    private int _total;
+    private CancellationTokenSource? _pendingSearch;
 
     private ElementReference _searchInput;
 
@@ -139,20 +141,53 @@
     }
 
     /// <summary>Enter opens the chart when the search narrows to one patient (e.g. a scanned wristband MRN).</summary>
-    private void OnSearchKey(KeyboardEventArgs e)
+    private async Task OnSearchKey(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(_filter) && Filtered.Count == 1)
+        if (e.Key != "Enter" || string.IsNullOrWhiteSpace(_filter)) return;
+
+        // A scan ends in Enter before the typed-ahead search has run, so look up exactly what is in the box.
+        _pendingSearch?.Cancel();
+        _skip = 0;
+        await LoadAsync();
+        if (_error is null && _patients.Count == 1)
         {
-            Nav.NavigateTo($"/patients/{Filtered[0].Id}");
+            Nav.NavigateTo($"/patients/{_patients[0].Id}");
         }
+    }
+
+    private async Task OnFilterChangedAsync()
+    {
+        _pendingSearch?.Cancel();
+        var search = _pendingSearch = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(250, search.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        _skip = 0;
+        await LoadAsync();
+    }
+
+    private Task GoToAsync(int skip)
+    {
+        _skip = skip;
+        return LoadAsync();
     }
 
     private async Task LoadAsync()
     {
         _loading = true;
-        var result = await Api.GetPatientsAsync();
+        var asked = _filter;
+        var result = await Api.SearchPatientsAsync(asked, _skip, PageSize);
+
+        // A slower answer to an older search must not replace the current one.
+        if (asked != _filter) return;
         _loading = false;
-        if (result.Succeeded) { _patients = result.Value!; _error = null; }
+        if (result.Succeeded) { _patients = result.Value!.Items.ToList(); _total = result.Value.Total; _error = null; }
         else _error = result.FailureSummary();
     }
 

@@ -9,14 +9,14 @@ email/SMS alerts, RhIG candidacy, or multi-facility database) still hold.
 
 | # | Area | Improvement | Size | Status |
 |---|---|---|---|---|
-| 1 | Navigation | Scan-anywhere search box: MRN, name, accession, unit number, or order opens the right record | M | Picked |
-| 2 | Navigation | Recently opened patients and units, per user | S | Picked |
-| 3 | Navigation | Keyboard shortcuts for main screens and common actions, with a help overlay | S | Picked |
-| 4 | Navigation | Role-based home screens for bench tech, supervisor, and administrator | M | Picked |
-| 5 | Navigation | Per-user preferences: saved filters, default location, default printer | M | Picked |
-| 6 | Navigation | Dark theme and larger-text option | M | Picked |
-| 7 | Navigation | Warn before leaving a form with unsaved entries | S | Picked |
-| 8 | Navigation | Live-updating dashboard, worklists, and alert badge without a page refresh | M | Picked |
+| 1 | Navigation | Scan-anywhere search box: MRN, name, accession, unit number, or order opens the right record | M | Done |
+| 2 | Navigation | Recently opened patients and units, per user | S | Done |
+| 3 | Navigation | Keyboard shortcuts for main screens and common actions, with a help overlay | S | Done |
+| 4 | Navigation | Role-based home screens for bench tech, supervisor, and administrator | M | Done |
+| 5 | Navigation | Per-user preferences: saved filters, default location, default printer | M | Done |
+| 6 | Navigation | Dark theme and larger-text option | M | Done |
+| 7 | Navigation | Warn before leaving a form with unsaved entries | S | Done |
+| 8 | Navigation | Live-updating dashboard, worklists, and alert badge without a page refresh | M | Done |
 | 9 | Patient | Single patient timeline of specimens, results, products, reactions, and alerts | M | Picked |
 | 10 | Patient | Possible-duplicate patient finder feeding the existing merge | M | Picked |
 | 11 | Patient | Side-by-side merge preview showing conflicts and what will move | M | Picked |
@@ -59,3 +59,13 @@ email/SMS alerts, RhIG candidacy, or multi-facility database) still hold.
 | 48 | Security | Self-service password change, password rules, and an active session list with revoke | M | Picked |
 | 49 | Platform | Server-side paging and search for patients and other full-table lists | L | Picked |
 | 50 | Platform | Browser end-to-end tests, a CI workflow, health checks, and structured logs | L | Picked |
+
+## Decisions made by the product owner (2026-12-27)
+
+Each ships as an editable setting or facility-entered content, with the decision as the default.
+
+- **13 Transplant phases:** a product that does not match the phase warns and needs an override reason and signature. The existing ABO hard stops still apply on top.
+- **20 Turnaround targets:** STAT 60 minutes, routine 4 hours, from receipt to verified. Active at once.
+- **21 Critical results:** the list starts with positive antibody screen, positive DAT, incompatible crossmatch, and ABO discrepancy.
+- **24 Surgical schedule:** a case is ready with an accepted, unexpired specimen that covers the case date, a completed antibody screen, and the requested units allocated.
+- **26 Massive transfusion packs:** the facility enters pack contents and timers. None are shipped.

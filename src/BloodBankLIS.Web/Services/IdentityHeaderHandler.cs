@@ -27,6 +27,12 @@ public sealed class IdentityHeaderHandler : DelegatingHandler
             request.Headers.Add("X-Workstation", _session.Workstation);
         }
 
+        request.Headers.Remove(BackgroundRequests.Header);
+        if (BackgroundRequests.Active)
+        {
+            request.Headers.Add(BackgroundRequests.Header, "1");
+        }
+
         return base.SendAsync(request, cancellationToken);
     }
 }

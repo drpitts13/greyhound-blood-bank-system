@@ -628,6 +628,9 @@
         <div class="field"><label>Rh(D)</label>
             <select @bind="_searchRh"><option value="">Any</option>@foreach (var r in Enum.GetValues<RhType>()) { <option value="@r">@r</option> }</select>
         </div>
+        <div class="field"><label>Location</label>
+            <select @bind="_searchLocationId"><option value="">Any</option>@foreach (var l in _locations) { <option value="@l.Id">@l.Name</option> }</select>
+        </div>
         <div class="field">
             <label class="checkbox-item" style="margin-top:1.6rem;">
                 <input type="checkbox" @bind="_showIssuedTransfused" @bind:after="SearchAsync" />
@@ -636,6 +639,7 @@
         </div>
     </div>
     <button class="btn btn-secondary" disabled="@_busy" @onclick="SearchAsync">Search</button>
+    <SavedFilters PreferenceKey="@UserPreferenceRule.InventoryFilters" Current="CurrentFilter" OnApply="ApplyFilterAsync" />
 </div>
 
 <div class="bb-card">
@@ -709,6 +713,30 @@
     private AboGroup? _searchAbo;
     private long? _searchProductTypeId;
     private RhType? _searchRh;
+    private long? _searchLocationId;
+
+    private Dictionary<string, string?> CurrentFilter() => new()
+    {
+        ["unit"] = _searchUnit,
+        ["status"] = _searchStatus?.ToString(),
+        ["product"] = _searchProductTypeId?.ToString(),
+        ["abo"] = _searchAbo?.ToString(),
+        ["rh"] = _searchRh?.ToString(),
+        ["location"] = _searchLocationId?.ToString(),
+        ["issued"] = _showIssuedTransfused ? "1" : null
+    };
+
+    private async Task ApplyFilterAsync(IReadOnlyDictionary<string, string?> filter)
+    {
+        _searchUnit = filter.GetValueOrDefault("unit");
+        _searchStatus = Enum.TryParse<UnitStatus>(filter.GetValueOrDefault("status"), out var status) ? status : null;
+        _searchProductTypeId = long.TryParse(filter.GetValueOrDefault("product"), out var product) ? product : null;
+        _searchAbo = Enum.TryParse<AboGroup>(filter.GetValueOrDefault("abo"), out var abo) ? abo : null;
+        _searchRh = Enum.TryParse<RhType>(filter.GetValueOrDefault("rh"), out var rh) ? rh : null;
+        _searchLocationId = long.TryParse(filter.GetValueOrDefault("location"), out var location) ? location : null;
+        _showIssuedTransfused = filter.GetValueOrDefault("issued") == "1";
+        await SearchAsync();
+    }
 
     private List<OpenDeliveryDto> _openDeliveries = new();
     private UnitAppearance _arrivalAppearance = UnitAppearance.Acceptable;
@@ -878,6 +906,7 @@
         var criteria = new InventorySearchCriteria(
             string.IsNullOrWhiteSpace(_searchUnit) ? null : _searchUnit, _searchStatus, _searchAbo, _searchRh,
             ProductTypeId: _searchProductTypeId,
+            LocationId: _searchLocationId,
             ExcludeIssuedAndTransfused: !_showIssuedTransfused && _searchStatus is null);
         var r = await Api.SearchUnitsAsync(criteria);
         _loading = false;

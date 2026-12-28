@@ -187,6 +187,7 @@ app.MapStorageTemperatureEndpoints();
 app.MapStockParEndpoints();
 app.MapUtilizationEndpoints();
 app.MapAlertEndpoints();
+app.MapWorkspaceEndpoints();
 app.MapSupplierOrderEndpoints();
 app.MapBackupEndpoints();
 app.MapMfaEndpoints();

@@ -1,0 +1,79 @@
+@using System.Text.Json
+@inject UserPreferences Preferences
+
+@* Named filter sets, kept with the user's own preferences. *@
+<span class="flex" style="display:inline-flex;flex-wrap:wrap;margin-left:.5rem;">
+    @foreach (var name in _saved.Keys)
+    {
+        <span class="flex" style="display:inline-flex;gap:0;">
+            <button type="button" class="btn btn-secondary btn-sm" title="Apply this saved filter" @onclick="() => OnApply.InvokeAsync(_saved[name])">@name</button>
+            <button type="button" class="btn btn-ghost btn-sm" title="@($"Remove {name}")" aria-label="@($"Remove saved filter {name}")" @onclick="() => RemoveAsync(name)">&times;</button>
+        </span>
+    }
+    @if (_naming)
+    {
+        <input style="width:12rem;" maxlength="40" placeholder="Name; Enter saves" aria-label="Saved filter name" @bind="_name" @bind:event="oninput" @onkeydown="OnKey" />
+        <button type="button" class="btn btn-secondary btn-sm" disabled="@string.IsNullOrWhiteSpace(_name)" @onclick="SaveAsync">Save</button>
+        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _naming = false">Cancel</button>
+    }
+    else if (_saved.Count < Max)
+    {
+        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _naming = true">Save filter</button>
+    }
+    @if (_error is not null) { <span class="text-error">@_error</span> }
+</span>
+
+@code {
+    private const int Max = 10;
+
+    [Parameter, EditorRequired] public string PreferenceKey { get; set; } = string.Empty;
+
+    /// <summary>The filter on screen now.</summary>
+    [Parameter, EditorRequired] public Func<Dictionary<string, string?>> Current { get; set; } = null!;
+
+    [Parameter, EditorRequired] public EventCallback<IReadOnlyDictionary<string, string?>> OnApply { get; set; }
+
+    private SortedDictionary<string, Dictionary<string, string?>> _saved = new(StringComparer.OrdinalIgnoreCase);
+    private bool _naming;
+    private string _name = string.Empty;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Preferences.EnsureLoadedAsync();
+        try
+        {
+            var stored = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string?>>>(Preferences.Get(PreferenceKey) ?? "{}");
+            _saved = new(stored ?? new(), StringComparer.OrdinalIgnoreCase);
+        }
+        catch (JsonException)
+        {
+            // An unreadable value starts over with no saved filters.
+        }
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(_name)) await SaveAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        _saved[_name.Trim()] = Current().Where(f => !string.IsNullOrEmpty(f.Value)).ToDictionary(f => f.Key, f => f.Value);
+        _naming = false;
+        _name = string.Empty;
+        await StoreAsync();
+    }
+
+    private async Task RemoveAsync(string name)
+    {
+        _saved.Remove(name);
+        await StoreAsync();
+    }
+
+    private async Task StoreAsync()
+    {
+        var result = await Preferences.SaveAsync(PreferenceKey, _saved.Count == 0 ? null : JsonSerializer.Serialize(_saved));
+        _error = result.Succeeded ? null : result.FailureSummary();
+    }
+}

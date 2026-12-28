@@ -51,6 +51,43 @@ public static class DashboardQueueCatalog
         return cards;
     }
 
+    public const string BenchView = "bench";
+    public const string SupervisorView = "supervisor";
+    public const string AdministratorView = "administrator";
+
+    private static readonly Dictionary<string, string[]> LeadCards = new(StringComparer.Ordinal)
+    {
+        [BenchView] = [PendingSpecimens, PendingTests, Ready, SecondAbo, InTransit, Outstanding, Disposition],
+        [SupervisorView] = [Supervisor, Retrospective, Reactions, TemperatureExcursions, Disposition, SecondAbo, Handoff],
+        [AdministratorView] = [Supervisor, TemperatureExcursions, Handoff]
+    };
+
+    /// <summary>
+    /// The view a user starts with. A saved choice wins; otherwise the widest duty their
+    /// permissions show. It only orders the dashboard and never hides a queue.
+    /// </summary>
+    public static string ResolveView(string? saved, Func<string, bool> has)
+    {
+        ArgumentNullException.ThrowIfNull(has);
+        if (saved is not null && LeadCards.ContainsKey(saved))
+        {
+            return saved;
+        }
+
+        return has(PermissionCodes.AdminUsersManage) ? AdministratorView
+            : has(PermissionCodes.ImmunoOverride) || has(PermissionCodes.DeviationManage) ? SupervisorView
+            : BenchView;
+    }
+
+    /// <summary>Splits the cards into the view's own work, in its order, and everything else.</summary>
+    public static (IReadOnlyList<Card> Lead, IReadOnlyList<Card> Other) Arrange(IReadOnlyList<Card> cards, string view)
+    {
+        var lead = LeadCards.GetValueOrDefault(view, LeadCards[BenchView]);
+        return (
+            cards.Where(c => lead.Contains(c.Key)).OrderBy(c => Array.IndexOf(lead, c.Key)).ToList(),
+            cards.Where(c => !lead.Contains(c.Key)).ToList());
+    }
+
     /// <summary>
     /// Extra line when a stored overdue or follow-up count is already above zero.
     /// Zero stays silent so a routine queue looks like a count alone.

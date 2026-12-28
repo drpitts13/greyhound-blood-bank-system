@@ -86,7 +86,7 @@ else
                     @foreach (var field in CurrentFields)
                     {
                         <li draggable="@(_systemOwned ? "false" : "true")" @ondragstart="() => _drag = field.Code"
-                            style="border:1px solid #c5d0dc;border-radius:4px;padding:.2rem .5rem;background:#f7fafc;">
+                            style="border:1px solid var(--bb-border);border-radius:4px;padding:.2rem .5rem;background:var(--bb-soft);">
                             @field.Label
                         </li>
                     }

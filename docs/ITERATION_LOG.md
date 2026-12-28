@@ -7220,3 +7220,30 @@ The product owner asked for ordering-appropriateness (PBM) criteria, previously 
 ### Next ranked residual
 
 OCD-038: SME criteria content. Also verify OCD-036 and OCD-037 in the running app.
+
+## Iteration 263 — Navigation batch: backlog items 1–8 (2026-12-27)
+
+First batch from `docs/IMPROVEMENT_BACKLOG.md`.
+
+### Implemented
+
+- Record search in the top bar, recently opened records, keyboard shortcuts, dashboard views, preferences and saved filters, dark theme and text size, unsaved-entry prompt, and live worklists.
+- The Patients page searches and pages in the database instead of loading every patient.
+
+### Defects found and fixed
+
+- **With DevMode off, every API call after sign-in returned 401.** `IdentityHeaderHandler` was built in the HTTP client factory's own scope, so it held an empty `UserSession`. The client is now built in the circuit's scope.
+- The alert badge's one-minute poll counted as activity, so the 30-minute idle sign-out never happened on an open screen.
+- A new SQL Server database could not be migrated: an invalid `nvarchar(8000)`, report views created before their columns, and an unloadable model snapshot. `20261228015117_ModelSnapshotSync` brings the hand-written migrations back in step with the model (21 missing indexes, one column type).
+- Saving read the whole audit trail to find the last hash; it now reads from the newest row.
+- Secondary buttons turned white on white when hovered.
+
+### Requirements / risk
+
+- URS-BB-417, FRS-BB-452, SRS-BB-414, RISK-BB-519.
+
+### Tests
+
+- TEST-BB-307. Full suite: 2,982 passed, 0 failed. All migrations applied to an empty SQL Server LocalDB.
+- Checked in the running app with DevMode off: sign-in, search and Enter to open, shortcuts, dark theme, the unsaved-entry prompt, and live worklists.
+- Not checked in the running app: a full 30-minute idle sign-out.

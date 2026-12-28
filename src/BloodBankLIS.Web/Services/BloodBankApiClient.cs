@@ -20,6 +20,8 @@ using BloodBankLIS.Domain.Reporting;
 using BloodBankLIS.Application.Reference;
 using BloodBankLIS.Application.Results;
 using BloodBankLIS.Application.Specimens;
+using BloodBankLIS.Application.Common;
+using BloodBankLIS.Application.Workspace;
 using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Domain.Rules;
 using BloodBankLIS.Domain.ValueObjects;
@@ -52,7 +54,26 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<object>> LogoutAsync(CancellationToken ct = default) =>
         SendAsync<object>(HttpMethod.Post, "api/auth/logout", ct: ct);
 
+    // ---- Workspace ----
+    public Task<ApiResult<List<SearchHitDto>>> SearchRecordsAsync(string query, CancellationToken ct = default) =>
+        SendAsync<List<SearchHitDto>>(HttpMethod.Post, "api/workspace/search", new { query }, ct);
+
+    public Task<ApiResult<List<SearchHitDto>>> GetRecentRecordsAsync(CancellationToken ct = default) =>
+        SendAsync<List<SearchHitDto>>(HttpMethod.Get, "api/workspace/recent", ct: ct);
+
+    public Task<ApiResult<object>> RecordOpenedAsync(string kind, long id, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/workspace/recent", new { kind, id }, ct);
+
+    public Task<ApiResult<Dictionary<string, string>>> GetPreferencesAsync(CancellationToken ct = default) =>
+        SendAsync<Dictionary<string, string>>(HttpMethod.Get, "api/workspace/preferences", ct: ct);
+
+    public Task<ApiResult<object>> SavePreferenceAsync(string key, string? value, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Put, "api/workspace/preferences", new { key, value }, ct);
+
     // ---- Patients ----
+    public Task<ApiResult<PagedResult<PatientDto>>> SearchPatientsAsync(string? query, int skip, int take, CancellationToken ct = default) =>
+        SendAsync<PagedResult<PatientDto>>(HttpMethod.Post, "api/patients/search", new { query, skip, take }, ct);
+
     public Task<ApiResult<List<PatientDto>>> GetPatientsAsync(CancellationToken ct = default) =>
         SendAsync<List<PatientDto>>(HttpMethod.Get, "api/patients", ct: ct);
 

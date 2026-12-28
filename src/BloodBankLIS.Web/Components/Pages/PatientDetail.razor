@@ -136,7 +136,7 @@ else
     {
         @if (_deltaFromOrders && _deltaOverrideResultId is not null)
         {
-            <div class="bb-card" style="background:#fff8f0;margin:.5rem 0;border:1px solid #e8c48a;">
+            <div class="bb-card" style="background:var(--bb-warn-soft);margin:.5rem 0;border:1px solid var(--bb-warn-line);">
                 <div style="margin-bottom:.5rem;"><strong>ABO/Rh historical discrepancy</strong></div>
                 <p class="muted" style="margin-bottom:.5rem;">The posted type disagrees with history. Choose whether to retain the historical type or replace it, then authorize the override.</p>
                 @if (!CanOverrideDelta)
@@ -802,6 +802,7 @@ else
         var p = await Api.GetPatientAsync(Id);
         if (!p.Succeeded) { _patient = null; _error = p.FailureSummary(); _loading = false; return; }
         _patient = p.Value;
+        await Api.RecordOpenedAsync(RecordSearchService.PatientKind, Id);
 
         _currentType = (await Api.GetCurrentBloodTypeAsync(Id)).Value;
         _exm = (await Api.GetPatientElectronicCrossmatchEligibilityAsync(Id)).Value;
@@ -2894,7 +2895,7 @@ else
             }
             @if (_deltaOverrideResultId is not null)
             {
-                <div class="bb-card" style="background:#fff8f0;margin:.5rem 0;border:1px solid #e8c48a;">
+                <div class="bb-card" style="background:var(--bb-warn-soft);margin:.5rem 0;border:1px solid var(--bb-warn-line);">
                     <div style="margin-bottom:.5rem;"><strong>ABO/Rh historical discrepancy</strong></div>
                     @if (!CanOverrideDelta)
                     {
@@ -3028,7 +3029,7 @@ else
 
             @if (Session.Has(PermissionCodes.ResultEnter) && s.Status == SpecimenStatus.Accepted)
             {
-                <div class="bb-card" style="background:#fafbfe;margin-top:.5rem;">
+                <div class="bb-card" style="background:var(--bb-soft);margin-top:.5rem;">
                     <h4>@_panelTestName <span class="mono muted">(@_panelTestCode)</span></h4>
                     @if (_panelSubtests.Count == 0)
                     {

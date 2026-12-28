@@ -356,7 +356,7 @@
 
             @if (_showDeltaOverride)
             {
-                <div class="bb-card" style="background:#fff8f0;margin-top:.75rem;border:1px solid #e8c48a;">
+                <div class="bb-card" style="background:var(--bb-warn-soft);margin-top:.75rem;border:1px solid var(--bb-warn-line);">
                     <div style="margin-bottom:.5rem;"><strong>ABO/Rh historical discrepancy</strong></div>
                     <p class="muted" style="margin-bottom:.5rem;">The verified type disagrees with history. Choose whether to retain the historical type or replace it, then authorize the override.</p>
                     @if (!CanOverrideDelta)
@@ -387,7 +387,7 @@
             }
             else if (_showSavePrompt)
             {
-                <div class="bb-card" style="background:#fafbfe;margin-top:.75rem;">
+                <div class="bb-card" style="background:var(--bb-soft);margin-top:.75rem;">
                     <div class="muted" style="margin-bottom:.5rem;">
                         @(IsAboRhEntry
                             ? "ABO/Rh is saved as entered. A different user must verify it before it becomes the current type."

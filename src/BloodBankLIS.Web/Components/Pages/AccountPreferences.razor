@@ -1,0 +1,82 @@
+@page "/account/preferences"
+@inject BloodBankApiClient Api
+@inject UserPreferences Preferences
+@inject IJSRuntime Js
+
+<PageTitle>Preferences &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<h1>Preferences</h1>
+<p class="muted">How the screens look and start for you. Each choice saves as you make it and follows your sign-in. Nothing here changes a safety check.</p>
+<Outcome Value="_feedback" />
+
+<div class="bb-card">
+    <div class="bb-card-title"><h3>Display</h3></div>
+    <div class="form-row">
+        <div class="field"><label for="pref-theme">Theme</label>
+            <select id="pref-theme" value="@Value(UserPreferenceRule.Theme, "light")" @onchange="e => SaveAsync(UserPreferenceRule.Theme, e)">
+                <option value="light">Light</option><option value="dark">Dark</option><option value="system">Match this computer</option>
+            </select>
+        </div>
+        <div class="field"><label for="pref-text">Text size</label>
+            <select id="pref-text" value="@Value(UserPreferenceRule.TextSize, "normal")" @onchange="e => SaveAsync(UserPreferenceRule.TextSize, e)">
+                <option value="normal">Normal</option><option value="large">Large</option><option value="larger">Larger</option>
+            </select>
+        </div>
+        <div class="field"><label for="pref-home">Dashboard view</label>
+            <select id="pref-home" value="@Value(UserPreferenceRule.HomeView, "auto")" @onchange="e => SaveAsync(UserPreferenceRule.HomeView, e)">
+                <option value="auto">Choose from my permissions</option><option value="bench">Bench</option><option value="supervisor">Supervisor</option><option value="administrator">Administrator</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<div class="bb-card">
+    <div class="bb-card-title"><h3>Defaults</h3></div>
+    <p class="muted">Filled in for you; you can still change them each time.</p>
+    <div class="form-row">
+        <div class="field"><label for="pref-location">Receiving location</label>
+            <select id="pref-location" value="@Value(UserPreferenceRule.DefaultLocation, "")" @onchange="e => SaveAsync(UserPreferenceRule.DefaultLocation, e)">
+                <option value="">None</option>
+                @foreach (var l in _locations) { <option value="@l.Id">@l.Name</option> }
+            </select>
+        </div>
+        <div class="field"><label for="pref-pdf">PDF printer</label>
+            <select id="pref-pdf" value="@Value(UserPreferenceRule.DefaultPdfPrinter, "")" @onchange="e => SaveAsync(UserPreferenceRule.DefaultPdfPrinter, e)">
+                <option value="">Facility default</option>
+                @foreach (var p in _pdf) { <option value="@p.Id">@p.Name</option> }
+            </select>
+        </div>
+        <div class="field"><label for="pref-zebra">Label printer</label>
+            <select id="pref-zebra" value="@Value(UserPreferenceRule.DefaultZebraPrinter, "")" @onchange="e => SaveAsync(UserPreferenceRule.DefaultZebraPrinter, e)">
+                <option value="">Facility default</option>
+                @foreach (var p in _zebra) { <option value="@p.Id">@p.Name</option> }
+            </select>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<InventoryLocationDto> _locations = new();
+    private List<PrinterChoiceDto> _pdf = new();
+    private List<PrinterChoiceDto> _zebra = new();
+    private Feedback? _feedback;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Preferences.EnsureLoadedAsync();
+        _locations = (await Api.GetLocationsAsync()).Value ?? new();
+
+        // Printer lists need the print permission; without it the choice stays at the facility default.
+        _pdf = (await Api.GetActivePdfPrintersAsync()).Value ?? new();
+        _zebra = (await Api.GetActiveZebraPrintersAsync()).Value ?? new();
+    }
+
+    private string Value(string key, string fallback) => Preferences.Get(key) ?? fallback;
+
+    private async Task SaveAsync(string key, ChangeEventArgs e)
+    {
+        var result = await Preferences.SaveAsync(key, e.Value?.ToString());
+        _feedback = result.ToFeedback("Saved.");
+        if (result.Succeeded) await Preferences.ApplyAppearanceAsync(Js);
+    }
+}

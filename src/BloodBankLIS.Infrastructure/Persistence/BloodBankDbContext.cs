@@ -143,6 +143,8 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
     public DbSet<ReagentDailyQc> ReagentDailyQcs => Set<ReagentDailyQc>();
     public DbSet<StorageTemperatureReading> StorageTemperatureReadings => Set<StorageTemperatureReading>();
     public DbSet<Alert> Alerts => Set<Alert>();
+    public DbSet<UserPreference> UserPreferences => Set<UserPreference>();
+    public DbSet<RecentItem> RecentItems => Set<RecentItem>();
     public DbSet<DatabaseBackup> DatabaseBackups => Set<DatabaseBackup>();
     public DbSet<SupplierOrder> SupplierOrders => Set<SupplierOrder>();
     public DbSet<SupplierOrderLine> SupplierOrderLines => Set<SupplierOrderLine>();
@@ -299,7 +301,7 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
                 _ => null
             };
 
-            if (eventType is null || entry.Entity is AuthSession)
+            if (eventType is null || entry.Entity is AuthSession or IUserInterfaceState)
             {
                 continue;
             }

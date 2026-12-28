@@ -185,6 +185,7 @@ public static class DevelopmentSqliteBootstrap
         await EnsureShiftHandoffsTableAsync(context, cancellationToken);
         await EnsureDatElutionWorkupsTableAsync(context, cancellationToken);
         await EnsurePatientMergeTablesAsync(context, cancellationToken);
+        await EnsureModelTablesAsync(context, logger, cancellationToken);
         var missing = await FindMissingTableAsync(context, cancellationToken)
             ?? await FindMissingRequiredColumnAsync(context, cancellationToken);
         var recreate = missing is not null;
@@ -207,6 +208,76 @@ public static class DevelopmentSqliteBootstrap
             recreate || created
                 ? "SQLite development database created from EF model."
                 : "SQLite development database is up to date.");
+    }
+
+    /// <summary>
+    /// Creates any mapped table an existing dev database predates, and adds nullable columns
+    /// it lacks, using the SQL EF generates from the model. New tables need no entry here.
+    /// </summary>
+    private static async Task EnsureModelTablesAsync(BloodBankDbContext context, ILogger logger, CancellationToken ct)
+    {
+        if (!await context.Database.CanConnectAsync(ct) || !await TableExistsAsync(context, "Patients", ct))
+        {
+            return;
+        }
+
+        var statements = context.Database.GenerateCreateScript()
+            .Split(";" + Environment.NewLine, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var entityType in context.Model.GetEntityTypes())
+        {
+            var table = entityType.GetTableName();
+            if (string.IsNullOrWhiteSpace(table))
+            {
+                continue;
+            }
+
+            if (!await TableExistsAsync(context, table, ct))
+            {
+                foreach (var sql in statements.Where(s =>
+                             s.StartsWith($"CREATE TABLE \"{table}\" ", StringComparison.Ordinal)
+                             || (s.StartsWith("CREATE ", StringComparison.Ordinal)
+                                 && s.Contains($" INDEX ", StringComparison.Ordinal)
+                                 && s.Contains($" ON \"{table}\" ", StringComparison.Ordinal))))
+                {
+                    await ExecuteGeneratedAsync(context, sql, ct);
+                }
+
+                logger.LogInformation("SQLite development database: added table {Table}.", table);
+                continue;
+            }
+
+            var existing = await GetColumnNamesAsync(context, table, ct);
+            var storeObject = StoreObjectIdentifier.Table(table, entityType.GetSchema());
+            foreach (var property in entityType.GetProperties())
+            {
+                var column = property.GetColumnName(storeObject);
+                if (!property.IsColumnNullable() || string.IsNullOrWhiteSpace(column) || existing.Contains(column)
+                    || AdditiveColumns.Any(a => a.Table == table && a.Column == column))
+                {
+                    continue;
+                }
+
+                await ExecuteGeneratedAsync(
+                    context, $"ALTER TABLE \"{table}\" ADD COLUMN \"{column}\" {property.GetColumnType()} NULL", ct);
+                logger.LogInformation("SQLite development database: added column {Table}.{Column}.", table, column);
+            }
+        }
+    }
+
+    /// <summary>Runs SQL built from the EF model. It holds no user input, and braces must not be read as parameters.</summary>
+    private static async Task ExecuteGeneratedAsync(BloodBankDbContext context, string sql, CancellationToken ct)
+    {
+        await context.Database.OpenConnectionAsync(ct);
+        try
+        {
+            await using var command = context.Database.GetDbConnection().CreateCommand();
+            command.CommandText = sql;
+            await command.ExecuteNonQueryAsync(ct);
+        }
+        finally
+        {
+            await context.Database.CloseConnectionAsync();
+        }
     }
 
     /// <summary>

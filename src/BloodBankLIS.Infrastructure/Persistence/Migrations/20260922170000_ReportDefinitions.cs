@@ -24,8 +24,8 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                     Description = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
                     Kind = table.Column<int>(type: "int", nullable: false),
                     IsSystemOwned = table.Column<bool>(type: "bit", nullable: false),
-                    LayoutJson = table.Column<string>(type: "nvarchar(8000)", maxLength: 8000, nullable: true),
-                    SqlText = table.Column<string>(type: "nvarchar(8000)", maxLength: 8000, nullable: true),
+                    LayoutJson = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    SqlText = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     CreatedUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
                     CreatedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     ModifiedUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
@@ -43,7 +43,7 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                 column: "Code",
                 unique: true);
 
-            ReportViewSql.Apply(sql => migrationBuilder.Sql(sql), migrationBuilder.ActiveProvider);
+            // The report views are created by ModelSnapshotSync: they read columns added after this migration.
         }
 
         protected override void Down(MigrationBuilder migrationBuilder)

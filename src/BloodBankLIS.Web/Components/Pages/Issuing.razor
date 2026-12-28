@@ -22,6 +22,7 @@
     </ul>
 </details>
 
+<LiveRefresh OnRefresh="LoadWorklistsAsync" />
 @* Worklists show how many items wait on each, so nobody clicks through empty desks; the forms are grouped apart. *@
 <div class="desk-nav">
     @if (Session.Has(PermissionCodes.IssueCreate) || Session.Has(PermissionCodes.IssueReturn) || Session.Has(PermissionCodes.TransfusionDocument))

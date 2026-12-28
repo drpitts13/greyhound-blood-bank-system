@@ -17,6 +17,7 @@
     </ul>
 </details>
 
+<LiveRefresh OnRefresh="RefreshAsync" />
 <Outcome Value="_fb" />
 
 <div class="flex gap" style="margin-bottom:1rem;flex-wrap:wrap;">
@@ -33,7 +34,7 @@
 <div class="bb-card">
     <div class="bb-card-title">
         <h3>Pending tests</h3>
-        <button class="btn btn-secondary btn-sm" @onclick="LoadAsync">Refresh</button>
+        <button class="btn btn-secondary btn-sm" @onclick="() => LoadAsync()">Refresh</button>
     </div>
 
     @if (_loading)
@@ -167,7 +168,7 @@
 <div class="bb-card">
     <div class="bb-card-title">
         <h3>Pending specimens</h3>
-        <button class="btn btn-secondary btn-sm" @onclick="LoadPendingSpecimensAsync">Refresh</button>
+        <button class="btn btn-secondary btn-sm" @onclick="() => LoadPendingSpecimensAsync()">Refresh</button>
     </div>
     <p class="muted">Collected tubes waiting for receipt, and received tubes waiting for acceptance. Result entry and order linking still require Accepted. An expired tube cannot be received or accepted — reject it. Scan or type an accession to filter.</p>
     <div class="field" style="max-width:20rem;margin-bottom:.75rem;">
@@ -257,7 +258,7 @@
         <h3>Pending product retypes</h3>
         <div class="flex gap">
             <a class="btn btn-primary btn-sm" href="/inventory?board=retype#pending-retype">Open retype desk</a>
-            <button class="btn btn-secondary btn-sm" @onclick="LoadRetypesAsync">Refresh</button>
+            <button class="btn btn-secondary btn-sm" @onclick="() => LoadRetypesAsync()">Refresh</button>
         </div>
     </div>
     <p class="muted">Same units as Inventory → Pending ABO/Rh retype. Enter there so students and operators use one product-retype desk. This list stays so the bench can see what is waiting without leaving the worklist.</p>
@@ -393,9 +394,17 @@
 
     private string TabClass(string tab) => _tab == tab ? "btn-primary" : "btn-secondary";
 
-    private async Task LoadAsync()
+    /// <summary>Reloads the tab on screen. Rows already shown stay put while the new ones load.</summary>
+    private Task RefreshAsync() => _tab switch
     {
-        _loading = true;
+        "retype" => LoadRetypesAsync(quiet: true),
+        "specimens" => LoadPendingSpecimensAsync(quiet: true),
+        _ => LoadAsync(quiet: true)
+    };
+
+    private async Task LoadAsync(bool quiet = false)
+    {
+        _loading = !quiet;
         var r = await Api.GetPendingTestWorklistAsync();
         _loading = false;
         if (!r.Succeeded)
@@ -408,9 +417,9 @@
         _items = r.Value ?? new();
     }
 
-    private async Task LoadRetypesAsync()
+    private async Task LoadRetypesAsync(bool quiet = false)
     {
-        _retypesLoading = true;
+        _retypesLoading = !quiet;
         var r = await Api.GetPendingRetypesAsync();
         _retypesLoading = false;
         _retypesLoaded = true;
@@ -424,9 +433,9 @@
         _retypes = r.Value ?? new();
     }
 
-    private async Task LoadPendingSpecimensAsync()
+    private async Task LoadPendingSpecimensAsync(bool quiet = false)
     {
-        _specimensLoading = true;
+        _specimensLoading = !quiet;
         var r = await Api.GetPendingSpecimensAsync();
         _specimensLoading = false;
         _specimensLoaded = true;

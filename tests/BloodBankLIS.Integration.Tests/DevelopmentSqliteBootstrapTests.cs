@@ -62,6 +62,35 @@ public class DevelopmentSqliteBootstrapTests
         }
     }
 
+    [Fact]
+    public async Task InitializeAsync_AddsMissingTablesAndNullableColumns_KeepingData()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"gbb-bootstrap-{Guid.NewGuid():N}.db");
+        try
+        {
+            var options = new DbContextOptionsBuilder<BloodBankDbContext>().UseSqlite($"Data Source={path}").Options;
+            await using var context = new BloodBankDbContext(options, new SystemClock(), new StaticCurrentUser("test"));
+            await context.Database.EnsureCreatedAsync();
+            context.UserPreferences.Add(new() { UserName = "test", Key = "ui.theme", Value = "dark" });
+            await context.SaveChangesAsync();
+            await context.Database.ExecuteSqlRawAsync("DROP TABLE \"RecentItems\"; ALTER TABLE \"UserPreferences\" DROP COLUMN \"ModifiedBy\";");
+
+            await DevelopmentSqliteBootstrap.InitializeAsync(context, NullLogger.Instance);
+
+            Assert.True(await ColumnExistsAsync(context, "RecentItems", "OpenedUtc"));
+            Assert.True(await ColumnExistsAsync(context, "UserPreferences", "ModifiedBy"));
+            Assert.Equal("dark", (await context.UserPreferences.AsNoTracking().SingleAsync()).Value);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
     private static async Task<bool> ColumnExistsAsync(BloodBankDbContext context, string table, string column)
     {
         await context.Database.OpenConnectionAsync();

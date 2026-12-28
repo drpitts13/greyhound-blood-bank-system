@@ -14,6 +14,7 @@ using BloodBankLIS.Application.Services;
 using BloodBankLIS.Application.Patients;
 using BloodBankLIS.Application.PatientWorkspace;
 using BloodBankLIS.Application.Specimens;
+using BloodBankLIS.Application.Workspace;
 using BloodBankLIS.Application.Admin;
 using BloodBankLIS.Application.Identity;
 using BloodBankLIS.Domain.Isbt128;
@@ -81,6 +82,8 @@ public static class DependencyInjection
         services.AddScoped<StockParService>();
         services.AddScoped<UtilizationService>();
         services.AddScoped<AlertService>();
+        services.AddScoped<UserPreferenceService>();
+        services.AddScoped<RecordSearchService>();
         services.AddScoped<AlertScanner>();
         services.AddScoped<SupplierOrderService>();
         services.AddScoped<DatabaseBackupService>();

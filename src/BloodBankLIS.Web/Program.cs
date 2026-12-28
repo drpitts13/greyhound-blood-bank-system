@@ -35,6 +35,7 @@ builder.Services.AddSingleton<DesktopHostLifetime>();
 builder.Services.AddSingleton<CircuitHandler, DesktopShutdownCircuitHandler>();
 
 builder.Services.AddScoped<UserSession>();
+builder.Services.AddScoped<UserPreferences>();
 builder.Services.AddScoped<IdentityHeaderHandler>();
 
 // Typed client over the HTTP API. Default to the API's HTTP endpoint to avoid dev-cert
@@ -48,12 +49,21 @@ var helpCatalog = builder.Environment.IsDevelopment() && Directory.Exists(manual
     : HelpCatalog.LoadEmbedded();
 builder.Services.AddSingleton(helpCatalog);
 builder.Services.AddSingleton<ManualPdfCache>();
-builder.Services.AddHttpClient<BloodBankApiClient>(client =>
+
+// The factory builds its handlers in a scope of its own, so AddHttpMessageHandler would give
+// IdentityHeaderHandler an empty UserSession and every call after sign-in would be anonymous.
+// Pool the connections with the factory, but attach the identity from this circuit's scope.
+builder.Services.AddHttpClient(nameof(BloodBankApiClient));
+builder.Services.AddScoped(services =>
+{
+    var identity = services.GetRequiredService<IdentityHeaderHandler>();
+    identity.InnerHandler = services.GetRequiredService<IHttpMessageHandlerFactory>().CreateHandler(nameof(BloodBankApiClient));
+    return new BloodBankApiClient(new HttpClient(identity, disposeHandler: false)
     {
-        client.BaseAddress = new Uri(apiBaseUrl);
-        client.Timeout = TimeSpan.FromMinutes(2);
-    })
-    .AddHttpMessageHandler<IdentityHeaderHandler>();
+        BaseAddress = new Uri(apiBaseUrl),
+        Timeout = TimeSpan.FromMinutes(2)
+    });
+});
 
 var app = builder.Build();
 

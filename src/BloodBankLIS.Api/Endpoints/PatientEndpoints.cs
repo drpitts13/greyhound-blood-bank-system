@@ -4,6 +4,8 @@ using BloodBankLIS.Domain.Rules;
 
 namespace BloodBankLIS.Api.Endpoints;
 
+public sealed record PatientSearchRequest(string? Query, int? Skip = null, int? Take = null);
+
 public static class PatientEndpoints
 {
     public static void MapPatientEndpoints(this WebApplication app)
@@ -12,6 +14,10 @@ public static class PatientEndpoints
 
         group.MapGet("/", async (PatientService patients, CancellationToken ct) =>
             Results.Ok(await patients.ListDtosAsync(ct)));
+
+        // Posted so a name or MRN is not written to URL logs.
+        group.MapPost("/search", async (PatientSearchRequest request, PatientService patients, CancellationToken ct) =>
+            Results.Ok(await patients.SearchAsync(request.Query, request.Skip, request.Take, ct)));
 
         group.MapGet("/{id:long}", async (long id, PatientService patients, CancellationToken ct) =>
         {

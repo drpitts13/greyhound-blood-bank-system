@@ -58,6 +58,7 @@
     </div>
     <button class="btn btn-secondary" disabled="@_busy" @onclick="() => LoadAsync(0)">Search</button>
     <button class="btn btn-ghost" disabled="@_busy" @onclick="ExportCsvAsync" title="Up to 50,000 rows with the current filters, newest first">Export CSV</button>
+    <SavedFilters PreferenceKey="@UserPreferenceRule.AuditFilters" Current="CurrentFilter" OnApply="ApplyFilterAsync" />
 </div>
 
 <div class="bb-card">
@@ -138,6 +139,21 @@
     private long? _entityId;
     private DateTime? _fromDate;
     private DateTime? _toDate;
+
+    // Dates are left out: a saved range would silently hide newer events later.
+    private Dictionary<string, string?> CurrentFilter() => new()
+    {
+        ["event"] = _eventType, ["user"] = _userName, ["entity"] = _entityType, ["id"] = _entityId?.ToString()
+    };
+
+    private async Task ApplyFilterAsync(IReadOnlyDictionary<string, string?> filter)
+    {
+        _eventType = filter.GetValueOrDefault("event");
+        _userName = filter.GetValueOrDefault("user");
+        _entityType = filter.GetValueOrDefault("entity");
+        _entityId = long.TryParse(filter.GetValueOrDefault("id"), out var id) ? id : null;
+        await LoadAsync(0);
+    }
 
     // Most audit questions are about recent activity; one click sets both dates and searches. Null days = any date.
     private static readonly (string Label, int? Days)[] DatePresets =

@@ -25,6 +25,8 @@ The dashboard is the first screen after you sign in. It is titled **Transfusion 
 
 A retrospective count names how many items are past their stored due time. An in-transit count names how many units are past the arrival window. Those notes appear only when the number is above zero.
 
+The **Bench**, **Supervisor**, and **Administrator** buttons choose which queues lead the page. The rest stay below under **Other queues you can open**. Your choice is remembered. A view never adds a permission.
+
 A queue you cannot open is left off the row. A queue that does not load shows an em dash. That is not a zero. Opening a card does not issue, receive, verify, or close anything.
 
 Patients on file, available units, and units in quarantine stay on the next row. Charges waiting for review appear when you can see billing. Use a card or the sidebar to open the queue. The sidebar is the full map: Patient and Lab, Transfusion, Operations, and Administration. **Help** is always present.
