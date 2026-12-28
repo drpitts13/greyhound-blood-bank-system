@@ -60,6 +60,8 @@ else
         OnCancelMerge="() => _showMerge = false"
         OnUnmerge="UnmergeAsync" />
 
+    <RecordNotes Kind="RecordKind.Patient" RecordId="Id" />
+    <ConsentNotice PatientId="Id" Version="_consentVersion" />
     <PatientWorkflowRibbon Steps="WorkflowSteps" OnStepSelected="OpenWorkflowStepAsync" />
     <PatientChartTabBar Current="_tab" OnSelect="SelectTab" />
 
@@ -114,7 +116,9 @@ else
             OnCancelDeactivateAb="CancelDeactivate"
             OnAddAntibody="AddAntibodyAsync"
             OnSaveAntigen="SaveAntigenProfileAsync" />
+        <PatientGenotypeCard PatientId="Id" Catalog="_bloodAttributeCatalog" OnAccepted="LoadAsync" />
         <PatientTransplantCard PatientId="Id" />
+        <div class="bb-card"><RecordFiles Kind="RecordKind.Patient" RecordId="Id" /></div>
     }
 
     @if (_tab == "visits")
@@ -140,6 +144,7 @@ else
 
     @if (_tab == "orders")
     {
+        <PatientLabValuesCard PatientId="Id" Compact="true" />
         @if (_deltaFromOrders && _deltaOverrideResultId is not null)
         {
             <div class="bb-card" style="background:var(--bb-warn-soft);margin:.5rem 0;border:1px solid var(--bb-warn-line);">
@@ -320,6 +325,21 @@ else
             Rows="FilteredTestHistory"
             OnRefresh="LoadTestHistoryAsync" />
         <PatientTiterCard PatientId="Id" Specimens="_specimens" Antibodies="_antibodyHistory.Select(a => a.AntibodySpecificity).ToList()" />
+    }
+
+    @if (_tab == "dat-elution")
+    {
+        <PatientDatElutionCard PatientId="Id" Specimens="_specimens" />
+        <PatientAdsorptionCard PatientId="Id" Specimens="_specimens" />
+    }
+
+    @if (_tab == "care")
+    {
+        <PatientCarePlanCard PatientId="Id" />
+        <PatientConsentCard PatientId="Id" OnChanged="() => _consentVersion++" />
+        <PatientLabValuesCard PatientId="Id" />
+        <PatientPlateletCard PatientId="Id" />
+        <PatientFamilyCard PatientId="Id" Specimens="_specimens" />
     }
 
     @if (_tab == "products")
@@ -643,6 +663,7 @@ else
     private Feedback? _accessionFb;
     private long? _rejectId;
     private string _rejectReason = string.Empty;
+    private int _consentVersion;
     private long? _editId;
     private long? _relabelId;
     private string _relabelBarcode = string.Empty;
@@ -727,7 +748,7 @@ else
     private IssueDto? _lastIssue;
     private Feedback? _ptagFb;
     private Feedback? _issueFb;
-    private DateTime _issueLocalDateTime = DateTime.Now;
+    private DateTime _issueLocalDateTime = UtcForm.Now();
     private string _issueLocation = string.Empty;
     private string _issueIssuedTo = string.Empty;
     private string _issueComment = string.Empty;
@@ -760,7 +781,7 @@ else
 
     private static readonly HashSet<string> KnownTabs = new(StringComparer.OrdinalIgnoreCase)
     {
-        "overview", "visits", "orders", "specimens", "tests", "test-history", "dat-elution", "products", "history", "timeline"
+        "overview", "visits", "orders", "specimens", "tests", "test-history", "dat-elution", "care", "products", "history", "timeline"
     };
 
     private string? _appliedTabQuery;
@@ -1127,7 +1148,7 @@ else
         _issuingAllocation = a;
         _issueFb = null;
         _showIssueOverride = false;
-        _issueLocalDateTime = DateTime.Now;
+        _issueLocalDateTime = UtcForm.Now();
         _issueLocation = string.Empty;
         _issueIssuedTo = string.Empty;
         _issueComment = string.Empty;
@@ -1174,7 +1195,7 @@ else
 
     private IssueUnitRequest BuildPatientIssueRequest(string? overrideReason, string? authorizedBy)
     {
-        var issuedUtc = DateTime.SpecifyKind(_issueLocalDateTime, DateTimeKind.Local).ToUniversalTime();
+        var issuedUtc = FacilityTime.ToUtc(_issueLocalDateTime);
         return new IssueUnitRequest(
             _issuingAllocation!.BloodUnitId,
             Id,
@@ -1465,7 +1486,7 @@ else
             return;
         }
 
-        var thawUtc = DateTime.SpecifyKind(_autoThawLocal, DateTimeKind.Local).ToUniversalTime();
+        var thawUtc = FacilityTime.ToUtc(_autoThawLocal);
         _busy = true;
         var result = await Api.ApplyAutoThawAsync(Id, _autoThawRow.AllocationId, thawUtc);
         _busy = false;
@@ -1478,7 +1499,7 @@ else
         _autoThawRow = null;
         await LoadAllocationsAsync();
         _allocFb = result.Value.PrintSucceeded
-            ? Feedback.Succeed($"Auto thawed. Product ID tag sent to the printer. Expiration is {result.Value.ExpiresUtc.ToLocalTime():yyyy-MM-dd HH:mm}.")
+            ? Feedback.Succeed($"Auto thawed. Product ID tag sent to the printer. Expiration is {result.Value.ExpiresUtc.FacilityText()}.")
             : Feedback.Fail($"Auto thawed, but the product ID tag did not print. {result.Value.PrintError}");
     }
 
@@ -1504,7 +1525,7 @@ else
 
     private static DateTime LocalMinuteNow()
     {
-        var now = DateTime.Now;
+        var now = UtcForm.Now();
         return new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, DateTimeKind.Local);
     }
 
@@ -1614,8 +1635,8 @@ else
     private void SuggestVisit()
     {
         if (string.IsNullOrWhiteSpace(_newVisitNumber))
-            _newVisitNumber = $"VIS-{DateTime.Now:yyyyMMdd}-{Id}";
-        _newVisitAdmit ??= DateTime.Now;
+            _newVisitNumber = $"VIS-{UtcForm.Now():yyyyMMdd}-{Id}";
+        _newVisitAdmit ??= UtcForm.Now();
     }
 
     private async Task OpenAddOrderWithAccessionAsync()
@@ -1644,7 +1665,7 @@ else
         }
         _busy = true;
         DateTime? admit = _newVisitAdmit.HasValue
-            ? DateTime.SpecifyKind(_newVisitAdmit.Value, DateTimeKind.Utc)
+            ? FacilityTime.ToUtc(_newVisitAdmit.Value)
             : null;
 
         var req = new CreateEncounterRequest(
@@ -1909,7 +1930,7 @@ else
                 accessionNumber,
                 Id,
                 string.IsNullOrWhiteSpace(_orderAcc.SpecimenType) ? "EDTA" : _orderAcc.SpecimenType,
-                DateTime.SpecifyKind(_orderAcc.CollectedLocal, DateTimeKind.Utc),
+                FacilityTime.ToUtc(_orderAcc.CollectedLocal),
                 ValidityHours: _orderAcc.ValidityHours,
                 Identifier1Value: string.IsNullOrWhiteSpace(_orderAcc.Identifier1Value) ? null : _orderAcc.Identifier1Value,
                 Identifier2Value: string.IsNullOrWhiteSpace(_orderAcc.Identifier2Value) ? null : _orderAcc.Identifier2Value,
@@ -2312,7 +2333,7 @@ else
             ? SpecialTransfusionRequirementType.Other
             : SpecialRequirementCatalog.TypeFor(selected.Code) ?? SpecialTransfusionRequirementType.Other;
         DateTime? expires = _srEndDate is { } end
-            ? DateTime.SpecifyKind(end.Date, DateTimeKind.Utc)
+            ? FacilityTime.ToUtc(end.Date)
             : null;
         var r = await Api.AddSpecialRequirementAsync(Id, new AddSpecialRequirementRequest(
             type,
@@ -2529,7 +2550,7 @@ else
     {
         _busy = true;
         var req = new AccessionSpecimenRequest(_acc.AccessionNumber, Id, _acc.SpecimenType,
-            DateTime.SpecifyKind(_acc.CollectedLocal, DateTimeKind.Utc), ValidityHours: _acc.ValidityHours,
+            FacilityTime.ToUtc(_acc.CollectedLocal), ValidityHours: _acc.ValidityHours,
             Identifier1Value: string.IsNullOrWhiteSpace(_acc.Identifier1Value) ? null : _acc.Identifier1Value,
             Identifier2Value: string.IsNullOrWhiteSpace(_acc.Identifier2Value) ? null : _acc.Identifier2Value,
             Comment: string.IsNullOrWhiteSpace(_acc.Comment) ? null : _acc.Comment,
@@ -2599,8 +2620,8 @@ else
         _editFb = null;
         _edit = new PatientSpecimenEditForm
         {
-            CollectedLocal = s.CollectedUtc,
-            ExpiresLocal = s.ExpiresUtc ?? policyExpires,
+            CollectedLocal = FacilityTime.ToLocal(s.CollectedUtc),
+            ExpiresLocal = FacilityTime.ToLocal(s.ExpiresUtc ?? policyExpires),
             SpecimenType = s.SpecimenType,
             PolicyHours = hours,
             PolicyExpires = policyExpires,
@@ -2618,7 +2639,7 @@ else
     private bool NeedsSpecimenExpiryOverride =>
         _editId is not null
         && SpecimenExpirationOverrideRule.Evaluate(
-            _edit.PolicyExpires,
+            FacilityTime.ToLocal(_edit.PolicyExpires),
             _edit.ExpiresLocal,
             overrideAuthorized: false).Severity == RuleSeverity.Warning;
 
@@ -2641,13 +2662,13 @@ else
 
         _busy = true;
         var r = await Api.UpdateSpecimenAsync(specimenId, new UpdateSpecimenRequest(
-            DateTime.SpecifyKind(_edit.CollectedLocal, DateTimeKind.Utc),
+            FacilityTime.ToUtc(_edit.CollectedLocal),
             string.IsNullOrWhiteSpace(_edit.Barcode) ? null : _edit.Barcode,
             string.IsNullOrWhiteSpace(_edit.DrawLocation) ? null : _edit.DrawLocation,
             string.IsNullOrWhiteSpace(_edit.Collector) ? null : _edit.Collector,
             ValidityHours: null,
             string.IsNullOrWhiteSpace(_edit.Comment) ? null : _edit.Comment,
-            DateTime.SpecifyKind(_edit.ExpiresLocal, DateTimeKind.Utc),
+            FacilityTime.ToUtc(_edit.ExpiresLocal),
             NeedsSpecimenExpiryOverride ? _edit.OverrideReason.Trim() : null,
             NeedsSpecimenExpiryOverride
                 ? (string.IsNullOrWhiteSpace(_edit.AuthorizedBy) ? Session.UserName : _edit.AuthorizedBy.Trim())
@@ -3092,7 +3113,7 @@ else
                                         <details>
                                             <summary class="muted">@priors.Count prior version@(priors.Count == 1 ? "" : "s") retained</summary>
                                             <table class="bb" style="margin-top:.35rem;">
-                                                <thead><tr><th>Ver.</th><th>Value</th><th>Status</th><th>Source</th><th>Reason</th><th>Who</th><th>When (UTC)</th></tr></thead>
+                                                <thead><tr><th>Ver.</th><th>Value</th><th>Status</th><th>Source</th><th>Reason</th><th>Who</th><th>When</th></tr></thead>
                                                 <tbody>
                                                 @foreach (var p in priors)
                                                 {

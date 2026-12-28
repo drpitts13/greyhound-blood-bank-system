@@ -98,6 +98,7 @@
                                     <tbody>@foreach (var h in _history) { <tr><td class="nowrap">@h.PerformedOn.ToString("yyyy-MM-dd")</td><td>@h.Work<span class="sub">@h.Reference</span></td><td><span class="badge @(h.Passed ? "badge-green" : "badge-red")">@(h.Passed ? "Passed" : "Failed")</span></td><td>@h.PerformedBy<span class="sub">Entered by @h.RecordedBy</span></td><td>@h.Notes</td></tr> }</tbody>
                                 </table>
                             }
+                            <RecordFiles Kind="RecordKind.Equipment" RecordId="e.Id" />
                         </td></tr>
                     }
                 }
@@ -115,7 +116,7 @@
     private string _passed = string.Empty;
     private int? _every;
     private DateOnly? _nextDue;
-    private DateOnly _workOn = DateOnly.FromDateTime(DateTime.UtcNow);
+    private DateOnly _workOn = FacilityTime.Day(DateTime.UtcNow);
     private EquipmentStatus? _status;
     private Feedback? _fb;
 
@@ -140,7 +141,7 @@
 
     private void EditTask(EquipmentTaskDto t) => (_taskId, _taskName, _every, _nextDue, _taskActive) = (t.Id, t.Name, t.IntervalDays, t.NextDueOn, t.IsActive);
 
-    private void ClearWork() => (_workTask, _work, _workBy, _passed, _reference, _notes, _status, _reason, _workOn) = (null, null, null, string.Empty, null, null, null, null, DateOnly.FromDateTime(DateTime.UtcNow));
+    private void ClearWork() => (_workTask, _work, _workBy, _passed, _reference, _notes, _status, _reason, _workOn) = (null, null, null, string.Empty, null, null, null, null, FacilityTime.Day(DateTime.UtcNow));
 
     private async Task OpenAsync(long id)
     {

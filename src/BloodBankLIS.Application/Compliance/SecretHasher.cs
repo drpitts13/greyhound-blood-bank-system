@@ -6,6 +6,12 @@ namespace BloodBankLIS.Application.Compliance;
 /// <summary>PBKDF2 password/PIN hashing for local accounts and signature re-authentication.</summary>
 public static class SecretHasher
 {
+    /// <summary>Without characters that look alike, since a person reads it out or types it.</summary>
+    private const string TemporaryAlphabet = "abcdefghjkmnpqrstuvwxyz23456789";
+
+    public static string NewTemporaryPassword(int length = 16) =>
+        string.Join('-', RandomNumberGenerator.GetString(TemporaryAlphabet, length).Chunk(4).Select(c => new string(c)));
+
     private const int Iterations = 100_000;
     private const int SaltSize = 16;
     private const int KeySize = 32;

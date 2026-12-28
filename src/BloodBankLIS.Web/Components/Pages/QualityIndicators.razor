@@ -8,7 +8,7 @@
     <h1>Quality indicators</h1>
     <div class="field" style="margin:0;"><select aria-label="Months to show" value="@_months" @onchange="MonthsAsync"><option value="6">6 months</option><option value="12">12 months</option><option value="24">24 months</option></select></div>
 </div>
-<p class="muted">Counted from the records by month (UTC). The current month is not finished. Targets are your facility's own; none are supplied.</p>
+<p class="muted">Counted from the records by month. The current month is not finished. Targets are your facility's own; none are supplied.</p>
 <Outcome Value="_fb" />
 @if (_rows is null) { <div class="loading">Counting...</div> }
 else

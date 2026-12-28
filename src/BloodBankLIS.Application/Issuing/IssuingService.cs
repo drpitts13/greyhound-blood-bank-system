@@ -65,6 +65,7 @@ public sealed class IssuingService
     private readonly IRepository<ProductAboCompatibility>? _aboCompatibilities;
     private readonly IRepository<ProductRhCompatibility>? _rhCompatibilities;
     private readonly IRepository<PatientTransplant>? _transplants;
+    private readonly ConsentService? _consents;
 
     public IssuingService(
         IInventoryRepository inventory,
@@ -106,7 +107,8 @@ public sealed class IssuingService
         ElectronicCrossmatchEligibilityService? electronicCrossmatch = null,
         IRepository<ProductAboCompatibility>? aboCompatibilities = null,
         IRepository<ProductRhCompatibility>? rhCompatibilities = null,
-        IRepository<PatientTransplant>? transplants = null)
+        IRepository<PatientTransplant>? transplants = null,
+        ConsentService? consents = null)
     {
         _inventory = inventory;
         _issues = issues;
@@ -148,9 +150,14 @@ public sealed class IssuingService
         _aboCompatibilities = aboCompatibilities;
         _rhCompatibilities = rhCompatibilities;
         _transplants = transplants;
+        _consents = consents;
     }
 
-    public async Task<EvaluationResult<Issue>> IssueUnitAsync(IssueUnitRequest request, CancellationToken ct = default)
+    /// <param name="paperUtc">
+    /// Set only when a downtime form is filed: the rules are judged at the time the blood left, and no
+    /// printed P-tag is asked for, because none could be printed. The API never passes it for a live issue.
+    /// </param>
+    public async Task<EvaluationResult<Issue>> IssueUnitAsync(IssueUnitRequest request, CancellationToken ct = default, DateTime? paperUtc = null)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -203,7 +210,7 @@ public sealed class IssuingService
             return issueScan;
         }
 
-        var now = _clock.UtcNow;
+        var now = paperUtc ?? _clock.UtcNow;
         var productType = await _productTypes.GetByIdAsync(unit.ProductTypeId, ct);
         var bloodType = await _bloodTypes.FirstOrDefaultAsync(h => h.PatientId == request.PatientId && h.IsCurrent, ct);
         var specimen = await GetCurrentSpecimenAsync(request.PatientId, ct);
@@ -399,7 +406,7 @@ public sealed class IssuingService
             await _overrides.AddAsync(authorizedOverride, ct);
         }
 
-        var matchedPtag = await MatchPtagAsync(unit.Id, request.PatientId, request.PtagId, ct);
+        var matchedPtag = paperUtc is null ? await MatchPtagAsync(unit.Id, request.PatientId, request.PtagId, ct) : default;
         if (matchedPtag.Error is not null)
         {
             return EvaluationResult<Issue>.Fail(matchedPtag.Error);
@@ -767,6 +774,7 @@ public sealed class IssuingService
         var xms = await _crossmatches.ListAsync(
             x => patientIds.Contains(x.PatientId), ct);
         var openWorkupPatientIds = await OpenAntibodyWorkupPatientIdsAsync(patientIds, ct);
+        var consentNotice = _consents is null ? null : await _consents.ReaderAsync(patientIds, ct);
         var reactionPatientIds = (await _transfusions.ListAsync(
                 t => patientIds.Contains(t.PatientId) && t.ReactionSuspected, ct))
             .Select(t => t.PatientId)
@@ -890,7 +898,8 @@ public sealed class IssuingService
                     unitCrossmatches.Select(x => (x.Result, x.ExpiresUtc)),
                     now),
                 await StorageLocationNameAsync(unit?.CurrentLocationId, storageLocationNames, ct),
-                specimen?.AccessionNumber));
+                specimen?.AccessionNumber,
+                consentNotice?.Invoke(allocation.PatientId, unit?.ProductType?.ComponentClass)));
         }
 
         return items;
@@ -1058,7 +1067,7 @@ public sealed class IssuingService
         return EvaluationResult<Issue>.Ok(issue);
     }
 
-    public async Task<EvaluationResult<Return>> ReturnUnitAsync(long issueId, ReturnUnitRequest request, CancellationToken ct = default)
+    public async Task<EvaluationResult<Return>> ReturnUnitAsync(long issueId, ReturnUnitRequest request, CancellationToken ct = default, DateTime? paperUtc = null)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -1097,7 +1106,7 @@ public sealed class IssuingService
                 $"{IsbtErrorCodes.ComponentAlreadyTransfused}: Cannot return a unit after transfusion has started.");
         }
 
-        var now = _clock.UtcNow;
+        var now = paperUtc ?? _clock.UtcNow;
         var unitUnexpired = unit.ExpiresUtc > now;
         var returnMinutes = await _policy.GetReturnToAvailableMinutesAsync(ct);
         var governed = await StorageTimeOutGovernedAsync(unit.CurrentLocationId, ct);
@@ -1215,7 +1224,7 @@ public sealed class IssuingService
         return await ReturnUnitAsync(issue.Id, request, ct);
     }
 
-    public async Task<EvaluationResult<TransfusionEvent>> DocumentTransfusionAsync(long issueId, DocumentTransfusionRequest request, CancellationToken ct = default)
+    public async Task<EvaluationResult<TransfusionEvent>> DocumentTransfusionAsync(long issueId, DocumentTransfusionRequest request, CancellationToken ct = default, DateTime? paperUtc = null)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -1300,12 +1309,13 @@ public sealed class IssuingService
             bedsideScanVerified = true;
         }
 
-        if (unit.ExpiresUtc <= _clock.UtcNow)
+        if (unit.ExpiresUtc <= (paperUtc ?? _clock.UtcNow))
         {
             return EvaluationResult<TransfusionEvent>.Fail($"{IsbtErrorCodes.ComponentExpired}: Unit has expired.");
         }
 
-        var requireReceipt = await _policy.GetRequireWardReceiptAsync(ct);
+        // The receipt is acknowledged on screen, which was not possible while the system was down.
+        var requireReceipt = paperUtc is null && await _policy.GetRequireWardReceiptAsync(ct);
         var receipt = WardReceiptRule.Evaluate(requireReceipt, issue.WardReceivedUtc is not null);
         if (receipt.Severity == RuleSeverity.HardStop)
         {
@@ -1718,7 +1728,7 @@ public sealed class IssuingService
             return null;
         }
 
-        var today = DateOnly.FromDateTime(nowUtc);
+        var today = FacilityTime.Day(nowUtc);
         var age = today.Year - dateOfBirth.Year;
         if (dateOfBirth > today.AddYears(-age))
         {

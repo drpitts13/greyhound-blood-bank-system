@@ -1,0 +1,16 @@
+@implements IDisposable
+
+<span class="badge badge-gray nowrap" title="@($"Facility time, {FacilityTime.Zone.Id}. Every time on screen uses this clock.")">@_now.FacilityHour() @FacilityTime.Label(_now)</span>
+
+@code {
+    private DateTime _now = DateTime.UtcNow;
+    private Timer? _timer;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) return;
+        _timer = new Timer(_ => InvokeAsync(() => { _now = DateTime.UtcNow; StateHasChanged(); }), null, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
+    }
+
+    public void Dispose() => _timer?.Dispose();
+}

@@ -1,0 +1,86 @@
+@page "/admin/approvals"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Change approvals &middot; Admin</PageTitle>
+
+<h1>Change approvals</h1>
+<p class="muted">Changes to tests, products, clinical rules, and facility policies that wait for a second person. Nothing changes until someone else approves.</p>
+<Outcome Value="_fb" />
+@if (_data is { IsOn: false }) { <div class="alert alert-info">Approval is off, so changes take effect at once. Turn on <strong>Second person approves clinical settings</strong> under <a href="/admin/facility-policies">Facility Policy</a> to hold them here.</div> }
+<label class="checkbox-item" style="margin-bottom:1rem;"><input type="checkbox" checked="@_decided" @onchange="ToggleAsync" /> Show decided changes</label>
+@if (_data is { Changes.Count: 0 }) { <div class="bb-card"><p class="muted" style="margin:0;">@(_decided ? "No change has been decided yet." : "No change is waiting.")</p></div> }
+@foreach (var c in _data?.Changes ?? [])
+{
+    <div class="bb-card" @key="c.Id">
+        <div class="flex-between"><h2>@c.ActionName: @c.Title</h2><span class="badge @Color(c.State)">@Words(c.State)</span></div>
+        <p class="muted">@c.Area. Asked for by @c.RequestedBy, @c.RequestedUtc.FacilityStamp().@(c.Reason is { } why ? $" Reason: {why}" : "")@(c.DecidedUtc is { } at ? $" {Words(c.State)} by {c.DecidedBy}, {at.FacilityStamp()}." : "") @c.DecisionReason</p>
+        @if (c.Differences.Count == 0) { <p>The record reads the same before and after.</p> }
+        else
+        {
+            <div style="overflow-x:auto;"><table class="bb" data-no-sort><thead><tr><th>Field</th><th>Now</th><th>After</th></tr></thead><tbody>
+                @foreach (var d in c.Differences) { <tr><td>@d.Field</td><td class="diff-old" style="white-space:pre-line;">@(d.Before ?? "—")</td><td class="diff-new" style="white-space:pre-line;">@(d.After ?? "—")</td></tr> }
+            </tbody></table></div>
+        }
+        @if (c.State == HeldChangeState.Waiting)
+        {
+            var mine = string.Equals(c.RequestedBy, Session.UserName, StringComparison.OrdinalIgnoreCase);
+            @if (_approve == c.Id)
+            {
+                <div class="flex gap" data-scroll-on-show style="align-items:flex-end;flex-wrap:wrap;">
+                    <div class="field" style="margin:0;"><label>Your password or PIN</label><input type="password" autocomplete="current-password" @bind="_password" @bind:event="oninput" /></div>
+                    <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _password == "")" @onclick='() => ActAsync(Api.ApproveChangeAsync(c.Id, _password), "Approved. The change is in effect now.")'>Sign and approve</button>
+                    <button type="button" class="btn btn-secondary btn-sm" @onclick="Close">Cancel</button>
+                </div>
+            }
+            else if (_reject == c.Id) { <AskReason Label="Why?" Confirm="@(mine ? "Withdraw" : "Reject")" Busy="_busy" OnConfirm="@(r => ActAsync(Api.CloseChangeAsync(c.Id, r), "Nothing was changed."))" OnCancel="Close" /> }
+            else
+            {
+                <div class="flex gap">
+                    @if (mine) { <span class="muted">Someone else must approve this.</span> } else { <button type="button" class="btn btn-primary btn-sm" @onclick="() => { Close(); _approve = c.Id; }">Approve</button> }
+                    <button type="button" class="btn btn-secondary btn-sm" @onclick="() => (_reject, _approve) = (c.Id, null)">@(mine ? "Withdraw" : "Reject")</button>
+                </div>
+            }
+        }
+    </div>
+}
+
+@code {
+    private HeldChangesVm? _data;
+    private Feedback? _fb;
+    private bool _busy, _decided;
+    private long? _approve, _reject;
+    private string _password = "";
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetHeldChangesAsync(_decided);
+        if (r.Succeeded) _data = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private Task ToggleAsync(ChangeEventArgs e)
+    {
+        _decided = e.Value is true;
+        Close();
+        return LoadAsync();
+    }
+
+    private void Close() => (_approve, _reject, _password) = (null, null, "");
+
+    private async Task ActAsync(Task<ApiResult<object>> work, string done)
+    {
+        _busy = true;
+        var r = await work;
+        _busy = false;
+        _password = "";
+        _fb = r.ToFeedback(done);
+        if (r.Succeeded) Close();
+        await LoadAsync();
+    }
+
+    private static string Words(HeldChangeState s) => s switch { HeldChangeState.Applied => "Approved", HeldChangeState.Rejected => "Rejected", HeldChangeState.Withdrawn => "Withdrawn", _ => "Waiting" };
+    private static string Color(HeldChangeState s) => s switch { HeldChangeState.Applied => "badge-green", HeldChangeState.Rejected => "badge-red", HeldChangeState.Withdrawn => "badge-gray", _ => "badge-amber" };
+}

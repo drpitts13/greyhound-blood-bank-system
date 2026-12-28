@@ -4,7 +4,7 @@
 <PageTitle>HL7 Interface &middot; Greyhound Blood Bank LIS</PageTitle>
 
 <h1>HL7 Interface</h1>
-<p class="muted">Operational view of the HL7 v2.x message log.</p>
+<p class="muted">Operational view of the HL7 v2.x message log. <a href="/hl7/test">Try a message without saving it</a></p>
 <details class="bb-help">
     <summary>About this page</summary>
     <ul>
@@ -181,7 +181,7 @@
                         <td class="mono">@(m.PatientMrn ?? "—")</td>
                         <td class="mono">@FormatContext(m.PlacerOrderNumber, m.TestCode, m.UnitNumber)</td>
                         <td class="mono">@m.MessageControlId</td>
-                        <td class="nowrap">@m.ReceivedUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td class="nowrap">@m.ReceivedUtc.FacilitySeconds()</td>
                         <td><span class="@Ui.Badge(m.Status)">@m.Status</span></td>
                         <td class="mono">@m.AckCode</td>
                         <td class="right nowrap">

@@ -1,5 +1,4 @@
 using System.Linq.Expressions;
-using System.Security.Cryptography;
 using BloodBankLIS.Application.Common;
 using BloodBankLIS.Application.Compliance;
 using BloodBankLIS.Domain.Entities.Identity;
@@ -21,9 +20,6 @@ public sealed record PasswordRulesDto(int MinLength, int MaxLength, DateTime? Ch
 
 public sealed partial class AuthSessionService
 {
-    /// <summary>Letters and digits that are not mistaken for each other when read from paper.</summary>
-    private const string TemporaryAlphabet = "abcdefghjkmnpqrstuvwxyz23456789";
-
     public async Task<OperationResult<PasswordRulesDto>> GetPasswordRulesAsync(string userName, CancellationToken cancellationToken = default)
     {
         var user = await _users.FirstOrDefaultAsync(u => u.UserName == userName, cancellationToken);
@@ -92,11 +88,40 @@ public sealed partial class AuthSessionService
         }
 
         var length = Math.Max(16, await MinLengthAsync(cancellationToken));
-        var temporary = string.Join('-', RandomNumberGenerator.GetString(TemporaryAlphabet, length).Chunk(4).Select(c => new string(c)));
+        var temporary = SecretHasher.NewTemporaryPassword(length);
         SetPassword(user, temporary, mustChange: true, string.IsNullOrWhiteSpace(reason) ? "Temporary password set." : reason.Trim(), actingUserName);
         await RevokeOpenSessionsAsync(user.Id, "Temporary password set", cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return OperationResult<TemporaryPasswordDto>.Ok(new(user.UserName, temporary, user.IsLocked));
+    }
+
+    /// <summary>Locks one screen. The session stays open and still ends when it has been idle too long.</summary>
+    public async Task LockAsync(long sessionId, CancellationToken cancellationToken = default)
+    {
+        var session = await _sessions.GetByIdAsync(sessionId, cancellationToken);
+        if (session is null || session.RevokedUtc is not null || session.LockedUtc is not null) return;
+        session.LockedUtc = _clock.UtcNow;
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Opens a locked screen for the person who locked it. A wrong secret counts as a failed sign-in.</summary>
+    public async Task<OperationResult<bool>> UnlockAsync(long sessionId, string? secret, CancellationToken cancellationToken = default)
+    {
+        var session = await _sessions.GetByIdAsync(sessionId, cancellationToken);
+        var user = session is null ? null : await _users.GetByIdAsync(session.UserId, cancellationToken);
+        if (session is null || user is null || session.RevokedUtc is not null || !user.IsActive || user.IsLocked) return OperationResult<bool>.Fail("This session has ended. Sign in again.");
+        var good = !string.IsNullOrEmpty(secret)
+            && ((!string.IsNullOrEmpty(user.PasswordHash) && SecretHasher.Verify(secret, user.PasswordHash)) || (!string.IsNullOrEmpty(user.PinHash) && SecretHasher.Verify(secret, user.PinHash)));
+        if (!good)
+        {
+            await FailSignInAsync(user, "Wrong password at a locked screen", cancellationToken);
+            return OperationResult<bool>.Fail(user.IsLocked ? "The account is now locked after too many wrong passwords. Ask an administrator to unlock it." : "That password or PIN is not right.");
+        }
+
+        user.FailedSignInCount = 0;
+        session.LockedUtc = null;
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return OperationResult<bool>.Ok(true);
     }
 
     /// <summary>Open sessions, newest activity first; one person's, or everyone's when <paramref name="userName"/> is null.</summary>

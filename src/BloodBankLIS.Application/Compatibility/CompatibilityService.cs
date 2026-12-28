@@ -492,11 +492,15 @@ public sealed class CompatibilityService
             PermissionCodes.CompatibilityAllocate,
             CompatibilityAuthorizationRule.EvaluateRelease,
             ct);
-        if (denied is not null)
-        {
-            return denied;
-        }
+        return denied ?? await ReleaseCoreAsync(allocationId, reason, ct);
+    }
 
+    /// <summary>For the scheduled release of ended holds only. No person is signed in, so no permission is asked.</summary>
+    internal Task<EvaluationResult<Allocation>> ReleaseEndedHoldAsync(long allocationId, CancellationToken ct) =>
+        ReleaseCoreAsync(allocationId, "Hold ended. Released by the system.", ct);
+
+    private async Task<EvaluationResult<Allocation>> ReleaseCoreAsync(long allocationId, string reason, CancellationToken ct)
+    {
         var allocation = await _allocations.GetByIdAsync(allocationId, ct);
         if (allocation is null)
         {

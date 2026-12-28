@@ -109,7 +109,7 @@ public sealed class DowntimePacketService(
             found[p.Id].GroupBy(a => a.AntibodySpecificity, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(g => g.Any(a => a.IsActive && a.Status != AntibodyStatus.Suspected) ? g.Key : g.Any(a => a.IsActive) ? $"{g.Key} (suspected)" : $"{g.Key} (past)").ToList(),
             needs[p.Id].Select(r => r.AntigenCode is null ? r.RequirementType.ToString() : $"{r.RequirementType}: {r.AntigenCode}").Distinct().Order().ToList(),
-            live.Where(s => s.PatientId == p.Id).OrderBy(s => s.ExpiresUtc).Select(s => $"{s.AccessionNumber} until {s.ExpiresUtc:yyyy-MM-dd HH:mm}").ToList(),
+            live.Where(s => s.PatientId == p.Id).OrderBy(s => s.ExpiresUtc).Select(s => $"{s.AccessionNumber} until {s.ExpiresUtc.FacilityText()}").ToList(),
             reserved.Where(a => a.PatientId == p.Id && stock.ContainsKey(a.BloodProductId)).Select(a => $"{stock[a.BloodProductId].UnitNumber} {Product(stock[a.BloodProductId])}").Order().ToList())).ToList();
 
         // A unit held for someone must not be handed to anyone else because the paper did not say so.

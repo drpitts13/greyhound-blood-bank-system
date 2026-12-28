@@ -207,6 +207,106 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
 
     public DbSet<StoredReport> StoredReports => Set<StoredReport>();
 
+    public DbSet<RecordNote> RecordNotes => Set<RecordNote>();
+
+    public DbSet<Announcement> Announcements => Set<Announcement>();
+
+    public DbSet<AnnouncementReceipt> AnnouncementReceipts => Set<AnnouncementReceipt>();
+
+    public DbSet<StaffTask> StaffTasks => Set<StaffTask>();
+
+    public DbSet<RecordFile> RecordFiles => Set<RecordFile>();
+
+    public DbSet<RecordFileContent> RecordFileContents => Set<RecordFileContent>();
+
+    public DbSet<AccessKey> AccessKeys => Set<AccessKey>();
+
+    public DbSet<TransfusionConsent> TransfusionConsents => Set<TransfusionConsent>();
+
+    public DbSet<MaternalLink> MaternalLinks => Set<MaternalLink>();
+
+    public DbSet<CordBloodWorkup> CordBloodWorkups => Set<CordBloodWorkup>();
+
+    public DbSet<GenotypeReport> GenotypeReports => Set<GenotypeReport>();
+
+    public DbSet<GenotypeFinding> GenotypeFindings => Set<GenotypeFinding>();
+
+    public DbSet<PlateletResponse> PlateletResponses => Set<PlateletResponse>();
+
+    public DbSet<PatientLabValue> PatientLabValues => Set<PatientLabValue>();
+
+    public DbSet<TransfusionCarePlan> TransfusionCarePlans => Set<TransfusionCarePlan>();
+
+    public DbSet<AdsorptionWorkup> AdsorptionWorkups => Set<AdsorptionWorkup>();
+
+    public DbSet<SpecimenRejection> SpecimenRejections => Set<SpecimenRejection>();
+
+    public DbSet<DowntimeOutage> DowntimeOutages => Set<DowntimeOutage>();
+
+    public DbSet<DowntimeEntry> DowntimeEntries => Set<DowntimeEntry>();
+
+    public DbSet<PreparationTask> PreparationTasks => Set<PreparationTask>();
+
+    public DbSet<OverrideReview> OverrideReviews => Set<OverrideReview>();
+
+    public DbSet<StorageShelf> StorageShelves => Set<StorageShelf>();
+
+    public DbSet<UnitOffer> UnitOffers => Set<UnitOffer>();
+
+    public DbSet<DeliveryDiscrepancy> DeliveryDiscrepancies => Set<DeliveryDiscrepancy>();
+
+    public DbSet<StandingOrder> StandingOrders => Set<StandingOrder>();
+
+    public DbSet<StandingOrderLine> StandingOrderLines => Set<StandingOrderLine>();
+
+    public DbSet<ProductCost> ProductCosts => Set<ProductCost>();
+
+    public DbSet<SupplyItem> SupplyItems => Set<SupplyItem>();
+
+    public DbSet<SupplyLot> SupplyLots => Set<SupplyLot>();
+
+    public DbSet<SupplyMove> SupplyMoves => Set<SupplyMove>();
+
+    public DbSet<MonitorDevice> MonitorDevices => Set<MonitorDevice>();
+
+    public DbSet<TemperatureImport> TemperatureImports => Set<TemperatureImport>();
+
+    public DbSet<ModificationRun> ModificationRuns => Set<ModificationRun>();
+
+    public DbSet<ModificationRunUnit> ModificationRunUnits => Set<ModificationRunUnit>();
+
+    public DbSet<Procedure> Procedures => Set<Procedure>();
+
+    public DbSet<ProcedureVersion> ProcedureVersions => Set<ProcedureVersion>();
+
+    public DbSet<ProcedureReader> ProcedureReaders => Set<ProcedureReader>();
+
+    public DbSet<ProcedureReceipt> ProcedureReceipts => Set<ProcedureReceipt>();
+
+    public DbSet<ProficiencySurvey> ProficiencySurveys => Set<ProficiencySurvey>();
+
+    public DbSet<ProficiencyResult> ProficiencyResults => Set<ProficiencyResult>();
+
+    public DbSet<InspectionForm> InspectionForms => Set<InspectionForm>();
+
+    public DbSet<InspectionQuestion> InspectionQuestions => Set<InspectionQuestion>();
+
+    public DbSet<Inspection> Inspections => Set<Inspection>();
+
+    public DbSet<InspectionAnswer> InspectionAnswers => Set<InspectionAnswer>();
+
+    public DbSet<HeldChange> HeldChanges => Set<HeldChange>();
+
+    public DbSet<SetupSignOff> SetupSignOffs => Set<SetupSignOff>();
+
+    public DbSet<ChartAccess> ChartAccesses => Set<ChartAccess>();
+
+    public DbSet<AccessReview> AccessReviews => Set<AccessReview>();
+
+    public DbSet<AccessReviewItem> AccessReviewItems => Set<AccessReviewItem>();
+
+    public DbSet<RestoreTest> RestoreTests => Set<RestoreTest>();
+
     public DbSet<AuditChainCheck> AuditChainChecks => Set<AuditChainCheck>();
 
     public DbSet<DerivativeDispense> DerivativeDispenses => Set<DerivativeDispense>();
@@ -366,7 +466,7 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
                 _ => null
             };
 
-            if (eventType is null || entry.Entity is AuthSession or IUserInterfaceState)
+            if (eventType is null || entry.Entity is AuthSession or IUserInterfaceState or ChartAccess)
             {
                 continue;
             }
@@ -521,7 +621,7 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
 
     /// <summary>Never copied into the audit trail, where anyone who reads the trail could see them.</summary>
     private static readonly HashSet<string> SecretProperties =
-        [nameof(User.PasswordHash), nameof(User.PinHash), nameof(User.TotpSecretProtected), nameof(User.TotpPendingSecretProtected)];
+        [nameof(User.PasswordHash), nameof(User.PinHash), nameof(AccessKey.KeyHash), nameof(User.TotpSecretProtected), nameof(User.TotpPendingSecretProtected)];
 
     private static string SerializeValues(PropertyValues values)
     {

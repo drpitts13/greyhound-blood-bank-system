@@ -49,6 +49,7 @@ var bbUnsaved = (function () {
             dirty.forEach(function (el) { if (!el.isConnected) dirty.delete(el); });
             return dirty.size > 0;
         },
+        forget: function () { dirty.clear(); saving.clear(); },
         failed: function () {
             saving.forEach(function (at, el) {
                 if (el.isConnected && Date.now() - at < 15000) dirty.add(el);
@@ -123,4 +124,283 @@ var bbUnsaved = (function () {
 
     if (document.body) start();
     else document.addEventListener('DOMContentLoaded', start);
+})();
+
+// Sort and export for every ordinary list. A list with more than one heading row, spanning cells
+// that are not a detail row, or data-no-sort is left alone. Sorting moves the rows already on the
+// screen; it asks the server for nothing and changes no record.
+window.bbTables = (function () {
+    var host = null;
+    var sorted = new Map(); // table -> { col, dir, original }
+    var watcher = new MutationObserver(function () { schedule(); });
+    var pending = 0;
+
+    function text(cell) {
+        if (!cell) return '';
+        var copy = cell.cloneNode(true);
+        copy.querySelectorAll('button, .row-actions-bar, script').forEach(function (n) { n.remove(); });
+        // Values typed or chosen live in properties, which a copy does not carry.
+        var live = cell.querySelectorAll('input, select, textarea'), cloned = copy.querySelectorAll('input, select, textarea');
+        cloned.forEach(function (n, i) {
+            var from = live[i];
+            var value = from.type === 'checkbox' || from.type === 'radio' ? (from.checked ? 'Yes' : 'No')
+                : from.type === 'password' || from.type === 'file' ? '' : from.tagName === 'SELECT' ? (from.selectedOptions[0]?.textContent || '') : from.value;
+            n.replaceWith(document.createTextNode(' ' + value + ' '));
+        });
+        copy.querySelectorAll('.sub, div, p, br, li').forEach(function (n) { n.before(' '); });
+        return copy.textContent.replace(/\s+/g, ' ').trim();
+    }
+
+    // One group is a row and any detail rows under it, or a whole tbody when a list has one per record.
+    function groups(table) {
+        if (table.tBodies.length > 1) return Array.from(table.tBodies).map(function (b) { return { parent: table, nodes: [b], row: b.rows[0] }; });
+        var body = table.tBodies[0], list = [];
+        if (!body) return list;
+        Array.from(body.rows).forEach(function (row) {
+            var detail = row.cells.length === 1 && row.cells[0].colSpan > 1;
+            if (detail && list.length) list[list.length - 1].nodes.push(row);
+            else list.push({ parent: body, nodes: [row], row: row });
+        });
+        return list;
+    }
+
+    function headings(table) {
+        if (!table.tHead || table.tHead.rows.length !== 1 || table.closest('[data-no-sort]')) return null;
+        var cells = Array.from(table.tHead.rows[0].cells);
+        return cells.some(function (c) { return c.colSpan > 1 || c.rowSpan > 1; }) ? null : cells;
+    }
+
+    function sortable(cell) { return cell.textContent.trim() !== '' && !cell.querySelector('button, input, select, a'); }
+
+    function prepare(table) {
+        var cells = headings(table);
+        if (!cells) return;
+        cells.forEach(function (cell) {
+            if (!sortable(cell) || cell.classList.contains('bb-sortable')) return;
+            cell.classList.add('bb-sortable');
+            cell.tabIndex = 0;
+            cell.title = 'Sort the rows shown by ' + cell.textContent.trim();
+        });
+        if (host && !table.caption && !table.parentElement.closest('table')) {
+            var caption = table.createCaption(), button = document.createElement('button');
+            caption.className = 'no-print bb-table-tools';
+            button.type = 'button';
+            button.className = 'btn btn-ghost btn-sm';
+            button.textContent = 'Save as CSV';
+            button.title = 'Save the rows shown to a spreadsheet file';
+            button.addEventListener('click', function () { save(table, button); });
+            caption.append(button);
+        }
+    }
+
+    var number = /^[+-]?\d+(\.\d+)?$/;
+    function compare(a, b) {
+        if (number.test(a) && number.test(b)) return Number(a) - Number(b);
+        return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+    }
+
+    function place(list) {
+        var body = list[0].parent;
+        list.forEach(function (g) { g.nodes.forEach(function (n) { body.appendChild(n); }); });
+    }
+
+    function apply(table) {
+        var state = sorted.get(table);
+        if (!table.isConnected) { sorted.delete(table); return; }
+        // A row being typed in stays where it is.
+        if (table.contains(document.activeElement) && document.activeElement.closest('tbody')) return;
+        var list = groups(table);
+        if (!list.length) return;
+        var keyed = list.map(function (g, i) { return { g: g, i: i, key: text(g.row?.cells[state.col]) }; });
+        keyed.sort(function (x, y) {
+            var ex = x.key === '' || x.key === '\u2014', ey = y.key === '' || y.key === '\u2014';
+            if (ex || ey) return ex === ey ? x.i - y.i : ex ? 1 : -1;
+            return (state.dir * compare(x.key, y.key)) || x.i - y.i;
+        });
+        if (keyed.some(function (k, i) { return k.i !== i; })) place(keyed.map(function (k) { return k.g; }));
+    }
+
+    function schedule() {
+        if (pending) return;
+        pending = requestAnimationFrame(function () {
+            pending = 0;
+            watcher.disconnect();
+            Array.from(sorted.keys()).forEach(function (t) { if (sorted.get(t).dir) apply(t); });
+            watch();
+        });
+    }
+
+    function watch() {
+        sorted.forEach(function (state, table) { if (state.dir && table.isConnected) watcher.observe(table, { childList: true, subtree: true, characterData: true }); });
+    }
+
+    function sortBy(cell) {
+        var table = cell.closest('table'), state = sorted.get(table);
+        watcher.disconnect();
+        if (!state) sorted.set(table, state = { col: -1, dir: 0, original: new Map(groups(table).map(function (g, i) { return [g.nodes[0], i]; })) });
+        if (state.col !== cell.cellIndex) { state.col = cell.cellIndex; state.dir = 1; }
+        else state.dir = state.dir === 1 ? -1 : 0;
+        Array.from(cell.parentElement.cells).forEach(function (c) { c.removeAttribute('aria-sort'); });
+        if (state.dir) {
+            cell.setAttribute('aria-sort', state.dir === 1 ? 'ascending' : 'descending');
+            apply(table);
+        } else {
+            // Back to the page's own order. A row that arrived since goes first, so new work is not hidden at the end.
+            var list = groups(table);
+            if (list.length) place(list.map(function (g, i) { return { g: g, at: state.original.has(g.nodes[0]) ? state.original.get(g.nodes[0]) : -1, i: i }; })
+                .sort(function (x, y) { return x.at - y.at || x.i - y.i; }).map(function (x) { return x.g; }));
+            sorted.delete(table);
+        }
+        watch();
+    }
+
+    // The same protection the server uses: a cell a spreadsheet would run as a formula gets an apostrophe.
+    function csv(value) {
+        if (/^[=+\-@\t\r]/.test(value) && !number.test(value)) value = "'" + value;
+        return /[",\r\n]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
+    }
+
+    async function save(table, button) {
+        var cells = Array.from(table.tHead.rows[0].cells);
+        var keep = cells.map(function (c, i) { return i; }).filter(function (i) { return cells[i].textContent.trim() !== ''; });
+        var rows = groups(table).map(function (g) { return keep.map(function (i) { return text(g.row?.cells[i]); }); });
+        var names = keep.map(function (i) { return text(cells[i]); });
+        button.disabled = true;
+        try {
+            var problem = await host.invokeMethodAsync('RecordExportAsync', location.pathname, names.join(', '), rows.length);
+            if (problem) { window.alert(problem); return; }
+        } catch (e) {
+            window.alert('The file was not saved because the export could not be recorded. Try again.');
+            return;
+        } finally { button.disabled = false; }
+        var lines = [names].concat(rows).map(function (r) { return r.map(csv).join(','); }).join('\r\n') + '\r\n';
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob(['\ufeff' + lines], { type: 'text/csv;charset=utf-8' }));
+        link.download = (location.pathname.replace(/^\/|\/$/g, '').replace(/[^a-z0-9]+/gi, '-') || 'dashboard') + '.csv';
+        link.click();
+        setTimeout(function () { URL.revokeObjectURL(link.href); }, 10000);
+    }
+
+    function find(node) {
+        if (!(node instanceof Element)) return;
+        if (node.matches('table.bb')) prepare(node);
+        else node.querySelectorAll('table.bb').forEach(prepare);
+        var owner = node.closest('table.bb');
+        if (owner && node.closest('thead')) prepare(owner);
+    }
+
+    function start() {
+        find(document.body);
+        new MutationObserver(function (changes) { changes.forEach(function (c) { c.addedNodes.forEach(find); }); }).observe(document.body, { childList: true, subtree: true });
+        document.addEventListener('click', function (e) {
+            var cell = e.target instanceof Element && e.target.closest('th.bb-sortable');
+            if (cell) sortBy(cell);
+        });
+        document.addEventListener('keydown', function (e) {
+            if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof Element && e.target.matches('th.bb-sortable')) { e.preventDefault(); sortBy(e.target); }
+        });
+    }
+    if (document.body) start();
+    else document.addEventListener('DOMContentLoaded', start);
+
+    return {
+        // Set only for someone who may run reports. Without it no list offers a file.
+        setHost: function (reference) {
+            host = reference;
+            if (host) find(document.body);
+            else document.querySelectorAll('.bb-table-tools').forEach(function (n) { n.remove(); });
+        }
+    };
+})();
+
+// A tone and a colored frame after a scan, so the person need not look up from the bag.
+// The message on the page always says the same thing in words.
+window.bbScan = {
+    signal: function (kind) {
+        var mode = document.documentElement.getAttribute('data-scan') || 'sound';
+        if (mode === 'off') return;
+        document.querySelector('.bb-scan-flash')?.remove();
+        var frame = document.createElement('div');
+        frame.className = 'bb-scan-flash ' + kind;
+        frame.setAttribute('aria-hidden', 'true');
+        document.body.append(frame);
+        setTimeout(function () { frame.remove(); }, kind === 'ok' ? 600 : 1500);
+        if (mode === 'sound') this.play(kind);
+    },
+    play: function (kind) {
+        try {
+            var ctx = this.audio || (this.audio = new AudioContext());
+            ctx.resume();
+            // One high note when it is right; two low notes when it is not.
+            (kind === 'ok' ? [[880, 0, .12]] : [[220, 0, .18], [180, .24, .3]]).forEach(function (n) {
+                var tone = ctx.createOscillator(), volume = ctx.createGain(), at = ctx.currentTime + n[1];
+                tone.frequency.value = n[0];
+                tone.type = kind === 'ok' ? 'sine' : 'square';
+                volume.gain.setValueAtTime(.15, at);
+                volume.gain.exponentialRampToValueAtTime(.001, at + n[2]);
+                tone.connect(volume).connect(ctx.destination);
+                tone.start(at);
+                tone.stop(at + n[2]);
+            });
+        } catch (e) { /* no sound device; the color and the message still show */ }
+    }
+};
+
+// On a tablet the menu slides over the page instead of taking a third of it.
+document.addEventListener('click', function (e) {
+    if (!(e.target instanceof Element)) return;
+    var shell = document.querySelector('.bb-shell');
+    if (!shell) return;
+    if (e.target.closest('[data-toggle-menu]')) shell.toggleAttribute('data-menu-open');
+    else if (e.target.closest('.bb-nav a') || !e.target.closest('.bb-sidebar')) shell.removeAttribute('data-menu-open');
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelector('.bb-shell')?.removeAttribute('data-menu-open'); });
+
+// Screen lock. Counts minutes without a key, click, touch, or scroll in this window.
+window.bbIdle = (function () {
+    var host = null, limit = 0, last = Date.now(), timer = 0;
+    ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(function (name) {
+        document.addEventListener(name, function () { last = Date.now(); }, { capture: true, passive: true });
+    });
+    return {
+        start: function (dotnet, minutes) {
+            host = dotnet; limit = minutes * 60000; last = Date.now();
+            clearInterval(timer);
+            if (limit > 0) timer = setInterval(function () {
+                if (Date.now() - last < limit) return;
+                last = Date.now();
+                host.invokeMethodAsync('LockAsync').catch(function () { });
+            }, 5000);
+        },
+        // An open window from <dialog> would sit above the cover.
+        cover: function (id) {
+            document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
+            document.getElementById(id)?.focus();
+        },
+        forget: function () { bbUnsaved.forget(); }
+    };
+})();
+
+// Ties the caption of a field to its box, so a screen reader says it and a click on it goes to the box.
+// Pages write <div class="field"><label>Name</label><input></div>; Blazor may replace the box later, so this looks again.
+(function () {
+    var next = 0, waiting = false;
+    function tie() {
+        waiting = false;
+        document.querySelectorAll('.field > label').forEach(function (label) {
+            if (label.htmlFor && !label.dataset.tied) return;
+            if (label.querySelector('input, select, textarea')) return;
+            var box = null;
+            for (var e = label.nextElementSibling; e && !box && e.tagName !== 'LABEL'; e = e.nextElementSibling)
+                box = e.matches('input, select, textarea') ? e : e.querySelector('input, select, textarea');
+            if (!box) { if (label.dataset.tied) label.removeAttribute('for'); return; }
+            if (!box.id) box.id = 'field-' + (++next);
+            if (label.htmlFor !== box.id) { label.htmlFor = box.id; label.dataset.tied = '1'; }
+        });
+    }
+    function start() {
+        tie();
+        new MutationObserver(function () { if (!waiting) { waiting = true; requestAnimationFrame(tie); } }).observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

@@ -1,0 +1,161 @@
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<div class="bb-card">
+    <div class="bb-card-title">
+        <h3>Mother and newborn</h3>
+        @if (Session.Has(PermissionCodes.PatientWrite) && _family.Mother is null && !_open) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => (_open, _fb, _mrn) = (true, null, string.Empty)">Link to the mother</button> }
+    </div>
+    <Outcome Value="_fb" />
+    @if (_open)
+    {
+        <div class="flex gap" data-scroll-on-show style="align-items:flex-end;flex-wrap:wrap;margin-bottom:.75rem;">
+            <div class="field" style="margin:0;"><label>Mother's record number</label><input @bind="_mrn" @bind:event="oninput" maxlength="50" /></div>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_mrn))" @onclick="() => ActAsync(Api.LinkMotherAsync(PatientId, _mrn), Linked)">Link</button>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _open = false">Cancel</button>
+        </div>
+    }
+    @{ var members = Members().ToList(); }
+    @if (members.Count == 0 && !_open) { <p class="muted">Not linked to a mother or a newborn.</p> }
+    @if (members.Count > 0)
+    {
+        <div style="overflow-x:auto;"><table class="bb">
+            <thead><tr><th>Who</th><th>Patient</th><th>Blood type on file</th><th>Antibodies on file</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var (who, m) in members)
+                {
+                    <tr @key="m.LinkId">
+                        <td>@who</td>
+                        <td><a href="@($"/patients/{m.PatientId}")">@m.Name</a><span class="sub mono">@m.Mrn</span></td>
+                        <td>@m.BloodType</td>
+                        <td>@(m.Antibodies.Count == 0 ? "None" : string.Join(", ", m.Antibodies))</td>
+                        <td class="right">@if (Session.Has(PermissionCodes.PatientWrite)) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _ask = m.LinkId">Remove link</button> }</td>
+                    </tr>
+                    @if (_ask == m.LinkId)
+                    {
+                        <tr><td colspan="5"><AskReason Label="Why is the link wrong?" Confirm="Remove link" Busy="_busy" OnConfirm="t => ActAsync(Api.EndFamilyLinkAsync(m.LinkId, t), Unlinked)" OnCancel="() => _ask = null" /></td></tr>
+                    }
+                }
+            </tbody>
+        </table></div>
+    }
+
+    <div class="bb-card-title" style="margin-top:1rem;">
+        <h4>Cord blood</h4>
+        @if (CanCord && !_cordOpen) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => BeginCord(null)">Record cord blood tests</button> }
+    </div>
+    @if (_cordOpen)
+    {
+        <div data-scroll-on-show>
+            <div class="form-row">
+                <div class="field"><label>Specimen</label><select @bind="_specimen"><option value="0">Not listed</option>@foreach (var s in Specimens.Where(s => s.Status == SpecimenStatus.Accepted || s.Id == _specimen)) { <option value="@s.Id">@s.AccessionNumber</option> }</select></div>
+                <div class="field"><label>ABO</label><select @bind="_abo">@foreach (var a in Enum.GetValues<AboGroup>()) { <option value="@a">@(a == AboGroup.Unknown ? "Not recorded" : a.ToString())</option> }</select></div>
+                <div class="field"><label>Rh(D)</label><select @bind="_rh">@foreach (var a in Enum.GetValues<RhType>()) { <option value="@a">@(a == RhType.Unknown ? "Not recorded" : a.ToString())</option> }</select></div>
+                <div class="field"><label>DAT</label><select @bind="_dat">@foreach (var a in Enum.GetValues<DatWorkupResult>()) { <option value="@a">@DatText(a)</option> }</select></div>
+                <div class="field"><label>DAT strength or reagent (optional)</label><input @bind="_datDetail" maxlength="500" /></div>
+            </div>
+            <div class="field"><label>Comment (optional)</label><input @bind="_comment" maxlength="1000" /></div>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="SaveCordAsync">Save</button>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _cordOpen = false">Cancel</button>
+        </div>
+    }
+    @if (_cords.Count == 0 && !_cordOpen) { <p class="muted">No cord blood tests.</p> }
+    @if (_cords.Count > 0)
+    {
+        <div style="overflow-x:auto;"><table class="bb">
+            <thead><tr><th>Recorded</th><th>ABO/Rh</th><th>DAT</th><th>Comment</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var c in _cords)
+                {
+                    <tr @key="c.Id" class="@(c.Status == DatElutionWorkupStatus.Voided ? "row-muted" : null)">
+                        <td class="nowrap">@c.RecordedUtc.FacilityText()<span class="sub mono">@c.AccessionNumber</span></td>
+                        <td>@(c.Abo == AboGroup.Unknown ? "Not recorded" : $"{c.Abo} {(c.Rh == RhType.Unknown ? "Rh not recorded" : c.Rh.ToString())}")</td>
+                        <td>@DatText(c.Dat)<span class="sub">@c.DatDetail</span></td>
+                        <td>@(c.VoidReason ?? c.Comment)</td>
+                        <td>@c.Status<span class="sub">@(c.CompletedBy ?? c.RecordedBy)</span></td>
+                        <td class="right nowrap">
+                            @if (CanCord && c.Status == DatElutionWorkupStatus.Open)
+                            {
+                                <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => ActAsync(Api.CompleteCordWorkupAsync(c.Id), Completed)">Complete</button>
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => BeginCord(c)">Edit</button>
+                            }
+                            @if (CanCord && c.Status != DatElutionWorkupStatus.Voided) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _voidCord = c.Id">Void</button> }
+                        </td>
+                    </tr>
+                    @if (_voidCord == c.Id)
+                    {
+                        <tr><td colspan="6"><AskReason Label="Why is this record wrong?" Confirm="Void it" Busy="_busy" OnConfirm="t => ActAsync(Api.VoidCordWorkupAsync(c.Id, t), Voided)" OnCancel="() => _voidCord = null" /></td></tr>
+                    }
+                }
+            </tbody>
+        </table></div>
+        <p class="muted">Cord blood tests are kept here for comparison. They do not set the newborn's blood type; order and verify a type for that.</p>
+    }
+</div>
+
+@code {
+    private Feedback? _fb;
+    private bool _busy, _open;
+    private long _loadedFor;
+    private long? _ask;
+
+    [Parameter, EditorRequired] public long PatientId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor == PatientId) return;
+        _loadedFor = PatientId;
+        await LoadAsync();
+    }
+
+    private async Task ActAsync(Task<ApiResult<object>> call, string done)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = r.ToFeedback(done);
+        if (!r.Succeeded) return;
+        (_open, _ask) = (false, null);
+        await LoadAsync();
+    }
+
+    private const string Linked = "Charts linked.", Unlinked = "Link removed.", Completed = "Cord blood tests completed.", Voided = "Record voided.";
+    private FamilyDto _family = new(null, []);
+    private List<CordWorkupDto> _cords = new();
+    private string _mrn = string.Empty;
+    private bool _cordOpen;
+    private long? _cordId, _voidCord;
+    private long _specimen;
+    private AboGroup _abo;
+    private RhType _rh;
+    private DatWorkupResult _dat;
+    private string? _datDetail, _comment;
+
+    [Parameter] public IReadOnlyList<SpecimenDto> Specimens { get; set; } = [];
+
+    private bool CanCord => Session.Has(PermissionCodes.ImmunoRecord);
+
+    public static string DatText(DatWorkupResult r) => r switch
+    {
+        DatWorkupResult.NotRecorded => "Not recorded",
+        DatWorkupResult.NotPerformed => "Not performed",
+        _ => r.ToString()
+    };
+
+    private IEnumerable<(string, FamilyMemberDto)> Members() =>
+        (_family.Mother is { } m ? new[] { ("Mother", m) } : []).Concat(_family.Newborns.Select(n => ("Newborn", n)));
+
+    private async Task LoadAsync()
+    {
+        var family = Api.GetFamilyAsync(PatientId);
+        var cords = Api.GetCordWorkupsAsync(PatientId);
+        _family = (await family).Value ?? new(null, []);
+        _cords = (await cords).Value ?? new();
+        (_cordOpen, _voidCord) = (false, null);
+    }
+
+    private void BeginCord(CordWorkupDto? c) =>
+        (_cordOpen, _fb, _cordId, _specimen, _abo, _rh, _dat, _datDetail, _comment) = (true, null, c?.Id, c?.SpecimenId ?? 0, c?.Abo ?? default, c?.Rh ?? default, c?.Dat ?? default, c?.DatDetail, c?.Comment);
+
+    private Task SaveCordAsync() => ActAsync(Api.SaveCordWorkupAsync(PatientId, _cordId, new SaveCordWorkupRequest(_specimen > 0 ? _specimen : null, _abo, _rh, _dat, _datDetail, _comment)), "Cord blood tests saved.");
+}

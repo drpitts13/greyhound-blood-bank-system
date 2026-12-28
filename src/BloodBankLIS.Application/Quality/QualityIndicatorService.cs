@@ -23,9 +23,10 @@ public sealed class QualityIndicatorService(
     public async Task<IReadOnlyList<QualityIndicatorDto>> GetAsync(int months, CancellationToken ct = default)
     {
         months = Math.Clamp(months, 1, 36);
-        var today = clock.UtcNow;
-        var first = new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(1 - months);
-        var end = first.AddMonths(months);
+        var today = FacilityTime.Day(clock.UtcNow);
+        var firstDay = new DateOnly(today.Year, today.Month, 1).AddMonths(1 - months);
+        var first = FacilityTime.StartOfDayUtc(firstDay);
+        var end = FacilityTime.StartOfDayUtc(firstDay.AddMonths(months));
         var discarded = await discards.ListAsync(first, end, ct);
         // CreatedUtc is when the outcome was written down, which can be after the transfusion. Read a margin and filter below.
         var given = (await transfusions.ListAsync(t => t.CreatedUtc >= first.AddDays(-1), ct))
@@ -35,16 +36,17 @@ public sealed class QualityIndicatorService(
         var goals = (await targets.ListAsync(ct)).ToDictionary(t => t.Indicator, t => t.Target);
 
         var points = Enum.GetValues<QualityIndicator>().ToDictionary(i => i, _ => new List<QualityPointDto>());
-        for (var start = first; start < end; start = start.AddMonths(1))
+        for (var month = firstDay; month < firstDay.AddMonths(months); month = month.AddMonths(1))
         {
-            var stop = start.AddMonths(1);
+            var start = FacilityTime.StartOfDayUtc(month);
+            var stop = FacilityTime.StartOfDayUtc(month.AddMonths(1));
             var transfused = given.Where(t => t.When >= start && t.When < stop && UtilizationRule.CountsAsTransfused(t.FinalDisposition)).Select(t => t.BloodProductId).ToHashSet();
             var wasted = discarded.Where(d => d.DiscardedUtc >= start && d.DiscardedUtc < stop).Select(d => d.UnitId)
                 .Concat(given.Where(t => t.When >= start && t.When < stop && t.FinalDisposition == TransfusionDisposition.Wasted).Select(t => t.BloodProductId))
                 .Where(id => !transfused.Contains(id)).Distinct().Count();
             var use = await utilization.GetAsync(start, stop.AddTicks(-1), ct);
             var times = (await turnaround.ReportAsync(start, stop, ct)).Where(r => r.TargetMinutes > 0).ToList();
-            void Add(QualityIndicator indicator, decimal? value) => points[indicator].Add(new(DateOnly.FromDateTime(start), value));
+            void Add(QualityIndicator indicator, decimal? value) => points[indicator].Add(new(month, value));
             Add(QualityIndicator.WastedUnits, wasted);
             Add(QualityIndicator.WastagePercent, QualityIndicatorRule.Percent(wasted, wasted + transfused.Count));
             Add(QualityIndicator.CrossmatchToTransfusion, use.Total.CrossmatchToTransfusionRatio);
@@ -55,6 +57,8 @@ public sealed class QualityIndicatorService(
 
         return points.Select(p => new QualityIndicatorDto(p.Key, QualityIndicatorRule.Name(p.Key), QualityIndicatorRule.HigherIsBetter(p.Key), goals.GetValueOrDefault(p.Key), p.Value)).ToList();
     }
+
+    public Task<bool> HasTargetsAsync(CancellationToken ct = default) => targets.AnyAsync(t => t.Target != null, ct);
 
     /// <summary>Sets the target, or takes it away when the value is empty.</summary>
     public async Task<OperationResult<QualityIndicator>> SaveTargetAsync(QualityIndicator indicator, decimal? target, CancellationToken ct = default)

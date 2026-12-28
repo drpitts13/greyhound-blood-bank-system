@@ -42,8 +42,8 @@ else
             </div>
             <p>
                 @e.Location@(e.Contact is null ? "" : $" \u00b7 call {e.Contact}")
-                <span class="muted">&middot; started @UtcForm.Text(e.StartedUtc) UTC by @e.StartedBy</span>
-                @if (e.EndedUtc is DateTime end) { <span class="muted">&middot; ended @UtcForm.Text(end) UTC by @e.EndedBy: @e.EndReason</span> }
+                <span class="muted">&middot; started @e.StartedUtc.FacilityStamp() by @e.StartedBy</span>
+                @if (e.EndedUtc is DateTime end) { <span class="muted">&middot; ended @end.FacilityStamp() by @e.EndedBy: @e.EndReason</span> }
             </p>
             <div class="flex gap" style="flex-wrap:wrap;margin-bottom:.75rem;" aria-label="Units issued since the start">
                 <strong>Issued:</strong>
@@ -52,7 +52,7 @@ else
             @if (e.Rounds.Count > 0)
             {
                 <table class="bb">
-                    <thead><tr><th>Pack</th><th>Holds</th><th>Asked for (UTC)</th><th>Ready</th><th>Sent</th><th></th></tr></thead>
+                    <thead><tr><th>Pack</th><th>Holds</th><th>Asked for</th><th>Ready</th><th>Sent</th><th></th></tr></thead>
                     <tbody>
                         @foreach (var r in e.Rounds)
                         {
@@ -144,7 +144,7 @@ else
         if (t.Other > 0) yield return ("Other", t.Other);
     }
 
-    private static string Stamp(DateTime from, DateTime? at, string? by) => at is DateTime t ? $"{t:HH:mm} ({UtcForm.Span(t - from)}) {by}" : "\u2014";
+    private static string Stamp(DateTime from, DateTime? at, string? by) => at is DateTime t ? $"{t.FacilityHour()} ({UtcForm.Span(t - from)}) {by}" : "\u2014";
 
     private void BeginAdd() => (_adding, _mrn, _location, _contact, _fb) = (true, string.Empty, string.Empty, null, null);
 

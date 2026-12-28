@@ -18,6 +18,7 @@
         {
             <button class="btn btn-primary" type="button" disabled="@_busy" @onclick="EnterUnitsAsync">Enter units</button>
         }
+        @if (Session.Has(PermissionCodes.InventoryReceive)) { <a class="btn btn-ghost" href="@($"/inventory/discrepancies?delivery={Id}")">Record a problem</a> }
         <a class="btn btn-ghost" href="/inventory">Back to inventory</a>
     </div>
 </div>
@@ -44,17 +45,17 @@ else
                     </select>
                 }
             </div>
-            <div class="field"><label>Ordered (UTC)</label>
+            <div class="field"><label>Ordered</label>
                 @if (_delivery.Status == DeliveryStatus.Open)
                 {
                     <input type="datetime-local" @bind="_orderedLocal" />
                 }
                 else
                 {
-                    <div>@_delivery.OrderedUtc.ToString("yyyy-MM-dd HH:mm")</div>
+                    <div>@_delivery.OrderedUtc.FacilityText()</div>
                 }
             </div>
-            <div class="field"><label>Received</label><div>@_delivery.ReceivedUtc.ToString("yyyy-MM-dd HH:mm")</div></div>
+            <div class="field"><label>Received</label><div>@_delivery.ReceivedUtc.FacilityText()</div></div>
             @if (_order is not null)
             {
                 <div class="field"><label>Supplier order</label><div><a class="mono" href="@($"/inventory/orders?id={_order.Id}")">@_order.OrderNumber</a></div></div>
@@ -204,7 +205,7 @@ else
     {
         _delivery = delivery;
         _supplierId = delivery.BloodSupplierId;
-        _orderedLocal = delivery.OrderedUtc;
+        _orderedLocal = FacilityTime.ToLocal(delivery.OrderedUtc);
         _packingList = delivery.PackingListNumber;
         _lines = delivery.Lines.Select(l => new LineDraft
         {
@@ -222,7 +223,7 @@ else
         _delivery is not null
         && _delivery.Status == DeliveryStatus.Open
         && (_supplierId != _delivery.BloodSupplierId
-            || _orderedLocal != _delivery.OrderedUtc
+            || _orderedLocal != FacilityTime.ToLocal(_delivery.OrderedUtc)
             || (string.IsNullOrWhiteSpace(_packingList) ? null : _packingList.Trim()) != _delivery.PackingListNumber
             || _lines.Count != _delivery.Lines.Count
             || _lines.Any(l => !_delivery.Lines.Any(d => d.Id == l.Id && d.ComponentClass == l.ComponentClass && d.ExpectedQuantity == l.ExpectedQuantity)));
@@ -255,7 +256,7 @@ else
         _busy = true;
         var r = await Api.UpdateDeliveryAsync(Id, new UpdateDeliveryRequest(
             _delivery.SupplierLocked ? _delivery.BloodSupplierId : _supplierId,
-            DateTime.SpecifyKind(_orderedLocal, DateTimeKind.Utc),
+            FacilityTime.ToUtc(_orderedLocal),
             string.IsNullOrWhiteSpace(_packingList) ? null : _packingList.Trim(),
             lines));
         _busy = false;

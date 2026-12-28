@@ -8,6 +8,7 @@
 <div class="flex-between">
     <h1>Storage temperatures</h1>
     <div class="flex gap">
+        @if (Session.Has(PermissionCodes.InventoryReceive)) { <a class="btn btn-ghost" href="/storage-temps/import">Read a monitoring file</a> }
         <a class="btn btn-ghost" href="/storage-temps/report">Temperature history report</a>
         @if (Session.Has(PermissionCodes.AdminConfigView))
         {
@@ -32,7 +33,7 @@
     <div class="bb-card">
         <div class="bb-card-title"><h3>Open excursions</h3></div>
         <table class="bb">
-            <thead><tr><th>Location</th><th>Reading</th><th>Range</th><th>Time (UTC)</th><th>Recorded by</th><th>Deviation</th></tr></thead>
+            <thead><tr><th>Location</th><th>Reading</th><th>Range</th><th>Time</th><th>Recorded by</th><th>Deviation</th></tr></thead>
             <tbody>
                 @foreach (var row in _excursions)
                 {
@@ -40,7 +41,7 @@
                         <td class="mono">@row.LocationCode</td>
                         <td class="text-error">@row.ReadingC °C (@StatusText(row.Status))</td>
                         <td>@RangeText(row.RangeMinC, row.RangeMaxC)</td>
-                        <td>@row.ReadingUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@row.ReadingUtc.FacilityText()</td>
                         <td>@row.RecordedBy</td>
                         <td>@if (row.DeviationId is long id) { <a href="@($"/deviations?id={id}")">DEV-@id</a> }</td>
                     </tr>
@@ -59,7 +60,7 @@
     else
     {
         <table class="bb">
-            <thead><tr><th>Location</th><th>Range</th><th>Last reading</th><th>Time (UTC)</th><th>Units stored</th><th></th></tr></thead>
+            <thead><tr><th>Location</th><th>Range</th><th>Last reading</th><th>Time</th><th>Units stored</th><th></th></tr></thead>
             <tbody>
                 @foreach (var loc in _locations)
                 {
@@ -69,7 +70,7 @@
                         <td class="@(loc.LastStatus is StorageTemperatureStatus s && StorageTemperatureRule.IsExcursion(s) ? "text-error" : null)">
                             @(loc.LastReadingC is decimal c ? $"{c} °C" : "None")
                         </td>
-                        <td>@loc.LastReadingUtc?.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@loc.LastReadingUtc?.FacilityText()</td>
                         <td>@loc.UnitsStored</td>
                         <td class="right nowrap">
                             @if (Session.Has(PermissionCodes.InventoryReceive))
@@ -121,12 +122,12 @@
         else
         {
             <table class="bb">
-                <thead><tr><th>Time (UTC)</th><th>Reading</th><th>Status</th><th>Range then</th><th>Recorded by</th><th>Comment</th></tr></thead>
+                <thead><tr><th>Time</th><th>Reading</th><th>Status</th><th>Range then</th><th>Recorded by</th><th>Comment</th></tr></thead>
                 <tbody>
                     @foreach (var row in _history)
                     {
                         <tr>
-                            <td>@row.ReadingUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@row.ReadingUtc.FacilityText()</td>
                             <td>@row.ReadingC °C</td>
                             <td class="@(StorageTemperatureRule.IsExcursion(row.Status) ? "text-error" : null)">@StatusText(row.Status)</td>
                             <td>@RangeText(row.RangeMinC, row.RangeMaxC)</td>

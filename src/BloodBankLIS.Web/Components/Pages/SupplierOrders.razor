@@ -57,7 +57,7 @@
                         <td>@order.SupplierName</td>
                         <td><span class="badge @StatusClass(order.Status)">@order.Status</span></td>
                         <td class="right">@order.UnitsOrdered</td>
-                        <td>@order.CreatedUtc.ToString("yyyy-MM-dd HH:mm") &middot; @order.CreatedBy</td>
+                        <td>@order.CreatedUtc.FacilityText() &middot; @order.CreatedBy</td>
                         <td><button class="btn btn-ghost btn-sm" @onclick="() => Select(order)">Open</button></td>
                     </tr>
                 }
@@ -108,11 +108,11 @@
         </div>
         @if (current.SubmittedUtc is DateTime submitted)
         {
-            <p class="muted">Submitted by @current.SubmittedBy @submitted.ToString("yyyy-MM-dd HH:mm") UTC.</p>
+            <p class="muted">Submitted by @current.SubmittedBy @submitted.FacilityStamp().</p>
         }
         @if (current.ReceivedUtc is DateTime received)
         {
-            <p class="muted">Received against <a href="@($"/inventory/deliveries/{current.DeliveryId}")">delivery @current.DeliveryId</a> at @received.ToString("yyyy-MM-dd HH:mm") UTC.</p>
+            <p class="muted">Received against <a href="@($"/inventory/deliveries/{current.DeliveryId}")">delivery @current.DeliveryId</a> at @received.FacilityStamp().</p>
         }
         @if (current.CancelReason is not null)
         {
@@ -145,7 +145,7 @@
                         <option value="0">Select</option>
                         @foreach (var delivery in _deliveries.Where(d => d.BloodSupplierId == current.SupplierId))
                         {
-                            <option value="@delivery.Id">@(delivery.PackingListNumber ?? $"Delivery {delivery.Id}") &middot; @delivery.ReceivedUtc.ToString("yyyy-MM-dd")</option>
+                            <option value="@delivery.Id">@(delivery.PackingListNumber ?? $"Delivery {delivery.Id}") &middot; @delivery.ReceivedUtc.FacilityDay()</option>
                         }
                     </select>
                 </div>

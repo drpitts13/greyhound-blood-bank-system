@@ -88,11 +88,35 @@ public class BloodUnit : BaseEntity
 
     public decimal? Volume { get; set; }
 
-    public long? CurrentLocationId { get; set; }
+    private long? _currentLocationId;
+
+    /// <summary>Moving the unit clears its shelf, so an old shelf can never be shown for a new location.</summary>
+    public long? CurrentLocationId
+    {
+        get => _currentLocationId;
+        set
+        {
+            if (value != _currentLocationId) StorageShelfId = null;
+            _currentLocationId = value;
+        }
+    }
+
+    public long? StorageShelfId { get; set; }
 
     public InventoryLocation? CurrentLocation { get; set; }
 
-    public UnitStatus Status { get; set; } = UnitStatus.Quarantine;
+    private UnitStatus _status = UnitStatus.Quarantine;
+
+    /// <summary>A unit that leaves the blood bank also leaves its shelf.</summary>
+    public UnitStatus Status
+    {
+        get => _status;
+        set
+        {
+            if (value is UnitStatus.Issued or UnitStatus.Transferred) StorageShelfId = null;
+            _status = value;
+        }
+    }
 
     public string? QuarantineReason { get; set; }
 

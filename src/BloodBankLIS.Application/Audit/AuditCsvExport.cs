@@ -1,3 +1,4 @@
+using BloodBankLIS.Domain.Rules;
 using System.Globalization;
 using BloodBankLIS.Domain.Audit;
 using BloodBankLIS.Domain.Reporting;
@@ -20,7 +21,7 @@ public static class AuditCsvExport
         CsvFormat.Write(Columns, events.Select(e => (IReadOnlyList<string?>)
         [
             e.Id.ToString(CultureInfo.InvariantCulture),
-            e.OccurredUtc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+            e.OccurredUtc.FacilitySeconds(),
             e.EventType.ToString(),
             e.EntityType,
             e.EntityId?.ToString(CultureInfo.InvariantCulture),

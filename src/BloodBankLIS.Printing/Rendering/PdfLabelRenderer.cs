@@ -30,19 +30,25 @@ public sealed class PdfLabelRenderer : ILabelRenderer
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        var searchable = string.Join(' ', document.Elements.Concat(document.Page2Elements).Select(element => element switch
+        return RenderAll([document]);
+    }
+
+    /// <summary>One PDF with a page or more for each label, so many can be sent to a printer in one step.</summary>
+    public static LabelRenderResult RenderAll(IReadOnlyList<LabelDocument> documents)
+    {
+        var searchable = string.Join(' ', documents.SelectMany(document => document.Elements.Concat(document.Page2Elements)).Select(element => element switch
         {
             LabelText text => text.Value,
             LabelBarcode barcode => barcode.Data,
             _ => string.Empty
         }).Where(value => !string.IsNullOrWhiteSpace(value)));
 
-        var titleSource = document.CheckForm is { } form
+        var titleSource = documents.Count == 1 && documents[0].CheckForm is { } form
             ? form.Attestation + " Signature Date " + searchable
             : searchable;
         var pdf = Document.Create(container =>
         {
-            container.Page(page =>
+            foreach (var document in documents) container.Page(page =>
             {
                 page.Margin(0);
                 page.PageColor(Colors.White);

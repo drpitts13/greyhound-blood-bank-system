@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/BloodBankLIS.Api/BloodBankLIS.Api.csproj" />
     <Project Path="src/BloodBankLIS.Application/BloodBankLIS.Application.csproj" />
+    <Project Path="src/BloodBankLIS.DbMigrator/BloodBankLIS.DbMigrator.csproj" />
     <Project Path="src/BloodBankLIS.Domain/BloodBankLIS.Domain.csproj" />
     <Project Path="src/BloodBankLIS.Help/BloodBankLIS.Help.csproj" />
     <Project Path="src/BloodBankLIS.HL7/BloodBankLIS.HL7.csproj" />

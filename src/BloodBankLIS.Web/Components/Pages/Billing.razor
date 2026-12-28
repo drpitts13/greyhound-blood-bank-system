@@ -104,7 +104,7 @@
                                     @(c.DftControlId ?? "—")
                                 }
                             </td>
-                            <td class="nowrap">@c.ServiceDateUtc.ToString("yyyy-MM-dd")</td>
+                            <td class="nowrap">@c.ServiceDateUtc.FacilityDay()</td>
                             <td class="right">@(c.Amount?.ToString("C") ?? "—")</td>
                             <td><span class="@Ui.Badge(c.Status)">@c.Status</span></td>
                             @* Patient, test / unit, and DFT cells link to their records, so this column holds only the charge actions. *@

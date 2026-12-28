@@ -147,6 +147,7 @@
                     <div class="field"><label>Authorized by</label><input @bind="_allocAuthorizedBy" /></div>
                 </div>
             }
+            <ConsentNotice PatientId="_alloc.PatientId" />
             <button class="btn btn-primary" disabled="@(_busy || _alloc.BloodUnitId is null || _alloc.PatientId == 0)" @onclick="AllocateAsync">Reserve unit</button>
 
             @if (_lastAllocation is not null)
@@ -445,7 +446,7 @@
 
     private static string FormatSpecimen(SpecimenDto s)
     {
-        var expires = s.ExpiresUtc is DateTime exp ? $" expires {exp:yyyy-MM-dd HH:mm}" : "";
+        var expires = s.ExpiresUtc is DateTime exp ? $" expires {exp.FacilityText()}" : "";
         return $"{s.AccessionNumber} — {s.SpecimenType} ({s.Status}{expires})";
     }
 

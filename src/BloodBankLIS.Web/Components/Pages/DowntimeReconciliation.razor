@@ -31,12 +31,17 @@ else
 {
     <div class="bb-card">
         <div class="flex gap" style="margin-bottom:.75rem;">
-            <span class="muted">Generated @_snap.GeneratedUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</span>
+            <span class="muted">Generated @_snap.GeneratedUtc.FacilitySeconds()</span>
             <button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="LoadAsync">Refresh</button>
         </div>
         <table class="bb">
             <thead><tr><th>Queue</th><th>Count</th><th>Where to work it</th></tr></thead>
             <tbody>
+                <tr>
+                    <td>Paper forms not filed or not checked</td>
+                    <td class="mono">@Work(_snap.PaperFormsOpen)</td>
+                    <td><a href="/downtime/forms">Open Downtime Forms</a></td>
+                </tr>
                 <tr>
                     <td>Unresolved interface errors</td>
                     <td class="mono">@Work(_snap.UnresolvedInterfaceErrors)</td>
@@ -72,7 +77,7 @@ else
         <p class="muted" style="margin-top:.75rem;">
             Audit chain <span class="mono">@_snap.AuditChainCode</span>: @_snap.AuditChainMessage
         </p>
-        <p class="muted">Enter paper downtime records by hand, following the facility's downtime procedure.</p>
+        <p><a class="btn btn-secondary btn-sm" href="/downtime/forms">Enter downtime forms</a></p>
     </div>
 }
 

@@ -29,7 +29,7 @@ public class AuthSessionServiceTests
             factory.Clock,
             new AuditWriter(c, factory.Clock, factory.CurrentUser, env),
             new FixedPermissionEvaluator(2, PermissionCodes.IssueCreate, PermissionCodes.IssueEmergencyRelease),
-            options ?? new AuthSessionOptions());
+            options ?? new AuthSessionOptions { AllowDemoPassword = true });
     }
 
     [Fact]
@@ -53,6 +53,17 @@ public class AuthSessionServiceTests
 
         Assert.True(await c.AuditEvents.AnyAsync(e =>
             e.EventType == AuditEventType.Login && e.UserName == "supervisor"));
+    }
+
+    [Fact]
+    public async Task Login_WithTheDemoPassword_IsRefusedOnALiveSystem()
+    {
+        using var factory = new SqliteContextFactory();
+        await using var c = factory.Create();
+        await factory.SeedAsync();
+
+        Assert.False((await Sessions(c, factory, new AuthSessionOptions()).LoginAsync("supervisor", "demo", "BB-1")).Succeeded);
+        Assert.Empty(await c.AuthSessions.ToListAsync());
     }
 
     [Fact]
@@ -145,7 +156,7 @@ public class AuthSessionServiceTests
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
         await factory.SeedAsync();
-        var options = new AuthSessionOptions { IdleTimeoutMinutes = 30, AbsoluteTimeoutHours = 12 };
+        var options = new AuthSessionOptions { AllowDemoPassword = true, IdleTimeoutMinutes = 30, AbsoluteTimeoutHours = 12 };
         var service = Sessions(c, factory, options);
         var login = await service.LoginAsync("tech1", "demo", "BB-1");
         Assert.True(login.Succeeded, login.Error);
@@ -160,7 +171,7 @@ public class AuthSessionServiceTests
         using var factory = new SqliteContextFactory();
         await using var c = factory.Create();
         await factory.SeedAsync();
-        var options = new AuthSessionOptions { IdleTimeoutMinutes = 30, AbsoluteTimeoutHours = 1 };
+        var options = new AuthSessionOptions { AllowDemoPassword = true, IdleTimeoutMinutes = 30, AbsoluteTimeoutHours = 1 };
         var service = Sessions(c, factory, options);
         var login = await service.LoginAsync("tech1", "demo", "BB-1");
         Assert.True(login.Succeeded, login.Error);

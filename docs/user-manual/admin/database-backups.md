@@ -33,3 +33,11 @@ Settings are in the `Backup` section of the API configuration:
 A failed backup raises a critical alert. While there is no verified backup inside the overdue window, a critical "No verified database backup" alert stays open; it closes on its own after the next verified backup.
 
 Backups in the same folder as the database do not protect against losing that disk. Copy the backup folder to separate storage as your facility procedure requires.
+
+## Restore tests
+
+Every 30 days the system restores the newest good backup into a separate copy, checks it, compares its audit trail with what was noted when it was written, and removes the copy. The database in use is not touched. Change the number of days in [Facility policies](facility-policies), or choose **Test a restore now**.
+
+A failed test raises a critical alert. Make a new backup, test it, and find out what happened to the first.
+
+On SQL Server the account that runs the system needs the right to create a database, and the server needs room for a second copy.

@@ -21,7 +21,7 @@
 <div class="bb-card" style="margin-top:1rem;">
     <div class="flex gap" style="margin-bottom:.6rem;">
         <input style="flex:1;" placeholder="Filter by code or comment" @bind="_filter" @bind:event="oninput" />
-        <select @bind="_pageFilter" @bind:after="LoadAsync">
+        <select aria-label="Page" @bind="_pageFilter" @bind:after="LoadAsync">
             <option value="">All pages</option>
             @foreach (var commentPage in Enum.GetValues<CommentPage>())
             {

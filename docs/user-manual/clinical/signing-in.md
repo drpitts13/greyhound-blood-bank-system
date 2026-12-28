@@ -37,3 +37,9 @@ A training or development database may show demo accounts on the sign-in screen.
 ## A temporary password
 
 When an administrator gives you a temporary password, sign in with it. The page then asks for a new one, twice. You are signed in once the new password is accepted, and the temporary one stops working.
+
+## Lock the screen
+
+Choose **Lock** at the top of the page when you step away. The page is covered, and unsaved work stays under it. Enter your password or PIN to go on. A wrong password counts as a failed attempt.
+
+Another person can choose **Sign in as someone else**. Your unsaved work is then lost. Your facility can have screens lock by themselves after some minutes without activity.

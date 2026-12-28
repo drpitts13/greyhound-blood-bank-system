@@ -1,4 +1,5 @@
 using System.Globalization;
+using BloodBankLIS.Domain.Rules;
 using BloodBankLIS.Application.Common;
 using BloodBankLIS.Domain.Reporting;
 
@@ -302,7 +303,14 @@ public static class VisualReportCompiler
             return false;
         }
 
-        return DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind | DateTimeStyles.AllowWhiteSpaces, out value)
+        if (DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind | DateTimeStyles.AllowWhiteSpaces, out value))
+        {
+            // A date typed without a zone is a day on the facility clock. Every stored time carries a Z.
+            if (value.Kind == DateTimeKind.Unspecified && FacilityTime.Zone != TimeZoneInfo.Utc) value = FacilityTime.ToUtc(value);
+            return true;
+        }
+
+        return false
             || DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out value);
     }
 }

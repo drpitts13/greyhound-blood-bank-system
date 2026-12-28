@@ -69,3 +69,67 @@ Each ships as an editable setting or facility-entered content, with the decision
 - **21 Critical results:** the list starts with positive antibody screen, positive DAT, incompatible crossmatch, and ABO discrepancy.
 - **24 Surgical schedule:** a case is ready with an accepted, unexpired specimen that covers the case date, a completed antibody screen, and the requested units allocated.
 - **26 Massive transfusion packs:** the facility enters pack contents and timers. None are shipped.
+
+## Second set: 50 more recommendations (2026-12-28)
+
+The product owner picked all 50 on 2026-12-28. Status values and the "Decision" mark are the same as above.
+
+| # | Area | Improvement | Size | Status |
+|---|---|---|---|---|
+| 51 | Everyday use | Show every date and time in the facility's own time zone (62 screens show UTC) | M | Done |
+| 52 | Everyday use | Sort any table by column and export what is shown to CSV | M | Done |
+| 53 | Everyday use | Pinned notes on patients, units, and orders, with an expiry date | S | Done |
+| 54 | Everyday use | Staff announcements that each person must acknowledge | S | Done |
+| 55 | Everyday use | Personal task list: assigned follow-ups with due dates and links to the record | M | Done |
+| 56 | Everyday use | File attachments on patients, send-outs, deviations, and equipment | L | Done |
+| 57 | Everyday use | Wall display for the lab: urgent orders, pickups, coolers, and overdue work, without patient names | M | Done |
+| 58 | Everyday use | Sound and color feedback when a scan is accepted or refused | S | Done |
+| 59 | Everyday use | Tablet layout with large targets for scanning at the refrigerator | M | Done |
+| 60 | Patient | Transfusion consent and refusal record, shown at allocation and issue (Decision) | M | Done |
+| 61 | Patient | Link mother and newborn charts, with a cord blood workup | L | Done |
+| 62 | Patient | Red cell genotype results that feed the antigen profile, with review | M | Done |
+| 63 | Patient | Platelet response: before and after counts, corrected count increment, and trend (Decision) | M | Done |
+| 64 | Patient | Laboratory values from HL7, such as hemoglobin and platelets, shown beside the order | M | Done |
+| 65 | Patient | Care plan for patients with long-term transfusion needs: products, schedule, and next due date | M | Done |
+| 66 | Testing | Adsorption workup alongside the DAT and elution workup | M | Done |
+| 67 | Testing | Specimen rejection report by reason, location, and collector, with recollection follow-up | S | Done |
+| 68 | Testing | List of specimens about to expire for patients who still have units held or orders open | S | Done |
+| 69 | Issue | Enter downtime paper records in one guided pass: issues, returns, and transfusions, with a reconciliation list | L | Done |
+| 70 | Issue | Product preparation board: thaw, wash, irradiate, and divide requests with timers and ready times | M | Done |
+| 71 | Issue | Read-only status page for wards: specimen, crossmatch, and units ready | M | Done |
+| 72 | Issue | Allocation expiry: list of holds about to lapse, with extend and automatic release (Decision) | M | Done |
+| 73 | Issue | Supervisor review queue for every override and emergency release, with sign-off | M | Done |
+| 74 | Issue | Print labels and forms for many units or specimens at once | S | Done |
+| 75 | Inventory | Shelf and position for each unit, with a printed location barcode | M | Done |
+| 76 | Inventory | Short-dated units offered for transfer to another hospital or return to the supplier | M | Done |
+| 77 | Inventory | Delivery discrepancies and supplier credit claims, with a supplier scorecard | M | Done |
+| 78 | Inventory | Standing supplier orders by weekday, turned into drafts | S | Done |
+| 79 | Inventory | Unit cost entered by the facility, with inventory value and cost of wastage | M | Done |
+| 80 | Inventory | Supplies inventory: reagents, bags, and filters, with lots and reorder points | M | Done |
+| 81 | Inventory | Import refrigerator and freezer readings from a monitoring system file | M | Done |
+| 82 | Inventory | Irradiation and thaw run log: device, load, units, and operator in one entry | M | Done |
+| 83 | Quality | Controlled procedures: versions, approval, review dates, and read-and-sign | L | Done |
+| 84 | Quality | Proficiency testing: surveys, due dates, results, and follow-up | M | Done |
+| 85 | Quality | Inspection checklists entered by the facility, with findings that open deviations | M | Done |
+| 86 | Quality | Facility targets on quality indicators, with an alert when one is missed | S | Done |
+| 87 | Quality | Transfusion report for each provider and service, ready to print | M | Done |
+| 88 | Quality | Workload by hour, shift, and test, for staffing | M | Done |
+| 89 | Administration | Second-person approval before a clinical setting takes effect (Decision) | L | Done |
+| 90 | Administration | Move configuration between test and production, with a comparison before import | L | Done |
+| 91 | Administration | Setup checklist that shows what is missing before go-live | M | Done |
+| 92 | Administration | Training mode banner, and demo accounts hidden and refused outside training | S | Done |
+| 93 | Security | Patient record access log and report: who opened which chart | M | Done |
+| 94 | Security | Access review: unused accounts, last sign-in, and signed periodic review of roles | M | Done |
+| 95 | Security | Quick lock and unlock for shared workstations without losing unsaved work | M | Done |
+| 96 | Security | Keys for connected systems, with limited permissions, expiry, and rotation | M | Done |
+| 97 | Interfaces | HL7 test bench: try a message against the mappings without saving anything | M | Done |
+| 98 | Platform | Scheduled restore test that proves a backup can be opened and read | M | Done |
+| 99 | Platform | Automated accessibility checks on every page, and fixes for what they find | M | Done |
+| 100 | Platform | Installation package and upgrade guide, with a check before the database is updated | L | Done |
+
+### Decisions for the second set (2026-12-28)
+
+- **60 Consent:** missing consent at issue warns and never blocks. A recorded refusal always shows. Facility Policy setting.
+- **63 Platelet response:** the app calculates and trends the corrected count increment. It flags a poor response only after the facility enters its own cutoffs.
+- **72 Unit holds:** lapsing holds are listed with an alert, and staff extend or release them. Automatic release is a setting that starts off.
+- **89 Second-person approval:** covers clinical rules, tests, products, and policies. It is a setting that starts off.

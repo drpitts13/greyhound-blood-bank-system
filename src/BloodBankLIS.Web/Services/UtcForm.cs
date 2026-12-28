@@ -1,19 +1,16 @@
+using BloodBankLIS.Domain.Rules;
 namespace BloodBankLIS.Web.Services;
 
-/// <summary>Times on forms are typed and shown in UTC, to the minute.</summary>
+/// <summary>Times on forms are typed and shown on the facility clock, to the minute, and saved in UTC.</summary>
 public static class UtcForm
 {
-    public static DateTime Now()
-    {
-        var n = DateTime.UtcNow;
-        return new DateTime(n.Year, n.Month, n.Day, n.Hour, n.Minute, 0);
-    }
+    public static DateTime Now() => FacilityTime.NowMinute(DateTime.UtcNow);
 
-    public static DateTime ToUtc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
+    public static DateTime ToUtc(DateTime value) => FacilityTime.ToUtc(value);
 
-    public static DateTime? ToUtc(DateTime? value) => value is DateTime v ? ToUtc(v) : null;
+    public static DateTime? ToUtc(DateTime? value) => FacilityTime.ToUtc(value);
 
-    public static string Text(DateTime value) => value.ToString("yyyy-MM-dd HH:mm");
+    public static string Text(DateTime value) => value.FacilityText();
 
     /// <summary>A length of time in words, such as "1 h 12 min".</summary>
     public static string Span(TimeSpan span)

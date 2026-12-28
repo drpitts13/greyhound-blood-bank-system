@@ -37,3 +37,7 @@ An alert is raised when a message stops, or when one has waited longer than the 
 ## Finding a message
 
 The log shows 50 messages at a time, newest first. **Find** matches the control id or anything in the message, such as an MRN, a name, or an order number. You can also narrow it by direction and status.
+
+## Laboratory values
+
+A result message that holds only the codes your administrator lists, for an order that is not in this system, is kept on the chart as laboratory values. See the [Care tab](patient-care). Any other result message still needs an order here.

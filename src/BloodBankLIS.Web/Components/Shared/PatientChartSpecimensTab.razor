@@ -40,11 +40,11 @@
                         }
                     </select>
                 </div>
-                <div class="field"><label>Collected (UTC)</label><input type="datetime-local" @bind="Accession.CollectedLocal" /></div>
+                <div class="field"><label>Collected</label><input type="datetime-local" @bind="Accession.CollectedLocal" /></div>
                 @if (AccessionPreviewExpires is { } preview)
                 {
                     <div class="field"><label>Expires (preview)</label>
-                        <input value="@preview.ToString("yyyy-MM-dd HH:mm")" disabled />
+                        <input value="@preview.FacilityText()" disabled />
                     </div>
                 }
                 <div class="field"><label>Validity hours (optional)</label><input type="number" @bind="Accession.ValidityHours" /></div>
@@ -78,8 +78,8 @@
                     <tr>
                         <td class="mono">@s.AccessionNumber</td>
                         <td>@(s.SpecimenTypeDescription ?? s.SpecimenType)</td>
-                        <td class="nowrap">@s.CollectedUtc.ToString("yyyy-MM-dd HH:mm")</td>
-                        <td class="nowrap">@(s.ExpiresUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                        <td class="nowrap">@s.CollectedUtc.FacilityText()</td>
+                        <td class="nowrap">@(s.ExpiresUtc?.FacilityText() ?? "—")</td>
                         <td><span class="@Ui.Badge(s.Status)">@s.Status</span></td>
                         <td>@(string.IsNullOrWhiteSpace(s.Comment) ? "—" : s.Comment)</td>
                         <td class="right nowrap">
@@ -126,11 +126,11 @@
                                 <div class="form-row">
                                     <div class="field"><label>Accession #</label><input value="@s.AccessionNumber" disabled /></div>
                                     <div class="field"><label>Specimen type</label><input value="@(s.SpecimenTypeDescription ?? s.SpecimenType)" disabled /></div>
-                                    <div class="field"><label>Collected (UTC)</label><input type="datetime-local" @bind="Edit.CollectedLocal" @bind:after="OnCollectedChanged" /></div>
+                                    <div class="field"><label>Collected</label><input type="datetime-local" @bind="Edit.CollectedLocal" @bind:after="OnCollectedChanged" /></div>
                                     <div class="field"><label>Barcode</label><input value="@(s.Barcode ?? "—")" disabled /><span class="muted">Use Relabel to change.</span></div>
                                     <div class="field"><label>Draw location</label><input @bind="Edit.DrawLocation" /></div>
                                     <div class="field"><label>Collector</label><input @bind="Edit.Collector" /></div>
-                                    <div class="field"><label>Expires (UTC)</label><input type="datetime-local" @bind="Edit.ExpiresLocal" @bind:after="OnExpiresChanged" /></div>
+                                    <div class="field"><label>Expires</label><input type="datetime-local" @bind="Edit.ExpiresLocal" @bind:after="OnExpiresChanged" /></div>
                                 </div>
                                 <div class="field">
                                     <label>Comment</label>
@@ -188,7 +188,8 @@
                                         This specimen has an open antibody-identification workup. Reject still succeeds. Interpretation is withdrawn; void the workup or link a usable specimen before a new identification can post.
                                     </div>
                                 }
-                                <input @bind="RejectReason" @bind:after="() => RejectReasonChanged.InvokeAsync(RejectReason)" placeholder="Rejection reason" style="flex:1;" />
+                                <input @bind="RejectReason" @bind:after="() => RejectReasonChanged.InvokeAsync(RejectReason)" placeholder="Rejection reason" list="reject-reasons" style="flex:1;" />
+                                <datalist id="reject-reasons">@foreach (var r in SpecimenRejectionRule.Reasons) { <option value="@r"></option> }</datalist>
                                 <button class="btn btn-danger btn-sm" disabled="@Busy" @onclick="() => OnReject.InvokeAsync(s.Id)">Confirm reject</button>
                                 <button class="btn btn-secondary btn-sm" @onclick="OnCancelReject">Cancel</button>
                             </div>
@@ -276,22 +277,22 @@
     [Parameter] public int ExceptionMinLevel { get; set; } = 2;
 
     private DateTime? AccessionPreviewExpires =>
-        SpecimenTypeOrderHint.PreviewExpiresUtc(Accession.CollectedLocal, Accession.SpecimenType, SpecimenTypes);
+        SpecimenTypeOrderHint.PreviewExpiresUtc(FacilityTime.ToUtc(Accession.CollectedLocal), Accession.SpecimenType, SpecimenTypes);
 
     private bool NeedsExpirationOverride =>
         SpecimenExpirationOverrideRule.Evaluate(
-            Edit.PolicyExpires,
+            FacilityTime.ToLocal(Edit.PolicyExpires),
             Edit.ExpiresLocal,
             overrideAuthorized: false).Severity == RuleSeverity.Warning;
 
     private void OnCollectedChanged()
     {
-        var preview = SpecimenTypeOrderHint.PreviewExpiresUtc(Edit.CollectedLocal, Edit.SpecimenType, SpecimenTypes)
-            ?? Edit.CollectedLocal.AddHours(Edit.PolicyHours);
+        var preview = SpecimenTypeOrderHint.PreviewExpiresUtc(FacilityTime.ToUtc(Edit.CollectedLocal), Edit.SpecimenType, SpecimenTypes)
+            ?? FacilityTime.ToUtc(Edit.CollectedLocal).AddHours(Edit.PolicyHours);
         Edit.PolicyExpires = preview;
         if (!Edit.ExpiryTouched)
         {
-            Edit.ExpiresLocal = preview;
+            Edit.ExpiresLocal = FacilityTime.ToLocal(preview);
         }
     }
 

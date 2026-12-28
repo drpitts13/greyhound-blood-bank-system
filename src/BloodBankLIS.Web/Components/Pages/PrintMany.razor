@@ -1,0 +1,92 @@
+@page "/printing/many"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Print many labels &middot; Greyhound Blood Bank LIS</PageTitle>
+<div class="flex-between" style="margin-bottom:1rem;"><h1>Print many labels</h1><a class="btn btn-secondary" href="/printing">One label</a></div>
+@if (!Session.Has(PermissionCodes.PrintLabel)) { <div class="muted">You do not have permission to print labels.</div> }
+else
+{
+    <Outcome Value="_fb" />
+    <div class="bb-card">
+        <div class="form-row">
+            <div class="field"><label>What to print</label>
+                <select @bind="_type"><option value="@PrintJobType.SpecimenLabel">Specimen labels</option><option value="@PrintJobType.ProductLabel">Component labels</option><option value="@PrintJobType.CompatibilityTag">Compatibility tags, latest issue</option></select>
+            </div>
+            <div class="field"><label>Printer</label>
+                <select @bind="_printer"><option value="">Show one PDF here</option>@foreach (var p in _pdf) { <option value="@($"p{p.Id}")">@p.Name</option> }@foreach (var p in _zebra) { <option value="@($"z{p.Id}")">@p.Name (labels)</option> }</select>
+            </div>
+        </div>
+        <div class="field"><label>@(_type == PrintJobType.SpecimenLabel ? "Accession numbers" : "Unit numbers"), one on each line</label><textarea class="mono" rows="8" @bind="_text" @bind:event="oninput"></textarea></div>
+        <button type="button" class="btn btn-primary" disabled="@(_busy || Items.Count is 0 or > 200)" @onclick="PrintAsync">Print @Items.Count</button>
+        @if (Items.Count > 200) { <span class="text-error">Print up to 200 at a time.</span> }
+    </div>
+    @if (_rows.Count > 0)
+    {
+        <div class="bb-card" data-scroll-on-show>
+            <div class="bb-card-title"><h3>What happened</h3>@if (_rows.Any(r => r.Problem is not null)) { <button type="button" class="btn btn-secondary btn-sm" @onclick="KeepFailed">Keep only the ones that failed</button> }</div>
+            <table class="bb"><thead><tr><th>Number</th><th>Result</th></tr></thead><tbody>
+                @foreach (var r in _rows) { <tr><td class="mono">@r.Item</td><td>@if (r.Problem is null) { <span class="badge badge-green">Printed</span> } else { <span class="badge badge-red">Not printed</span> @r.Problem }</td></tr> }
+            </tbody></table>
+        </div>
+    }
+    @if (_url is not null)
+    {
+        <div class="bb-card">
+            <iframe title="Labels" src="@_url" style="width:100%;height:520px;border:1px solid var(--line);background:#fff;"></iframe>
+            <a class="btn btn-secondary btn-sm" href="@_url" download="labels.pdf">Download PDF</a>
+        </div>
+    }
+}
+
+@code {
+    private PrintJobType _type = PrintJobType.SpecimenLabel;
+    private string _printer = "", _text = "";
+    private string? _url;
+    private bool _busy;
+    private Feedback? _fb;
+    private List<PrinterChoiceDto> _pdf = new(), _zebra = new();
+    private List<PrintManyRowVm> _rows = new();
+
+    private List<string> Items => _text.Split(['\n', '\r', ',', ';', '\t', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Session.Has(PermissionCodes.PrintLabel)) return;
+        _pdf = (await Api.GetActivePdfPrintersAsync()).Value ?? new();
+        _zebra = (await Api.GetActiveZebraPrintersAsync()).Value ?? new();
+    }
+
+    private void KeepFailed() => _text = string.Join("\n", _rows.Where(r => r.Problem is not null).Select(r => r.Item).Distinct());
+
+    private async Task PrintAsync()
+    {
+        (_busy, _url, _rows) = (true, null, new());
+        var toZebra = _printer.StartsWith('z');
+        var r = await Api.PrintManyAsync(_type, Items, toZebra ? LabelFormat.Zpl : LabelFormat.Pdf);
+        if (r.Succeeded)
+        {
+            _rows = r.Value!;
+            if (_printer.Length > 0)
+            {
+                var id = long.Parse(_printer[1..]);
+                for (var i = 0; i < _rows.Count; i++)
+                {
+                    if (_rows[i].JobId is not { } job) continue;
+                    var sent = await Api.DeliverPrintJobAsync(job, toZebra ? new DeliverPrintRequestVm(null, id) : new DeliverPrintRequestVm(id, null));
+                    if (!sent.Succeeded || sent.Value?.DeliveryError is not null) _rows[i] = _rows[i] with { Problem = sent.Error ?? sent.Value?.DeliveryError ?? "The printer did not take it." };
+                }
+            }
+            else if (_rows.Where(x => x.JobId is not null).Select(x => x.JobId!.Value).ToList() is { Count: > 0 } jobs)
+            {
+                var pdf = await Api.GetManyLabelsPdfAsync(jobs);
+                if (pdf.Succeeded) _url = "data:application/pdf;base64," + Convert.ToBase64String(pdf.Value!);
+                else _fb = pdf.ToFeedback();
+            }
+        }
+
+        _busy = false;
+        var failed = _rows.Count(x => x.Problem is not null);
+        _fb = !r.Succeeded ? r.ToFeedback() : failed == 0 ? Feedback.Succeed($"{_rows.Count} printed.") : Feedback.Fail($"{_rows.Count - failed} printed, {failed} not printed.");
+    }
+}

@@ -82,7 +82,7 @@
                 </select>
             </div>
             <div class="field"><label>Lot number</label><input @bind="_lotNumber" @bind:event="oninput" /></div>
-            <div class="field"><label>Expires (UTC)</label><input type="datetime-local" @bind="_expiresLocal" /></div>
+            <div class="field"><label>Expires</label><input type="datetime-local" @bind="_expiresLocal" /></div>
         </div>
         <button class="btn btn-primary btn-sm" disabled="@(_reagentId == 0 || string.IsNullOrWhiteSpace(_lotNumber))" @onclick="ReceiveLotAsync">Receive lot</button>
         @if (VisibleLots.Any())
@@ -96,7 +96,7 @@
                             <td class="mono">@lot.ReagentCode</td>
                             <td class="mono">@lot.LotNumber</td>
                             <td>@lot.State</td>
-                            <td>@lot.ExpiresUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@lot.ExpiresUtc.FacilityText()</td>
                             <td class="right nowrap">
                                 @if (_confirmCloseId == lot.Id)
                                 {
@@ -169,7 +169,7 @@
     private string _name = string.Empty;
     private long _reagentId;
     private string _lotNumber = string.Empty;
-    private DateTime _expiresLocal = DateTime.UtcNow.Date.AddDays(30);
+    private DateTime _expiresLocal = FacilityTime.ToLocal(DateTime.UtcNow).Date.AddDays(30);
     private long _qcLotId;
     private string _expected = string.Empty;
     private string _observed = string.Empty;
@@ -228,7 +228,7 @@
 
     private async Task ReceiveLotAsync()
     {
-        var expires = DateTime.SpecifyKind(_expiresLocal, DateTimeKind.Utc);
+        var expires = FacilityTime.ToUtc(_expiresLocal);
         var saved = await Api.ReceiveReagentLotAsync(new ReceiveReagentLotRequest(_reagentId, _lotNumber, expires));
         _feedback = saved.ToFeedback("Lot received.");
         if (saved.Succeeded)

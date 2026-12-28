@@ -20,6 +20,10 @@ public interface IAuthSessionService
 
     Task TouchAsync(long sessionId, CancellationToken cancellationToken = default);
 
+    Task LockAsync(long sessionId, CancellationToken cancellationToken = default);
+
+    Task<OperationResult<bool>> UnlockAsync(long sessionId, string? secret, CancellationToken cancellationToken = default);
+
     Task RevokeUserSessionsAsync(long userId, string reason, CancellationToken cancellationToken = default);
 
     Task<OperationResult<PasswordRulesDto>> GetPasswordRulesAsync(string userName, CancellationToken cancellationToken = default);

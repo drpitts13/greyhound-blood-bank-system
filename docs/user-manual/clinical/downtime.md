@@ -14,13 +14,13 @@ routes:
 
 ## While the system is down
 
-Downtime documentation is your facility's paper procedure. Capture the identifiers you will need to enter later: patient MRN and name, specimen accession and collection time, ABO and Rh, antibody screen, antibodies and special requirements, unit number or donation identification number, product, ABO and Rh, expiration, inspection, crossmatch or the emergency-release acknowledgment, and any transfusion or reaction. The software does not store those paper rows for you.
+Downtime documentation is your facility's paper procedure. Capture the identifiers you will need to enter later: patient MRN and name, specimen accession and collection time, ABO and Rh, antibody screen, antibodies and special requirements, unit number or donation identification number, product, ABO and Rh, expiration, inspection, crossmatch or the emergency-release acknowledgment, and any transfusion or reaction. Number each form, and count how many you use.
 
 ## After the system returns
 
 1. Confirm you are on the recovered database, not a partial copy.
 2. Replay interface messages that failed, and watch for duplicates. A message that already filed must not be entered by hand as well.
-3. Enter the paper record into the chart, the specimen, the result, and the issue screens. Use the same identity checks you use for any issue. The first electronic issue after downtime is not a shortcut.
+3. Enter specimens and results in their usual screens. Then enter issues, returns, and transfusions under [Enter downtime forms](downtime-forms).
 4. Complete retrospective crossmatches for emergency issues that were documented on paper.
 5. Review overrides and interface errors before you call the recovery finished.
 
@@ -35,3 +35,7 @@ A new one is built every 12 hours, and **Build one now** makes one at once. The 
 > Copies in the app cannot be opened while it is down. Print one each shift, or ask your administrator to set `Downtime:PacketFolder` on the server so the newest is also saved as a file. Put that folder where you can reach it during an outage, and limit who can open it, because it holds patient information.
 
 The packet shows the record at one moment. It does not replace any check in your downtime procedure.
+
+## Enter the paper forms
+
+[Enter downtime forms](downtime-forms) files what was done on paper, and shows which forms are missing, refused, or not checked yet.

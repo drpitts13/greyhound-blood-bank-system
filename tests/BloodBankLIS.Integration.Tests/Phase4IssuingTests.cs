@@ -19,9 +19,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BloodBankLIS.Integration.Tests;
 
-public class Phase4IssuingTests : IClassFixture<SqliteContextFactory>
+public partial class Phase4IssuingTests : IClassFixture<SqliteContextFactory>
 {
-    private readonly SqliteContextFactory _factory;
+    private SqliteContextFactory _factory;
 
     public Phase4IssuingTests(SqliteContextFactory factory) => _factory = factory;
 

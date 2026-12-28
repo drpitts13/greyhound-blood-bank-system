@@ -8,6 +8,30 @@ public static class AppBreadcrumbTrail
     private static readonly Dictionary<string, string> Exact = new(StringComparer.OrdinalIgnoreCase)
     {
         ["account/security"] = "Password and Sessions",
+        ["tasks"] = "Tasks",
+        ["announcements"] = "Announcements",
+        ["care-plans"] = "Transfusion plans",
+        ["specimen-follow-up"] = "Specimen follow-up",
+        ["downtime/forms"] = "Enter downtime forms",
+        ["holds"] = "Unit holds",
+        ["preparation"] = "Preparation board",
+        ["ward-status"] = "Ward status",
+        ["override-reviews"] = "Override review",
+        ["printing/many"] = "Print many labels",
+        ["inventory/shelves"] = "Shelves and put away",
+        ["inventory/short-dated"] = "Short-dated units",
+        ["inventory/discrepancies"] = "Delivery problems",
+        ["inventory/standing-orders"] = "Standing orders",
+        ["inventory/costs"] = "Costs",
+        ["inventory/supplies"] = "Supplies",
+        ["inventory/runs"] = "Run log",
+        ["storage-temps/import"] = "Read a temperature file",
+        ["procedures"] = "Procedures",
+        ["proficiency"] = "Proficiency testing",
+        ["inspections"] = "Inspections",
+        ["transfusion-use"] = "Transfusion use",
+        ["workload"] = "Workload",
+        ["chart-access"] = "Chart Access",
         ["patients"] = "Patients",
         ["test-worklist"] = "Test Worklist",
         ["antibody-id"] = "Antibody ID",
@@ -20,6 +44,7 @@ public static class AppBreadcrumbTrail
         ["printing"] = "Printing",
         ["billing"] = "Billing",
         ["hl7"] = "HL7 Interface",
+        ["hl7/test"] = "HL7 Test Bench",
         ["instruments"] = "Instrument Interfaces",
         ["audit"] = "Audit Trail",
         ["downtime"] = "Downtime Snapshot",
@@ -43,6 +68,10 @@ public static class AppBreadcrumbTrail
 
     private static readonly Dictionary<string, string> AdminPages = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["setup"] = "Go-live Checklist",
+        ["approvals"] = "Change Approvals",
+        ["move-settings"] = "Move Settings",
+        ["access-review"] = "Access Review",
         ["antibody-panel-lots"] = "Antibody Panel Lots",
         ["blood-attributes"] = "Blood Attributes",
         ["action-billing"] = "Action Billing",
@@ -76,6 +105,7 @@ public static class AppBreadcrumbTrail
         ["translations"] = "Translations",
         ["history"] = "Config History",
         ["roles"] = "Roles",
+        ["access-keys"] = "Access Keys",
         ["users"] = "Users"
     };
 
@@ -88,6 +118,7 @@ public static class AppBreadcrumbTrail
         ["tests"] = "Tests",
         ["test-history"] = "Test History",
         ["dat-elution"] = "DAT / Elution",
+        ["care"] = "Care",
         ["products"] = "Products",
         ["history"] = "Product History"
     };

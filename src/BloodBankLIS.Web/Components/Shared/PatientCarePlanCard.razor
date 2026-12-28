@@ -1,0 +1,105 @@
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<div class="bb-card">
+    <div class="bb-card-title">
+        <h3>Transfusion plan</h3>
+        @if (CanWrite && !_open) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => Begin(null)">Add a plan</button> }
+    </div>
+    <Outcome Value="_fb" />
+    @if (_open)
+    {
+        <div data-scroll-on-show>
+            <div class="form-row">
+                <div class="field"><label>Reason</label><input @bind="_reason" @bind:event="oninput" maxlength="200" placeholder="Such as sickle cell disease, simple transfusion" /></div>
+                <div class="field"><label>Product</label><select @bind="_product"><option value="0">Choose</option>@foreach (var p in _products) { <option value="@p.Id">@p.Name</option> }</select></div>
+                <div class="field"><label>Units each time</label><input type="number" min="1" max="50" @bind="_quantity" /></div>
+                <div class="field"><label>Every how many days</label><input type="number" min="1" max="366" @bind="_every" /></div>
+                <div class="field"><label>Next due</label><input type="date" @bind="_due" /></div>
+            </div>
+            <div class="field"><label>Instructions (optional)</label><input @bind="_instructions" maxlength="1000" placeholder="Such as call the unit two days before" /></div>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _product == 0 || string.IsNullOrWhiteSpace(_reason))" @onclick="SaveAsync">Save</button>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _open = false">Cancel</button>
+        </div>
+    }
+    @if (_rows.Count == 0 && !_open) { <p class="muted">No standing plan.</p> }
+    @if (_rows.Count > 0)
+    {
+        <div style="overflow-x:auto;"><table class="bb">
+            <thead><tr><th>Next due</th><th>Plan</th><th>Reason</th><th>Instructions</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var r in _rows)
+                {
+                    <tr @key="r.Id" class="@(r.IsActive ? null : "row-muted")">
+                        <td class="nowrap">@if (r.IsActive) { <strong>@r.NextDue.ToString("yyyy-MM-dd")</strong> @if (r.Due != DueState.Current) { <span class="badge @(r.Due == DueState.Overdue ? "badge-red" : "badge-amber")">@(r.Due == DueState.Overdue ? "Overdue" : "Due soon")</span> } } else { <span class="badge badge-gray">Ended</span> }</td>
+                        <td>@r.Quantity × @r.Product<span class="sub">Every @r.IntervalDays days</span></td>
+                        <td>@r.Reason</td>
+                        <td>@(r.EndReason ?? r.Instructions)<span class="sub">@r.SavedBy</span></td>
+                        <td class="right nowrap">@if (r.IsActive && CanWrite)
+                        {
+                            <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => ActAsync(Api.CarePlanTransfusedAsync(r.Id, Today), Moved)">Transfused today</button>
+                            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Begin(r)">Edit</button>
+                            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _ask = r.Id">End</button>
+                        }</td>
+                    </tr>
+                    @if (_ask == r.Id)
+                    {
+                        <tr><td colspan="5"><AskReason Label="Why does the plan end?" Busy="_busy" OnConfirm="t => ActAsync(Api.EndCarePlanAsync(r.Id, t), Ended)" OnCancel="() => _ask = null" /></td></tr>
+                    }
+                }
+            </tbody>
+        </table></div>
+        <p class="muted">A plan reminds staff. It does not place an order.</p>
+    }
+</div>
+
+@code {
+    private Feedback? _fb;
+    private bool _busy, _open;
+    private long _loadedFor;
+    private long? _ask;
+
+    [Parameter, EditorRequired] public long PatientId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor == PatientId) return;
+        _loadedFor = PatientId;
+        await LoadAsync();
+    }
+
+    private async Task ActAsync(Task<ApiResult<object>> call, string done)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = r.ToFeedback(done);
+        if (!r.Succeeded) return;
+        (_open, _ask) = (false, null);
+        await LoadAsync();
+    }
+
+    private const string Moved = "The next due date was moved.", Ended = "Plan ended.";
+    private List<CarePlanDto> _rows = new();
+    private List<ProductTypeDto> _products = new();
+    private long? _id;
+    private long _product;
+    private int _quantity, _every;
+    private string _reason = string.Empty;
+    private string? _instructions;
+    private DateOnly _due;
+
+    private static DateOnly Today => FacilityTime.Day(DateTime.UtcNow);
+    private bool CanWrite => Session.Has(PermissionCodes.PatientWrite);
+
+    private async Task LoadAsync() => _rows = (await Api.GetCarePlansAsync(PatientId)).Value ?? new();
+
+    private async Task Begin(CarePlanDto? r)
+    {
+        if (_products.Count == 0) _products = ((await Api.GetProductTypesAsync()).Value ?? new()).OrderBy(p => p.Name).ToList();
+        (_open, _fb, _id, _product, _quantity, _every, _reason, _instructions, _due) =
+            (true, null, r?.Id, r?.ProductTypeId ?? 0, r?.Quantity ?? 1, r?.IntervalDays ?? 28, r?.Reason ?? string.Empty, r?.Instructions, r?.NextDue ?? Today);
+    }
+
+    private Task SaveAsync() => ActAsync(Api.SaveCarePlanAsync(PatientId, _id, new SaveCarePlanRequest(_reason, _product, _quantity, _every, _due, _instructions)), "Plan saved.");
+}

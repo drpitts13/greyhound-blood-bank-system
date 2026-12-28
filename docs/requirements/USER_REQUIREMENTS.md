@@ -456,3 +456,51 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-448 | Manage passwords and sessions | P7 | FRS-BB-483 |
 | URS-BB-449 | Read long lists one page at a time | P7 | FRS-BB-484 |
 | URS-BB-450 | Monitor and test the running system | P7 | FRS-BB-485 |
+| URS-BB-451 | Show and accept every time on the facility clock | P7 | FRS-BB-486 |
+| URS-BB-452 | Sort any list and save what it shows | P7 | FRS-BB-487 |
+| URS-BB-453 | Pin short notes on patients, units, and orders | P7 | FRS-BB-488 |
+| URS-BB-454 | Post announcements that staff acknowledge | P7 | FRS-BB-489 |
+| URS-BB-455 | Keep tasks with due dates | P7 | FRS-BB-490 |
+| URS-BB-456 | Keep files with patients, send-outs, deviations, and equipment | P7 | FRS-BB-491 |
+| URS-BB-457 | Show waiting work on a lab wall screen without patient names | P7 | FRS-BB-492 |
+| URS-BB-458 | Record transfusion consent and refusal and show them when units are reserved and issued | P7 | FRS-BB-493 |
+| URS-BB-459 | Link a newborn to the mother and keep cord blood tests | P7 | FRS-BB-494 |
+| URS-BB-460 | Enter a red cell genotype report and add it to the antigen profile after review | P7 | FRS-BB-495 |
+| URS-BB-461 | Calculate platelet response and show its trend | P7 | FRS-BB-496 |
+| URS-BB-462 | Show laboratory values beside orders | P7 | FRS-BB-497 |
+| URS-BB-463 | Keep standing transfusion plans and list who is due | P7 | FRS-BB-498 |
+| URS-BB-464 | Record adsorptions beside DAT and elution work | P7 | FRS-BB-499 |
+| URS-BB-465 | Follow rejected specimens until a new one arrives and report why they were rejected | P7 | FRS-BB-500 |
+| URS-BB-466 | Warn about specimens expiring while units are held or orders are open | P7 | FRS-BB-501 |
+| URS-BB-467 | Enter paper downtime forms in one guided pass and reconcile them | P7 | FRS-BB-502 |
+| URS-BB-468 | Show units waiting to be prepared, with timers | P7 | FRS-BB-503 |
+| URS-BB-469 | Show wards the state of specimen, testing, and blood | P7 | FRS-BB-504 |
+| URS-BB-470 | List holds that end and let staff keep or release them | P7 | FRS-BB-505 |
+| URS-BB-471 | Give supervisors every override and emergency release to sign off | P7 | FRS-BB-506 |
+| URS-BB-472 | Print labels and tags for many specimens or units at once | P7 | FRS-BB-507 |
+| URS-BB-473 | Record the shelf of each unit by scanning | P7 | FRS-BB-508 |
+| URS-BB-474 | Offer short-dated units and record that they left | P7 | FRS-BB-509 |
+| URS-BB-475 | Record delivery problems, credit claims, and supplier performance | P7 | FRS-BB-510 |
+| URS-BB-476 | Draft regular supplier orders on their weekdays | P7 | FRS-BB-511 |
+| URS-BB-477 | Report the value of stock and the cost of waste | P7 | FRS-BB-512 |
+| URS-BB-478 | Count supplies by lot with reorder alerts | P7 | FRS-BB-513 |
+| URS-BB-479 | Read temperature readings from a monitoring file | P7 | FRS-BB-514 |
+| URS-BB-480 | Record a load through an irradiator, thaw bath, or washer | P7 | FRS-BB-515 |
+| URS-BB-481 | Control procedures by version, with approval, review dates, and read-and-sign | P7 | FRS-BB-516 |
+| URS-BB-482 | Track proficiency surveys, results, and follow-up | P7 | FRS-BB-517 |
+| URS-BB-483 | Do self-inspections with facility checklists | P7 | FRS-BB-518 |
+| URS-BB-484 | Alert when a quality target is missed | P7 | FRS-BB-519 |
+| URS-BB-485 | Print transfusion use for each provider or location | P7 | FRS-BB-520 |
+| URS-BB-486 | Show workload by hour, shift, weekday, and test | P7 | FRS-BB-521 |
+| URS-BB-487 | Hold changes to clinical settings until a second person approves | P7 | FRS-BB-522 |
+| URS-BB-488 | Move settings between systems with a comparison first | P7 | FRS-BB-523 |
+| URS-BB-489 | Show what is left before go-live | P7 | FRS-BB-524 |
+| URS-BB-490 | Mark training copies and refuse the demonstration password elsewhere | P7 | FRS-BB-525 |
+| URS-BB-491 | Show who opened a patient chart | P7 | FRS-BB-526 |
+| URS-BB-492 | Review accounts and roles on a schedule | P7 | FRS-BB-527 |
+| URS-BB-493 | Lock the screen without losing unsaved work | P7 | FRS-BB-528 |
+| URS-BB-494 | Give each connected system its own key that ends | P7 | FRS-BB-529 |
+| URS-BB-495 | Prove on a schedule that backups can be restored | P7 | FRS-BB-530 |
+| URS-BB-496 | Try an HL7 message without saving it | P7 | FRS-BB-531 |
+| URS-BB-497 | Keep every page usable with a keyboard, a screen reader, or low vision | P7 | FRS-BB-532 |
+| URS-BB-498 | Install and update a live system, with a trial before the database changes | P7 | FRS-BB-533 |

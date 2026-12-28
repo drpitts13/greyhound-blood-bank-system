@@ -1,0 +1,110 @@
+@page "/admin/access-review"
+@inject BloodBankApiClient Api
+
+<PageTitle>Access review &middot; Admin</PageTitle>
+
+<h1>Access review</h1>
+<p class="muted">Go through every active account from time to time and sign that each person still needs it, with the right roles.</p>
+<Outcome Value="_fb" />
+@if (_board is { } b)
+{
+    <div class="bb-card">
+        <div class="flex-between">
+            <div>@if (b.DueOn is { } due) { <span>Next review due @due.ToString("yyyy-MM-dd") <DueBadge State="b.State" ShowCurrent="false" /></span> } else { <span class="muted">No reminder is set.</span> }</div>
+            @if (Open is null) { <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="() => ActAsync(Api.StartAccessReviewAsync())">Start a review</button> }
+        </div>
+    </div>
+    @if (Open is { } r)
+    {
+        var left = r.Items.Count(i => i.Decision == AccountDecision.Undecided);
+        <div class="bb-card">
+            <h2>Open review</h2>
+            <p class="muted">Started @r.StartedUtc.FacilityStamp() by @r.StartedBy. Each line shows the account as it was then. @left of @r.Items.Count still need a decision.</p>
+            <div style="overflow-x:auto;"><table class="bb" data-no-sort><thead><tr><th>Person</th><th>Roles</th><th>Last sign-in</th><th>Decision</th></tr></thead><tbody>
+                @foreach (var i in r.Items)
+                {
+                    <tr @key="i.Id">
+                        <td>@i.DisplayName<span class="sub">@i.UserName</span></td><td>@(i.Roles == "" ? "None" : i.Roles)</td>
+                        <td class="nowrap">@(i.LastLoginUtc?.FacilityDay() ?? "Never") @if (i.IsUnused) { <span class="badge badge-amber">Unused</span> }</td>
+                        <td>
+                            @if (i.IsMe) { <span class="muted">Someone else decides about your account. @Words(i.Decision)</span> }
+                            else if (_item == i.Id) { <AskReason Label="@(_decision == AccountDecision.TurnOff ? "Why turn it off? This happens when the review is signed." : "What should change?")" Confirm="Save" Danger="false" Busy="_busy" OnConfirm="@(n => ActAsync(Api.DecideAccessAsync(i.Id, _decision, n)))" OnCancel="() => _item = null" /> }
+                            else
+                            {
+                                <div class="flex gap" style="flex-wrap:wrap;">
+                                    @foreach (var d in new[] { AccountDecision.Keep, AccountDecision.ChangeRoles, AccountDecision.TurnOff })
+                                    {
+                                        <button type="button" class="btn btn-sm @(i.Decision == d ? "btn-primary" : "btn-secondary")" aria-pressed="@(i.Decision == d ? "true" : "false")" disabled="@_busy" @onclick="() => DecideAsync(i.Id, d)">@Words(d)</button>
+                                    }
+                                </div>
+                                @if (i.Note is not null) { <span class="sub">@i.Note</span> }
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody></table></div>
+            @if (_cancel) { <AskReason Label="Why cancel this review?" Confirm="Cancel the review" Busy="_busy" OnConfirm="@(n => ActAsync(Api.CancelAccessReviewAsync(r.Id, n)))" OnCancel="() => _cancel = false" /> }
+            else
+            {
+                <div class="flex gap" style="align-items:flex-end;flex-wrap:wrap;margin-top:1rem;">
+                    <div class="field" style="margin:0;"><label>Your password or PIN</label><input type="password" autocomplete="current-password" @bind="_password" @bind:event="oninput" /></div>
+                    <button type="button" class="btn btn-primary" disabled="@(_busy || left > 0 || _password == "")" @onclick="() => ActAsync(Api.FinishAccessReviewAsync(r.Id, _password))">Sign and finish</button>
+                    <button type="button" class="btn btn-secondary" @onclick="() => _cancel = true">Cancel this review</button>
+                </div>
+            }
+        </div>
+    }
+    <div class="bb-card">
+        <h2>Past reviews</h2>
+        @if (Past.Count == 0) { <p class="muted">None yet.</p> }
+        @foreach (var past in Past)
+        {
+            <details @key="past.Id"><summary>@(past.FinishedUtc is { } at ? $"Signed {at.FacilityStamp()} by {past.FinishedBy}" : $"Cancelled: {past.CancelReason}"). @past.Items.Count accounts, @past.Items.Count(i => i.Decision == AccountDecision.TurnOff) turned off, @past.Items.Count(i => i.Decision == AccountDecision.ChangeRoles) with roles to change</summary>
+                <div style="overflow-x:auto;"><table class="bb"><thead><tr><th>Person</th><th>Roles</th><th>Last sign-in</th><th>Decision</th><th>Note</th><th>By</th></tr></thead><tbody>
+                    @foreach (var i in past.Items) { <tr><td>@i.DisplayName<span class="sub">@i.UserName</span></td><td>@i.Roles</td><td class="nowrap">@(i.LastLoginUtc?.FacilityDay() ?? "Never")</td><td>@Words(i.Decision)</td><td>@i.Note</td><td>@i.DecidedBy</td></tr> }
+                </tbody></table></div></details>
+        }
+    </div>
+}
+
+@code {
+    private AccessReviewBoardDto? _board;
+    private Feedback? _fb;
+    private bool _busy, _cancel;
+    private long? _item;
+    private AccountDecision _decision;
+    private string _password = "";
+
+    private AccessReviewDto? Open => _board?.Reviews.FirstOrDefault(IsOpen);
+    private List<AccessReviewDto> Past => _board?.Reviews.Where(r => !IsOpen(r)).ToList() ?? [];
+
+    private static bool IsOpen(AccessReviewDto r) => r.FinishedUtc is null && r.CancelReason is null;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetAccessReviewsAsync();
+        if (r.Succeeded) _board = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private Task DecideAsync(long id, AccountDecision d)
+    {
+        if (d == AccountDecision.Keep) return ActAsync(Api.DecideAccessAsync(id, d, null));
+        (_item, _decision) = (id, d);
+        return Task.CompletedTask;
+    }
+
+    private async Task ActAsync(Task<ApiResult<object>> work)
+    {
+        _busy = true;
+        var r = await work;
+        (_busy, _password) = (false, "");
+        _fb = r.Succeeded ? null : r.ToFeedback();
+        if (r.Succeeded) (_item, _cancel) = (null, false);
+        await LoadAsync();
+    }
+
+    private static string Words(AccountDecision d) => d switch { AccountDecision.Keep => "Keep", AccountDecision.ChangeRoles => "Change roles", AccountDecision.TurnOff => "Turn off", _ => "Not decided" };
+}

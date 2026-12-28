@@ -454,3 +454,51 @@
 | FRS-BB-483 | Own password change with current password; one-time temporary password from an administrator; list and end sessions | URS-BB-448 | `AuthSessionService`, `UserAdminService` | TEST-BB-338 |
 | FRS-BB-484 | Message log, print jobs, instrument messages, and inventory search page in the database; the audit check reads row by row | URS-BB-449 | `Hl7Endpoints`, `PrintEndpoints`, `InstrumentEndpoints`, `InventoryService` | TEST-BB-339 |
 | FRS-BB-485 | Health addresses, one log line for each request without patient data, API and browser tests, and a CI workflow | URS-BB-450 | `HealthEndpoints` | TEST-BB-340 |
+| FRS-BB-486 | `Facility.TimeZone` sets the zone for screens, printouts, typed times, report days, and schedules; the clock in the top bar names it | URS-BB-451 | PR-004 | TEST-BB-341 |
+| FRS-BB-487 | A column heading sorts the rows shown; people with `report.run` save them as CSV, and each file is audited first | URS-BB-452 | PR-004 | TEST-BB-342 |
+| FRS-BB-488 | A note shows until its last day or until someone takes it down; writer and ender are kept | URS-BB-453 | PR-004 | TEST-BB-343 |
+| FRS-BB-489 | An announcement can require each person to mark it read; the poster sees who has not | URS-BB-454 | PR-004 | TEST-BB-344 |
+| FRS-BB-490 | A task has a person, a day, and an optional page in this system; a late one raises an alert | URS-BB-455 | PR-004 | TEST-BB-345 |
+| FRS-BB-491 | Allowed types up to 10 MB; opening is audited; removal needs a reason and keeps the file | URS-BB-456 | PR-004 | TEST-BB-346 |
+| FRS-BB-492 | `/wall` shows urgent work with no name or MRN; it needs a revocable key that opens nothing else | URS-BB-457 | PR-004 | TEST-BB-347 |
+| FRS-BB-493 | A refusal always shows; a missing consent shows when the facility wants it; neither blocks | URS-BB-458 | PR-004 | TEST-BB-348 |
+| FRS-BB-494 | Each chart shows the other blood type and antibodies; cord tests do not post a blood type | URS-BB-459 | PR-004 | TEST-BB-349 |
+| FRS-BB-495 | A second person accepts; an antigen already on file with the opposite result is not changed | URS-BB-460 | PR-004 | TEST-BB-350 |
+| FRS-BB-496 | CCI from counts, surface area, and platelets given; marked poor only against facility cutoffs | URS-BB-461 | PR-004 | TEST-BB-351 |
+| FRS-BB-497 | Final values with listed codes are kept from result messages for orders not held here; ordering criteria read them too | URS-BB-462 | PR-004 | TEST-BB-352 |
+| FRS-BB-498 | A plan has a product, quantity, interval, and next due day; a visit moves it one interval | URS-BB-463 | PR-004 | TEST-BB-353 |
+| FRS-BB-499 | Cells, treatment, times, and the adsorbed plasma result are kept; no antibody is posted | URS-BB-464 | PR-004 | TEST-BB-354 |
+| FRS-BB-500 | Each rejection stays listed until replaced or closed; counts by reason, place, and collector | URS-BB-465 | PR-004 | TEST-BB-355 |
+| FRS-BB-501 | Listed and alerted within the facility hours | URS-BB-466 | PR-004 | TEST-BB-356 |
+| FRS-BB-502 | Each form is kept, filed through the live checks at the time written on it, checked by a second person, and counted before the outage closes | URS-BB-467 | PR-004 | TEST-BB-357 |
+| FRS-BB-503 | Requests and order actions are listed by time needed; a row leaves only when the modification is recorded | URS-BB-468 | PR-004 | TEST-BB-358 |
+| FRS-BB-504 | Read only, by location or record number; ready means no issue notice is present | URS-BB-469 | PR-004 | TEST-BB-359 |
+| FRS-BB-505 | Ends after the facility hours or a set time; automatic release is off unless turned on | URS-BB-470 | PR-004 | TEST-BB-360 |
+| FRS-BB-506 | One review each, never by the person who entered or authorized it; follow-up opens a deviation | URS-BB-471 | PR-004 | TEST-BB-361 |
+| FRS-BB-507 | Each number is its own print job; failures are listed and do not stop the rest; one combined PDF | URS-BB-472 | PR-004 | TEST-BB-362 |
+| FRS-BB-508 | A shelf scan then unit scans; a unit from another location moves through the normal transfer; the shelf clears on a move | URS-BB-473 | PR-004 | TEST-BB-363 |
+| FRS-BB-509 | Only free units; the unit stays available until shipped; shipping rechecks it | URS-BB-474 | PR-004 | TEST-BB-364 |
+| FRS-BB-510 | Closed deliveries with a count difference are listed until explained | URS-BB-475 | PR-004 | TEST-BB-365 |
+| FRS-BB-511 | One draft a day; a person signs and sends it; an alert shows waiting drafts | URS-BB-476 | PR-004 | TEST-BB-366 |
+| FRS-BB-512 | Costs are entered by the facility and dated; units with no cost are counted | URS-BB-477 | PR-004 | TEST-BB-367 |
+| FRS-BB-513 | Receipts, use, discards, and counts are kept as moves; held and expired lots cannot be used | URS-BB-478 | PR-004 | TEST-BB-368 |
+| FRS-BB-514 | Preview first; a row that cannot be read is named; out of range opens a deviation | URS-BB-479 | PR-004 | TEST-BB-369 |
+| FRS-BB-515 | One entry changes every unit through the modification rules; a failed run changes none | URS-BB-480 | PR-004 | TEST-BB-370 |
+| FRS-BB-516 | Drafts are not shown to readers; approval is signed by someone else; each version is signed once by each reader | URS-BB-481 | PR-004 | TEST-BB-371 |
+| FRS-BB-517 | Results are fixed at submission; the program judges them; one not accepted opens a deviation | URS-BB-482 | PR-004 | TEST-BB-372 |
+| FRS-BB-518 | Questions are copied to the inspection; every question needs an answer; each finding opens a deviation | URS-BB-483 | PR-004 | TEST-BB-373 |
+| FRS-BB-519 | The last full month is compared with the facility target | URS-BB-484 | PR-004 | TEST-BB-374 |
+| FRS-BB-520 | Units given, by component, with the last laboratory values before each; wasted units left out | URS-BB-485 | PR-004 | TEST-BB-375 |
+| FRS-BB-521 | Counted on the facility clock; names no person | URS-BB-486 | PR-004 | TEST-BB-376 |
+| FRS-BB-522 | When turned on, a valid change is stored and answered with 409; someone else with the same right signs; a record that moved meanwhile is refused | URS-BB-487 | PR-004 | TEST-BB-377 |
+| FRS-BB-523 | Records match by code; the file carries a check value; all or none are brought in; nothing is removed | URS-BB-488 | PR-004 | TEST-BB-378 |
+| FRS-BB-524 | Checks what the system can see; people record the rest with name and time | URS-BB-489 | PR-004 | TEST-BB-379 |
+| FRS-BB-525 | `Training:Enabled` shows a banner on every page; outside training and development the password `demo` never signs in | URS-BB-490 | PR-004 | TEST-BB-380 |
+| FRS-BB-526 | One row for each stretch of use by one person; refreshes are not counted; searches send the record number in the body | URS-BB-491 | PR-004 | TEST-BB-381 |
+| FRS-BB-527 | Every account needs a decision; own account is decided by someone else; signing turns off marked accounts | URS-BB-492 | PR-004 | TEST-BB-382 |
+| FRS-BB-528 | The API answers 423 to everything until the same person enters their password or PIN | URS-BB-493 | PR-004 | TEST-BB-383 |
+| FRS-BB-529 | One purpose for each key; keys for systems end within a year; replacement can overlap; alert before the end | URS-BB-494 | PR-004 | TEST-BB-384 |
+| FRS-BB-530 | The newest good backup is restored to a separate copy, checked, compared, and the copy removed | URS-BB-495 | PR-004 | TEST-BB-385 |
+| FRS-BB-531 | The message runs through the real processor in a transaction that is always rolled back; read fields, answer, and changes are shown | URS-BB-496 | PR-004 | TEST-BB-386 |
+| FRS-BB-532 | Captions are tied to their boxes; contrast holds in light and dark; every page has a main heading; an automated check visits every menu page and the chart | URS-BB-497 | PR-004 | TEST-BB-387 |
+| FRS-BB-533 | The update runs first on a restored copy of a new backup; rows of each table and the audit trail are compared; the live database is changed only when the copy passes; the program does not start on a database of another version | URS-BB-498 | PR-004 | TEST-BB-388 |

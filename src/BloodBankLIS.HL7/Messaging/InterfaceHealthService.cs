@@ -1,3 +1,4 @@
+using BloodBankLIS.Domain.Rules;
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Application.Common;
 using BloodBankLIS.Application.Compliance;
@@ -37,7 +38,7 @@ public sealed class InterfaceHealthService(
                 : refused.Count > 0 ? $"{refused.Count} refused by the other system"
                 : endpoint is { IsEnabled: false } && queue.Count > 0 ? "Messages are waiting for a connection that is turned off"
                 : id is null && all.Count == 0 && queue.Count > 0 ? $"No outgoing connection is set up, and {queue.Count} {(queue.Count == 1 ? "message is" : "messages are")} waiting for one"
-                : alertAfter > 0 && oldest <= now.AddMinutes(-alertAfter) ? $"A message has waited since {oldest:yyyy-MM-dd HH:mm} UTC"
+                : alertAfter > 0 && oldest <= now.AddMinutes(-alertAfter) ? $"A message has waited since {oldest.FacilityStamp()}"
                 : null;
             return new(id, endpoint?.Name ?? "Not sent yet", endpoint?.IsEnabled ?? true, queue.Count, retrying.Count, gaveUp.Count, refused.Count, oldest,
                 retrying.Select(m => next.GetValueOrDefault(m.Id)).Where(t => t is not null).Min(), sent.Count == 0 ? null : sent.Max(m => m.ProcessedUtc), sent.Count,

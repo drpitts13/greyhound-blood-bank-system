@@ -41,7 +41,7 @@
         {
             <div style="overflow-x:auto;">
             <table class="bb">
-                <thead><tr><th></th><th>Unit</th><th>ABO/Rh</th><th>Product</th><th>Location</th><th>Expires (UTC)</th><th>Why</th><th></th></tr></thead>
+                <thead><tr><th></th><th>Unit</th><th>ABO/Rh</th><th>Product</th><th>Location</th><th>Expires</th><th>Why</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var (u, i) in _result.Units.Select((u, i) => (u, i + 1)))
                     {

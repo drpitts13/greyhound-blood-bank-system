@@ -4,8 +4,17 @@ using BloodBankLIS.Web.Hosting;
 using BloodBankLIS.Web.Security;
 using BloodBankLIS.Web.Services;
 using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.Extensions.Hosting.WindowsServices;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    // A Windows service starts in the system folder, not beside its files.
+    ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null
+});
+builder.Services.AddWindowsService();
+// An installed copy keeps its settings outside the program folder, so an update does not touch them.
+if (builder.Configuration["BLOODBANK_SETTINGS"] is { Length: > 0 } settingsFile) builder.Configuration.AddJsonFile(settingsFile, optional: false);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -34,6 +43,8 @@ builder.Services.AddSingleton(desktopHost);
 builder.Services.AddSingleton<DesktopHostLifetime>();
 builder.Services.AddSingleton<CircuitHandler, DesktopShutdownCircuitHandler>();
 
+builder.Services.AddSingleton<SystemMode>();
+builder.Services.AddHostedService<FacilityClockSync>();
 builder.Services.AddScoped<UserSession>();
 builder.Services.AddScoped<UserPreferences>();
 builder.Services.AddScoped<IdentityHeaderHandler>();

@@ -1,4 +1,5 @@
 @inject UserSession Session
+@inject BloodBankApiClient Api
 
 <div class="bb-card">
     <div class="bb-card-title flex-between">
@@ -146,11 +147,11 @@
                                 }
                             </select>
                         </div>
-                        <div class="field"><label>Collected (UTC)</label><input type="datetime-local" @bind="OrderAcc.CollectedLocal" /></div>
+                        <div class="field"><label>Collected</label><input type="datetime-local" @bind="OrderAcc.CollectedLocal" /></div>
                         @if (AccessionPreviewExpires is { } preview)
                         {
                             <div class="field"><label>Expires (preview)</label>
-                                <input value="@preview.ToString("yyyy-MM-dd HH:mm")" disabled />
+                                <input value="@preview.FacilityText()" disabled />
                             </div>
                         }
                         <div class="field"><label>Validity hours (optional)</label><input type="number" @bind="OrderAcc.ValidityHours" /></div>
@@ -242,7 +243,7 @@
                     @* One record per tbody: the facts, the row's actions on a line underneath, then any open form. *@
                     <tbody class="record">
                     <tr class="@OrderRowClass(o)">
-                        <td class="nowrap">@o.OrderedUtc.ToString("yyyy-MM-dd HH:mm")<span class="sub mono">@o.VisitNumber</span></td>
+                        <td class="nowrap">@o.OrderedUtc.FacilityText()<span class="sub mono">@o.VisitNumber</span></td>
                         <td>@o.OrderCategory<span class="sub">@o.Source</span></td>
                         <td>
                             <div class="muted mono" style="margin-bottom:.15rem;">@o.OrderNumber</div>
@@ -297,9 +298,18 @@
                         </td>
                         <td>@(string.IsNullOrWhiteSpace(o.Comment) ? "—" : o.Comment)</td>
                     </tr>
+                    @if (_notesOpen == o.Id)
+                    {
+                        <tr><td colspan="8"><RecordNotes Kind="RecordKind.Order" RecordId="o.Id" OnChanged="LoadNotesAsync" /></td></tr>
+                    }
+                    else if (_notes.TryGetValue(o.Id, out var notes))
+                    {
+                        <tr><td colspan="8">@foreach (var n in notes) { <div class="bb-note"><p>@n.Text<span class="sub">@n.WrittenBy @n.WrittenUtc.FacilityStamp()</span></p></div> }</td></tr>
+                    }
                     <tr class="row-actions @OrderRowClass(o)">
                         <td colspan="8">
                             <div class="row-actions-bar">
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _notesOpen = _notesOpen == o.Id ? null : o.Id">@(_notesOpen == o.Id ? "Close notes" : "Notes")</button>
                                 @if (CanVerifyPostedOrderResult(o))
                                 {
                                     <button type="button" class="btn btn-primary btn-sm" disabled="@Busy" @onclick="() => OnVerify.InvokeAsync(o)">Verify</button>
@@ -333,7 +343,7 @@
                                                 <option value="0">— Select —</option>
                                                 @foreach (var s in SpecimensFor(o))
                                                 {
-                                                    <option value="@s.Id">@s.AccessionNumber — @s.SpecimenType (@s.CollectedUtc.ToString("yyyy-MM-dd HH:mm"))</option>
+                                                    <option value="@s.Id">@s.AccessionNumber — @s.SpecimenType (@s.CollectedUtc.FacilityText())</option>
                                                 }
                                             </select>
                                         </div>
@@ -521,6 +531,22 @@
 </div>
 
 @code {
+    private Dictionary<long, List<RecordNoteDto>> _notes = [];
+    private string? _notesFor;
+    private long? _notesOpen;
+
+    /// <summary>One request for the whole list, and only when the list holds different orders.</summary>
+    protected override Task OnParametersSetAsync()
+    {
+        var shown = string.Join(',', Orders.Select(o => o.Id));
+        if (shown == _notesFor) return Task.CompletedTask;
+        _notesFor = shown;
+        return LoadNotesAsync();
+    }
+
+    private async Task LoadNotesAsync() =>
+        _notes = Orders.Count == 0 ? [] : (await Api.GetNotesAsync(RecordKind.Order, Orders.Select(o => o.Id))).Value ?? [];
+
     [Parameter] public bool Busy { get; set; }
     [Parameter] public IReadOnlyList<OrderSetDto> OrderSets { get; set; } = [];
     [Parameter] public EventCallback<OrderSetDto> OnApplyOrderSet { get; set; }
@@ -693,7 +719,7 @@
     }
 
     private DateTime? AccessionPreviewExpires =>
-        SpecimenTypeOrderHint.PreviewExpiresUtc(OrderAcc.CollectedLocal, OrderAcc.SpecimenType, SpecimenTypes);
+        SpecimenTypeOrderHint.PreviewExpiresUtc(FacilityTime.ToUtc(OrderAcc.CollectedLocal), OrderAcc.SpecimenType, SpecimenTypes);
 
     private string? AccessionMismatch =>
         SpecimenTypeOrderHint.MismatchWarning(TestDefs, NewOrderTestCodes, OrderAcc.SpecimenType);

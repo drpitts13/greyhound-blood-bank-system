@@ -23,3 +23,31 @@ Links on this page open [Crossmatch settings](crossmatch-settings) and [Compatib
 The bench feels a policy change on the next action. It does not reprint old issues. Say in the reason which procedure version you are implementing.
 
 Three operational settings ship off or at a default that only warns. **Block results when reagent QC is open** stays off, so patient resulting continues while the reagent worklist has overdue, failed, or unreviewed rows. **Final disposition due hours** ships at 24 and only fills the warning board. **Require supply lot** stays off, so a modification can be saved without a lot.
+
+## Facility time zone
+
+**Facility time zone** sets the clock for every screen, printout, and typed time. Pick it before you go live. It starts as UTC, and the clock in the top bar always names the zone in use.
+
+- Stored times do not change. Only how they are shown and typed changes, including on older records.
+- Days in reports, trends, and schedules start at midnight on this clock.
+- When clocks go back, the repeated hour is read as the first one.
+- HL7 messages and SQL reports stay in UTC. Report files show times ending in `Z`, which means UTC.
+
+> Warning. A unit received with only an expiration date before the zone was set was stored as the end of that day in UTC. After you choose a zone it shows a different hour. Check those units against their labels.
+
+## Consent, platelets, laboratory values, and specimens
+
+- **Tell staff when no transfusion consent is on file** controls only the missing notice. A refusal always shows.
+- **Platelet response cutoffs** start at 0, which marks nothing as poor. Enter the values your medical director approves for early and later counts.
+- **Laboratory values to keep** lists the codes your laboratory sends, each with the name to show, such as `HGB=Hemoglobin, PLT=Platelet count`.
+- **Hours ahead to list specimens about to expire** feeds [Specimen follow-up](specimen-follow-up) and its alert.
+
+## Unit holds
+
+- **Hours a unit is held for a patient** starts at 72. After that the hold is listed for staff to keep or release. 0 means holds do not end.
+- **Hours ahead to list a hold that is about to end** starts at 12.
+- **Release held units when the hold ends** starts off. When it is on, the system releases them.
+
+## Shifts
+
+**Hours at which shifts start** is 7, 15, 23 until you change it. The [Workload](workload) report uses it.

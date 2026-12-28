@@ -57,6 +57,11 @@ public static class PrintEndpoints
                 j => ($"/api/print/jobs/{j.Id}", (object)PrintJobDto.Full(j))))
             .RequirePermission(PermissionCodes.PrintLabel);
 
+        group.MapPost("/many", async (PrintManyRequest request, PrintService service, CancellationToken ct) => EndpointResults.From(await service.PrintManyAsync(request, ct), x => x))
+            .RequirePermission(PermissionCodes.PrintLabel);
+        group.MapPost("/many/pdf", async (long[] ids, PrintService service, CancellationToken ct) => await service.GetPdfAsync(ids, ct) is { } pdf ? Results.File(pdf, "application/pdf", "labels.pdf") : Results.NotFound())
+            .RequirePermission(PermissionCodes.PrintLabel);
+
         group.MapPost("/jobs/{id:long}/reprint", async (long id, ReprintRequest request, PrintService service, CancellationToken ct) =>
             EndpointResults.From(await service.ReprintAsync(id, request.Reason, ct), j => PrintJobDto.Full(j)))
             .RequirePermission(PermissionCodes.PrintReprint);

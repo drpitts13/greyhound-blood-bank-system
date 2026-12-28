@@ -485,6 +485,7 @@ public sealed class BloodUnitConfiguration : IEntityTypeConfiguration<BloodUnit>
         b.HasIndex(u => u.ProductTypeId);
         b.HasIndex(u => new { u.Abo, u.RhD });
         b.HasIndex(u => u.CurrentLocationId);
+        b.HasOne<StorageShelf>().WithMany().HasForeignKey(u => u.StorageShelfId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(u => u.DerivedFromModificationId);
     }
 }

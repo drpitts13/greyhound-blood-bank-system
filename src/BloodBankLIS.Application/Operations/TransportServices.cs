@@ -134,7 +134,7 @@ public sealed class CoolerService(
             var since = last.GetValueOrDefault(c.Id, c.CreatedUtc.AddDays(-1));
             var contents = issued.Where(i => string.Equals(i.CoolerId, c.Code, StringComparison.OrdinalIgnoreCase) && i.IssuedUtc > since)
                 .Select(i => new CoolerUnitDto(i.BloodProductId, numbers.GetValueOrDefault(i.BloodProductId, "—"), i.PatientId, PatientText.Name(people.GetValueOrDefault(i.PatientId)), i.Status)).ToList();
-            return new CoolerDto(c.Id, c.Code, c.Description, c.HoldHours, c.ValidatedThrough, c.IsActive, CoolerRule.SendProblem(c, trip is not null, DateOnly.FromDateTime(now)),
+            return new CoolerDto(c.Id, c.Code, c.Description, c.HoldHours, c.ValidatedThrough, c.IsActive, CoolerRule.SendProblem(c, trip is not null, FacilityTime.Day(now)),
                 trip?.Id, trip?.Destination, trip?.SentUtc, trip?.SentBy, trip?.DueUtc, trip?.DueUtc <= now, contents);
         }).ToList();
     }
@@ -167,7 +167,7 @@ public sealed class CoolerService(
         var cooler = await coolers.GetByIdAsync(id, ct);
         if (cooler is null) return OperationResult<CoolerTrip>.Fail("Cooler not found.");
         var now = clock.UtcNow;
-        if (CoolerRule.SendProblem(cooler, await trips.AnyAsync(t => t.CoolerId == id && t.ReturnedUtc == null, ct), DateOnly.FromDateTime(now)) is { } problem) return OperationResult<CoolerTrip>.Fail(problem);
+        if (CoolerRule.SendProblem(cooler, await trips.AnyAsync(t => t.CoolerId == id && t.ReturnedUtc == null, ct), FacilityTime.Day(now)) is { } problem) return OperationResult<CoolerTrip>.Fail(problem);
         if (string.IsNullOrWhiteSpace(request.Destination)) return OperationResult<CoolerTrip>.Fail("Enter where the cooler is going.");
         var trip = new CoolerTrip { CoolerId = id, Destination = request.Destination.Trim(), SentUtc = now, SentBy = currentUser.UserName, DueUtc = CoolerRule.Due(now, cooler.HoldHours) };
         await trips.AddAsync(trip, ct);

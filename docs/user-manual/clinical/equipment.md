@@ -17,3 +17,5 @@ Each item has an asset tag, a status, and any work it needs again and again. You
 A pass moves the next due date, counted from the day the work was done. A failure takes the item out of service and leaves the work due. Choose **Other work** for a repair that is not on a schedule.
 
 A date that passes raises an alert. It does not stop anyone from using the item. How early **Due soon** shows is in Facility Policy.
+
+Open an item to add **Files**, such as calibration certificates and service reports. Files can be PDF, picture, Word, Excel, CSV, or text, up to 10 MB.

@@ -1,3 +1,4 @@
+using BloodBankLIS.Domain.Rules;
 using BloodBankLIS.Application.Reporting;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -39,7 +40,7 @@ public sealed class DowntimePacketRenderer : IDowntimePacketRenderer
             {
                 Columns(table, 3.6f, 2.8f, 0.8f, 2.8f, 1.8f, 2);
                 Header(table, "Product", "Unit", "Type", "Location", "Expires (UTC)", "Held only for MRN");
-                foreach (var u in model.Units) Row(table, u.Product, u.UnitNumber, u.BloodType, u.Location, u.ExpiresUtc.ToString("yyyy-MM-dd HH:mm"), u.OnlyFor ?? "");
+                foreach (var u in model.Units) Row(table, u.Product, u.UnitNumber, u.BloodType, u.Location, u.ExpiresUtc.FacilityText(), u.OnlyFor ?? "");
             });
         });
         Form(container, model, "Blank form: specimens received", "Patient name", "MRN", "Date of birth", "Collected (date, time)", "Collected by", "Received by, time");
@@ -65,7 +66,7 @@ public sealed class DowntimePacketRenderer : IDowntimePacketRenderer
         page.Header().PaddingBottom(6).Column(column =>
         {
             column.Item().Text(title).FontSize(14).Bold();
-            column.Item().Text($"Downtime packet. As of {model.BuiltUtc:yyyy-MM-dd HH:mm} UTC. {note}").Italic();
+            column.Item().Text($"Downtime packet. As of {model.BuiltUtc.FacilityStamp()}. {note}").Italic();
         });
         page.Content().Column(body);
         page.Footer().Row(row =>

@@ -30,7 +30,7 @@ public class MfaTests : IDisposable
             _factory.Clock,
             new AuditWriter(c, _factory.Clock, _factory.CurrentUser, new StaticEnvironmentInfo("Development", false)),
             new FixedPermissionEvaluator(2, permissions.Length == 0 ? [PermissionCodes.ResultEnter] : permissions),
-            new AuthSessionOptions(),
+            new AuthSessionOptions { AllowDemoPassword = true },
             new FacilityPolicyService(new EfRepository<SystemSetting>(c)),
             _protector);
 

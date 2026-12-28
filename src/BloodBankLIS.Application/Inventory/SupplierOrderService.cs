@@ -147,6 +147,20 @@ public sealed class SupplierOrderService
         return OperationResult<SupplierOrderDto>.Ok(await ToDtoAsync(order, ct));
     }
 
+    /// <summary>Draft from a standing order. The caller's own change to the standing order is saved with it.</summary>
+    internal async Task<OperationResult<SupplierOrderDto>> CreateFromStandingAsync(StandingOrder standing, IReadOnlyList<SupplierOrderLineInput> lines, CancellationToken ct)
+    {
+        if (lines.Count == 0) return OperationResult<SupplierOrderDto>.Fail("The standing order has no products.");
+        var order = new SupplierOrder
+        {
+            OrderNumber = await NextOrderNumberAsync(ct), BloodSupplierId = standing.BloodSupplierId, Status = SupplierOrderStatus.Draft, StandingOrderId = standing.Id, Notes = $"Standing order: {standing.Name}"
+        };
+        await _orders.AddAsync(order, ct);
+        foreach (var line in lines) await _lines.AddAsync(new SupplierOrderLine { SupplierOrder = order, ProductTypeId = line.ProductTypeId, Abo = line.Abo, Quantity = line.Quantity }, ct);
+        await _unitOfWork.SaveChangesAsync(ct);
+        return OperationResult<SupplierOrderDto>.Ok(await ToDtoAsync(order, ct));
+    }
+
     /// <summary>Replaces the draft's lines; a zero quantity removes the line.</summary>
     public async Task<OperationResult<SupplierOrderDto>> UpdateAsync(long id, UpdateSupplierOrderRequest request, CancellationToken ct = default)
     {

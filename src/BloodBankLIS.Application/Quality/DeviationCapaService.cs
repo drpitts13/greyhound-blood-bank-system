@@ -24,7 +24,7 @@ public sealed record DeviationPlanDto(
 public sealed class DeviationCapaService(
     IRepository<Deviation> deviations, IRepository<DeviationTask> tasks, IRepository<Domain.Entities.Identity.User> users, IUnitOfWork unitOfWork, IClock clock, ICurrentUser currentUser)
 {
-    private DateOnly Today => DateOnly.FromDateTime(clock.UtcNow);
+    private DateOnly Today => FacilityTime.Day(clock.UtcNow);
 
     public async Task<IReadOnlyList<DeviationPlanDto>> ListAsync(CancellationToken ct = default)
     {

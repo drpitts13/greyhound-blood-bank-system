@@ -46,7 +46,7 @@ public sealed class IsbtProductCodeAdminService
 
     public async Task<IReadOnlyList<IsbtProductCodeDto>> ListAsync(CancellationToken ct = default)
     {
-        var asOf = DateOnly.FromDateTime(_clock.UtcNow);
+        var asOf = FacilityTime.Day(_clock.UtcNow);
         var list = await _codes.ListAsync(_ => true, ct);
         return list
             .OrderBy(c => c.ProductDescriptionCode, StringComparer.Ordinal)

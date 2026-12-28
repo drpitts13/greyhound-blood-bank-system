@@ -1,0 +1,105 @@
+@page "/storage-temps/import"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Read a temperature file &middot; Greyhound Blood Bank LIS</PageTitle>
+<h1>Read a temperature file</h1>
+<p class="muted">Reads a CSV file exported from your refrigerator and freezer monitoring system. Check how it reads before you save it.</p>
+<Outcome Value="_fb" />
+
+<div class="bb-card">
+    <div class="field"><label>File (CSV, up to 5,000 readings)</label><InputFile OnChange="ReadAsync" accept=".csv,.txt,.tsv" /></div>
+    @if (_view is { } view)
+    {
+        <h2>How it reads</h2>
+        <div class="form-row">
+            <div class="field"><label>Device</label><select @bind="_device" @bind:after="PreviewAsync">@foreach (var h in view.Headers) { <option value="@h">@h</option> }</select></div>
+            <div class="field"><label>Time</label><select @bind="_time" @bind:after="PreviewAsync">@foreach (var h in view.Headers) { <option value="@h">@h</option> }</select></div>
+            <div class="field"><label>Temperature</label><select @bind="_value" @bind:after="PreviewAsync">@foreach (var h in view.Headers) { <option value="@h">@h</option> }</select></div>
+            <div class="field"><label>Scale</label><select @bind="_fahrenheit" @bind:after="PreviewAsync"><option value="false">Celsius</option><option value="true">Fahrenheit</option></select></div>
+            <div class="field"><label>Dates like 03/04</label><select @bind="_dayFirst" @bind:after="PreviewAsync"><option value="false">Month first (March 4)</option><option value="true">Day first (3 April)</option></select></div>
+            <div class="field"><label>Times are in</label><select @bind="_utc" @bind:after="PreviewAsync"><option value="false">Facility time</option><option value="true">UTC</option></select></div>
+        </div>
+        @foreach (var p in view.Problems) { <div class="alert alert-warning">@p</div> }
+        <table class="bb"><thead><tr><th>Device in the file</th><th>Storage location</th><th class="right">Readings</th><th>First</th><th>Last</th><th>Range read</th></tr></thead><tbody>
+            @foreach (var d in view.Devices)
+            {
+                <tr @key="d.Name"><td>@d.Name</td>
+                    <td><select aria-label="@($"Storage location for {d.Name}")" value="@_map.GetValueOrDefault(d.Name)" @onchange="e => _map[d.Name] = long.Parse((string)e.Value!)"><option value="0">Do not read in</option>@foreach (var l in _locations) { <option value="@l.LocationId">@l.Code @l.Name</option> }</select></td>
+                    <td class="right">@d.Readings</td><td class="nowrap">@d.FirstUtc.FacilityText()</td><td class="nowrap">@d.LastUtc.FacilityText()</td><td class="nowrap">@(d.Lowest is null ? "—" : $"{d.Lowest} to {d.Highest} °C")</td></tr>
+            }
+        </tbody></table>
+        <button type="button" class="btn btn-primary" style="margin-top:.75rem;" disabled="@(_busy || !_map.Values.Any(v => v != 0))" @onclick="ImportAsync">Save these readings</button>
+        <p class="muted">A reading out of range opens a deviation and an alert, as a typed one does. A reading already on file is skipped, so files may overlap.</p>
+    }
+</div>
+<div class="bb-card">
+    <h2>Files read</h2>
+    @if (_past.Count == 0) { <p class="muted">None yet.</p> }
+    else
+    {
+        <table class="bb"><thead><tr><th>File</th><th>When</th><th class="right">Added</th><th class="right">Out of range</th><th class="right">Already on file</th><th class="right">Not read in</th></tr></thead><tbody>
+            @foreach (var i in _past) { <tr @key="i.Id"><td>@i.FileName</td><td class="nowrap">@i.ImportedUtc.FacilityText()<span class="sub">@i.ImportedBy</span></td><td class="right">@i.Added</td><td class="right">@i.OutOfRange</td><td class="right">@i.AlreadyThere</td><td class="right">@i.NotRead</td></tr> }
+        </tbody></table>
+    }
+</div>
+
+@code {
+    private Feedback? _fb;
+    private bool _busy;
+    private const long MaxFileBytes = 2 * 1024 * 1024;
+    private TemperatureFilePreviewDto? _view;
+    private List<TemperatureImportDto> _past = [];
+    private List<StorageLocationTemperatureDto> _locations = [];
+    private readonly Dictionary<string, long> _map = [];
+    private string _file = "", _csv = "", _device = "", _time = "", _value = "";
+    private bool _fahrenheit, _dayFirst, _utc;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _locations = (await Api.GetStorageTemperatureLocationsAsync()).Value ?? [];
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetTemperatureImportsAsync();
+        if (r.Succeeded) _past = r.Value!;
+        else _fb = r.ToFeedback();
+    }
+
+    private async Task ReadAsync(InputFileChangeEventArgs e)
+    {
+        (_view, _fb, _file) = (null, null, e.File.Name);
+        _map.Clear();
+        if (e.File.Size > MaxFileBytes) { _fb = Feedback.Fail("The file is larger than 2 MB. Export fewer days at a time."); return; }
+        using var reader = new StreamReader(e.File.OpenReadStream(MaxFileBytes));
+        _csv = await reader.ReadToEndAsync();
+        Show(await Api.PreviewTemperatureFileAsync(new(_file, _csv, null, null)));
+    }
+
+    private async Task PreviewAsync() => Show(await Api.PreviewTemperatureFileAsync(new(_file, _csv, Columns, null)));
+
+    private MonitorColumns Columns => new(_device, _time, _value, _fahrenheit, _dayFirst, _utc);
+
+    private void Show(ApiResult<TemperatureFilePreviewDto> r)
+    {
+        _fb = r.Succeeded ? null : r.ToFeedback();
+        if (!r.Succeeded) return;
+        _view = r.Value!;
+        (_device, _time, _value, _fahrenheit, _dayFirst, _utc) = (_view.Columns.DeviceColumn, _view.Columns.TimeColumn, _view.Columns.ValueColumn, _view.Columns.Fahrenheit, _view.Columns.DayFirst, _view.Columns.TimesAreUtc);
+        foreach (var d in _view.Devices) _map.TryAdd(d.Name, d.LocationId ?? 0);
+        foreach (var gone in _map.Keys.Except(_view.Devices.Select(d => d.Name)).ToList()) _map.Remove(gone);
+    }
+
+    private async Task ImportAsync()
+    {
+        _busy = true;
+        var r = await Api.ImportTemperatureFileAsync(new(_file, _csv, Columns, _map.Where(m => m.Value != 0).ToDictionary()));
+        _busy = false;
+        _fb = r.ToFeedback(r.Value is { } i ? $"{i.Added} readings added, {i.OutOfRange} out of range, {i.AlreadyThere} already on file." : "");
+        if (!r.Succeeded) return;
+        _view = null;
+        await LoadAsync();
+    }
+}

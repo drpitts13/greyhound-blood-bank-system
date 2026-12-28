@@ -29,7 +29,7 @@ public sealed class CompetencyService(
     IRepository<CompetencyDefinition> definitions, IRepository<CompetencyAssignment> assignments, IRepository<CompetencyRecord> records, IRepository<User> users,
     FacilityPolicyService policy, IUnitOfWork unitOfWork, IClock clock, ICurrentUser currentUser)
 {
-    private DateOnly Today => DateOnly.FromDateTime(clock.UtcNow);
+    private DateOnly Today => FacilityTime.Day(clock.UtcNow);
 
     public async Task<IReadOnlyList<CompetencyDto>> ListDefinitionsAsync(CancellationToken ct = default)
     {

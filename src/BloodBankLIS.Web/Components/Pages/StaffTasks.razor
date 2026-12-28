@@ -1,0 +1,132 @@
+@page "/tasks"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Tasks &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<div class="flex-between" style="margin-bottom:1rem;">
+    <h1>Tasks</h1>
+    @if (!_editing) { <button type="button" class="btn btn-primary" @onclick="() => Edit(null)">Add a task</button> }
+</div>
+<p class="muted">Reminders for yourself or a colleague. A task that passes its date raises an alert. Finishing one changes nothing on the record it links to.</p>
+<Outcome Value="_fb" />
+@if (_editing)
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>@(_editId is null ? "Add a task" : "Edit task")</h2>
+        <div class="form-row">
+            <div class="field" style="flex:2;"><label>What needs to be done</label><input @bind="_title" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label>Who</label><select @bind="_who">@foreach (var p in _people) { <option value="@p.UserName">@p.DisplayName</option> }</select></div>
+            <div class="field"><label>Due</label><input type="date" @bind="_due" /></div>
+        </div>
+        <div class="field"><label>Details (optional)</label><textarea rows="2" @bind="_detail" maxlength="2000"></textarea></div>
+        <div class="field"><label>Page to open (optional)</label><input class="mono" @bind="_link" maxlength="300" placeholder="Paste the address of a page in this system" /></div>
+        <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_title) || _due is null)" @onclick="SaveAsync">Save</button>
+        <button type="button" class="btn btn-secondary" @onclick="() => _editing = false">Cancel</button>
+    </div>
+}
+<div class="flex gap" style="margin-bottom:1rem;">
+    <button type="button" class="btn @(!Everyone && !_closed ? "btn-primary" : "btn-secondary")" @onclick="() => ShowAsync(false, false)">Mine</button>
+    <button type="button" class="btn @(Everyone && !_closed ? "btn-primary" : "btn-secondary")" @onclick="() => ShowAsync(true, false)">Everyone's</button>
+    <button type="button" class="btn @(_closed ? "btn-primary" : "btn-secondary")" @onclick="() => ShowAsync(true, true)">Finished in the last 30 days</button>
+</div>
+<div class="bb-card">
+    @if (_rows is null) { <div class="loading">Loading...</div> }
+    else if (_rows.Count == 0) { <p class="muted">@(_closed ? "None finished." : "No open tasks.")</p> }
+    else
+    {
+        <table class="bb">
+            <thead><tr><th>Task</th><th>Who</th><th>Due</th><th>@(_closed ? "Finished" : "")</th></tr></thead>
+            <tbody>
+                @foreach (var t in _rows)
+                {
+                    <tr @key="t.Id">
+                        <td>@if (t.Link is { } link) { <a href="@link">@t.Title</a> } else { @t.Title }<span class="sub" style="white-space:pre-wrap;">@t.Detail</span></td>
+                        <td>@t.AssignedToName@if (t.AssignedBy != t.AssignedTo) { <span class="sub">From @t.AssignedBy</span> }</td>
+                        <td class="nowrap">@t.DueOn.ToString("yyyy-MM-dd") @if (t.IsLate) { <span class="badge badge-red">Late</span> }</td>
+                        <td class="right">
+                            @if (t.DoneUtc is DateTime done) { <span class="badge @(t.Cancelled ? "badge-gray" : "badge-green")">@(t.Cancelled ? "Cancelled" : "Done")</span> @done.FacilityText()<span class="sub">@t.DoneBy@(t.Outcome is null ? "" : $": {t.Outcome}")</span> }
+                            else
+                            {
+                                <span class="nowrap">
+                                    <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="() => EndAsync(t.Id, false, null)">Done</button>
+                                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Edit(t)">Edit</button>
+                                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => (_cancelId, _why) = (t.Id, null)">Cancel task</button>
+                                </span>
+                            }
+                        </td>
+                    </tr>
+                    @if (_cancelId == t.Id)
+                    {
+                        <tr data-scroll-on-show><td colspan="4">
+                            <div class="field"><label>Why is it cancelled?</label><input @bind="_why" @bind:event="oninput" maxlength="1000" /></div>
+                            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_why))" @onclick="() => EndAsync(t.Id, true, _why)">Save</button>
+                            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _cancelId = null">Close</button>
+                        </td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public bool Everyone { get; set; }
+
+    private List<StaffTaskDto>? _rows;
+    private List<StaffPersonDto> _people = [];
+    private bool _editing, _busy, _closed;
+    private long? _editId, _cancelId;
+    private string? _title, _detail, _link, _why;
+    private string _who = string.Empty;
+    private DateOnly? _due;
+    private Feedback? _fb;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _people = (await Api.GetStaffPeopleAsync()).Value ?? [];
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetStaffTasksAsync(Everyone, _closed);
+        if (r.Succeeded) _rows = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private Task ShowAsync(bool everyone, bool closed)
+    {
+        (Everyone, _closed, _cancelId, _fb) = (everyone, closed, null, null);
+        return LoadAsync();
+    }
+
+    private void Edit(StaffTaskDto? t) => (_editing, _editId, _title, _detail, _link, _who, _due, _fb) =
+        (true, t?.Id, t?.Title, t?.Detail, t?.Link, t?.AssignedTo ?? Session.UserName ?? string.Empty, t?.DueOn ?? FacilityTime.Day(DateTime.UtcNow), null);
+
+    /// <summary>A pasted address of a page here is shortened to the part after the site name.</summary>
+    private string? OwnPath() => Uri.TryCreate(_link?.Trim(), UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" && uri.Authority == new Uri(Nav.BaseUri).Authority ? uri.PathAndQuery : _link;
+
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var r = await Api.SaveStaffTaskAsync(_editId, new(_title!, _detail, _who, _due!.Value, OwnPath()));
+        _busy = false;
+        _fb = r.ToFeedback("Task saved.");
+        if (!r.Succeeded) return;
+        _editing = false;
+        await LoadAsync();
+    }
+
+    private async Task EndAsync(long id, bool cancel, string? why)
+    {
+        _busy = true;
+        var r = await Api.EndStaffTaskAsync(id, new(cancel, why));
+        _busy = false;
+        _fb = r.Succeeded ? null : r.ToFeedback();
+        if (r.Succeeded) _cancelId = null;
+        await LoadAsync();
+    }
+}

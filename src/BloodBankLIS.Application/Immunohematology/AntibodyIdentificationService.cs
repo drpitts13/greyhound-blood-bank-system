@@ -1956,7 +1956,7 @@ public sealed class AntibodyIdentificationService
         return patientGate ?? OperationResult<AntibodyIdentificationWorkup>.Ok(workup);
     }
 
-    private DateOnly Today() => DateOnly.FromDateTime(_clock.UtcNow);
+    private DateOnly Today() => FacilityTime.Day(_clock.UtcNow);
 
     private async Task<EvaluationResult<T>?> RejectMergedOrMissingPatientAsync<T>(long patientId, CancellationToken ct)
     {

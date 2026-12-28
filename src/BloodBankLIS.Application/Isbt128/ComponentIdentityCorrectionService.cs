@@ -98,7 +98,7 @@ public sealed class ComponentIdentityCorrectionService
             var productValidation = ProductCodeLookupValidator.Validate(
                 request.CorrectedValue,
                 productLookup,
-                DateOnly.FromDateTime(_clock.UtcNow));
+                FacilityTime.Day(_clock.UtcNow));
             if (!productValidation.Success)
                 return OperationResult<BloodComponentIdentityCorrection>.Fail(productValidation.Error!);
 

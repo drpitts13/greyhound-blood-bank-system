@@ -8,10 +8,10 @@ using BloodBankLIS.Domain.Rules;
 
 namespace BloodBankLIS.Application.Reporting;
 
-public sealed record SaveReportScheduleRequest(long ReportId, string Format, ReportFrequency Frequency, int Day, int HourUtc, int DaysBack, int KeepCount, bool IsActive);
+public sealed record SaveReportScheduleRequest(long ReportId, string Format, ReportFrequency Frequency, int Day, int Hour, int DaysBack, int KeepCount, bool IsActive);
 
 public sealed record ReportScheduleDto(
-    long Id, long ReportId, string ReportName, string Format, ReportFrequency Frequency, int Day, int HourUtc, int DaysBack, int KeepCount, bool IsActive, DateTime NextRunUtc, DateTime? LastRunUtc, string? LastError);
+    long Id, long ReportId, string ReportName, string Format, ReportFrequency Frequency, int Day, int Hour, int DaysBack, int KeepCount, bool IsActive, DateTime NextRunUtc, DateTime? LastRunUtc, string? LastError);
 
 public sealed record StoredReportDto(long Id, string Name, string FileName, int SizeBytes, DateTime RunUtc, string RunBy)
 {
@@ -27,7 +27,7 @@ public sealed class ReportScheduleService(
     public async Task<IReadOnlyList<ReportScheduleDto>> ListAsync(CancellationToken ct = default)
     {
         var names = (await definitions.ListAsync(ct)).ToDictionary(d => d.Id, d => d.Name);
-        return (await schedules.ListAsync(ct)).Select(s => new ReportScheduleDto(s.Id, s.ReportDefinitionId, names.GetValueOrDefault(s.ReportDefinitionId, "(deleted report)"), s.Format, s.Frequency, s.Day, s.HourUtc,
+        return (await schedules.ListAsync(ct)).Select(s => new ReportScheduleDto(s.Id, s.ReportDefinitionId, names.GetValueOrDefault(s.ReportDefinitionId, "(deleted report)"), s.Format, s.Frequency, s.Day, s.Hour,
             s.DaysBack, s.KeepCount, s.IsActive, s.NextRunUtc, s.LastRunUtc, s.LastError)).OrderBy(s => s.ReportName).ThenBy(s => s.Id).ToList();
     }
 
@@ -45,14 +45,14 @@ public sealed class ReportScheduleService(
 
     public async Task<OperationResult<ReportSchedule>> SaveAsync(long? id, SaveReportScheduleRequest request, CancellationToken ct = default)
     {
-        if (ReportScheduleRule.Problem(request.Frequency, request.Day, request.HourUtc, request.KeepCount, request.DaysBack) is { } problem) return OperationResult<ReportSchedule>.Fail(problem);
+        if (ReportScheduleRule.Problem(request.Frequency, request.Day, request.Hour, request.KeepCount, request.DaysBack) is { } problem) return OperationResult<ReportSchedule>.Fail(problem);
         if (!Formats.Contains(request.Format)) return OperationResult<ReportSchedule>.Fail("Choose PDF, Excel, or CSV.");
         if (await definitions.GetAsync(request.ReportId, ct) is null) return OperationResult<ReportSchedule>.Fail("Report not found.");
         var row = id is null ? new ReportSchedule() : await schedules.GetByIdAsync(id.Value, ct);
         if (row is null) return OperationResult<ReportSchedule>.Fail("Schedule not found.");
-        (row.ReportDefinitionId, row.Format, row.Frequency, row.Day, row.HourUtc) = (request.ReportId, request.Format, request.Frequency, request.Day, request.HourUtc);
+        (row.ReportDefinitionId, row.Format, row.Frequency, row.Day, row.Hour) = (request.ReportId, request.Format, request.Frequency, request.Day, request.Hour);
         (row.DaysBack, row.KeepCount, row.IsActive, row.LastError) = (request.DaysBack, request.KeepCount, request.IsActive, null);
-        row.NextRunUtc = ReportScheduleRule.Next(request.Frequency, request.Day, request.HourUtc, clock.UtcNow);
+        row.NextRunUtc = ReportScheduleRule.Next(request.Frequency, request.Day, request.Hour, clock.UtcNow);
         if (id is null) await schedules.AddAsync(row, ct);
         await unitOfWork.SaveChangesAsync(ct);
         return OperationResult<ReportSchedule>.Ok(row);
@@ -79,7 +79,7 @@ public sealed class ReportScheduleService(
         var definition = await definitions.GetAsync(row.ReportDefinitionId, ct);
         var built = await reports.BuildFileAsync(row.ReportDefinitionId, row.Format, Answers(definition, row.DaysBack, now), ct);
         (row.LastRunUtc, row.LastError) = (now, built.Succeeded ? null : built.Error);
-        if (row.NextRunUtc <= now) row.NextRunUtc = ReportScheduleRule.Next(row.Frequency, row.Day, row.HourUtc, now);
+        if (row.NextRunUtc <= now) row.NextRunUtc = ReportScheduleRule.Next(row.Frequency, row.Day, row.Hour, now);
         if (built.Value is { } file)
         {
             await files.AddAsync(new StoredReport

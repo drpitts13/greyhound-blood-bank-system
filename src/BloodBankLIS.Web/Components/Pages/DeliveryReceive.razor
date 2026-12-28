@@ -96,7 +96,7 @@ else
             </div>
             <div class="field"><label>ABO</label><select @bind="_rec.Abo">@foreach (var a in Enum.GetValues<AboGroup>()) { <option value="@a">@a</option> }</select></div>
             <div class="field"><label>Rh(D)</label><select @bind="_rec.RhD">@foreach (var r in Enum.GetValues<RhType>()) { <option value="@r">@r</option> }</select></div>
-            <div class="field"><label>Expires (UTC)</label><input type="datetime-local" @bind="_rec.ExpiresLocal" /></div>
+            <div class="field"><label>Expires</label><input type="datetime-local" @bind="_rec.ExpiresLocal" /></div>
             <div class="field"><label>Location</label>
                 <select @bind="_rec.LocationId">
                     <option value="0">— none —</option>
@@ -268,7 +268,7 @@ else
             _rec.ProductTypeId,
             _rec.Abo,
             _rec.RhD,
-            DateTime.SpecifyKind(_rec.ExpiresLocal, DateTimeKind.Utc),
+            FacilityTime.ToUtc(_rec.ExpiresLocal),
             _rec.LocationId == 0 ? null : _rec.LocationId,
             Isbt128ProductCode: string.IsNullOrWhiteSpace(_rec.ProductDescriptionCode) ? null : _rec.ProductDescriptionCode.Trim(),
             VisualInspectionAcceptable: _rec.Appearance == UnitAppearance.Acceptable,
@@ -314,7 +314,7 @@ else
         if (!string.IsNullOrWhiteSpace(product.Isbt128ProductCode))
             _rec.ProductDescriptionCode = product.Isbt128ProductCode;
         if (product.DefaultShelfLifeHours is int hours && hours > 0)
-            _rec.ExpiresLocal = DateTime.UtcNow.AddHours(hours);
+            _rec.ExpiresLocal = FacilityTime.NowMinute(DateTime.UtcNow.AddHours(hours));
     }
 
     private bool AllExpectedReceived =>
@@ -343,7 +343,7 @@ else
         public long ProductTypeId { get; set; }
         public AboGroup Abo { get; set; } = AboGroup.O;
         public RhType RhD { get; set; } = RhType.Positive;
-        public DateTime ExpiresLocal { get; set; } = DateTime.UtcNow.AddDays(30);
+        public DateTime ExpiresLocal { get; set; } = UtcForm.Now().AddDays(30);
         public long LocationId { get; set; }
         public string ProductDescriptionCode { get; set; } = string.Empty;
         public string? VisualInspectionNotes { get; set; }

@@ -1,0 +1,131 @@
+@page "/admin/access-keys"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Access Keys &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<div class="flex-between" style="margin-bottom:1rem;">
+    <h1>Access keys</h1>
+    @if (!_adding) { <button type="button" class="btn btn-primary" @onclick="() => (_adding, _made) = (true, null)">Create a key</button> }
+</div>
+<p class="muted">A key lets a screen or system use one part of this system without a person signing in. Revoke a key as soon as its screen is retired or the key may have been copied.</p>
+<Outcome Value="_fb" />
+@if (_made is not null)
+{
+    <div class="alert alert-warning">
+        <strong>Copy this key now. It is not shown again.</strong>
+        <p class="mono" style="overflow-wrap:anywhere;margin:.4rem 0;">@_made.Key</p>
+        @if (_made.Scope == AccessKeyRule.Hl7Inbound) { <p>The other system sends each message as the body of a POST to <span class="mono">/api/hl7/inbound</span> on this server's API, with the key in the header <span class="mono">X-Access-Key</span>.</p> }
+        @if (_made.Scope == AccessKeyRule.InstrumentInbound) { <p>The instrument system sends results as the body of a POST to <span class="mono">/api/instruments/inbound/</span> and the interface number, with the key in the header <span class="mono">X-Access-Key</span>.</p> }
+        @if (_made.Scope == AccessKeyRule.Status) { <p>The monitoring tool reads <span class="mono">/api/status</span> on this server's API, with the key in the header <span class="mono">X-Access-Key</span>.</p> }
+        @if (_made.Scope == AccessKeyRule.Wall) { <p>On the wall screen's browser, open <span class="mono">/wall</span> and enter it there.</p> }
+        <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _made = null">I have copied it</button>
+    </div>
+}
+@if (_adding)
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>Create a key</h2>
+        <div class="form-row">
+            <div class="field"><label>What will use it</label><input @bind="_name" @bind:event="oninput" maxlength="100" placeholder="Such as Lab wall screen" /></div>
+            <div class="field"><label>What it may open</label><select @bind="_scope">@foreach (var s in AccessKeyRule.Scopes) { <option value="@s.Key">@s.Value</option> }</select></div>
+            <div class="field"><label>@(AccessKeyRule.MustEnd(_scope) ? "Last day" : "Last day (optional)")</label><input type="date" @bind="_lastDay" /></div>
+        </div>
+        <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_name))" @onclick="CreateAsync">Create</button>
+        <button type="button" class="btn btn-secondary" @onclick="() => _adding = false">Cancel</button>
+    </div>
+}
+<div class="bb-card">
+    @if (_rows is null) { <div class="loading">Loading...</div> }
+    else if (_rows.Count == 0) { <p class="muted">No keys have been created.</p> }
+    else
+    {
+        <table class="bb">
+            <thead><tr><th>Used by</th><th>Opens</th><th>Key starts with</th><th>Status</th><th>Last used</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var k in _rows)
+                {
+                    <tr @key="k.Id">
+                        <td><strong>@k.Name</strong><span class="sub">Created @k.CreatedUtc.FacilityText() by @k.CreatedBy</span></td>
+                        <td>@AccessKeyRule.Scopes.GetValueOrDefault(k.Scope, k.Scope)</td><td class="mono">@k.Prefix</td>
+                        <td><span class="badge @(k.IsUsable ? "badge-green" : "badge-gray")">@(k.IsUsable ? "In use" : k.RevokeReason is null ? "Ended" : "Revoked")</span><span class="sub">@(k.RevokeReason ?? (k.LastDay is DateOnly d ? $"Through {d:yyyy-MM-dd}" : "No end date"))</span></td>
+                        <td class="nowrap">@(k.LastUsedUtc is DateTime used ? used.FacilityText() : "Never")</td>
+                        <td class="right">@if (k.IsUsable) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => (_replaceId, _revokeId, _lastDay) = (k.Id, null, FacilityTime.Day(DateTime.UtcNow).AddYears(1))" hidden="@k.IsReplaced">Replace</button> <button type="button" class="btn btn-ghost btn-sm" @onclick="() => (_revokeId, _replaceId, _reason) = (k.Id, null, null)">Revoke</button> }</td>
+                    </tr>
+                    @if (_replaceId == k.Id)
+                    {
+                        <tr data-scroll-on-show><td colspan="6">
+                            <div class="form-row">
+                                <div class="field"><label>Last day of the new key</label><input type="date" @bind="_lastDay" /></div>
+                                <div class="field"><label>Days the old key keeps working</label><input type="number" min="0" max="@AccessKeyRule.LongestOverlapDays" @bind="_keep" /></div>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="ReplaceAsync">Make the new key</button>
+                            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _replaceId = null">Cancel</button>
+                        </td></tr>
+                    }
+                    @if (_revokeId == k.Id)
+                    {
+                        <tr data-scroll-on-show><td colspan="6">
+                            <div class="field"><label>Why? The screen or system stops working at once.</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
+                            <button type="button" class="btn btn-danger btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="RevokeAsync">Revoke key</button>
+                            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _revokeId = null">Cancel</button>
+                        </td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private List<AccessKeyDto>? _rows;
+    private NewAccessKeyDto? _made;
+    private bool _adding, _busy;
+    private string? _name, _reason;
+    private string _scope = AccessKeyRule.Wall;
+    private DateOnly? _lastDay;
+    private long? _revokeId, _replaceId;
+    private int _keep = 7;
+    private Feedback? _fb;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetAccessKeysAsync();
+        if (r.Succeeded) _rows = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private async Task CreateAsync()
+    {
+        _busy = true;
+        var r = await Api.CreateAccessKeyAsync(new(_name!, _scope, _lastDay));
+        _busy = false;
+        _fb = r.Succeeded ? null : r.ToFeedback();
+        if (!r.Succeeded) return;
+        (_made, _adding, _name, _lastDay) = (r.Value, false, null, null);
+        await LoadAsync();
+    }
+
+    private async Task ReplaceAsync()
+    {
+        _busy = true;
+        var r = await Api.ReplaceAccessKeyAsync(_replaceId!.Value, new(_lastDay, _keep));
+        _busy = false;
+        _fb = r.Succeeded ? null : r.ToFeedback();
+        if (!r.Succeeded) return;
+        (_made, _replaceId, _lastDay) = (r.Value, null, null);
+        await LoadAsync();
+    }
+
+    private async Task RevokeAsync()
+    {
+        _busy = true;
+        var r = await Api.RevokeAccessKeyAsync(_revokeId!.Value, _reason!);
+        _busy = false;
+        _fb = r.ToFeedback("Key revoked.");
+        if (r.Succeeded) _revokeId = null;
+        await LoadAsync();
+    }
+}

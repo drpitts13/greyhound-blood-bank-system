@@ -1,0 +1,94 @@
+@* Covers the screen while it is locked. What is under it stays as it was, so nothing typed is lost.
+   The API refuses every other request until the password is entered, so removing the cover gains nothing. *@
+@implements IAsyncDisposable
+@inject UserSession Session
+@inject BloodBankApiClient Api
+@inject NavigationManager Nav
+@inject DevModeState Dev
+@inject SystemMode Mode
+@inject IJSRuntime Js
+
+@if (Session.IsLocked)
+{
+    <div class="bb-lock" role="dialog" aria-modal="true" aria-labelledby="bb-lock-title">
+        <div class="bb-login-card">
+            <h1 id="bb-lock-title">Screen locked</h1>
+            <p>@Session.DisplayName is signed in at @Session.Workstation. Unsaved work is kept.</p>
+            <form @onsubmit="UnlockAsync" @onsubmit:preventDefault>
+                <div class="field"><label for="bb-lock-password">Password or PIN</label><input id="bb-lock-password" type="password" autocomplete="current-password" @bind="_secret" @bind:event="oninput" /></div>
+                <button type="submit" class="btn btn-primary" style="width:100%;" disabled="@(_busy || _secret == "")">Unlock</button>
+            </form>
+            @if (_error is not null) { <div class="alert alert-danger" style="margin-top:1rem;" role="alert">@_error</div> }
+            <p class="muted" style="margin-top:1rem;">Not @Session.DisplayName? Their unsaved work is lost if you sign in as someone else.</p>
+            <button type="button" class="btn btn-secondary" style="width:100%;" @onclick="SwitchAsync">Sign in as someone else</button>
+        </div>
+    </div>
+}
+
+@code {
+    private string _secret = "";
+    private string? _error;
+    private bool _busy, _wasLocked;
+    private int _minutes = -1;
+    private DotNetObjectReference<ScreenLock>? _me;
+
+    protected override void OnInitialized() => Session.Changed += OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            var minutes = Dev.Enabled ? 0 : Mode.Current.LockMinutes;
+            if (minutes != _minutes)
+            {
+                _minutes = minutes;
+                await Js.InvokeVoidAsync("bbIdle.start", _me ??= DotNetObjectReference.Create(this), minutes);
+            }
+
+            if (Session.IsLocked && !_wasLocked) await Js.InvokeVoidAsync("bbIdle.cover", "bb-lock-password");
+            _wasLocked = Session.IsLocked;
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+        }
+    }
+
+    [JSInvokable]
+    public async Task LockAsync()
+    {
+        if (Dev.Enabled || Session.IsLocked || !Session.IsSignedIn) return;
+        (_secret, _error) = ("", null);
+        // Covered first, so nothing stays readable while the API is asked.
+        Session.SetLocked(true);
+        var r = await Api.LockScreenAsync();
+        if (!r.Succeeded && r.StatusCode != 423) _error = "The screen is covered, but the server could not be told. " + r.FailureSummary();
+        StateHasChanged();
+    }
+
+    private async Task UnlockAsync()
+    {
+        if (_secret == "" || _busy) return;
+        _busy = true;
+        var r = await Api.UnlockScreenAsync(_secret);
+        (_busy, _secret) = (false, "");
+        _error = r.Succeeded ? null : r.StatusCode == 401 ? "This session has ended. Sign in again." : r.FailureSummary();
+        if (r.Succeeded) Session.SetLocked(false);
+    }
+
+    private async Task SwitchAsync()
+    {
+        await Js.InvokeVoidAsync("bbIdle.forget");
+        await Api.LogoutAsync();
+        Session.SignOut();
+        Nav.NavigateTo("/login");
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        Session.Changed -= OnChanged;
+        _me?.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}

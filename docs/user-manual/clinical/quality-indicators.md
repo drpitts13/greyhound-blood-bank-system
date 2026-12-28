@@ -19,6 +19,10 @@ Each card counts one figure from the records, month by month. The current month 
 | Results on time, % | Results inside the turnaround target, as on Turnaround |
 | Reactions per 1,000 | Reactions reported, for each 1,000 units transfused |
 
-Months run on UTC. A gap in the line means there was nothing to measure. Choose **Numbers** for the figures behind a line.
+Months follow the facility clock. A gap in the line means there was nothing to measure. Choose **Numbers** for the figures behind a line.
 
 **Set a target** draws a line and marks the months that miss it. Leave it empty to take the target away. No targets are supplied.
+
+## When a target is missed
+
+An alert shows when the last full month misses a target. The current month does not raise one, since it can still change.

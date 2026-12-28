@@ -1,12 +1,16 @@
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Application.Audit;
 using BloodBankLIS.Application.Bench;
+using BloodBankLIS.Application.Desk;
+using BloodBankLIS.Application.Supply;
 using BloodBankLIS.Application.Quality;
 using BloodBankLIS.Application.Reporting;
 using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Application.Operations;
 using BloodBankLIS.Application.Inventory;
 using BloodBankLIS.Application.Results;
+using BloodBankLIS.Application.Specimens;
+using BloodBankLIS.Application.Workspace;
 using BloodBankLIS.Domain.Rules;
 
 namespace BloodBankLIS.Application.Compliance;
@@ -33,11 +37,19 @@ public sealed class AlertScanner
     private readonly ReportScheduleService? _schedules;
     private readonly IInterfaceHealth? _interfaces;
     private readonly AuditChainService? _chain;
+    private readonly StaffTaskService? _staffTasks;
+    private readonly SpecimenFollowUpService? _specimens;
+    private readonly HoldService? _holds;
+    private readonly SupplyService? _supplies;
+    private readonly StandingOrderService? _standing;
+    private readonly QualityWatchService? _quality;
+    private readonly Governance.AdminWatchService? _admin;
 
     public AlertScanner(AlertService alerts, StockParService par, InventoryService inventory, ReagentQcService reagents,
         TestWorklistService? worklist = null, CriticalResultService? critical = null, ReferenceSendOutService? sendOuts = null,
         CoolerService? coolers = null, PickupRequestService? pickups = null, DerivativeService? derivatives = null,
-        DeviationCapaService? capa = null, EquipmentService? equipment = null, CompetencyService? competency = null, ReportScheduleService? schedules = null, IInterfaceHealth? interfaces = null, AuditChainService? chain = null)
+        DeviationCapaService? capa = null, EquipmentService? equipment = null, CompetencyService? competency = null, ReportScheduleService? schedules = null, IInterfaceHealth? interfaces = null, AuditChainService? chain = null, StaffTaskService? staffTasks = null, SpecimenFollowUpService? specimens = null, HoldService? holds = null, SupplyService? supplies = null, StandingOrderService? standing = null, QualityWatchService? quality = null,
+        Governance.AdminWatchService? admin = null)
     {
         _alerts = alerts;
         _par = par;
@@ -55,6 +67,13 @@ public sealed class AlertScanner
         _schedules = schedules;
         _interfaces = interfaces;
         _chain = chain;
+        _staffTasks = staffTasks;
+        _specimens = specimens;
+        _holds = holds;
+        _supplies = supplies;
+        _standing = standing;
+        _quality = quality;
+        _admin = admin;
     }
 
     public async Task<(int Raised, int Resolved)> ScanAsync(CancellationToken ct = default)
@@ -80,7 +99,7 @@ public sealed class AlertScanner
                 $"NEAREXP:{unit.UnitId}",
                 AlertSeverity.Info,
                 $"Near expiry: {unit.UnitNumber}",
-                $"Expires {unit.ExpiresUtc:yyyy-MM-dd HH:mm} UTC at {unit.LocationLabel}.",
+                $"Expires {unit.ExpiresUtc.FacilityStamp()} at {unit.LocationLabel}.",
                 $"/inventory/units/{unit.UnitId}"))
             .ToList();
         Add(await _alerts.SyncAsync(AlertRule.NearExpiry, nearExpiry, ct));
@@ -104,7 +123,7 @@ public sealed class AlertScanner
                     $"TAT:{item.OrderLineId}",
                     TurnaroundRule.IsRush(item.Priority) ? AlertSeverity.Critical : AlertSeverity.Warning,
                     $"Test overdue: {item.TestCode} on {item.AccessionNumber}",
-                    $"{item.Priority} order {item.OrderNumber} was due {item.DueUtc:yyyy-MM-dd HH:mm} UTC.",
+                    $"{item.Priority} order {item.OrderNumber} was due {item.DueUtc.FacilityStamp()}.",
                     "/test-worklist"))
                 .ToList(), ct));
         }
@@ -117,7 +136,7 @@ public sealed class AlertScanner
                     $"CRIT:{item.SourceType}:{item.SourceId}:{item.RuleName}",
                     AlertSeverity.Critical,
                     $"Critical result not called: {item.RuleName}",
-                    $"MRN {item.Mrn}, resulted {item.ResultUtc:yyyy-MM-dd HH:mm} UTC.",
+                    $"MRN {item.Mrn}, resulted {item.ResultUtc.FacilityStamp()}.",
                     "/critical-results"))
                 .ToList(), ct));
         }
@@ -130,7 +149,7 @@ public sealed class AlertScanner
                     $"SENDOUT:{item.Id}",
                     AlertSeverity.Warning,
                     $"Reference lab report overdue: {item.AccessionNumber}",
-                    $"{item.LaboratoryName} was due {item.DueUtc:yyyy-MM-dd HH:mm} UTC.",
+                    $"{item.LaboratoryName} was due {item.DueUtc.FacilityStamp()}.",
                     "/send-outs"))
                 .ToList(), ct));
         }
@@ -143,7 +162,7 @@ public sealed class AlertScanner
                     $"COOLER:{c.TripId}",
                     AlertSeverity.Critical,
                     $"Cooler {c.Code} is past its hold time",
-                    $"Sent to {c.Destination}. It was due back {c.DueUtc:yyyy-MM-dd HH:mm} UTC.",
+                    $"Sent to {c.Destination}. It was due back {c.DueUtc.FacilityStamp()}.",
                     "/coolers"))
                 .ToList(), ct));
         }
@@ -156,7 +175,7 @@ public sealed class AlertScanner
                     $"PICKUP:{p.Id}",
                     AlertSeverity.Warning,
                     $"Blood pickup is late: {p.Destination}",
-                    $"MRN {p.Mrn}, needed by {p.NeededByUtc:yyyy-MM-dd HH:mm} UTC.",
+                    $"MRN {p.Mrn}, needed by {p.NeededByUtc.FacilityStamp()}.",
                     "/pickups"))
                 .ToList(), ct));
         }
@@ -209,11 +228,58 @@ public sealed class AlertScanner
                 .ToList(), ct));
         }
 
+        if (_staffTasks is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.StaffTaskLate, (await _staffTasks.ListAsync(mine: false, closed: false, ct)).Where(t => t.IsLate)
+                .Select(t => new AlertCandidate(AlertRule.StaffTaskLate, $"TASK:{t.Id}", AlertSeverity.Info, $"Task is late: {t.Title}", $"Given to {t.AssignedToName}, due {t.DueOn:yyyy-MM-dd}.", "/tasks?everyone=true"))
+                .ToList(), ct));
+        }
+
         if (_chain is not null)
         {
             Add(await _alerts.SyncAsync(AlertRule.AuditChainBroken, (new[] { await _chain.LastAsync(ct) }.Where(c => c is { Passed: false }))
                 .Select(c => new AlertCandidate(AlertRule.AuditChainBroken, "AUDITCHAIN", AlertSeverity.Critical, "The audit trail check failed", c!.Message, "/audit"))
                 .ToList(), ct));
+        }
+
+        if (_specimens is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.SpecimenExpiring, (await _specimens.ExpiringAsync(ct))
+                .Select(s => new AlertCandidate(AlertRule.SpecimenExpiring, $"SPEC:{s.SpecimenId}", AlertSeverity.Warning, $"Specimen about to expire: {s.AccessionNumber}",
+                    $"It expires at {s.ExpiresUtc.FacilityStamp()} with {s.HeldUnits.Count} unit(s) held and {s.OpenOrders.Count} order(s) open.", "/specimen-follow-up"))
+                .ToList(), ct));
+        }
+
+        if (_holds is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.HoldEnding, (await _holds.ListAsync(ct)).Holds.Where(h => h.State != HoldState.Current)
+                .Select(h => new AlertCandidate(AlertRule.HoldEnding, $"HOLD:{h.AllocationId}:{h.State}", h.State == HoldState.Ended ? AlertSeverity.Warning : AlertSeverity.Info,
+                    h.State == HoldState.Ended ? $"Hold ended: {h.UnitNumber}" : $"Hold ends soon: {h.UnitNumber}", $"MRN {h.Mrn}, {h.EndsUtc.FacilityStamp()}. Keep the unit or release it.", "/holds"))
+                .ToList(), ct));
+        }
+
+        if (_supplies is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.SupplyLow, (await _supplies.ListAsync(ct)).Where(i => i.IsLow)
+                .Select(i => new AlertCandidate(AlertRule.SupplyLow, $"SUPPLY:{i.Id}", AlertSeverity.Warning, $"Order more: {i.Name}", $"{i.Usable} usable, reorder at {i.ReorderPoint}{(i.ReorderQuantity > 0 ? $", usual order {i.ReorderQuantity}" : "")}.", "/inventory/supplies"))
+                .ToList(), ct));
+        }
+
+        if (_standing is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.StandingDraft, (await _standing.ListWaitingDraftsAsync(ct))
+                .Select(o => new AlertCandidate(AlertRule.StandingDraft, $"STANDING:{o.Id}", AlertSeverity.Info, $"Standing order to check: {o.OrderNumber}", "The draft is ready. Check it, then sign and submit, or cancel it.", $"/inventory/orders?id={o.Id}"))
+                .ToList(), ct));
+        }
+
+        if (_quality is not null)
+        {
+            foreach (var (source, candidates) in await _quality.ListAsync(ct)) Add(await _alerts.SyncAsync(source, candidates, ct));
+        }
+
+        if (_admin is not null)
+        {
+            foreach (var (source, candidates) in await _admin.ListAsync(ct)) Add(await _alerts.SyncAsync(source, candidates, ct));
         }
 
         return (raised, resolved);
@@ -234,6 +300,6 @@ public sealed class AlertScanner
                 $"EXPIRED:{sweptUtc:yyyyMMddHHmmss}",
                 AlertSeverity.Warning,
                 $"{count} unit(s) expired",
-                $"The scheduled sweep moved {count} unit(s) to Expired at {sweptUtc:yyyy-MM-dd HH:mm} UTC. Remove them from storage.",
+                $"The scheduled sweep moved {count} unit(s) to Expired at {sweptUtc.FacilityStamp()}. Remove them from storage.",
                 "/inventory?status=Expired"), ct);
 }

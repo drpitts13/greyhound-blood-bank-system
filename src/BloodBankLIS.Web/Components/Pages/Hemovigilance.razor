@@ -11,7 +11,7 @@
 <Outcome Value="_fb" />
 <div class="bb-card">
     <div class="form-row">
-        <div class="field"><label>Reported from (UTC)</label><input type="date" @bind="_from" /></div>
+        <div class="field"><label>Reported from</label><input type="date" @bind="_from" /></div>
         <div class="field"><label>To</label><input type="date" @bind="_to" /></div>
     </div>
     <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="LoadAsync">Show</button>
@@ -44,7 +44,7 @@
                     @foreach (var c in d.Cases)
                     {
                         <tr @key="c.InvestigationId">
-                            <td class="nowrap">#@c.InvestigationId, @c.ReportedUtc.ToString("yyyy-MM-dd")<span class="sub">@c.Status @c.ReactionType</span></td><td>@c.ProductName</td><td>@c.Severity</td>
+                            <td class="nowrap">#@c.InvestigationId, @c.ReportedUtc.FacilityDay()<span class="sub">@c.Status @c.ReactionType</span></td><td>@c.ProductName</td><td>@c.Severity</td>
                             <td><select aria-label="Category" value="@(c.CategoryId ?? 0)" @onchange="e => ClassifyAsync(c, Id(e), c.ImputabilityId)"><option value="0">Not classified</option>@foreach (var x in Choices(HemovigilanceListKind.Category, c.CategoryId)) { <option value="@x.Id">@x.Name</option> }</select></td>
                             <td><select aria-label="Imputability" value="@(c.ImputabilityId ?? 0)" @onchange="e => ClassifyAsync(c, c.CategoryId, Id(e))"><option value="0">Not classified</option>@foreach (var x in Choices(HemovigilanceListKind.Imputability, c.ImputabilityId)) { <option value="@x.Id">@x.Name</option> }</select></td>
                         </tr>
@@ -77,7 +77,7 @@
 }
 
 @code {
-    private DateOnly _from = new(DateTime.UtcNow.Year, 1, 1), _to = DateOnly.FromDateTime(DateTime.UtcNow);
+    private DateOnly _from = new(DateTime.UtcNow.Year, 1, 1), _to = FacilityTime.Day(DateTime.UtcNow);
     private HemovigilanceSummaryDto? _data;
     private List<Domain.Entities.HemovigilanceTerm> _terms = [];
     private HemovigilanceListKind _kind;

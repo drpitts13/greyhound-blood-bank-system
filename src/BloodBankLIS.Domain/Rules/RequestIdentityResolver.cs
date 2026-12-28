@@ -55,7 +55,7 @@ public static class RequestIdentityResolver
     }
 }
 
-public sealed record AuthSessionPrincipal(long SessionId, long UserId, string UserName, string? Workstation);
+public sealed record AuthSessionPrincipal(long SessionId, long UserId, string UserName, string? Workstation, bool IsLocked = false);
 
 public readonly record struct RequestIdentity(bool IsAuthenticated, string UserName, string? Workstation)
 {

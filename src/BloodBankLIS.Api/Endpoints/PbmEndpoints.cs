@@ -23,7 +23,7 @@ public static class PbmEndpoints
             .RequireAuthenticatedUser()
             .RequirePermission(PermissionCodes.ReportRun);
 
-        var admin = app.MapGroup("/api/admin/transfusion-criteria")
+        var admin = app.MapGroup("/api/admin/transfusion-criteria").WithMetadata(new Approval.HoldForApproval("Clinical rules"))
             .WithTags("Admin: Transfusion Criteria")
             .RequireAuthenticatedUser();
 

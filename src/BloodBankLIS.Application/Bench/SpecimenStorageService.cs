@@ -93,7 +93,7 @@ public sealed class SpecimenStorageService
         }
 
         var row = await _storage.FirstOrDefaultAsync(s => s.SpecimenId == specimen.Id, ct);
-        if (row?.DiscardedUtc is not null) return OperationResult<SpecimenStorage>.Fail($"{specimen.AccessionNumber} was discarded on {row.DiscardedUtc:yyyy-MM-dd}.");
+        if (row?.DiscardedUtc is not null) return OperationResult<SpecimenStorage>.Fail($"{specimen.AccessionNumber} was discarded on {row.DiscardedUtc.FacilityDay()}.");
         if (row is null)
         {
             row = new SpecimenStorage { SpecimenId = specimen.Id };
@@ -138,7 +138,7 @@ public sealed class SpecimenStorageService
 
             if (!item.DiscardDue)
             {
-                notDone.Add($"{item.AccessionNumber} must be kept until {item.DiscardFromUtc:yyyy-MM-dd HH:mm} UTC.");
+                notDone.Add($"{item.AccessionNumber} must be kept until {item.DiscardFromUtc.FacilityStamp()}.");
                 continue;
             }
 

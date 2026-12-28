@@ -121,6 +121,7 @@ public sealed class FacilityPolicyAdminService : ConfigAdminServiceBase
         var dto = FacilityPolicyDto.From(entity, definition);
         RecordChange(EntityType, entity.Id, 1, ConfigChangeAction.Update, AuditEventType.Configure, old, dto, request.Reason.Trim());
         await UnitOfWork.SaveChangesAsync(ct);
+        if (definition.Kind == FacilityPolicyValueKind.TimeZone) FacilityTime.Use(entity.Value);
         return EvaluationResult<FacilityPolicyDto>.Ok(dto, validation);
     }
 

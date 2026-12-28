@@ -67,7 +67,7 @@
                             <td><strong>@Ui.BloodType(t.Abo, t.RhD)</strong>@if (t.IsCurrent) { <span class="sub">Current</span> }</td>
                             <td>@t.AboSubgroup</td>
                             <td>@t.Source</td>
-                            <td>@t.RecordedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@t.RecordedUtc.FacilityText()</td>
                         </tr>
                     }
                 </tbody>
@@ -146,8 +146,8 @@
                             <td>@r.Level</td>
                             <td class="mono">@r.AntigenCode</td>
                             <td>@r.Reason</td>
-                            <td class="nowrap">@r.EffectiveUtc.ToString("yyyy-MM-dd")</td>
-                            <td class="nowrap">@(r.ExpiresUtc?.ToString("yyyy-MM-dd") ?? "—")</td>
+                            <td class="nowrap">@r.EffectiveUtc.FacilityDay()</td>
+                            <td class="nowrap">@(r.ExpiresUtc?.FacilityDay() ?? "—")</td>
                             <td>@(r.IsClinicallyActive ? "Yes" : "No")</td>
                             <td class="right">
                                 @if (r.IsClinicallyActive && Session.Has(PermissionCodes.ImmunoOverride))
@@ -195,7 +195,7 @@
             <hr style="margin:1rem 0;border:none;border-top:1px solid var(--bb-border);" />
             <h4>Recent pregnancy (specimen window)</h4>
             <p class="muted">When documented, accepted specimens use the 3-day alloimmunization-risk window.</p>
-            <div class="muted">Current: @(RecentPregnancyUtc?.ToString("yyyy-MM-dd") ?? "not documented")</div>
+            <div class="muted">Current: @(RecentPregnancyUtc?.FacilityDay() ?? "not documented")</div>
             <button class="btn btn-secondary btn-sm" disabled="@Busy" @onclick="OnMarkPregnancy">Document pregnancy in last 3 months</button>
         }
     </div>
@@ -358,7 +358,7 @@
                             <td class="mono">@p.AntigenCode</td>
                             <td>@p.Result</td>
                             <td>@(p.SourceResultId is null ? "Chart" : "Verified result")</td>
-                            <td class="nowrap">@(p.TestedUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                            <td class="nowrap">@(p.TestedUtc?.FacilityText() ?? "—")</td>
                         </tr>
                     }
                 </tbody>

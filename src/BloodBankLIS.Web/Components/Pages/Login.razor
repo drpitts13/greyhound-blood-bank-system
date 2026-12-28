@@ -4,9 +4,11 @@
 @inject BloodBankApiClient Api
 @inject NavigationManager Nav
 @inject DesktopHostLifetime DesktopHost
+@inject SystemMode Mode
 
 <PageTitle>Sign in &middot; Greyhound Blood Bank LIS</PageTitle>
 
+<TrainingBanner />
 <div class="bb-login">
     <div class="bb-login-card">
         <h1><span class="dot" style="width:14px;height:14px;border-radius:50%;background:var(--bb-primary);display:inline-block;"></span> Greyhound Blood Bank LIS</h1>
@@ -19,7 +21,7 @@
         </div>
         <div class="field">
             <label>Password</label>
-            <input @ref="_passwordInput" type="password" disabled="@(!RendererInfo.IsInteractive)" @bind="_password" @bind:event="oninput" placeholder="Demo password is demo" autocomplete="current-password" @onkeydown="OnKey" />
+            <input @ref="_passwordInput" type="password" disabled="@(!RendererInfo.IsInteractive)" @bind="_password" @bind:event="oninput" placeholder="@(Mode.Current.DemoAccounts ? "Demo password is demo" : "")" autocomplete="current-password" @onkeydown="OnKey" />
         </div>
         @if (_challenge is { Kind: "EnrollmentRequired" } setup)
         {
@@ -68,6 +70,8 @@
             <div class="alert alert-danger" style="margin-top:1rem;">@_error</div>
         }
 
+        @if (Mode.Current.DemoAccounts)
+        {
         <div style="margin-top:1.25rem;">
             <div class="muted" style="font-size:.78rem;margin-bottom:.4rem;">Demo accounts (password: demo)</div>
             <div class="flex gap" style="flex-wrap:wrap;">
@@ -77,6 +81,7 @@
                 }
             </div>
         </div>
+        }
         <p style="margin-top:1rem;text-align:center;"><a href="/help/clinical/signing-in">Help with signing in</a></p>
         @if (DesktopHost.ShutdownOnExit)
         {
@@ -105,6 +110,12 @@
     private bool _busy;
 
     private static readonly string[] _demoUsers = { "admin", "supervisor", "tech1", "viewer" };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r = await Api.GetEnvironmentAsync();
+        if (r is { Succeeded: true, Value: { } mode }) Mode.Current = mode;
+    }
 
     private async Task Quick(string user)
     {

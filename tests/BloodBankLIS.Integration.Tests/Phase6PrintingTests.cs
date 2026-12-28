@@ -41,6 +41,27 @@ public class Phase6PrintingTests : IClassFixture<SqliteContextFactory>
     }
 
     [Fact]
+    public async Task PrintMany_PrintsEachNumberOnce_AndNamesTheOnesItCannot()
+    {
+        await using var c = _factory.Create();
+        var patientId = await CreatePatientAsync(c, "PRT-MANY");
+        foreach (var n in new[] { "MANY-1", "MANY-2" }) c.Specimens.Add(new Specimen { AccessionNumber = n, PatientId = patientId, SpecimenType = "EDTA", CollectedUtc = _factory.Clock.UtcNow, Status = SpecimenStatus.Accepted });
+        await c.SaveChangesAsync();
+
+        var rows = (await Printing(c).PrintManyAsync(new(PrintJobType.SpecimenLabel, ["MANY-1", " MANY-2 ", "MANY-1", "NOPE"]))).Value!;
+        Assert.Equal(["MANY-1", "MANY-2", "NOPE"], rows.Select(r => r.Item));
+        Assert.Equal([true, true, false], rows.Select(r => r.JobId is not null));
+        Assert.Contains("No specimen", rows[2].Problem);
+
+        var one = await Printing(c).GetPdfAsync([rows[0].JobId!.Value]);
+        var both = await Printing(c).GetPdfAsync([rows[0].JobId!.Value, rows[1].JobId!.Value]);
+        Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(both!, 0, 4));
+        Assert.True(both!.Length > one!.Length);
+        Assert.Null(await Printing(c).GetPdfAsync([999_999]));
+        Assert.False((await Printing(c).PrintManyAsync(new(PrintJobType.ProductLabel, [" "]))).Succeeded);
+    }
+
+    [Fact]
     public async Task PrintSpecimenLabel_CreatesPrintedJobWithZplAndPayload()
     {
         long specimenId;

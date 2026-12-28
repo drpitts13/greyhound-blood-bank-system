@@ -147,6 +147,8 @@ public sealed class ReportScheduleConfiguration : IEntityTypeConfiguration<Repor
 {
     public void Configure(EntityTypeBuilder<ReportSchedule> b)
     {
+        // Named before the facility had its own clock. The value is an hour on that clock.
+        b.Property(x => x.Hour).HasColumnName("HourUtc");
         b.ToTable("ReportSchedules");
         ActorColumns.Map(b);
         b.Property(x => x.Format).HasMaxLength(10).IsRequired();

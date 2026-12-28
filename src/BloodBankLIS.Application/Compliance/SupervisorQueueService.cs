@@ -1,5 +1,6 @@
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Application.Common;
+using BloodBankLIS.Application.Desk;
 using BloodBankLIS.Application.Immunohematology;
 using BloodBankLIS.Application.Inventory;
 using BloodBankLIS.Application.Results;
@@ -27,6 +28,7 @@ public sealed class SupervisorQueueService
     private readonly AntibodyIdentificationService? _abid;
     private readonly TestWorklistService? _tests;
     private readonly InventoryService? _inventory;
+    private readonly OverrideReviewService? _overrides;
     private readonly ICurrentUser _currentUser;
     private readonly IPermissionEvaluator? _permissions;
 
@@ -35,13 +37,15 @@ public sealed class SupervisorQueueService
         AntibodyIdentificationService? abid = null,
         TestWorklistService? tests = null,
         InventoryService? inventory = null,
-        IPermissionEvaluator? permissions = null)
+        IPermissionEvaluator? permissions = null,
+        OverrideReviewService? overrides = null)
     {
         _currentUser = currentUser;
         _abid = abid;
         _tests = tests;
         _inventory = inventory;
         _permissions = permissions;
+        _overrides = overrides;
     }
 
     public async Task<OperationResult<IReadOnlyList<SupervisorQueueItemDto>>> ListAsync(
@@ -50,7 +54,8 @@ public sealed class SupervisorQueueService
         var immuno = await HasAsync(PermissionCodes.ImmunoOverride, ct);
         var verify = await HasAsync(PermissionCodes.ResultVerify, ct);
         var release = await HasAsync(PermissionCodes.InventoryRelease, ct);
-        var access = SupervisorQueueRule.EvaluateAccess(immuno, verify, release);
+        var approve = await HasAsync(PermissionCodes.OverrideApprove, ct);
+        var access = SupervisorQueueRule.EvaluateAccess(immuno, verify, release, approve);
         if (access.Severity == RuleSeverity.HardStop)
         {
             return OperationResult<IReadOnlyList<SupervisorQueueItemDto>>.Fail(access.Message);
@@ -115,6 +120,12 @@ public sealed class SupervisorQueueService
                     "Release",
                     ContextId: u.UnitId));
             }
+        }
+
+        // One row for all of them: they are signed off together on their own page.
+        if (approve && _overrides is not null && await _overrides.CountWaitingAsync(ct) is > 0 and var waiting)
+        {
+            items.Add(new SupervisorQueueItemDto(SupervisorQueueRule.KindOverrideReview, $"{waiting} override{(waiting == 1 ? "" : "s")} to sign off", "Overrides and emergency releases nobody has reviewed.", "/override-reviews", "Review"));
         }
 
         return OperationResult<IReadOnlyList<SupervisorQueueItemDto>>.Ok(

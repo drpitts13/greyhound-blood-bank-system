@@ -323,6 +323,52 @@ public sealed class PrintService
         return OperationResult<PrintJob>.Ok(reprint);
     }
 
+    /// <summary>Prints one label for each scanned number. A number that cannot be printed does not stop the others.</summary>
+    public async Task<OperationResult<IReadOnlyList<PrintManyRow>>> PrintManyAsync(PrintManyRequest request, CancellationToken ct = default)
+    {
+        if (await RejectUnauthorizedLabelAsync(ct) is { } denied) return OperationResult<IReadOnlyList<PrintManyRow>>.Fail(denied.Error!);
+        var items = request.Items.Select(i => i.Trim()).Where(i => i.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (items.Count is 0 or > 200) return OperationResult<IReadOnlyList<PrintManyRow>>.Fail("Scan from 1 to 200 numbers.");
+        var print = new PrintRequest(request.Format);
+        var rows = new List<PrintManyRow>();
+        foreach (var item in items)
+        {
+            if (request.JobType == PrintJobType.SpecimenLabel)
+            {
+                var specimen = await _specimens.FirstOrDefaultAsync(s => s.AccessionNumber == item, ct);
+                if (specimen is null) rows.Add(new(item, null, "No specimen has that accession number."));
+                else Add(item, await PrintSpecimenLabelAsync(specimen.Id, print, ct));
+                continue;
+            }
+
+            var units = await _units.ListAsync(u => u.UnitNumber == item, ct);
+            if (units.Count == 0) { rows.Add(new(item, null, "No unit has that number.")); continue; }
+            foreach (var unit in units)
+            {
+                if (request.JobType == PrintJobType.ProductLabel) { Add(item, await PrintComponentLabelAsync(unit.Id, print, ct)); continue; }
+                var issue = (await _issues.ListAsync(i => i.BloodProductId == unit.Id, ct)).MaxBy(i => i.IssuedUtc);
+                if (issue is not null) Add(item, await PrintCompatibilityTagAsync(issue.Id, print, ct));
+                else rows.Add(new(item, null, "This unit has not been issued."));
+            }
+        }
+
+        return OperationResult<IReadOnlyList<PrintManyRow>>.Ok(rows);
+
+        void Add(string item, OperationResult<PrintJob> result) => rows.Add(new(item, result.Value?.Id, result.Error));
+    }
+
+    /// <summary>The PDF of several jobs as one file, in the order asked for. Null when none can be rebuilt.</summary>
+    public async Task<byte[]?> GetPdfAsync(IReadOnlyList<long> ids, CancellationToken ct = default)
+    {
+        var documents = new List<LabelDocument>();
+        foreach (var id in ids.Distinct().Take(200))
+        {
+            if (await _printJobs.GetByIdAsync(id, ct) is { Format: LabelFormat.Pdf } job && await RebuildDocumentAsync(job, ct) is { } document) documents.Add(document);
+        }
+
+        return documents.Count == 0 ? null : PdfLabelRenderer.RenderAll(documents).Pdf;
+    }
+
     public async Task<PrintJob?> GetAsync(long id, CancellationToken ct = default) =>
         await _printJobs.GetByIdAsync(id, ct);
 

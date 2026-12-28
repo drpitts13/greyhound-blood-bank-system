@@ -17,7 +17,7 @@
                 <div class="field"><label>Titer</label><select @bind="_titer"><option value="-1">Choose</option>@foreach (var t in Choices) { <option value="@t">@TiterRule.Label(t)</option> }</select></div>
                 <div class="field"><label>Specimen</label><select @bind="_specimenId"><option value="0">Not listed</option>@foreach (var s in Specimens.Where(s => s.Status == SpecimenStatus.Accepted)) { <option value="@s.Id">@s.AccessionNumber</option> }</select></div>
                 <div class="field"><label>Method</label><input @bind="_method" maxlength="100" /></div>
-                <div class="field"><label>Tested (UTC)</label><input type="datetime-local" @bind="_tested" /></div>
+                <div class="field"><label>Tested</label><input type="datetime-local" @bind="_tested" /></div>
             </div>
             <div class="field"><label>Comment (optional)</label><input @bind="_comment" maxlength="500" /></div>
             <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _titer < 0 || string.IsNullOrWhiteSpace(_name))" @onclick="SaveAsync">Save</button>
@@ -30,12 +30,12 @@
         var highest = Math.Max(1, group.Max(r => r.Step));
         <h4>@group.Key</h4>
         <table class="bb">
-            <thead><tr><th>Tested (UTC)</th><th>Titer</th><th style="width:30%;">Trend</th><th>Change</th><th>Method</th><th>By</th><th></th></tr></thead>
+            <thead><tr><th>Tested</th><th>Titer</th><th style="width:30%;">Trend</th><th>Change</th><th>Method</th><th>By</th><th></th></tr></thead>
             <tbody>
                 @foreach (var t in group)
                 {
-                    <tr @key="t.Id" style="@(t.IsVoided ? "opacity:.6;" : null)">
-                        <td class="nowrap">@t.TestedUtc.ToString("yyyy-MM-dd HH:mm")<span class="sub mono">@t.AccessionNumber</span></td>
+                    <tr @key="t.Id" class="@(t.IsVoided ? "row-muted" : null)">
+                        <td class="nowrap">@t.TestedUtc.FacilityText()<span class="sub mono">@t.AccessionNumber</span></td>
                         <td><strong>@t.Label</strong></td>
                         <td>@if (!t.IsVoided) { <div aria-hidden="true" style="height:.6rem;border-radius:.2rem;background:var(--bb-accent);width:@(100 * t.Step / highest)%;"></div> }</td>
                         <td>@t.Change<span class="sub">@(t.VoidReason ?? t.Comment)</span></td>
@@ -94,7 +94,7 @@
 
     private void Begin()
     {
-        var n = DateTime.UtcNow;
+        var n = UtcForm.Now();
         (_adding, _fb, _titer, _comment, _tested) = (true, null, -1, null, new DateTime(n.Year, n.Month, n.Day, n.Hour, n.Minute, 0));
         _name = _rows.FirstOrDefault()?.AntibodyName ?? Antibodies.FirstOrDefault() ?? string.Empty;
         _method = _rows.FirstOrDefault(r => !r.IsVoided)?.Method;
@@ -103,7 +103,7 @@
     private async Task SaveAsync()
     {
         _busy = true;
-        var r = await Api.RecordTiterAsync(PatientId, new RecordTiterRequest(_name, _titer, _specimenId > 0 ? _specimenId : null, _method, DateTime.SpecifyKind(_tested, DateTimeKind.Utc), _comment));
+        var r = await Api.RecordTiterAsync(PatientId, new RecordTiterRequest(_name, _titer, _specimenId > 0 ? _specimenId : null, _method, FacilityTime.ToUtc(_tested), _comment));
         _busy = false;
         _fb = r.ToFeedback("Titer saved.");
         if (!r.Succeeded) return;

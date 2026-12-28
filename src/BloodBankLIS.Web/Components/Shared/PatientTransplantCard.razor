@@ -22,7 +22,7 @@
                 <span class="badge @(t.IsActive ? "badge-amber" : "badge-gray")">@(t.IsActive ? t.PhaseLabel : "Ended")</span>
                 Recipient <strong>@t.RecipientType</strong>, donor <strong>@t.DonorType</strong>@(t.TransplantDate is DateOnly d ? $", transplant {d:yyyy-MM-dd}" : "").
                 @if (t.IsActive) { <span>Products must suit <strong>@t.ProductsMustSuit</strong>.</span> }
-                <br /><span class="muted">@t.Reason &middot; phase set by @t.PhaseSetBy @t.PhaseSetUtc.ToString("yyyy-MM-dd HH:mm") UTC</span>
+                <br /><span class="muted">@t.Reason &middot; phase set by @t.PhaseSetBy @t.PhaseSetUtc.FacilityStamp()</span>
             </p>
         }
         @if (_editing)

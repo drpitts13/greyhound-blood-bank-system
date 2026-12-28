@@ -121,6 +121,8 @@ public sealed record ModificationResultVm(long ModificationId, List<BloodUnitDto
 
 public sealed record TransferRequestVm(long ToLocationId, string? Reason);
 public sealed record ReasonRequestVm(string Reason);
+
+public sealed record ConsentNoticeVm(string? Notice);
 public sealed record DiscardUnitRequestVm(string Reason, string? SecondVerifier = null);
 
 public sealed record AlertCountVm(int Open);
@@ -156,6 +158,12 @@ public sealed record DiscardCodedUnitRequestVm(string ReasonCode, string? Commen
 public sealed record PrintRequestVm(LabelFormat Format = LabelFormat.Zpl, string? TemplateCode = null, string? TargetPrinter = null);
 
 public sealed record PtagIdRequiredVm(bool Required);
+
+public sealed record SavedIdVm(long Id);
+
+public sealed record DowntimeFiledVm(long Id, DowntimeEntryStatus Status, string? Problem);
+
+public sealed record PrintManyRowVm(string Item, long? JobId, string? Problem);
 
 public sealed record PrepareCompatibilityTagVm(long UnitId, long PatientId, IssueType IssueType, LabelFormat Format);
 public sealed record SignatureRequestVm(

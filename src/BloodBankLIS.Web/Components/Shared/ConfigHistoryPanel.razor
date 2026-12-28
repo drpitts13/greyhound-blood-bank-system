@@ -21,13 +21,13 @@
     {
         <table class="bb">
             <thead>
-                <tr><th>When (UTC)</th><th>Action</th><th>Entity</th><th>Id</th><th>Ver</th><th>By</th><th>Env</th><th>Reason</th><th></th></tr>
+                <tr><th>When</th><th>Action</th><th>Entity</th><th>Id</th><th>Ver</th><th>By</th><th>Env</th><th>Reason</th><th></th></tr>
             </thead>
             <tbody>
                 @foreach (var h in DisplayRows)
                 {
                     <tr>
-                        <td class="nowrap">@h.ChangedUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td class="nowrap">@h.ChangedUtc.FacilitySeconds()</td>
                         <td>@h.Action</td>
                         <td class="mono">@h.EntityType</td>
                         <td class="mono">@(h.EntityId is null ? "—" : $"#{h.EntityId}")</td>

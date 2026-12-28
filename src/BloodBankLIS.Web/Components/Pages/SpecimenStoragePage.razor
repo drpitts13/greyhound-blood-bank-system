@@ -36,7 +36,7 @@ else
         else
         {
             <table class="bb">
-                <thead><tr>@if (_discardOnly) { <th></th> }<th>Rack</th><th>Position</th><th>Specimen</th><th>Patient</th><th>Stored (UTC)</th><th>Keep until (UTC)</th><th></th></tr></thead>
+                <thead><tr>@if (_discardOnly) { <th></th> }<th>Rack</th><th>Position</th><th>Specimen</th><th>Patient</th><th>Stored</th><th>Keep until</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var s in _rows.Take(Most))
                     {
@@ -46,11 +46,11 @@ else
                             <td class="mono">@s.Position</td>
                             <td class="mono nowrap">@s.AccessionNumber<span class="sub">@s.SpecimenType &middot; @s.Status</span></td>
                             <td><a href="/patients/@s.PatientId?tab=specimens">@s.PatientName</a><span class="sub mono">@s.Mrn</span></td>
-                            <td class="nowrap">@s.StoredUtc.ToString("yyyy-MM-dd HH:mm")<span class="sub">@s.StoredBy</span></td>
-                            <td class="nowrap">@s.DiscardFromUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="nowrap">@s.StoredUtc.FacilityText()<span class="sub">@s.StoredBy</span></td>
+                            <td class="nowrap">@s.DiscardFromUtc.FacilityText()</td>
                             <td class="right">
                                 @if (s.RetrievedUtc is null) { <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => RetrieveAsync(s)">Take out</button> }
-                                else { <span class="badge badge-amber">Out with @s.RetrievedBy since @s.RetrievedUtc?.ToString("MM-dd HH:mm")</span> }
+                                else { <span class="badge badge-amber">Out with @s.RetrievedBy since @s.RetrievedUtc?.FacilityText()</span> }
                             </td>
                         </tr>
                     }

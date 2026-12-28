@@ -52,6 +52,7 @@ public sealed class TransfusionIndicationService
     private readonly IRepository<OrderingLocation> _locations;
     private readonly FacilityPolicyService _policy;
     private readonly IClock _clock;
+    private readonly IRepository<PatientLabValue>? _labValues;
 
     public TransfusionIndicationService(
         IRepository<TransfusionIndicationCriterion> criteria,
@@ -62,8 +63,10 @@ public sealed class TransfusionIndicationService
         IRepository<Patient> patients,
         IRepository<OrderingLocation> locations,
         FacilityPolicyService policy,
-        IClock clock)
+        IClock clock,
+        IRepository<PatientLabValue>? labValues = null)
     {
+        _labValues = labValues;
         _criteria = criteria;
         _results = results;
         _products = products;
@@ -188,6 +191,14 @@ public sealed class TransfusionIndicationService
                 : null)
             .Where(v => v is not null)
             .Select(v => v!)
+            .Concat(await SentLabsAsync(patientId, codes, since, ct))
             .ToList();
     }
+
+    /// <summary>Values another laboratory sent count the same as results verified here.</summary>
+    private async Task<IEnumerable<IndicationLabValue>> SentLabsAsync(long patientId, List<string> codes, DateTime since, CancellationToken ct) =>
+        _labValues is null
+            ? []
+            : (await _labValues.ListAsync(v => v.PatientId == patientId && codes.Contains(v.Code) && v.CollectedUtc >= since, ct))
+                .Select(v => new IndicationLabValue(v.Code, v.Value, v.Unit, v.CollectedUtc));
 }

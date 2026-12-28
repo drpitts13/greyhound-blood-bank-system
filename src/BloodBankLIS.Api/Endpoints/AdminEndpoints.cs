@@ -1,3 +1,4 @@
+using BloodBankLIS.Api.Approval;
 using BloodBankLIS.Api.Auth;
 using BloodBankLIS.Application.Admin;
 using BloodBankLIS.Application.Immunohematology;
@@ -59,7 +60,7 @@ public static class AdminEndpoints
 
     private static void MapTests(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/tests").WithTags("Admin: Tests").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/tests").WithMetadata(new HoldForApproval("Tests")).WithTags("Admin: Tests").RequireAuthenticatedUser();
 
         group.MapGet("", async (TestDefinitionAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -94,7 +95,7 @@ public static class AdminEndpoints
 
     private static void MapBloodAttributes(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/blood-attributes").WithTags("Admin: Blood Attributes").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/blood-attributes").WithMetadata(new HoldForApproval("Clinical rules")).WithTags("Admin: Blood Attributes").RequireAuthenticatedUser();
 
         group.MapGet("", async (BloodAttributeAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -125,7 +126,7 @@ public static class AdminEndpoints
 
     private static void MapSpecialRequirements(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/special-requirements").WithTags("Admin: Special Requirements").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/special-requirements").WithMetadata(new HoldForApproval("Clinical rules")).WithTags("Admin: Special Requirements").RequireAuthenticatedUser();
 
         group.MapGet("", async (SpecialRequirementAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -205,7 +206,7 @@ public static class AdminEndpoints
 
     private static void MapSpecimenTypes(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/specimen-types").WithTags("Admin: Specimen Types").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/specimen-types").WithMetadata(new HoldForApproval("Tests")).WithTags("Admin: Specimen Types").RequireAuthenticatedUser();
 
         group.MapGet("", async (SpecimenTypeAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -236,7 +237,7 @@ public static class AdminEndpoints
 
     private static void MapSubtests(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/subtests").WithTags("Admin: Subtests").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/subtests").WithMetadata(new HoldForApproval("Tests")).WithTags("Admin: Subtests").RequireAuthenticatedUser();
 
         group.MapGet("", async (SubtestDefinitionAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -267,7 +268,7 @@ public static class AdminEndpoints
 
     private static void MapPhases(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/phases").WithTags("Admin: Phases").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/phases").WithMetadata(new HoldForApproval("Tests")).WithTags("Admin: Phases").RequireAuthenticatedUser();
 
         group.MapGet("", async (PhaseDefinitionAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -298,7 +299,7 @@ public static class AdminEndpoints
 
     private static void MapTestGroupers(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/test-groupers").WithTags("Admin: Test Groupers").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/test-groupers").WithMetadata(new HoldForApproval("Tests")).WithTags("Admin: Test Groupers").RequireAuthenticatedUser();
 
         group.MapGet("", async (TestGrouperAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -329,7 +330,7 @@ public static class AdminEndpoints
 
     private static void MapReflexRules(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/reflex-rules").WithTags("Admin: Reflex Rules").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/reflex-rules").WithMetadata(new HoldForApproval("Clinical rules")).WithTags("Admin: Reflex Rules").RequireAuthenticatedUser();
 
         group.MapGet("", async (ReflexRuleAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -360,7 +361,7 @@ public static class AdminEndpoints
 
     private static void MapRules(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/rules").WithTags("Admin: Order and Test Rules").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/rules").WithMetadata(new HoldForApproval("Clinical rules")).WithTags("Admin: Order and Test Rules").RequireAuthenticatedUser();
 
         group.MapGet("", async (RuleDefinitionAdminService svc, bool? includeInactive, RuleLevel? level, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, level, ct)))
@@ -403,7 +404,7 @@ public static class AdminEndpoints
 
     private static void MapProducts(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/products").WithTags("Admin: Products").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/products").WithMetadata(new HoldForApproval("Products")).WithTags("Admin: Products").RequireAuthenticatedUser();
 
         group.MapGet("/attributes", async (ProductAdminService svc, CancellationToken ct) =>
             Results.Ok(await svc.ListAttributesAsync(ct)))
@@ -438,7 +439,7 @@ public static class AdminEndpoints
 
     private static void MapModificationRules(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/modification-rules").WithTags("Admin: Modification Rules").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/modification-rules").WithMetadata(new HoldForApproval("Products")).WithTags("Admin: Modification Rules").RequireAuthenticatedUser();
 
         group.MapGet("", async (ModificationRuleAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -469,7 +470,7 @@ public static class AdminEndpoints
 
     private static void MapExpirationModificationCodes(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/expiration-codes").WithTags("Admin: Expiration Codes").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/expiration-codes").WithMetadata(new HoldForApproval("Products")).WithTags("Admin: Expiration Codes").RequireAuthenticatedUser();
 
         group.MapGet("", async (ExpirationModificationCodeAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -577,7 +578,7 @@ public static class AdminEndpoints
 
     private static void MapExceptions(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/exceptions").WithTags("Admin: Exceptions").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/exceptions").WithMetadata(new HoldForApproval("Clinical rules")).WithTags("Admin: Exceptions").RequireAuthenticatedUser();
 
         group.MapGet("", async (ExceptionDefinitionAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))
@@ -711,7 +712,7 @@ public static class AdminEndpoints
 
     private static void MapCompatibilityRules(WebApplication app)
     {
-        var versions = app.MapGroup("/api/admin/compatibility-rule-versions")
+        var versions = app.MapGroup("/api/admin/compatibility-rule-versions").WithMetadata(new HoldForApproval("Clinical rules"))
             .WithTags("Admin: Compatibility Rules")
             .RequireAuthenticatedUser();
 
@@ -752,7 +753,7 @@ public static class AdminEndpoints
             EndpointResults.FromEvaluation(await svc.CreateRuleAsync(id, req, ct), d => d))
             .RequirePermission(PermissionCodes.AdminConfigEdit);
 
-        var rules = app.MapGroup("/api/admin/compatibility-rules")
+        var rules = app.MapGroup("/api/admin/compatibility-rules").WithMetadata(new HoldForApproval("Clinical rules"))
             .WithTags("Admin: Compatibility Rules")
             .RequireAuthenticatedUser();
 
@@ -923,7 +924,7 @@ public static class AdminEndpoints
 
     private static void MapFacilityPolicies(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/facility-policies").WithTags("Admin: Facility Policy").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/facility-policies").WithMetadata(new HoldForApproval("Facility policies")).WithTags("Admin: Facility Policy").RequireAuthenticatedUser();
 
         group.MapGet("", async (FacilityPolicyAdminService svc, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(ct)))
@@ -936,7 +937,7 @@ public static class AdminEndpoints
 
     private static void MapCrossmatchSettings(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/crossmatch-settings").WithTags("Admin: Crossmatch Settings").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/crossmatch-settings").WithMetadata(new HoldForApproval("Clinical rules")).WithTags("Admin: Crossmatch Settings").RequireAuthenticatedUser();
 
         group.MapGet("", async (CrossmatchSettingsAdminService svc, CancellationToken ct) =>
             Results.Ok(await svc.GetAsync(ct)))
@@ -1042,7 +1043,7 @@ public static class AdminEndpoints
 
     private static void MapAutoThawProducts(WebApplication app)
     {
-        var group = app.MapGroup("/api/admin/auto-thaw-products").WithTags("Admin: Auto Thaw Products").RequireAuthenticatedUser();
+        var group = app.MapGroup("/api/admin/auto-thaw-products").WithMetadata(new HoldForApproval("Products")).WithTags("Admin: Auto Thaw Products").RequireAuthenticatedUser();
 
         group.MapGet("", async (AutoThawProductAdminService svc, bool? includeInactive, CancellationToken ct) =>
             Results.Ok(await svc.ListAsync(includeInactive ?? true, ct)))

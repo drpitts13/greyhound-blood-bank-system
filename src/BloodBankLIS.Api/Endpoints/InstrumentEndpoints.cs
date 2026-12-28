@@ -80,7 +80,7 @@ public static class InstrumentEndpoints
                 : Results.Ok(new { accepted = outcome.Accepted, notes = outcome.Notes, logId = outcome.Log.Id });
         });
 
-        group.MapPost("/inbound/{interfaceId:long}", async (
+        app.MapPost("/api/instruments/inbound/{interfaceId:long}", async (
             long interfaceId,
             HttpRequest request,
             AstmInboundProcessor processor,
@@ -91,7 +91,7 @@ public static class InstrumentEndpoints
             var outcome = await processor.ProcessAsync(raw, interfaceId, isReplay: false, ct);
             return Results.Json(new { accepted = outcome.Accepted, notes = outcome.Notes, logId = outcome.Log.Id, reply = outcome.ReplyMessage },
                 statusCode: outcome.Accepted ? 200 : 422);
-        });
+        }).WithTags("Instruments").RequireKeyOrPermission(AccessKeyRule.InstrumentInbound, PermissionCodes.InstrumentManage);
 
         group.MapGet("/simulator/assays", () => Results.Ok(EchoResultSimulator.Assays));
 

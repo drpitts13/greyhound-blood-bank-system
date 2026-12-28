@@ -274,7 +274,7 @@
     private void NewVersion()
     {
         _editVersionId = null;
-        _versionDraft = new VersionDraft { EffectiveDate = DateOnly.FromDateTime(DateTime.UtcNow) };
+        _versionDraft = new VersionDraft { EffectiveDate = FacilityTime.Day(DateTime.UtcNow) };
         _feedback = null;
     }
 

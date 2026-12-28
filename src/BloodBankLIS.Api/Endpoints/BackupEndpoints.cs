@@ -20,5 +20,9 @@ public static class BackupEndpoints
             await service.SyncOverdueAlertAsync(ct);
             return Results.Ok(result);
         }).RequirePermission(PermissionCodes.AdminConfigEdit);
+
+        group.MapGet("/restore-tests", async (RestoreTestService service, CancellationToken ct) => Results.Ok(await service.ListAsync(ct))).RequirePermission(PermissionCodes.AdminConfigView);
+        group.MapPost("/restore-tests", async (RestoreTestService service, CancellationToken ct) =>
+            await service.RunAsync(DatabaseBackupRule.ManualTrigger, ct) is { } test ? Results.Ok(test) : Results.BadRequest(new { error = "There is no good backup to test yet. Back up first." })).RequirePermission(PermissionCodes.AdminConfigEdit);
     }
 }

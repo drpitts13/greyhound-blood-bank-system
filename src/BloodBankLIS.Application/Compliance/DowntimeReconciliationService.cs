@@ -15,11 +15,12 @@ public sealed record DowntimeReconciliationSnapshot(
     int HashedAuditRows,
     int UnhashedAuditRows,
     string AuditChainCode,
-    string AuditChainMessage);
+    string AuditChainMessage,
+    int PaperFormsOpen = 0);
 
 /// <summary>
-/// Aggregates existing queues for post-downtime review. Does not import paper
-/// records, invent a facility SOP, or purge data.
+/// Aggregates existing queues for post-downtime review. Does not file paper
+/// records (see DowntimeEntryService), invent a facility SOP, or purge data.
 /// </summary>
 public sealed class DowntimeReconciliationService
 {
@@ -30,6 +31,7 @@ public sealed class DowntimeReconciliationService
     private readonly IClock _clock;
     private readonly ICurrentUser _currentUser;
     private readonly IPermissionEvaluator? _permissions;
+    private readonly IRepository<DowntimeEntry>? _paper;
 
     public DowntimeReconciliationService(
         IRepository<InterfaceErrorQueueItem> errors,
@@ -38,7 +40,8 @@ public sealed class DowntimeReconciliationService
         IAuditQuery audit,
         IClock clock,
         ICurrentUser currentUser,
-        IPermissionEvaluator? permissions = null)
+        IPermissionEvaluator? permissions = null,
+        IRepository<DowntimeEntry>? paper = null)
     {
         _errors = errors;
         _hl7 = hl7;
@@ -47,6 +50,7 @@ public sealed class DowntimeReconciliationService
         _clock = clock;
         _currentUser = currentUser;
         _permissions = permissions;
+        _paper = paper;
     }
 
     public async Task<EvaluationResult<DowntimeReconciliationSnapshot>> GetSnapshotAsync(
@@ -91,7 +95,8 @@ public sealed class DowntimeReconciliationService
             trail.Hashed,
             trail.Unhashed,
             chain.Code,
-            chain.Message);
+            chain.Message,
+            _paper is null ? 0 : (await _paper.ListAsync(e => e.Status == DowntimeEntryStatus.Waiting || (e.Status == DowntimeEntryStatus.Filed && e.CheckedUtc == null), ct)).Count);
 
         return EvaluationResult<DowntimeReconciliationSnapshot>.Ok(snapshot, new RuleEvaluation([chain]));
     }

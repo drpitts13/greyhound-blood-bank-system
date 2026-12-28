@@ -1,5 +1,6 @@
 using BloodBankLIS.Application.Common;
 using BloodBankLIS.Api.Auth;
+using BloodBankLIS.Api.Interfaces;
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Domain.Entities;
 using BloodBankLIS.Domain.Enums;
@@ -90,6 +91,7 @@ public static class Hl7Endpoints
     public static void MapHl7Endpoints(this WebApplication app)
     {
         // HTTP inbound is an operational/management surface: session + hl7.manage.
+        // A connected system can use an access key made only for this route instead of a session.
         // MLLP and file-drop inbound trust the transport (OCD-034 / gap 5). Do not
         // invent a shared interface secret on those adapters.
         var group = app.MapGroup("/api/hl7").WithTags("HL7 Interface")
@@ -97,13 +99,21 @@ public static class Hl7Endpoints
             .RequirePermission(PermissionCodes.Hl7Manage);
 
         // Accepts a raw HL7 v2.x message (text/plain) and returns the ACK/NAK as text.
-        group.MapPost("/inbound", async (HttpRequest request, Hl7InboundProcessor processor, CancellationToken ct) =>
+        app.MapPost("/api/hl7/inbound", async (HttpRequest request, Hl7InboundProcessor processor, CancellationToken ct) =>
         {
             using var reader = new StreamReader(request.Body);
             var raw = await reader.ReadToEndAsync(ct);
             var outcome = await processor.ProcessAsync(raw, endpointId: null, isReplay: false, ct);
             return Results.Text(outcome.AckMessage, "text/plain", statusCode: outcome.Accepted ? 200 : 422);
-        });
+        }).WithTags("HL7 Interface").RequireKeyOrPermission(AccessKeyRule.Hl7Inbound, PermissionCodes.Hl7Manage);
+
+        // Nothing is saved, so this can be tried on the live system.
+        group.MapPost("/test", async (TryHl7Request request, Hl7TestBench bench, CancellationToken ct) =>
+            string.IsNullOrWhiteSpace(request.Message) ? Results.BadRequest(new { error = "Paste a message." })
+            : request.Message.Length > Hl7TestBench.MaxLength ? Results.BadRequest(new { error = "The message is too long to try here." })
+            : Results.Ok(await bench.TryAsync(request, ct)));
+        group.MapGet("/test/connections", async (IRepository<InterfaceEndpoint> endpoints, CancellationToken ct) =>
+            Results.Ok((await endpoints.ListAsync(e => e.Direction == Hl7Direction.Inbound, ct)).OrderBy(e => e.Name).Select(e => new { e.Id, name = e.IsEnabled ? e.Name : e.Name + " (off)" })));
 
         // Newest first, one page at a time. The text matches the control id or anything in the message, such as an MRN.
         group.MapGet("/messages", async (

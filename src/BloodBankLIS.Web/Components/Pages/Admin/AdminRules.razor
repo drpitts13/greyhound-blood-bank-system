@@ -30,7 +30,7 @@
 <div class="bb-card" style="margin-top:1rem;">
     <div class="flex gap" style="margin-bottom:.6rem;">
         <input style="flex:1;" placeholder="Filter by code, name, condition, or action" @bind="_filter" @bind:event="oninput" />
-        <select @bind="_levelFilter" @bind:after="LoadAsync">
+        <select aria-label="Level" @bind="_levelFilter" @bind:after="LoadAsync">
             <option value="">All levels</option>
             <option value="@RuleLevel.Order">Order</option>
             <option value="@RuleLevel.Test">Test</option>

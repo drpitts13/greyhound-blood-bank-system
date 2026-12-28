@@ -7298,3 +7298,49 @@ Added batch entry and verification, titers, reference send-outs, specimen storag
 - Health addresses, request logs, 12 API tests, 5 browser tests, and a CI workflow.
 - Patched packages with known vulnerabilities: SQLitePCLRaw.lib.e_sqlite3, System.Security.Cryptography.Pkcs, Microsoft.OpenApi.
 - Migration `PasswordAndSessions` (2 columns). OCD-048 awaits facility confirmation. All 50 backlog items are done.
+
+## Iteration 269 (2026-12-28) - Improvement backlog 51-59: everyday use
+
+- Facility time zone for every screen, printout, and typed time. Fixed: visit admit times and ISBT expirations typed as local time had been saved as UTC.
+- Any list sorts by its headings and saves as CSV with an audit row. Pinned notes, announcements with acknowledgement, tasks with a late alert, and files on patients, send-outs, deviations, and equipment.
+- Lab wall display without patient names, opened with a revocable access key. Tone and color after a scan, and a touch layout.
+- Tone and color after a scan and the touch layout have no automated test.
+- Migration `TeamworkTools` (7 tables). OCD-049 awaits facility confirmation.
+
+## Iteration 270 (2026-12-28) - Improvement backlog 60-68: patients and testing
+
+- New Care tab: transfusion plans, consent and refusal, laboratory values, platelet response, and mother and newborn with cord blood tests. Red cell genotype reports with second-person review on the Overview tab.
+- Fixed: the DAT / Elution tab opened empty, because its screen was missing although its service existed. It now has DAT and elution records and adsorptions.
+- Laboratory values arrive in HL7 result messages for orders not held here, show beside orders, and feed the ordering criteria.
+- Specimen follow-up lists specimens about to expire with units held, and rejected ones waiting for a new draw, with a report by reason, place, and collector.
+- A merge moves all nine new kinds of record. Migration `PatientCare` (10 tables). OCD-050 to OCD-053 recorded.
+
+## Iteration 271 (2026-12-28) - Improvement backlog 69-74: issue desk and downtime
+
+- Downtime forms: an outage, its paper forms filed through the live checks at the time on the form, a second-person check, and a form count before it closes. Expiration, return time, and crossmatch are judged at the paper time.
+- Preparation board, ward status page, unit holds with an alert and optional automatic release (off), override review with a supervisor queue row, and printing many labels with one PDF.
+- Migration `DeskWork` (4 tables). OCD-054 and OCD-055 recorded.
+
+## Iteration 272 (2026-12-28) - Improvement backlog 75-82: stock and supply
+
+- Shelves with scan put-away, short-dated offers, delivery problems with claims and a supplier scorecard, standing orders, facility-entered costs, supplies by lot, temperature files, and a run log for loads.
+- Fixed: the SQLite to SQL Server copy listed some child tables before their parents, so a copy with those rows would fail. The list is now parent first and a test checks it.
+- Migration `SupplyWork`. OCD-056 to OCD-058 recorded.
+
+## Iteration 273 (2026-12-28) - Improvement backlog 83-88: quality system
+
+- Controlled procedures with approval and read-and-sign, proficiency surveys, facility inspection checklists, an alert for missed quality targets, a transfusion use report, and workload by hour and shift.
+- Section headings and right-aligned table columns now have proper sizes and alignment in every screen.
+- Migration `QualitySystem` (10 tables). OCD-059 to OCD-062 recorded.
+
+## Iteration 274 (2026-12-28) - Improvement backlog 89-96 and 98: control and upkeep
+
+- Second-person approval of clinical settings (off by default), moving settings between systems, a go-live checklist, training mode, chart access report, access reviews, screen lock, keys for connected systems that end and are replaced, and scheduled test restores.
+- Migration `Governance` (6 tables, 2 columns). OCD-063 to OCD-067 recorded.
+
+## Iteration 275 (2026-12-28) - Improvement backlog 97, 99, 100: message trial, accessibility, installation
+
+- HL7 test bench that leaves nothing behind.
+- Automated accessibility check of every menu page and the chart, and the problems it found fixed: captions tied to boxes, contrast in light and dark, links in sentences, the unit page heading.
+- Installation package, install and update scripts, and a guide. The update is tried on a restored copy first. The program refuses a database of another version.
+- OCD-068 recorded. No migration.

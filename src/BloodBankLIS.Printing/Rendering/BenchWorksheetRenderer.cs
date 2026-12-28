@@ -1,3 +1,4 @@
+using BloodBankLIS.Domain.Rules;
 using BloodBankLIS.Application.Bench;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -43,7 +44,7 @@ public sealed class BenchWorksheetRenderer : IBenchWorksheetRenderer
                                 text.Span(item.PatientName).SemiBold();
                                 text.Span($"   MRN {item.Mrn}   Specimen {item.Accession ?? "none"}   {item.Priority}");
                                 text.Span($"   On record: {item.BloodType ?? "no type"}{(item.Antibodies is null ? "" : $"; {item.Antibodies}")}");
-                                if (item.DueUtc is DateTime due) text.Span($"   Due {due:MM-dd HH:mm} UTC");
+                                if (item.DueUtc is DateTime due) text.Span($"   Due {due.FacilityText()}");
                             });
                             foreach (var line in test.Columns.Chunk(BoxesPerLine))
                             {
@@ -60,7 +61,7 @@ public sealed class BenchWorksheetRenderer : IBenchWorksheetRenderer
                 });
                 page.Footer().Row(row =>
                 {
-                    row.RelativeItem().Text($"Printed {model.PrintedUtc:yyyy-MM-dd HH:mm} UTC by {model.PrintedBy}").FontSize(8);
+                    row.RelativeItem().Text($"Printed {model.PrintedUtc.FacilityStamp()} by {model.PrintedBy}").FontSize(8);
                     row.ConstantItem(100).AlignRight().Text(text =>
                     {
                         text.DefaultTextStyle(style => style.FontSize(8));

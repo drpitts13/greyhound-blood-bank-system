@@ -14,6 +14,8 @@ Open **Preferences** from your name at the bottom of the sidebar. Each choice sa
 
 - **Theme**: light, dark, or match this computer.
 - **Text size**: normal, large, or larger. The whole interface scales.
+- **Touch layout**: larger buttons and fields, with the menu behind a **Menu** button. It comes on by itself on touch screens unless you choose otherwise.
+- **After a scan**: a high tone and green frame when a scan is accepted, two low tones and a red frame when it is not. Choose color only, or neither. The page always says the result in words too.
 - **Dashboard view**: which queues lead your dashboard. *Choose from my permissions* picks the view that fits your duties.
 
 ## Defaults
@@ -39,3 +41,9 @@ Worklists marked **Live** reload on their own. They wait while the browser tab i
 ## Entries not saved yet
 
 If you try to leave a page with typed entries that were not saved, you are asked first.
+
+## Keyboard and screen readers
+
+You can work without a mouse. Press **Tab** to move, **Enter** or **Space** to choose, and **?** for shortcuts. A click on a caption goes to its box. Boxes have captions that a screen reader can say.
+
+If something does not work with the aid you use, tell your administrator which page and which aid.

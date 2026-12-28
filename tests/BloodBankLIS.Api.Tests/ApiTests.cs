@@ -41,6 +41,47 @@ public class ApiTests(ApiFactory api) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Wall_NeedsItsKey_AndNamesNoPatient()
+    {
+        using var admin = await api.SignedInAsync("admin");
+        using var screen = api.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await screen.GetAsync("/api/wall")).StatusCode);
+        // A person's session is not a key.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await admin.GetAsync("/api/wall")).StatusCode);
+
+        var made = await JsonAsync(await admin.PostAsJsonAsync("/api/admin/access-keys", new { name = "Lab screen", scope = "wall" }));
+        screen.DefaultRequestHeaders.Add("X-Access-Key", made.GetProperty("key").GetString());
+        var answer = await screen.GetAsync("/api/wall");
+        var text = await answer.Content.ReadAsStringAsync();
+        Assert.True(answer.IsSuccessStatusCode, text);
+        foreach (var (last, mrn) in await api.WithDbAsync(async db => (await db.Patients.Select(x => new { x.LastName, x.MedicalRecordNumber }).ToListAsync()).Select(x => (x.LastName, x.MedicalRecordNumber)).ToList()))
+        {
+            Assert.DoesNotContain(mrn, text);
+            Assert.DoesNotContain($"\"{last}", text);
+        }
+
+        // The key opens the wall and nothing else.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await screen.GetAsync("/api/patients")).StatusCode);
+        (await admin.PostAsJsonAsync($"/api/admin/access-keys/{made.GetProperty("id").GetInt64()}/revoke", new { reason = "Done" })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await screen.GetAsync("/api/wall")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Files_AreSentAsTheyAre_AndTableExportsNeedPermission()
+    {
+        using var admin = await api.SignedInAsync("admin");
+        var patient = await api.WithDbAsync(db => db.Patients.Select(p => p.Id).FirstAsync());
+        var bytes = "%PDF-1.7 sent"u8.ToArray();
+        var added = await JsonAsync(await admin.PostAsync($"/api/files?kind=0&recordId={patient}&fileName=a%20b.pdf", new ByteArrayContent(bytes)));
+        Assert.Equal(bytes, await admin.GetByteArrayAsync($"/api/files/{added.GetProperty("id").GetInt64()}/content"));
+
+        using var viewer = await api.SignedInAsync("viewer");
+        Assert.Equal(HttpStatusCode.BadRequest, (await viewer.PostAsync($"/api/files?kind=0&recordId={patient}&fileName=c.pdf", new ByteArrayContent(bytes))).StatusCode);
+        (await admin.PostAsJsonAsync("/api/table-exports", new { page = "/patients", columns = "MRN", rows = 3 })).EnsureSuccessStatusCode();
+        Assert.True(await api.WithDbAsync(db => db.AuditEvents.AnyAsync(e => e.EntityType == "Table" && e.EventType == AuditEventType.Export)));
+    }
+
+    [Fact]
     public async Task AdminSessions_NeedPermission()
     {
         using var viewer = await api.SignedInAsync("viewer");

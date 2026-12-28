@@ -8,7 +8,7 @@
 <Outcome Value="_fb" />
 <div class="bb-card">
     <div class="form-row">
-        <div class="field"><label>From (UTC day)</label><input type="date" @bind="_from" /></div>
+        <div class="field"><label>From</label><input type="date" @bind="_from" /></div>
         <div class="field"><label>Through</label><input type="date" @bind="_to" /></div>
         <div class="field"><label>&nbsp;</label><button type="button" class="btn btn-primary" disabled="@_busy" @onclick="LoadAsync">Show</button></div>
     </div>
@@ -36,7 +36,7 @@
 </div>
 
 @code {
-    private DateOnly _from = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-30), _to = DateOnly.FromDateTime(DateTime.UtcNow);
+    private DateOnly _from = FacilityTime.Day(DateTime.UtcNow).AddDays(-30), _to = FacilityTime.Day(DateTime.UtcNow);
     private List<TurnaroundRowDto>? _rows;
     private bool _busy;
     private Feedback? _fb;
@@ -46,7 +46,7 @@
     private async Task LoadAsync()
     {
         (_busy, _fb) = (true, null);
-        var r = await Api.GetTurnaroundAsync(_from.ToDateTime(TimeOnly.MinValue), _to.AddDays(1).ToDateTime(TimeOnly.MinValue));
+        var r = await Api.GetTurnaroundAsync(FacilityTime.StartOfDayUtc(_from), FacilityTime.StartOfDayUtc(_to.AddDays(1)));
         _busy = false;
         _rows = r.Value;
         if (!r.Succeeded) _fb = r.ToFeedback();

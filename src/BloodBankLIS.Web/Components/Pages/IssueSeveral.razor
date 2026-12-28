@@ -1,6 +1,7 @@
 @page "/issuing/several"
 @inject BloodBankApiClient Api
 @inject UserSession Session
+@inject IJSRuntime Js
 
 <PageTitle>Issue several units &middot; Greyhound Blood Bank LIS</PageTitle>
 
@@ -52,7 +53,7 @@ else
     @foreach (var u in _units)
     {
         <div class="bb-card" @key="u.Row.BloodUnitId">
-            <label class="flex" style="gap:.5rem;"><input type="checkbox" @bind="u.On" /><strong class="mono">@u.Row.UnitNumber</strong> @u.Row.ProductName <strong>@u.Row.UnitBloodType</strong> <span class="muted">expires @(u.Row.UnitExpiresUtc?.ToString("yyyy-MM-dd HH:mm")) UTC</span></label>
+            <label class="flex" style="gap:.5rem;"><input type="checkbox" @bind="u.On" /><strong class="mono">@u.Row.UnitNumber</strong> @u.Row.ProductName <strong>@u.Row.UnitBloodType</strong> <span class="muted">expires @(u.Row.UnitExpiresUtc?.FacilityText()) UTC</span></label>
             @foreach (var n in Notices(u.Row)) { <div class="text-error">@n</div> }
             @if (u.On)
             {
@@ -140,7 +141,7 @@ else
     private static IEnumerable<string> Notices(ReadyToIssueWorkItemDto r)
     {
         if (r.NeedsSecondAbo) yield return "The patient needs a second ABO/Rh.";
-        foreach (var n in new[] { r.SpecimenBlocksIssue ? r.SpecimenBlockReason : null, r.UnitBlockReason, r.CrossmatchBlocksRoutineIssue ? r.CrossmatchNotice : null, r.SpecialRequirementNotice, r.AntigenNotice, r.AboRhDiscrepancyNotice, r.OpenAntibodyWorkupNotice, r.ReactionNotice, r.DonationRestrictionNotice })
+        foreach (var n in new[] { r.ConsentNotice, r.SpecimenBlocksIssue ? r.SpecimenBlockReason : null, r.UnitBlockReason, r.CrossmatchBlocksRoutineIssue ? r.CrossmatchNotice : null, r.SpecialRequirementNotice, r.AntigenNotice, r.AboRhDiscrepancyNotice, r.OpenAntibodyWorkupNotice, r.ReactionNotice, r.DonationRestrictionNotice })
         {
             if (!string.IsNullOrWhiteSpace(n)) yield return n;
         }
@@ -168,12 +169,14 @@ else
         if (!r.Succeeded)
         {
             _fb = r.ToFeedback();
+            await Js.ScanSignalAsync(false);
             return;
         }
 
         _results = r.Value!;
         var done = _results.Where(x => x.Succeeded).Select(x => x.Id).ToHashSet();
         _fb = done.Count == _results.Count ? Feedback.Succeed($"{done.Count} issued.") : Feedback.Fail($"{done.Count} issued, {_results.Count - done.Count} not issued. The reasons are below.");
+        await Js.ScanSignalAsync(done.Count == _results.Count);
         _units.RemoveAll(u => done.Contains(u.Row.BloodUnitId));
         await LoadAsync();
     }

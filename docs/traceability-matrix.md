@@ -487,6 +487,54 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-448 / FRS-BB-483 | Security: Manage passwords and sessions | `AuthSessionService`, `UserAdminService` | TEST-BB-338 | Domain/Integration/Browser | Item 48; OCD-048 |
 | URS-BB-449 / FRS-BB-484 | Platform: Read long lists one page at a time | `Hl7Endpoints`, `PrintEndpoints`, `InstrumentEndpoints`, `InventoryService` | TEST-BB-339 | API/Domain | Item 49 |
 | URS-BB-450 / FRS-BB-485 | Platform: Monitor and test the running system | `HealthEndpoints` | TEST-BB-340 | API/Browser | Item 50 |
+| URS-BB-451 / FRS-BB-486 | Facility time: Show and accept every time on the facility clock | PR-004 | TEST-BB-341 | Domain | OCD-049 |
+| URS-BB-452 / FRS-BB-487 | Lists: Sort any list and save what it shows | PR-004 | TEST-BB-342 | E2E |  |
+| URS-BB-453 / FRS-BB-488 | Teamwork: Pin short notes on patients, units, and orders | PR-004 | TEST-BB-343 | Integration |  |
+| URS-BB-454 / FRS-BB-489 | Teamwork: Post announcements that staff acknowledge | PR-004 | TEST-BB-344 | Integration |  |
+| URS-BB-455 / FRS-BB-490 | Teamwork: Keep tasks with due dates | PR-004 | TEST-BB-345 | Integration |  |
+| URS-BB-456 / FRS-BB-491 | Teamwork: Keep files with patients, send-outs, deviations, and equipment | PR-004 | TEST-BB-346 | Integration |  |
+| URS-BB-457 / FRS-BB-492 | Wall display: Show waiting work on a lab wall screen without patient names | PR-004 | TEST-BB-347 | API |  |
+| URS-BB-458 / FRS-BB-493 | Consent: Record transfusion consent and refusal and show them when units are reserved and issued | PR-004 | TEST-BB-348 | Integration | OCD-050 |
+| URS-BB-459 / FRS-BB-494 | Mother and newborn: Link a newborn to the mother and keep cord blood tests | PR-004 | TEST-BB-349 | Integration |  |
+| URS-BB-460 / FRS-BB-495 | Genotype: Enter a red cell genotype report and add it to the antigen profile after review | PR-004 | TEST-BB-350 | Integration |  |
+| URS-BB-461 / FRS-BB-496 | Platelet response: Calculate platelet response and show its trend | PR-004 | TEST-BB-351 | Integration | OCD-051 |
+| URS-BB-462 / FRS-BB-497 | Laboratory values: Show laboratory values beside orders | PR-004 | TEST-BB-352 | Integration | OCD-052 |
+| URS-BB-463 / FRS-BB-498 | Transfusion plans: Keep standing transfusion plans and list who is due | PR-004 | TEST-BB-353 | Integration |  |
+| URS-BB-464 / FRS-BB-499 | Adsorption: Record adsorptions beside DAT and elution work | PR-004 | TEST-BB-354 | Integration |  |
+| URS-BB-465 / FRS-BB-500 | Specimen follow-up: Follow rejected specimens until a new one arrives and report why they were rejected | PR-004 | TEST-BB-355 | Integration |  |
+| URS-BB-466 / FRS-BB-501 | Specimen follow-up: Warn about specimens expiring while units are held or orders are open | PR-004 | TEST-BB-356 | Integration | OCD-053 |
+| URS-BB-467 / FRS-BB-502 | Downtime: Enter paper downtime forms in one guided pass and reconcile them | PR-004 | TEST-BB-357 | Integration | OCD-055 |
+| URS-BB-468 / FRS-BB-503 | Preparation: Show units waiting to be prepared, with timers | PR-004 | TEST-BB-358 | Integration |  |
+| URS-BB-469 / FRS-BB-504 | Ward status: Show wards the state of specimen, testing, and blood | PR-004 | TEST-BB-359 | Integration |  |
+| URS-BB-470 / FRS-BB-505 | Unit holds: List holds that end and let staff keep or release them | PR-004 | TEST-BB-360 | Integration | OCD-054 |
+| URS-BB-471 / FRS-BB-506 | Override review: Give supervisors every override and emergency release to sign off | PR-004 | TEST-BB-361 | Integration |  |
+| URS-BB-472 / FRS-BB-507 | Printing: Print labels and tags for many specimens or units at once | PR-004 | TEST-BB-362 | Integration |  |
+| URS-BB-473 / FRS-BB-508 | Shelves: Record the shelf of each unit by scanning | PR-004 | TEST-BB-363 | Integration |  |
+| URS-BB-474 / FRS-BB-509 | Short-dated units: Offer short-dated units and record that they left | PR-004 | TEST-BB-364 | Integration |  |
+| URS-BB-475 / FRS-BB-510 | Deliveries: Record delivery problems, credit claims, and supplier performance | PR-004 | TEST-BB-365 | Integration |  |
+| URS-BB-476 / FRS-BB-511 | Supplier orders: Draft regular supplier orders on their weekdays | PR-004 | TEST-BB-366 | Integration |  |
+| URS-BB-477 / FRS-BB-512 | Costs: Report the value of stock and the cost of waste | PR-004 | TEST-BB-367 | Integration |  |
+| URS-BB-478 / FRS-BB-513 | Supplies: Count supplies by lot with reorder alerts | PR-004 | TEST-BB-368 | Integration |  |
+| URS-BB-479 / FRS-BB-514 | Storage temperatures: Read temperature readings from a monitoring file | PR-004 | TEST-BB-369 | Integration |  |
+| URS-BB-480 / FRS-BB-515 | Preparation: Record a load through an irradiator, thaw bath, or washer | PR-004 | TEST-BB-370 | Integration |  |
+| URS-BB-481 / FRS-BB-516 | Procedures: Control procedures by version, with approval, review dates, and read-and-sign | PR-004 | TEST-BB-371 | Integration |  |
+| URS-BB-482 / FRS-BB-517 | Proficiency testing: Track proficiency surveys, results, and follow-up | PR-004 | TEST-BB-372 | Integration |  |
+| URS-BB-483 / FRS-BB-518 | Inspections: Do self-inspections with facility checklists | PR-004 | TEST-BB-373 | Integration |  |
+| URS-BB-484 / FRS-BB-519 | Quality indicators: Alert when a quality target is missed | PR-004 | TEST-BB-374 | Integration |  |
+| URS-BB-485 / FRS-BB-520 | Reports: Print transfusion use for each provider or location | PR-004 | TEST-BB-375 | Integration |  |
+| URS-BB-486 / FRS-BB-521 | Reports: Show workload by hour, shift, weekday, and test | PR-004 | TEST-BB-376 | Integration |  |
+| URS-BB-487 / FRS-BB-522 | Configuration: Hold changes to clinical settings until a second person approves | PR-004 | TEST-BB-377 | Integration |  |
+| URS-BB-488 / FRS-BB-523 | Configuration: Move settings between systems with a comparison first | PR-004 | TEST-BB-378 | Integration |  |
+| URS-BB-489 / FRS-BB-524 | Go-live: Show what is left before go-live | PR-004 | TEST-BB-379 | Integration |  |
+| URS-BB-490 / FRS-BB-525 | Sign-in: Mark training copies and refuse the demonstration password elsewhere | PR-004 | TEST-BB-380 | Integration |  |
+| URS-BB-491 / FRS-BB-526 | Privacy: Show who opened a patient chart | PR-004 | TEST-BB-381 | Integration |  |
+| URS-BB-492 / FRS-BB-527 | Users: Review accounts and roles on a schedule | PR-004 | TEST-BB-382 | Integration |  |
+| URS-BB-493 / FRS-BB-528 | Sign-in: Lock the screen without losing unsaved work | PR-004 | TEST-BB-383 | Integration | The cover itself is checked by hand. |
+| URS-BB-494 / FRS-BB-529 | Interfaces: Give each connected system its own key that ends | PR-004 | TEST-BB-384 | Integration |  |
+| URS-BB-495 / FRS-BB-530 | Backups: Prove on a schedule that backups can be restored | PR-004 | TEST-BB-385 | Integration | SQL Server path checked by hand on LocalDB on 2026-12-28. |
+| URS-BB-496 / FRS-BB-531 | Interfaces: Try an HL7 message without saving it | PR-004 | TEST-BB-386 | Integration |  |
+| URS-BB-497 / FRS-BB-532 | Screens: Keep every page usable with a keyboard, a screen reader, or low vision | PR-004 | TEST-BB-387 | Browser | A person who uses a screen reader has not tried the pages. |
+| URS-BB-498 / FRS-BB-533 | Installation: Install and update a live system, with a trial before the database changes | PR-004 | TEST-BB-388 | Integration | Install, check, and update were run by hand on SQL Server LocalDB on 2026-12-28, and the packaged programs were started. The scripts that create Windows services were not run. |
 
 Citations support validation evidence. They are **not** a claim that this software is AABB-accredited or FDA-cleared.
 

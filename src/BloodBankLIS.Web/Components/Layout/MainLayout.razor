@@ -11,7 +11,7 @@
 
 @if (Session.IsSignedIn)
 {
-    <div class="bb-shell">
+    <div class="bb-shell" inert="@Session.IsLocked">
         <aside class="bb-sidebar">
             <div class="bb-brand"><span class="dot"></span> Greyhound Blood Bank LIS</div>
             <NavMenu />
@@ -32,6 +32,7 @@
             </div>
         </aside>
         <div class="bb-main">
+            <TrainingBanner />
             @if (Dev.Enabled)
             {
                 <div class="bb-devbanner">
@@ -39,22 +40,28 @@
                 </div>
             }
             <header class="bb-topbar">
+                <button type="button" class="btn btn-secondary btn-sm bb-menu-button" data-toggle-menu>Menu</button>
                 <AppBreadcrumb />
                 <RecordSearchBox />
                 <div class="flex">
                     <AlertBadge />
+                    @if (!Dev.Enabled) { <button type="button" class="btn btn-secondary btn-sm" title="Cover this screen and keep unsaved work" @onclick="() => _lock!.LockAsync()">Lock</button> }
                     <button type="button" class="btn btn-ghost btn-sm" data-open-shortcuts title="Keyboard shortcuts ( ? )">Shortcuts</button>
                     <a class="btn btn-secondary btn-sm" href="@HelpHref">Help for this page</a>
+                    <FacilityClockBadge />
                     <span class="badge badge-gray">@Session.Workstation</span>
                 </div>
             </header>
             <div class="bb-content">
+                <AnnouncementBanner />
                 @Body
             </div>
         </div>
     </div>
+    <TableExportHost />
     <ShortcutHelp />
     <UnsavedChangesGuard />
+    <ScreenLock @ref="_lock" />
 }
 else if (IsPublicHelp)
 {
@@ -76,6 +83,7 @@ else if (IsPublicHelp)
 </div>
 
 @code {
+    private ScreenLock? _lock;
     private DateTime _lastProfileRefreshUtc;
     private string? _appearanceFor;
 

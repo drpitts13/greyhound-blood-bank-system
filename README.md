@@ -146,6 +146,10 @@ dotnet tool restore
 dotnet ef database update --project src/BloodBankLIS.Infrastructure --startup-project src/BloodBankLIS.Infrastructure
 ```
 
+## Install on a server
+
+[docs/INSTALLATION.md](docs/INSTALLATION.md) covers the package, a first installation, updates with a trial on a restored copy, and going back.
+
 ## Health checks and logs
 
 | Address | Healthy when |

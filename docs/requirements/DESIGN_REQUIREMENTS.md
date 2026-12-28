@@ -451,3 +451,51 @@
 | SRS-BB-445 | `PasswordRule`, `AuthSessionService` (account part); `User.MustChangePassword`, `PasswordChangedUtc`; policy `Security.PasswordMinLength` | FRS-BB-483 |
 | SRS-BB-446 | `PagedResult`, `Pager`, `AuditChainReader` | FRS-BB-484 |
 | SRS-BB-447 | `HealthEndpoints`, `RequestLogMiddleware`, `ApiHealthCheck`, `.github/workflows/ci.yml` | FRS-BB-485 |
+| SRS-BB-448 | `FacilityTime` converts at the edge; storage stays UTC; a repeated hour is the first one, a skipped hour moves forward | FRS-BB-486 |
+| SRS-BB-449 | `bbTables` in ui.js; `POST /api/table-exports` records page, columns, and row count before the file is made | FRS-BB-487 |
+| SRS-BB-450 | `RecordNote` by kind and record id; moved by patient merge; no rule reads it | FRS-BB-488 |
+| SRS-BB-451 | `Announcement` and one `AnnouncementReceipt` per person | FRS-BB-489 |
+| SRS-BB-452 | `StaffTask`; `StaffTaskRule.IsOwnPage`; alert `staff-task-late` | FRS-BB-490 |
+| SRS-BB-453 | `RecordFile` with bytes in `RecordFileContent`; name, first bytes, and SHA-256 are checked | FRS-BB-491 |
+| SRS-BB-454 | `AccessKey` stored as a hash; `WallService`; old data is marked after 90 seconds | FRS-BB-492 |
+| SRS-BB-455 | `TransfusionConsent`; `ConsentRule.Notice`; `Consent.WarnWhenMissing` | FRS-BB-493 |
+| SRS-BB-456 | `MaternalLink`, `CordBloodWorkup`; a merged mother is followed to the surviving chart | FRS-BB-494 |
+| SRS-BB-457 | `GenotypeReport`, `GenotypeFinding`; accept goes through `ImmunohematologyService.SaveAntigenProfileAsync` | FRS-BB-495 |
+| SRS-BB-458 | `PlateletResponseRule`; `PlateletResponse`; counts offered from laboratory values | FRS-BB-496 |
+| SRS-BB-459 | `Hl7InboundProcessor` keeps `PatientLabValue`; `Interfaces.LabValueCodes` | FRS-BB-497 |
+| SRS-BB-460 | `TransfusionCarePlan`; `/care-plans` | FRS-BB-498 |
+| SRS-BB-461 | `AdsorptionWorkup`; the DAT / Elution tab shows both cards | FRS-BB-499 |
+| SRS-BB-462 | `SpecimenRejection` written by `SpecimenService.RejectAsync`; `SpecimenFollowUpService` | FRS-BB-500 |
+| SRS-BB-463 | `SpecimenFollowUpService.ExpiringAsync`; alert `specimen-expiring`; `Specimen.ExpiringNoticeHours` | FRS-BB-501 |
+| SRS-BB-464 | `DowntimeOutage`, `DowntimeEntry`; `DowntimeEntryService`; `IssuingService` takes the paper time | FRS-BB-502 |
+| SRS-BB-465 | `PreparationTask`; `PreparationService`; `/preparation` | FRS-BB-503 |
+| SRS-BB-466 | `WardStatusService`; `/ward-status` | FRS-BB-504 |
+| SRS-BB-467 | `HoldRule`; `HoldService`; alert `hold-ending`; `Allocation.HoldHours`, `HoldNoticeHours`, `HoldAutoRelease` | FRS-BB-505 |
+| SRS-BB-468 | `OverrideReview`; `OverrideReviewRule`; `/override-reviews`; supervisor queue row | FRS-BB-506 |
+| SRS-BB-469 | `PrintService.PrintManyAsync`; `PdfLabelRenderer.RenderAll`; `/printing/many` | FRS-BB-507 |
+| SRS-BB-470 | `StorageShelf`; `ShelfService`; `BloodUnit.StorageShelfId`; `/inventory/shelves` | FRS-BB-508 |
+| SRS-BB-471 | `UnitOffer`; `UnitOfferService`; `InventoryService.SendOutAsync` | FRS-BB-509 |
+| SRS-BB-472 | `DeliveryDiscrepancy`; `DeliveryDiscrepancyService`; `/inventory/discrepancies` | FRS-BB-510 |
+| SRS-BB-473 | `StandingOrder`; `StandingOrderService`; scheduled step; alert `standing-draft` | FRS-BB-511 |
+| SRS-BB-474 | `ProductCost`; `ProductCostService`; `/inventory/costs` | FRS-BB-512 |
+| SRS-BB-475 | `SupplyItem`, `SupplyLot`, `SupplyMove`; `SupplyService`; alert `supply-low` | FRS-BB-513 |
+| SRS-BB-476 | `TemperatureImport`, `MonitorDevice`; `TemperatureImportService`; `MonitorFileRule` | FRS-BB-514 |
+| SRS-BB-477 | `ModificationRun`; `ModificationRunService`; `/inventory/runs` | FRS-BB-515 |
+| SRS-BB-478 | `Procedure`, `ProcedureVersion`, `ProcedureReader`, `ProcedureReceipt`; `ProcedureService`; `ProcedureRule`; alerts `procedure-review`, `procedure-unread` | FRS-BB-516 |
+| SRS-BB-479 | `ProficiencySurvey`, `ProficiencyResult`; `ProficiencyService`; alert `proficiency-due` | FRS-BB-517 |
+| SRS-BB-480 | `InspectionForm`, `InspectionQuestion`, `Inspection`, `InspectionAnswer`; `InspectionService`; alert `inspection-due` | FRS-BB-518 |
+| SRS-BB-481 | `QualityWatchService`; alert `quality-target` | FRS-BB-519 |
+| SRS-BB-482 | `TransfusionUseService`; `/transfusion-use` | FRS-BB-520 |
+| SRS-BB-483 | `WorkloadService`; `ShiftRule`; `Workload.ShiftStarts` | FRS-BB-521 |
+| SRS-BB-484 | `HeldChange`; `HeldChangeRule`; `HeldChangeMiddleware`; `EndpointReplay`; `Configuration.SecondApproval` | FRS-BB-522 |
+| SRS-BB-485 | `ConfigurationTransferService`; `/admin/move-settings` | FRS-BB-523 |
+| SRS-BB-486 | `SetupSignOff`; `SetupChecklist`; `SetupService` | FRS-BB-524 |
+| SRS-BB-487 | `TrainingMode`; `AuthSessionOptions.AllowDemoPassword`; `/api/environment` | FRS-BB-525 |
+| SRS-BB-488 | `ChartAccess`; `ChartAccessMiddleware`; `ChartAccessService` | FRS-BB-526 |
+| SRS-BB-489 | `AccessReview`, `AccessReviewItem`; `AccessReviewService`; alert `access-review-due` | FRS-BB-527 |
+| SRS-BB-490 | `AuthSession.LockedUtc`; `ScreenLock`; `Security.LockMinutes` | FRS-BB-528 |
+| SRS-BB-491 | `AccessKeyRule`; `AccessKeyFilter`; `AccessKey.ReplacedById`; alert `access-key-ending`; `/api/status` | FRS-BB-529 |
+| SRS-BB-492 | `RestoreTest`; `RestoreTestService`; `Security.RestoreTestDays`; alert `restore-test-failed` | FRS-BB-530 |
+| SRS-BB-493 | `Hl7TestBench`; `/hl7/test`; `POST /api/hl7/test` | FRS-BB-531 |
+| SRS-BB-494 | `ui.js`; `app.css`; `AccessibilityTests` | FRS-BB-532 |
+| SRS-BB-495 | `DatabaseUpdate`; `DatabaseUpdateRule`; `DatabaseVersionGuard`; `scripts/package`; `docs/INSTALLATION.md` | FRS-BB-533 |

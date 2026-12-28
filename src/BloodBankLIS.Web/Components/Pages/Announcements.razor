@@ -1,0 +1,89 @@
+@page "/announcements"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Announcements &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<div class="flex-between" style="margin-bottom:1rem;">
+    <h1>Announcements</h1>
+    @if (CanPost && !_adding) { <button type="button" class="btn btn-primary" @onclick="() => _adding = true">Post an announcement</button> }
+</div>
+<p class="muted">Messages for everyone who signs in. One that needs acknowledgement stays at the top of every page until the person marks it read.</p>
+<Outcome Value="_fb" />
+@if (_adding)
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>Post an announcement</h2>
+        <div class="field"><label>Title</label><input @bind="_title" @bind:event="oninput" maxlength="200" /></div>
+        <div class="field"><label>Message</label><textarea rows="4" @bind="_text" @bind:event="oninput" maxlength="4000"></textarea><span class="muted">Everyone sees this, so leave out patient details.</span></div>
+        <div class="field" style="max-width:16rem;"><label>Last day to show (optional)</label><input type="date" @bind="_lastDay" /></div>
+        <label class="checkbox-item"><input type="checkbox" @bind="_must" /> Each person must mark it read</label>
+        <div class="flex gap" style="margin-top:.75rem;">
+            <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_title) || string.IsNullOrWhiteSpace(_text))" @onclick="PostAsync">Post</button>
+            <button type="button" class="btn btn-secondary" @onclick="() => _adding = false">Cancel</button>
+        </div>
+    </div>
+}
+<div class="bb-card">
+    @if (_rows is null) { <div class="loading">Loading...</div> }
+    else if (_rows.Count == 0) { <p class="muted">Nothing has been posted.</p> }
+    else
+    {
+        <table class="bb">
+            <thead><tr><th>Announcement</th><th>Posted</th><th>Showing</th><th>Read by</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var a in _rows)
+                {
+                    <tr @key="a.Id">
+                        <td><strong>@a.Title</strong><span class="sub" style="white-space:pre-wrap;">@a.Text</span></td>
+                        <td class="nowrap">@a.PostedUtc.FacilityText()<span class="sub">@a.PostedBy</span></td>
+                        <td><span class="badge @(a.IsShowing ? "badge-green" : "badge-gray")">@(a.IsShowing ? "Yes" : "No")</span>@if (a.LastDay is DateOnly d) { <span class="sub">Through @d.ToString("yyyy-MM-dd")</span> }</td>
+                        <td>@(a.ReadCount == 1 ? "1 person" : $"{a.ReadCount} people")
+                            @if (a.NotRead is { Count: > 0 } waiting) { <details><summary>@waiting.Count not yet</summary>@string.Join(", ", waiting)</details> }
+                            else if (a.MustAcknowledge && a.NotRead is not null) { <span class="sub">Everyone</span> }</td>
+                        <td class="right">@if (CanPost && a.IsShowing) { <button type="button" class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => WithdrawAsync(a.Id)">Take down</button> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private List<AnnouncementDto>? _rows;
+    private bool _adding, _busy, _must;
+    private string _title = string.Empty, _text = string.Empty;
+    private DateOnly? _lastDay;
+    private Feedback? _fb;
+
+    private bool CanPost => Session.HasAny(PermissionCodes.DeviationManage, PermissionCodes.AdminUsersManage);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetAnnouncementsAsync(all: CanPost);
+        if (r.Succeeded) _rows = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private async Task PostAsync()
+    {
+        _busy = true;
+        var r = await Api.PostAnnouncementAsync(new(_title, _text, _must, _lastDay));
+        _busy = false;
+        _fb = r.ToFeedback("Announcement posted.");
+        if (!r.Succeeded) return;
+        (_adding, _title, _text, _must, _lastDay) = (false, string.Empty, string.Empty, false, null);
+        await LoadAsync();
+    }
+
+    private async Task WithdrawAsync(long id)
+    {
+        _busy = true;
+        var r = await Api.WithdrawAnnouncementAsync(id);
+        _busy = false;
+        _fb = r.ToFeedback("Announcement taken down.");
+        await LoadAsync();
+    }
+}

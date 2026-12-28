@@ -26,7 +26,7 @@
     else
     {
         <table class="bb">
-            <thead><tr><th>Severity</th><th>Alert</th><th>Raised (UTC)</th><th>Note</th><th></th></tr></thead>
+            <thead><tr><th>Severity</th><th>Alert</th><th>Raised</th><th>Note</th><th></th></tr></thead>
             <tbody>
                 @foreach (var alert in Open)
                 {
@@ -36,7 +36,7 @@
                             <div>@if (alert.Link is not null) { <a href="@alert.Link">@alert.Title</a> } else { @alert.Title }</div>
                             <div class="muted">@alert.Message</div>
                         </td>
-                        <td class="nowrap">@alert.RaisedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="nowrap">@alert.RaisedUtc.FacilityText()</td>
                         @* Kept as typed, so Enter acknowledges with the note without leaving the field first. *@
                         <td><input placeholder="Optional; Enter acknowledges" value="@NoteFor(alert.Id)" @oninput="e => _notes[alert.Id] = e.Value?.ToString() ?? string.Empty" @onkeydown="e => OnNoteKey(e, alert.Id)" /></td>
                         <td><button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => AcknowledgeAsync(alert.Id)">Acknowledge</button></td>
@@ -56,22 +56,22 @@
     else
     {
         <table class="bb">
-            <thead><tr><th>Severity</th><th>Alert</th><th>Raised (UTC)</th><th>Closed</th></tr></thead>
+            <thead><tr><th>Severity</th><th>Alert</th><th>Raised</th><th>Closed</th></tr></thead>
             <tbody>
                 @foreach (var alert in Closed)
                 {
                     <tr>
                         <td><span class="badge @SeverityClass(alert.Severity)">@alert.Severity</span></td>
                         <td>@alert.Title</td>
-                        <td class="nowrap">@alert.RaisedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="nowrap">@alert.RaisedUtc.FacilityText()</td>
                         <td>
                             @if (alert.AcknowledgedUtc is DateTime ack)
                             {
-                                <span>Acknowledged by @alert.AcknowledgedBy @ack.ToString("yyyy-MM-dd HH:mm")@(alert.AcknowledgeNote is null ? "" : $": {alert.AcknowledgeNote}")</span>
+                                <span>Acknowledged by @alert.AcknowledgedBy @ack.FacilityText()@(alert.AcknowledgeNote is null ? "" : $": {alert.AcknowledgeNote}")</span>
                             }
                             else if (alert.ResolvedUtc is DateTime resolved)
                             {
-                                <span>Condition cleared @resolved.ToString("yyyy-MM-dd HH:mm")</span>
+                                <span>Condition cleared @resolved.FacilityText()</span>
                             }
                         </td>
                     </tr>

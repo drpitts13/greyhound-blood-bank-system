@@ -125,7 +125,7 @@
                             <span class="sub mono">@(item.AccessionNumber ?? "—")</span>
                             @if (item.SpecimenExpiresUtc is DateTime expires)
                             {
-                                <span class="@(item.SpecimenExpired ? "badge badge-red" : "sub") nowrap">@expires.ToString("yyyy-MM-dd HH:mm")</span>
+                                <span class="@(item.SpecimenExpired ? "badge badge-red" : "sub") nowrap">@expires.FacilityText()</span>
                             }
                             else
                             {
@@ -169,9 +169,9 @@
                             {
                                 @item.Priority
                             }
-                            <span class="sub nowrap">@item.OrderedUtc.ToString("yyyy-MM-dd HH:mm")</span>
+                            <span class="sub nowrap">@item.OrderedUtc.FacilityText()</span>
                             @if (item.Overdue) { <span class="badge badge-red nowrap">Overdue @Late(item.DueUtc!.Value)</span> }
-                            else if (item.DueUtc is DateTime due) { <span class="sub nowrap">Due @due.ToString("HH:mm") UTC</span> }
+                            else if (item.DueUtc is DateTime due) { <span class="sub nowrap">Due @due.FacilityHour()</span> }
                         </td>
                         <td>@(string.IsNullOrWhiteSpace(item.Comment) ? "—" : item.Comment)</td>
                         <td class="right nowrap">
@@ -248,9 +248,9 @@
                         <td class="mono">@row.Mrn</td>
                         <td class="mono">@row.AccessionNumber</td>
                         <td>@row.SpecimenType</td>
-                        <td class="nowrap">@row.CollectedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="nowrap">@row.CollectedUtc.FacilityText()</td>
                         <td class="nowrap">
-                            @(row.ExpiresUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")
+                            @(row.ExpiresUtc?.FacilityText() ?? "—")
                             @if (row.IsExpired)
                             {
                                 <span class="badge badge-red">Expired</span>
@@ -278,7 +278,8 @@
                         <tr>
                             <td colspan="8">
                                 <div class="flex gap" style="flex-wrap:wrap;">
-                                    <input @bind="_rejectReason" @bind:event="oninput" placeholder="Rejection reason" style="flex:1;" />
+                                    <input @bind="_rejectReason" @bind:event="oninput" placeholder="Rejection reason" list="reject-reasons" style="flex:1;" />
+                                    <datalist id="reject-reasons">@foreach (var r in SpecimenRejectionRule.Reasons) { <option value="@r"></option> }</datalist>
                                     <button class="btn btn-danger btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_rejectReason))" @onclick="() => RejectPendingAsync(row.SpecimenId)">Confirm reject</button>
                                     <button class="btn btn-secondary btn-sm" @onclick="() => { _rejectingSpecimenId = null; _rejectReason = string.Empty; }">Cancel</button>
                                 </div>
@@ -346,7 +347,7 @@
                             }
                         </td>
                         <td><strong>@Ui.BloodType(item.Abo, item.RhD)</strong></td>
-                        <td class="nowrap">@item.ReceivedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="nowrap">@item.ReceivedUtc.FacilityText()</td>
                         <td>
                             <span class="@Ui.Badge(item.Status)">@Ui.StatusLabel(item.Status)</span>
                             @if (item.Expired)

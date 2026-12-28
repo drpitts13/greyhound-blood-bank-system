@@ -65,7 +65,7 @@ public sealed class AntibodyPanelLotAdminService : ConfigAdminServiceBase
             ? await _lots.ListAsync(ct)
             : await _lots.ListAsync(l => l.IsActive, ct);
         var manufacturers = (await _manufacturers.ListAsync(ct)).ToDictionary(m => m.Id);
-        var today = DateOnly.FromDateTime(Clock.UtcNow);
+        var today = FacilityTime.Day(Clock.UtcNow);
         var counts = await WorkupCountsByLotAsync(ct);
         return lots
             .Select(l => ToDto(
@@ -92,7 +92,7 @@ public sealed class AntibodyPanelLotAdminService : ConfigAdminServiceBase
         }
 
         var manufacturer = await _manufacturers.GetByIdAsync(lot.ManufacturerId, ct);
-        var today = DateOnly.FromDateTime(Clock.UtcNow);
+        var today = FacilityTime.Day(Clock.UtcNow);
         var cells = (await _cells.ListAsync(c => c.LotId == id, ct))
             .OrderBy(c => c.SortOrder)
             .ThenBy(c => c.CellNumber)
@@ -303,7 +303,7 @@ public sealed class AntibodyPanelLotAdminService : ConfigAdminServiceBase
         }
 
         var manufacturer = await _manufacturers.GetByIdAsync(request.ManufacturerId, ct);
-        var today = DateOnly.FromDateTime(Clock.UtcNow);
+        var today = FacilityTime.Day(Clock.UtcNow);
         var lotNumber = request.LotNumber?.Trim() ?? "";
         var duplicate = manufacturer is not null
             && await _lots.AnyAsync(
@@ -457,7 +457,7 @@ public sealed class AntibodyPanelLotAdminService : ConfigAdminServiceBase
     {
         var manufacturer = await _manufacturers.GetByIdAsync(lot.ManufacturerId, ct);
         var counts = await WorkupCountsByLotAsync(ct);
-        return ToDto(lot, manufacturer?.Name ?? "", DateOnly.FromDateTime(Clock.UtcNow),
+        return ToDto(lot, manufacturer?.Name ?? "", FacilityTime.Day(Clock.UtcNow),
             counts.Open.GetValueOrDefault(lot.Id),
             counts.Completed.GetValueOrDefault(lot.Id),
             counts.PostedHistory.GetValueOrDefault(lot.Id));

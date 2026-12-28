@@ -59,8 +59,8 @@ public sealed class HemovigilanceService(
     public async Task<HemovigilanceSummaryDto> SummaryAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
     {
         if (from > to) (from, to) = (to, from);
-        var start = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var end = to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var start = FacilityTime.StartOfDayUtc(from);
+        var end = FacilityTime.StartOfDayUtc(to.AddDays(1));
         var rows = await reactions.ListAsync(r => r.ReportedUtc >= start && r.ReportedUtc < end, ct);
         var given = (await transfusions.ListAsync(t => t.CreatedUtc >= start.AddDays(-1), ct))
             .Where(t => (t.StopUtc ?? t.StartUtc ?? t.CreatedUtc) is var when && when >= start && when < end && UtilizationRule.CountsAsTransfused(t.FinalDisposition))
@@ -86,7 +86,7 @@ public sealed class HemovigilanceService(
         var data = await SummaryAsync(from, to, ct);
         var file = cases
             ? CsvFormat.Write(["Case", "Reported (UTC)", "Status", "Category", "Severity", "Imputability", "Component", "Product"],
-                data.Cases.Select(c => (IReadOnlyList<string?>)[c.InvestigationId.ToString(), c.ReportedUtc.ToString("yyyy-MM-dd"), c.Status.ToString(), c.Category ?? None, c.Severity.ToString(), c.Imputability ?? None, c.Component?.ToString(), c.ProductName]).ToList())
+                data.Cases.Select(c => (IReadOnlyList<string?>)[c.InvestigationId.ToString(), c.ReportedUtc.FacilityDay(), c.Status.ToString(), c.Category ?? None, c.Severity.ToString(), c.Imputability ?? None, c.Component?.ToString(), c.ProductName]).ToList())
             : CsvFormat.Write(["Row", "Category or component", "Severity", "Imputability", "Count"],
                 data.Counts.Select(c => (IReadOnlyList<string?>)["Reactions", c.Category, c.Severity, c.Imputability, c.Cases.ToString()])
                     .Concat(data.TransfusedByComponent.Select(t => (IReadOnlyList<string?>)["Units transfused", t.Key, null, null, t.Value.ToString()])).ToList());

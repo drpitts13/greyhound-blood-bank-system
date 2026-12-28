@@ -22,6 +22,16 @@
                 <option value="normal">Normal</option><option value="large">Large</option><option value="larger">Larger</option>
             </select>
         </div>
+        <div class="field"><label for="pref-touch">Touch layout</label>
+            <select id="pref-touch" value="@Value(UserPreferenceRule.Touch, "auto")" @onchange="e => SaveAsync(UserPreferenceRule.Touch, e)">
+                <option value="auto">On touch screens</option><option value="on">Always</option><option value="off">Never</option>
+            </select>
+        </div>
+        <div class="field"><label for="pref-scan">After a scan</label>
+            <select id="pref-scan" value="@Value(UserPreferenceRule.ScanSignal, "sound")" @onchange="e => SaveAsync(UserPreferenceRule.ScanSignal, e)">
+                <option value="sound">Sound and color</option><option value="color">Color only</option><option value="off">Neither</option>
+            </select>
+        </div>
         <div class="field"><label for="pref-home">Dashboard view</label>
             <select id="pref-home" value="@Value(UserPreferenceRule.HomeView, "auto")" @onchange="e => SaveAsync(UserPreferenceRule.HomeView, e)">
                 <option value="auto">Choose from my permissions</option><option value="bench">Bench</option><option value="supervisor">Supervisor</option><option value="administrator">Administrator</option>

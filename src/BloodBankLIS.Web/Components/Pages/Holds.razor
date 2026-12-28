@@ -1,0 +1,88 @@
+@page "/holds"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Unit holds &middot; Greyhound Blood Bank LIS</PageTitle>
+<h1>Unit holds</h1>
+<p class="muted">Units held for a patient, the soonest to end first. @(_data?.AutoRelease == true ? "A unit goes back to stock by itself when its hold ends." : "Nothing is released by itself: keep the unit or release it.")</p>
+<LiveRefresh OnRefresh="LoadAsync" Seconds="60" />
+<Outcome Value="_fb" />
+
+@if (_data is { } data)
+{
+    <div class="bb-card">
+        <label class="flex" style="gap:.35rem;margin-bottom:.6rem;"><input type="checkbox" @bind="_all" /> Show every hold (@data.Holds.Count)</label>
+        @if (Rows.Count == 0) { <p class="muted">No hold has ended or ends soon.</p> }
+        else
+        {
+            <div style="overflow-x:auto;"><table class="bb">
+                <thead><tr><th>Ends</th><th>Unit</th><th>Product</th><th>Type</th><th>Patient</th><th>Held since</th><th>Unit expires</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var h in Rows)
+                    {
+                        <tr @key="h.AllocationId">
+                            <td class="nowrap">@(h.EndsUtc.FacilityText() ?? "No end") @if (h.State != HoldState.Current) { <span class="badge @(h.State == HoldState.Ended ? "badge-red" : "badge-amber")">@(h.State == HoldState.Ended ? "Ended" : "Soon")</span> }</td>
+                            <td><a class="mono" href="@($"/inventory/units/{h.BloodUnitId}")">@h.UnitNumber</a></td>
+                            <td>@h.Product</td>
+                            <td><strong>@h.BloodType</strong></td>
+                            <td><a href="@($"/patients/{h.PatientId}?tab=products")">@h.PatientName</a><span class="sub mono">@h.Mrn</span></td>
+                            <td class="nowrap">@h.HeldUtc.FacilityText()<span class="sub">@h.HeldBy</span></td>
+                            <td class="nowrap">@h.UnitExpiresUtc.FacilityText()</td>
+                            <td class="right nowrap">@if (Session.Has(PermissionCodes.CompatibilityAllocate))
+                            {
+                                <button type="button" class="btn btn-secondary btn-sm" @onclick="() => Keep(h)">Keep longer</button>
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => (_release, _keep) = (h.AllocationId, null)">Release</button>
+                            }</td>
+                        </tr>
+                        @if (_keep == h.AllocationId)
+                        {
+                            <tr><td colspan="8"><div class="flex gap" style="align-items:flex-end;flex-wrap:wrap;">
+                                <div class="field" style="margin:0;"><label>Hold until</label><input type="datetime-local" @bind="_until" /></div>
+                                <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="() => ActAsync(Api.ExtendHoldAsync(h.AllocationId, FacilityTime.ToUtc(_until)))">Save</button>
+                                <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _keep = null">Cancel</button>
+                            </div></td></tr>
+                        }
+                        @if (_release == h.AllocationId) { <tr><td colspan="8"><AskReason Label="Why is the unit released?" Confirm="Release" Busy="_busy" OnConfirm="t => ActAsync(Api.ReleaseAllocationAsync(h.AllocationId, t))" OnCancel="() => _release = null" /></td></tr> }
+                    }
+                </tbody>
+            </table></div>
+        }
+    </div>
+}
+
+@code {
+    private HoldListDto? _data;
+    private Feedback? _fb;
+    private bool _all, _busy;
+    private long? _keep, _release;
+    private DateTime _until;
+
+    private List<HoldDto> Rows => _data!.Holds.Where(h => _all || h.State != HoldState.Current).ToList();
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetHoldsAsync();
+        if (r.Succeeded) _data = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    // Offers a day more, or the unit's own expiration when that comes first.
+    private void Keep(HoldDto h)
+    {
+        var day = DateTime.UtcNow.AddDays(1);
+        (_keep, _release, _until) = (h.AllocationId, null, FacilityTime.NowMinute(h.UnitExpiresUtc < day ? h.UnitExpiresUtc : day));
+    }
+
+    private async Task ActAsync<T>(Task<ApiResult<T>> call)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = r.ToFeedback("Saved.");
+        if (!r.Succeeded) return;
+        (_keep, _release) = (null, null);
+        await LoadAsync();
+    }
+}

@@ -17,7 +17,7 @@
         <div class="form-row">
             <div class="field"><label>MRN</label><input class="mono" @bind="_mrn" @bind:event="oninput" disabled="@(_id is not null)" /></div>
             <div class="field" style="flex:2;"><label>Procedure</label><input @bind="_procedure" @bind:event="oninput" maxlength="200" /></div>
-            <div class="field"><label>Case time (UTC)</label><input type="datetime-local" @bind="_when" /></div>
+            <div class="field"><label>Case time</label><input type="datetime-local" @bind="_when" /></div>
         </div>
         <div class="form-row">
             <div class="field"><label>Units requested</label><input type="number" min="0" max="100" @bind="_units" /></div>
@@ -42,18 +42,18 @@
     else
     {
         <table class="bb">
-            <thead><tr><th>Case time (UTC)</th><th>Patient</th><th>Procedure</th><th>Blood</th><th>@(_closed ? "Outcome" : "Ready?")</th><th></th></tr></thead>
+            <thead><tr><th>Case time</th><th>Patient</th><th>Procedure</th><th>Blood</th><th>@(_closed ? "Outcome" : "Ready?")</th><th></th></tr></thead>
             <tbody>
                 @foreach (var c in _rows)
                 {
                     <tr @key="c.Id">
-                        <td class="nowrap">@c.ScheduledUtc.ToString("yyyy-MM-dd HH:mm")<span class="sub">@c.Location</span></td>
+                        <td class="nowrap">@c.ScheduledUtc.FacilityText()<span class="sub">@c.Location</span></td>
                         <td><a href="/patients/@c.PatientId?tab=products">@c.PatientName</a><span class="sub mono">@c.Mrn</span></td>
                         <td>@c.ProcedureName<span class="sub">@c.Surgeon</span><span class="sub">@c.Comment</span></td>
                         <td>@c.UnitsAllocated of @c.UnitsRequested allocated<span class="sub">@(c.ProductName ?? "Any product")</span></td>
                         <td>
                             @if (_closed) { @c.Status <span class="sub">@c.CancelReason</span> }
-                            else if (c.IsReady) { <span class="badge badge-green">Ready</span> <span class="sub">Specimen @c.SpecimenAccession until @c.SpecimenExpiresUtc?.ToString("yyyy-MM-dd HH:mm")</span> }
+                            else if (c.IsReady) { <span class="badge badge-green">Ready</span> <span class="sub">Specimen @c.SpecimenAccession until @c.SpecimenExpiresUtc?.FacilityText()</span> }
                             else { <span class="badge badge-amber">Not ready</span> @foreach (var m in c.Missing) { <span class="sub">@m</span> } }
                             @if (!_closed && c.PositiveScreen) { <span class="badge badge-red">Positive antibody screen</span> }
                         </td>
@@ -117,14 +117,14 @@
 
     private void Edit(SurgicalCaseDto? c)
     {
-        (_id, _mrn, _procedure, _when, _units, _product) = (c?.Id, c?.Mrn ?? string.Empty, c?.ProcedureName ?? string.Empty, c?.ScheduledUtc, c?.UnitsRequested ?? 2, c?.ProductTypeId ?? 0);
+        (_id, _mrn, _procedure, _when, _units, _product) = (c?.Id, c?.Mrn ?? string.Empty, c?.ProcedureName ?? string.Empty, FacilityTime.ToLocal(c?.ScheduledUtc), c?.UnitsRequested ?? 2, c?.ProductTypeId ?? 0);
         (_location, _surgeon, _comment, _editing, _fb) = (c?.Location, c?.Surgeon, c?.Comment, true, null);
     }
 
     private async Task SaveAsync()
     {
         _busy = true;
-        var r = await Api.SaveSurgicalCaseAsync(_id, new SaveSurgicalCaseRequest(_mrn, _procedure, DateTime.SpecifyKind(_when!.Value, DateTimeKind.Utc), _location, _surgeon, _units, _product > 0 ? _product : null, _comment));
+        var r = await Api.SaveSurgicalCaseAsync(_id, new SaveSurgicalCaseRequest(_mrn, _procedure, FacilityTime.ToUtc(_when!.Value), _location, _surgeon, _units, _product > 0 ? _product : null, _comment));
         _busy = false;
         _fb = r.ToFeedback("Case saved.");
         if (!r.Succeeded) return;

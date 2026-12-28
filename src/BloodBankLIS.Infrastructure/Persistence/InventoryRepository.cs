@@ -129,6 +129,9 @@ public sealed class InventoryRepository : IInventoryRepository
         return query;
     }
 
+    public async Task<IReadOnlyList<InventoryStatusHistory>> ListStatusChangesAsync(IReadOnlyCollection<UnitStatus> to, DateTime beforeUtc, CancellationToken cancellationToken = default) =>
+        await _context.Set<InventoryStatusHistory>().AsNoTracking().Where(h => to.Contains(h.ToStatus) && h.ChangedUtc < beforeUtc).ToListAsync(cancellationToken);
+
     public void AddStatusHistory(InventoryStatusHistory history) =>
         _context.InventoryStatusHistory.Add(history);
 

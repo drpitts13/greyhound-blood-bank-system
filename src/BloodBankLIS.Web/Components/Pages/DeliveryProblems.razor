@@ -1,0 +1,148 @@
+@page "/inventory/discrepancies"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Delivery problems &middot; Greyhound Blood Bank LIS</PageTitle>
+<h1>Delivery problems</h1>
+<p class="muted">What was wrong with a delivery, the credit asked for, and how each supplier does.</p>
+<Outcome Value="_fb" />
+
+@if (_data is { } data)
+{
+    @if (data.Unexplained.Count > 0)
+    {
+        <div class="bb-card">
+            <h2>Counts that do not match</h2>
+            <p class="muted">Closed deliveries where the units received differ from the packing list, with nothing recorded.</p>
+            <table class="bb"><thead><tr><th>Delivery</th><th>Supplier</th><th>Received</th><th class="right">On the list</th><th class="right">Arrived</th><th></th></tr></thead><tbody>
+                @foreach (var d in data.Unexplained)
+                {
+                    <tr @key="d.DeliveryId"><td><a href="/inventory/deliveries/@d.DeliveryId">@d.Delivery</a></td><td>@d.Supplier</td><td>@d.ReceivedUtc.FacilityDay()</td><td class="right">@d.Expected</td><td class="right">@d.Received</td>
+                        <td class="right">@if (CanEdit) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => Begin(d.DeliveryId, d.Received < d.Expected ? DiscrepancyKind.Short : DiscrepancyKind.Extra, Math.Abs(d.Expected - d.Received))">Record it</button> }</td></tr>
+                }
+            </tbody></table>
+        </div>
+    }
+    <div class="bb-card">
+        <div class="flex-between"><h2>Problems and claims</h2>@if (CanEdit && !_adding) { <button type="button" class="btn btn-primary btn-sm" @onclick="() => Begin(Delivery ?? 0, DiscrepancyKind.Short, 1)">Record a problem</button> }</div>
+        @if (_adding)
+        {
+            <div class="form-row" data-scroll-on-show>
+                <div class="field" style="flex:2;"><label>Delivery</label><select @bind="_delivery"><option value="0">Choose</option>@foreach (var d in data.Deliveries) { <option value="@d.Id">@d.Text</option> }</select></div>
+                <div class="field"><label>Problem</label><select @bind="_kind">@foreach (var k in Enum.GetValues<DiscrepancyKind>()) { <option value="@k">@KindText(k)</option> }</select></div>
+                <div class="field"><label>Units affected</label><input type="number" min="0" max="999" @bind="_quantity" /></div>
+                <div class="field"><label>Unit number (optional)</label><input class="mono" @bind="_unit" maxlength="50" /></div>
+                <div class="field" style="flex:2;"><label>What was wrong</label><input @bind="_text" @bind:event="oninput" maxlength="500" /></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _delivery == 0 || string.IsNullOrWhiteSpace(_text))" @onclick="() => ActAsync(Api.RecordDiscrepancyAsync(new(_delivery, _kind, _quantity, _unit, _text)))">Save</button>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _adding = false">Cancel</button>
+        }
+        @if (data.Rows.Count == 0) { <p class="muted">Nothing recorded in the last 90 days.</p> }
+        else
+        {
+            <div style="overflow-x:auto;"><table class="bb">
+                <thead><tr><th>Delivery</th><th>Supplier</th><th>Problem</th><th class="right">Units</th><th>Found</th><th>Credit</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in data.Rows)
+                    {
+                        <tr @key="r.Id">
+                            <td><a href="/inventory/deliveries/@r.DeliveryId">@r.Delivery</a><span class="sub">@r.DeliveredUtc.FacilityDay()</span></td><td>@r.Supplier</td>
+                            <td>@KindText(r.Kind)<span class="sub">@r.Description <span class="mono">@r.UnitNumber</span></span></td><td class="right">@r.Quantity</td><td class="nowrap">@r.FoundUtc.FacilityDay()<span class="sub">@r.FoundBy</span></td>
+                            <td>@switch (r.Claim)
+                            {
+                                case ClaimStatus.Claimed: <span class="badge badge-amber">Asked for @Money(r.AmountClaimed)</span><span class="sub">@r.ClaimedUtc.FacilityDay() @r.ClaimReference</span> break;
+                                case ClaimStatus.Credited: <span class="badge badge-green">Credited @Money(r.AmountCredited)</span><span class="sub">@r.SettledUtc.FacilityDay() @r.SettleNote</span> break;
+                                case ClaimStatus.Refused: <span class="badge badge-red">Refused</span><span class="sub">@r.SettleNote</span> break;
+                                default: <span class="muted">Not asked for</span> break;
+                            }</td>
+                            <td class="right nowrap">@if (CanEdit && r.Claim is ClaimStatus.None or ClaimStatus.Claimed) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => (_open, _amount, _note) = (r.Id, r.AmountClaimed, string.Empty)">@(r.Claim == ClaimStatus.None ? "Ask for credit" : "Settle")</button> }</td>
+                        </tr>
+                        @if (_open == r.Id)
+                        {
+                            <tr><td colspan="7"><div class="flex gap" style="align-items:flex-end;flex-wrap:wrap;">
+                                <div class="field" style="margin:0;"><label>@(r.Claim == ClaimStatus.None ? "Amount (optional)" : "Amount credited")</label><input type="number" min="0" step="0.01" @bind="_amount" @bind:event="oninput" /></div>
+                                <div class="field" style="margin:0;flex:1 1 14rem;"><label>@(r.Claim == ClaimStatus.None ? "Claim number (optional)" : "Note (needed if refused)")</label><input @bind="_note" @bind:event="oninput" maxlength="100" /></div>
+                                @if (r.Claim == ClaimStatus.None) { <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="() => ActAsync(Api.ClaimCreditAsync(r.Id, new(_amount, _note)))">Record the claim</button> }
+                                else
+                                {
+                                    <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _amount is null)" @onclick="() => ActAsync(Api.SettleClaimAsync(r.Id, new(true, _amount, _note)))">Credited</button>
+                                    <button type="button" class="btn btn-danger btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_note))" @onclick="() => ActAsync(Api.SettleClaimAsync(r.Id, new(false, null, _note)))">Refused</button>
+                                }
+                                <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _open = null">Cancel</button>
+                            </div></td></tr>
+                        }
+                    }
+                </tbody>
+            </table></div>
+        }
+    </div>
+}
+<div class="bb-card">
+    <h2>Supplier scorecard</h2>
+    <div class="form-row">
+        <div class="field"><label>Received from</label><input type="date" @bind="_from" /></div>
+        <div class="field"><label>Through</label><input type="date" @bind="_through" /></div>
+        <div class="field"><label>&nbsp;</label><button type="button" class="btn btn-secondary" @onclick="ScoreAsync">Show</button></div>
+    </div>
+    @if (_score.Count == 0) { <p class="muted">No deliveries in these days.</p> }
+    else
+    {
+        <div style="overflow-x:auto;"><table class="bb">
+            <thead><tr><th>Supplier</th><th class="right">Deliveries</th><th class="right">Units listed</th><th class="right">Units arrived</th><th class="right">Deliveries with a problem</th><th class="right">Problems</th><th class="right">Days to arrive</th><th class="right">Credit asked</th><th class="right">Credited</th><th class="right">Claims open</th></tr></thead>
+            <tbody>@foreach (var s in _score) { <tr><td>@s.Supplier</td><td class="right">@s.Deliveries</td><td class="right">@s.UnitsExpected</td><td class="right">@s.UnitsReceived</td><td class="right">@s.DeliveriesWithProblems</td><td class="right">@s.Problems</td><td class="right">@(s.AverageDaysToArrive?.ToString("0.0") ?? "—")</td><td class="right">@Money(s.Claimed)</td><td class="right">@Money(s.Credited)</td><td class="right">@s.ClaimsOpen</td></tr> }</tbody>
+        </table></div>
+    }
+</div>
+
+@code {
+    private Feedback? _fb;
+    private bool _busy;
+    private DiscrepancyBoardDto? _data;
+    private List<SupplierScoreDto> _score = [];
+    private DateOnly _from = FacilityTime.Day(DateTime.UtcNow).AddDays(-90), _through = FacilityTime.Day(DateTime.UtcNow);
+    private bool _adding;
+    private long _delivery;
+    private long? _open;
+    private DiscrepancyKind _kind;
+    private int _quantity;
+    private decimal? _amount;
+    private string _unit = "", _text = "", _note = "";
+
+    [SupplyParameterFromQuery] public long? Delivery { get; set; }
+
+    private bool CanEdit => Session.Has(PermissionCodes.InventoryReceive);
+
+    private static string Money(decimal? v) => v?.ToString("N2") ?? "";
+
+    private static string KindText(DiscrepancyKind k) => k switch { DiscrepancyKind.Short => "Units missing", DiscrepancyKind.Extra => "Units not on the list", DiscrepancyKind.WrongProduct => "Wrong product or type", DiscrepancyKind.Temperature => "Temperature", _ => k.ToString() };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        await ScoreAsync();
+        if (Delivery is long id && CanEdit) Begin(id, DiscrepancyKind.Short, 1);
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetDiscrepanciesAsync();
+        if (r.Succeeded) _data = r.Value;
+        else _fb = r.ToFeedback();
+    }
+
+    private async Task ScoreAsync() => _score = (await Api.GetSupplierScorecardAsync(_from, _through)).Value ?? [];
+
+    private void Begin(long delivery, DiscrepancyKind kind, int quantity) => (_adding, _delivery, _kind, _quantity, _unit, _text) = (true, delivery, kind, quantity, "", "");
+
+    private async Task ActAsync(Task<ApiResult<object>> call)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = r.ToFeedback("Saved.");
+        if (!r.Succeeded) return;
+        (_adding, _open) = (false, null);
+        await LoadAsync();
+        await ScoreAsync();
+    }
+}

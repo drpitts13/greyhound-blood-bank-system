@@ -38,14 +38,14 @@
                             <span class="sub">@(string.IsNullOrWhiteSpace(a.ProductName) ? "—" : a.ProductName)</span>
                             <span class="sub mono">@a.ProductCode</span>
                         </td>
-                        <td class="nowrap">@(a.UnitExpiresUtc is DateTime unitExpires ? unitExpires.ToString("yyyy-MM-dd HH:mm") : "—")</td>
+                        <td class="nowrap">@(a.UnitExpiresUtc is DateTime unitExpires ? unitExpires.FacilityText() : "—")</td>
                         <td><strong>@(string.IsNullOrWhiteSpace(a.UnitBloodType) ? "—" : a.UnitBloodType)</strong></td>
                         <td>@(string.IsNullOrWhiteSpace(a.StorageLocationName) ? "—" : a.StorageLocationName)</td>
                         <td class="nowrap">
                             @(a.CrossmatchResult is CrossmatchResult chartXm ? chartXm.ToString() : "—")
                             @if (a.CrossmatchExpiresUtc is DateTime chartXmExpires)
                             {
-                                <div class="muted">@chartXmExpires.ToString("yyyy-MM-dd HH:mm")</div>
+                                <div class="muted">@chartXmExpires.FacilityText()</div>
                             }
                         </td>
                         <td><span class="@Ui.Badge(a.DisplayStatus)">@DisplayAllocationStatus(a.DisplayStatus)</span></td>
@@ -346,14 +346,14 @@
                 <div class="form-row" style="margin-top:.5rem;">
                     <div class="field"><label>Product</label><div class="mono">@SelectedUnit.ProductCode — @SelectedUnit.ProductName</div></div>
                     <div class="field"><label>ABO/Rh</label><div>@SelectedUnit.BloodType</div></div>
-                    <div class="field"><label>Expires</label><div class="nowrap">@SelectedUnit.ExpiresUtc.ToString("yyyy-MM-dd HH:mm")</div></div>
+                    <div class="field"><label>Expires</label><div class="nowrap">@SelectedUnit.ExpiresUtc.FacilityText()</div></div>
                     <div class="field"><label>Location</label><div>@(string.IsNullOrWhiteSpace(SelectedUnit.StorageLocationName) ? "—" : SelectedUnit.StorageLocationName)</div></div>
                     <div class="field"><label>Crossmatch</label>
                         <div class="nowrap">
                             @(SelectedUnit.LatestCrossmatchResult is CrossmatchResult selectedXm ? selectedXm.ToString() : "—")
                             @if (SelectedUnit.CrossmatchExpiresUtc is DateTime selectedXmExpires)
                             {
-                                <div class="muted">@selectedXmExpires.ToString("yyyy-MM-dd HH:mm")</div>
+                                <div class="muted">@selectedXmExpires.FacilityText()</div>
                             }
                         </div>
                     </div>

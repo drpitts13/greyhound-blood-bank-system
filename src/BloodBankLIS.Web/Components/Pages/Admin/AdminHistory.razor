@@ -10,7 +10,7 @@
 
 <div class="bb-card" style="margin-top:1rem;">
     <div class="flex gap" style="margin-bottom:.6rem;flex-wrap:wrap;">
-        <select @bind="_entityType" @bind:after="LoadAsync">
+        <select aria-label="Type of record" @bind="_entityType" @bind:after="LoadAsync">
             <option value="">All types</option>
             <option value="AntibodyPanelLot">Antibody panel lots</option>
             <option value="AntibodyPanelManufacturer">Antibody panel manufacturers</option>

@@ -17,8 +17,17 @@ using BloodBankLIS.Security;
 using BloodBankLIS.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Hosting.WindowsServices;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    // A Windows service starts in the system folder, not beside its files.
+    ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null
+});
+builder.Services.AddWindowsService();
+// An installed copy keeps its settings outside the program folder, so an update does not touch them.
+if (builder.Configuration["BLOODBANK_SETTINGS"] is { Length: > 0 } settingsFile) builder.Configuration.AddJsonFile(settingsFile, optional: false);
 
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -49,6 +58,10 @@ if (!builder.Environment.IsDevelopment())
     authOptions.AllowLegacyIdentityHeader = false;
 }
 
+// A copy that people practice on. Its screens say so, and only it and a development copy accept the demonstration password.
+var training = new TrainingMode(builder.Configuration.GetValue("Training:Enabled", false));
+authOptions.AllowDemoPassword = training.IsOn || builder.Environment.IsDevelopment();
+builder.Services.AddSingleton(training);
 builder.Services.AddSingleton(authOptions);
 // Authenticator keys are protected with keys kept beside the app (Auth:DataProtectionKeysFolder).
 builder.Services.AddDataProtection()
@@ -97,6 +110,9 @@ builder.Services.AddSingleton<IEnvironmentInfo>(
 // metadata and authorization reflect the calling user (registered after AddInfrastructure
 // so this registration wins). Falls back to the system account outside an HTTP request.
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<BloodBankLIS.Api.Approval.EndpointReplay>();
+builder.Services.AddScoped<BloodBankLIS.Api.Approval.HeldChangeService>();
+builder.Services.AddScoped<BloodBankLIS.Api.Interfaces.Hl7TestBench>();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
 var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -187,11 +203,16 @@ if (app.Environment.IsDevelopment())
     }
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment()) await DatabaseVersionGuard.CheckAsync(app);
+
+// The site calls this program over the server's own loopback address, which never leaves the computer.
+app.UseWhen(http => http.Connection.RemoteIpAddress is not { } from || !System.Net.IPAddress.IsLoopback(from), outside => outside.UseHttpsRedirection());
 app.UseMiddleware<SecurityHeadersMiddleware>();
 if (allowAnyCors || corsOrigins.Length > 0)
     app.UseCors("BloodBank");
 app.UseMiddleware<AuthSessionMiddleware>();
+app.UseMiddleware<BloodBankLIS.Api.Approval.HeldChangeMiddleware>();
+app.UseMiddleware<ChartAccessMiddleware>();
 
 app.MapBloodBankHealth();
 app.MapPatientEndpoints();
@@ -207,6 +228,12 @@ app.MapWorkspaceEndpoints();
 app.MapSupplierOrderEndpoints();
 app.MapBackupEndpoints();
 app.MapQualityEndpoints();
+app.MapTeamworkEndpoints();
+app.MapPatientCareEndpoints();
+app.MapDeskEndpoints();
+app.MapSupplyEndpoints();
+app.MapQualitySystemEndpoints();
+app.MapGovernanceEndpoints();
 app.MapMfaEndpoints();
 app.MapPbmEndpoints();
 app.MapIsbtEndpoints();
@@ -230,6 +257,7 @@ app.MapAdminEndpoints();
 app.MapAuditEndpoints();
 app.MapComplianceEndpoints();
 app.MapReportEndpoints();
+app.MapFacilityClock();
 
 app.Run();
 
@@ -257,6 +285,7 @@ static async Task ApplyMigrationsAndSeedAsync(WebApplication app, bool seedDevAd
 
         await DatabaseSeeder.SeedAsync(context, seedDevAdmin);
         logger.LogInformation("Database seeded.");
+        await FacilityClock.LoadAsync(context);
     }
     catch (Exception ex)
     {

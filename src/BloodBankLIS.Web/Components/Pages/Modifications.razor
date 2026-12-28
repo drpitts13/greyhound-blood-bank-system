@@ -43,7 +43,7 @@
             <div class="field"><label>Location</label><div>@FormatUnitLocation(_unit.CurrentLocationId)</div></div>
             <div class="field"><label>ABO/Rh</label><div><strong>@Ui.BloodType(_unit.Abo, _unit.RhD)</strong></div></div>
             <div class="field"><label>Status</label><div><span class="@Ui.Badge(_unit.Status)">@_unit.Status</span></div></div>
-            <div class="field"><label>Expires</label><div>@_unit.ExpiresUtc.ToString("yyyy-MM-dd HH:mm")</div></div>
+            <div class="field"><label>Expires</label><div>@_unit.ExpiresUtc.FacilityText()</div></div>
         </div>
 
         @if (_retiredOfferClosed)
@@ -92,7 +92,7 @@
             <div class="field"><label>Modification code</label><div class="mono">@_selectedRule.ModificationCode</div></div>
             <div class="field"><label>New product</label><div class="mono">@_selectedRule.TargetProductCode</div></div>
             <div class="field"><label>New expiration</label>
-                <div>@(_selectedRule.PreviewExpiresUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</div>
+                <div>@(_selectedRule.PreviewExpiresUtc?.FacilityText() ?? "—")</div>
                 <div class="muted">@_selectedRule.ExpirationOffsetCode from @RelativeLabel(_selectedRule.ExpirationRelativeTo), capped at source expiration</div>
             </div>
         </div>
@@ -269,7 +269,7 @@
                             }
                         </td>
                         <td>@location</td>
-                        <td class="nowrap">@u.ExpiresUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="nowrap">@u.ExpiresUtc.FacilityText()</td>
                         <td class="right nowrap">
                             <a class="btn btn-secondary btn-sm" href="@InventoryUrls.Unit(u.Id)">Open unit</a>
                             @if (releaseHref is not null)
@@ -311,10 +311,10 @@
                         <td>@FormatHistoryLocations(h)</td>
                         <td>@FormatSupply(h)</td>
                         <td class="mono">@h.ExpirationOffsetCodeApplied</td>
-                        <td class="nowrap">@h.ResultExpiresUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="nowrap">@h.ResultExpiresUtc.FacilityText()</td>
                         <td>@h.Reason</td>
                         <td>@h.PerformedBy</td>
-                        <td class="nowrap">@h.PerformedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="nowrap">@h.PerformedUtc.FacilityText()</td>
                     </tr>
                 }
             </tbody>
@@ -503,7 +503,7 @@
         }
 
         var now = StorageLocationLabel.Format(unit.CurrentLocationId, unit.CurrentLocationName);
-        var when = unit.LocationLeftUtc?.ToString("yyyy-MM-dd HH:mm");
+        var when = unit.LocationLeftUtc?.FacilityText();
         var why = string.IsNullOrWhiteSpace(unit.LocationLeftReason) ? null : unit.LocationLeftReason.Trim();
         var who = string.IsNullOrWhiteSpace(unit.LocationLeftBy) ? null : $"by {unit.LocationLeftBy.Trim()}";
         var details = new[] { when, why, who }.Where(part => part is not null).Cast<string>().ToList();

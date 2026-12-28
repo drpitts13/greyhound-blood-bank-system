@@ -30,6 +30,17 @@ public sealed class SqliteToSqlServerMigratorTests
     }
 
     [Fact]
+    public void TableCopyOrder_PutsEveryParentBeforeItsChildren()
+    {
+        using var context = new BloodBankDbContext(new DbContextOptionsBuilder<BloodBankDbContext>().UseSqlite("Data Source=:memory:").Options,
+            new BloodBankLIS.Infrastructure.Common.SystemClock(), new BloodBankLIS.Infrastructure.Common.StaticCurrentUser("test"));
+        var place = SqliteToSqlServerMigrator.TableCopyOrder.Select((table, i) => (table, i)).ToDictionary(x => x.table, x => x.i, StringComparer.Ordinal);
+        var wrong = context.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()).Select(k => (Child: k.DeclaringEntityType.GetTableName()!, Parent: k.PrincipalEntityType.GetTableName()!))
+            .Where(k => k.Child != k.Parent && place[k.Child] < place[k.Parent]).Distinct().Select(k => $"{k.Child}>{k.Parent}").Order().ToList();
+        Assert.True(wrong.Count == 0, string.Join(" ", wrong));
+    }
+
+    [Fact]
     public void ResolveDefaultSqliteConnectionString_PointsToLocalAppData()
     {
         var connectionString = SqliteToSqlServerMigrator.ResolveDefaultSqliteConnectionString();

@@ -31,6 +31,8 @@ public class SupplierOrder : BaseEntity
 
     public DateTime? ReceivedUtc { get; set; }
 
+    /// <summary>The standing order this draft came from.</summary>
+    public long? StandingOrderId { get; set; }
     public string? CancelledBy { get; set; }
 
     public string? CancelReason { get; set; }

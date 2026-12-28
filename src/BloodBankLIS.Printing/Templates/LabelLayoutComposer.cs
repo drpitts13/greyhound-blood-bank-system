@@ -1,3 +1,4 @@
+using BloodBankLIS.Domain.Rules;
 using System.Globalization;
 using BloodBankLIS.Application.Printing;
 using BloodBankLIS.Printing.Rendering;
@@ -89,7 +90,7 @@ public static class LabelLayoutComposer
                 LabelFields.Mrn => "MRN: " + specimen.MedicalRecordNumber,
                 LabelFields.DateOfBirth => "DOB: " + specimen.DateOfBirth.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 LabelFields.SpecimenType => specimen.SpecimenType,
-                LabelFields.Collected => "Coll: " + specimen.CollectedUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC",
+                LabelFields.Collected => "Coll: " + specimen.CollectedUtc.FacilityText() + " UTC",
                 LabelFields.DrawLocation => specimen.DrawLocation,
                 LabelFields.StaticText => field.StaticText,
                 _ => null
@@ -111,8 +112,8 @@ public static class LabelLayoutComposer
             LabelFields.UnitAbo => "Unit ABO/Rh: " + tag.UnitBloodType,
             LabelFields.Product => "Product: " + tag.ProductName,
             LabelFields.Crossmatch => "Crossmatch: " + tag.CrossmatchMethod + " / " + tag.CrossmatchResult,
-            LabelFields.Expires => "Unit expires: " + tag.UnitExpiresUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC",
-            LabelFields.Issued => "Issued: " + tag.IssuedUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC by " + tag.IssuedBy,
+            LabelFields.Expires => "Unit expires: " + tag.UnitExpiresUtc.FacilityText() + " UTC",
+            LabelFields.Issued => "Issued: " + tag.IssuedUtc.FacilityText() + " UTC by " + tag.IssuedBy,
             LabelFields.EmergencyBanner => tag.IsEmergency ? "*** EMERGENCY / UNCROSSMATCHED RELEASE ***" : null,
             LabelFields.IncompleteBanner => tag.TestsIncomplete ? "*** TESTING INCOMPLETE — 21 CFR 606.151 ***" : null,
             LabelFields.PtagId => string.IsNullOrWhiteSpace(tag.PtagId) ? null : "P-tag ID: " + tag.PtagId,

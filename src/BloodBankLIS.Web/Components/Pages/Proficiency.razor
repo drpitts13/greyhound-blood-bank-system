@@ -1,0 +1,157 @@
+@page "/proficiency"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+
+<PageTitle>Proficiency testing &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<h1>Proficiency testing</h1>
+<p class="muted">Surveys from your outside program: what is due, who tested what, and what the program said.</p>
+<Outcome Value="_fb" />
+@if (CanManage && !_editing) { <button type="button" class="btn btn-primary" style="margin-bottom:1rem;" @onclick="() => Edit(null)">Add a survey</button> }
+@if (_editing)
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>@(_id is null ? "Add a survey" : "Edit survey")</h2>
+        <div class="form-row">
+            <div class="field"><label>Program</label><input @bind="_provider" @bind:event="oninput" maxlength="120" /></div>
+            <div class="field"><label>Survey and event</label><input @bind="_name" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label>Arrived</label><input type="date" @bind="_received" /></div>
+            <div class="field"><label>Results due</label><input type="date" @bind="_due" /></div>
+            <div class="field" style="flex:2;"><label>Notes (optional)</label><input @bind="_notes" maxlength="1000" /></div>
+        </div>
+        <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_provider) || string.IsNullOrWhiteSpace(_name))" @onclick="() => ActAsync(Api.SaveSurveyAsync(_id, new(_provider, _name, _received, _due, _notes)))">Save</button>
+        <button type="button" class="btn btn-secondary" @onclick="() => _editing = false">Cancel</button>
+    </div>
+}
+@if (_rows is { Count: 0 }) { <div class="bb-card"><p class="muted" style="margin:0;">No surveys yet.</p></div> }
+@foreach (var s in _rows ?? [])
+{
+    <div class="bb-card" @key="s.Id">
+        <div class="flex-between"><h2>@s.Name</h2>
+            <div class="flex gap">@if (s.EvaluatedOn is not null) { <span class="badge @(s.DeviationId is null ? "badge-green" : "badge-red")">@(s.DeviationId is null ? "Accepted" : "Not accepted")</span> } else if (s.SubmittedOn is not null) { <span class="badge badge-blue">Waiting for evaluation</span> } else { <DueBadge State="s.State" ShowCurrent="false" /> <span>Due @s.DueOn.ToString("yyyy-MM-dd")</span> }</div>
+        </div>
+        <p class="muted">@s.Provider. Arrived @s.ReceivedOn.ToString("yyyy-MM-dd").@(s.SubmittedOn is { } sent ? $" Submitted {sent:yyyy-MM-dd} by {s.SubmittedBy}." : "")@(s.EvaluatedOn is { } on ? $" Evaluated {on:yyyy-MM-dd}." : "") @s.Notes @if (s.DeviationId is long dev) { <a href="@($"/deviations?id={dev}")">Open the deviation</a> }</p>
+        @if (s.Results.Count > 0)
+        {
+            <div style="overflow-x:auto;"><table class="bb" data-no-sort><thead><tr><th>Sample</th><th>Test</th><th>Tested by</th><th>Day</th><th>Our result</th>@if (s.EvaluatedOn is not null || _judging == s.Id) { <th>Expected</th><th>Accepted</th> }<th></th></tr></thead><tbody>
+                @foreach (var r in s.Results)
+                {
+                    <tr @key="r.Id"><td>@r.Sample</td><td>@r.TestName</td><td>@r.TestedBy</td><td class="nowrap">@(r.TestedOn?.ToString("yyyy-MM-dd") ?? "—")</td><td>@(r.Result ?? "—")</td>
+                        @if (_judging == s.Id)
+                        {
+                            var j = _judged[r.Id];
+                            <td><input aria-label="@($"Expected for {r.Sample} {r.TestName}")" @bind="j.Expected" maxlength="200" /></td>
+                            <td><select aria-label="@($"Accepted for {r.Sample} {r.TestName}")" @bind="j.Accepted"><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select></td>
+                        }
+                        else if (s.EvaluatedOn is not null) { <td>@(r.Expected ?? "—")</td><td><span class="badge @(r.Acceptable == true ? "badge-green" : "badge-red")">@(r.Acceptable == true ? "Yes" : "No")</span></td> }
+                        <td class="right">@if (s.SubmittedOn is null && CanEnter) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => EditResult(s.Id, r)">Edit</button> }</td></tr>
+                }
+            </tbody></table></div>
+        }
+        @if (_survey == s.Id)
+        {
+            <div class="form-row" data-scroll-on-show>
+                <div class="field"><label>Sample</label><input @bind="_sample" @bind:event="oninput" maxlength="60" /></div>
+                <div class="field"><label>Test</label><input @bind="_test" @bind:event="oninput" maxlength="120" /></div>
+                <div class="field"><label>Tested by</label><select @bind="_tester"><option value="">Choose</option>@foreach (var n in _staff) { <option value="@n.DisplayName">@n.DisplayName</option> }</select></div>
+                <div class="field"><label>Day tested</label><input type="date" @bind="_tested" /></div>
+                <div class="field"><label>Our result</label><input @bind="_result" maxlength="200" /></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_sample) || string.IsNullOrWhiteSpace(_test) || _tester == "")" @onclick="() => ActAsync(Api.SaveProficiencyResultAsync(s.Id, _resultId, new(_sample, _test, _tester, _tested, _result)))">Save sample</button>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _survey = null">Cancel</button>
+        }
+        else if (_judging == s.Id)
+        {
+            <div class="flex gap" style="align-items:flex-end;">
+                <div class="field" style="margin:0;"><label>Day of the evaluation</label><input type="date" @bind="_evaluated" /></div>
+                <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _judged.Values.Any(j => string.IsNullOrEmpty(j.Accepted)))" @onclick="() => JudgeAsync(s)">Save the evaluation</button>
+                <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _judging = null">Cancel</button>
+            </div>
+            <p class="muted">A result that was not accepted opens a deviation.</p>
+        }
+        else
+        {
+            <div class="flex gap" style="margin-top:.5rem;">
+                @if (s.SubmittedOn is null)
+                {
+                    @if (CanEnter) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => EditResult(s.Id, null)">Add a sample</button> }
+                    @if (CanManage) { <button type="button" class="btn btn-secondary btn-sm" disabled="@(_busy || s.Results.Count == 0)" @onclick="() => ActAsync(Api.SubmitSurveyAsync(s.Id))">Results were submitted</button> <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Edit(s)">Edit</button> }
+                }
+                else if (s.EvaluatedOn is null && CanManage) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => Judge(s)">Enter the evaluation</button> }
+            </div>
+        }
+    </div>
+}
+@if (People.Count > 0)
+{
+    <div class="bb-card">
+        <h2>Who tested what</h2>
+        <p class="muted">Use this to share surveys among everyone who does the testing.</p>
+        <table class="bb"><thead><tr><th>Person</th><th class="right">Samples tested</th><th class="right">Evaluated</th><th class="right">Not accepted</th><th>Last tested</th></tr></thead><tbody>
+            @foreach (var p in People) { <tr><td>@p.Name</td><td class="right">@p.Tested</td><td class="right">@p.Judged</td><td class="right">@p.Missed</td><td>@(p.Last?.ToString("yyyy-MM-dd") ?? "—")</td></tr> }
+        </tbody></table>
+    </div>
+}
+
+@code {
+    private Feedback? _fb;
+    private bool _busy;
+    private sealed class Judgement
+    {
+        public string? Expected { get; set; }
+        public string? Accepted { get; set; }
+    }
+
+    private List<SurveyDto>? _rows;
+    private List<StaffPersonDto> _staff = [];
+    private Dictionary<long, Judgement> _judged = [];
+    private bool _editing;
+    private long? _id, _survey, _resultId, _judging;
+    private DateOnly _received = Today, _due = Today, _evaluated = Today;
+    private DateOnly? _tested;
+    private string _provider = "", _name = "", _notes = "", _sample = "", _test = "", _tester = "", _result = "";
+
+    private bool CanManage => Session.Has(PermissionCodes.DeviationManage);
+    private bool CanEnter => Session.HasAny(PermissionCodes.DeviationManage, PermissionCodes.ResultEnter);
+
+    private static DateOnly Today => FacilityTime.Day(DateTime.UtcNow);
+
+    private List<(string Name, int Tested, int Judged, int Missed, DateOnly? Last)> People => (_rows ?? []).SelectMany(s => s.Results).Where(r => r.TestedOn is not null)
+        .GroupBy(r => r.TestedBy, StringComparer.OrdinalIgnoreCase).Select(g => (g.Key, g.Count(), g.Count(r => r.Acceptable is not null), g.Count(r => r.Acceptable == false), g.Max(r => r.TestedOn))).OrderBy(p => p.Item1).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _staff = (await Api.GetStaffPeopleAsync()).Value ?? [];
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetSurveysAsync();
+        if (r.Succeeded) _rows = r.Value!;
+        else _fb = r.ToFeedback();
+    }
+
+    private void Edit(SurveyDto? s) => (_editing, _id, _provider, _name, _received, _due, _notes) = (true, s?.Id, s?.Provider ?? "", s?.Name ?? "", s?.ReceivedOn ?? Today, s?.DueOn ?? Today, s?.Notes ?? "");
+
+    private void EditResult(long survey, ProficiencyResultDto? r)
+    {
+        (_survey, _resultId, _sample, _test, _tester, _tested, _result) = (survey, r?.Id, r?.Sample ?? "", r?.TestName ?? "", r?.TestedBy ?? "", r?.TestedOn, r?.Result ?? "");
+        _judging = null;
+    }
+
+    private void Judge(SurveyDto s) => (_judging, _survey, _evaluated, _judged) = (s.Id, null, Today, s.Results.ToDictionary(r => r.Id, _ => new Judgement()));
+
+    private Task JudgeAsync(SurveyDto s) => ActAsync(Api.EvaluateSurveyAsync(s.Id, new(_evaluated, _judged.Select(j => new JudgeResultRequest(j.Key, j.Value.Expected, j.Value.Accepted == "yes", null)).ToList())));
+
+    private async Task ActAsync(Task<ApiResult<object>> call)
+    {
+        _busy = true;
+        var r = await call;
+        _busy = false;
+        _fb = r.ToFeedback("Saved.");
+        if (!r.Succeeded) return;
+        (_editing, _survey, _judging) = (false, null, null);
+        await LoadAsync();
+    }
+}

@@ -79,8 +79,8 @@ public static class QcGradeRule
 
 public static class ReportScheduleRule
 {
-    public static string? Problem(ReportFrequency frequency, int day, int hourUtc, int keepCount, int daysBack) =>
-        hourUtc is < 0 or > 23 ? "Choose an hour from 0 to 23."
+    public static string? Problem(ReportFrequency frequency, int day, int hour, int keepCount, int daysBack) =>
+        hour is < 0 or > 23 ? "Choose an hour from 0 to 23."
         : frequency == ReportFrequency.Weekly && day is < 0 or > 6 ? "Choose a day of the week."
         : frequency == ReportFrequency.Monthly && day is < 1 or > 28 ? "Choose a day of the month from 1 to 28."
         : keepCount is < 1 or > 366 ? "Keep between 1 and 366 files."
@@ -88,13 +88,14 @@ public static class ReportScheduleRule
         : null;
 
     /// <summary>The first run after a moment. Runs missed while the system was off are not made up one by one.</summary>
-    public static DateTime Next(ReportFrequency frequency, int day, int hourUtc, DateTime afterUtc)
+    public static DateTime Next(ReportFrequency frequency, int day, int hour, DateTime afterUtc)
     {
-        var next = afterUtc.Date.AddHours(hourUtc);
-        while (next <= afterUtc
+        // Counted on the facility clock, so a 6:00 report stays at 6:00 when the clocks change.
+        var next = FacilityTime.ToLocal(afterUtc).Date.AddHours(hour);
+        while (FacilityTime.ToUtc(next) <= DateTime.SpecifyKind(afterUtc, DateTimeKind.Utc)
             || (frequency == ReportFrequency.Weekly && (int)next.DayOfWeek != day)
             || (frequency == ReportFrequency.Monthly && next.Day != day)) next = next.AddDays(1);
-        return next;
+        return FacilityTime.ToUtc(next);
     }
 }
 
@@ -143,7 +144,7 @@ public static class AuditTrailLossRule
 {
     public static string? Problem(AuditChainCheck? lastGood, int rowsNow, bool lastTipStillThere) =>
         lastGood is null ? null
-        : lastGood.TipHash is not null && !lastTipStillThere ? $"The newest audit row at the check on {lastGood.CheckedUtc:yyyy-MM-dd HH:mm} UTC is gone."
-        : rowsNow < lastGood.RowsChecked ? $"There are {rowsNow} audit rows, fewer than the {lastGood.RowsChecked} at the check on {lastGood.CheckedUtc:yyyy-MM-dd HH:mm} UTC."
+        : lastGood.TipHash is not null && !lastTipStillThere ? $"The newest audit row at the check on {lastGood.CheckedUtc.FacilityStamp()} is gone."
+        : rowsNow < lastGood.RowsChecked ? $"There are {rowsNow} audit rows, fewer than the {lastGood.RowsChecked} at the check on {lastGood.CheckedUtc.FacilityStamp()}."
         : null;
 }
