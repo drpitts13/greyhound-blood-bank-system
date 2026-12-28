@@ -149,6 +149,8 @@ public class BenchWorkflowTests : IClassFixture<SqliteContextFactory>
 
         Assert.Null(await service.NotAllowedReasonAsync(Row(dat, "Negative")));
         Assert.Contains("one specimen", await service.NotAllowedReasonAsync(Row(abo, "x")));
+        Assert.Contains("one result at a time", await service.NotAllowedReasonAsync(Row(dat, "Negative") with { SignatureId = 1 }));
+        Assert.Contains("one result at a time", await service.NotAllowedReasonAsync(Row(dat, "Negative") with { HistoryResolution = AboRhHistoryResolution.Retain }));
 
         Assert.True((await Results(c).SaveTestResultAsync(Row(dat, "Negative"))).Succeeded);
         Assert.Contains("already entered", await service.NotAllowedReasonAsync(Row(dat, "Positive")));

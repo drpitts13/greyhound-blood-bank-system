@@ -45,16 +45,17 @@ public static class ResultEndpoints
             HttpContext http,
             CancellationToken ct) =>
         {
-            if (request.MarkComplete && IsDeltaOverrideAttempt(request.OverrideReason, request.AuthorizedBy, request.HistoryResolution, request.SignatureId))
+            // A signature id sent with an incomplete result is checked too, because it can be kept on the specimen type override.
+            if (request.SignatureId is not null
+                || (request.MarkComplete && IsDeltaOverrideAttempt(request.OverrideReason, request.AuthorizedBy, request.HistoryResolution, request.SignatureId)))
             {
-                var signatureValid = await TryValidateOverrideSignatureAsync(http, signatures, ct);
-                if (!signatureValid)
+                var (signatureId, refused) = await UseOverrideSignatureAsync(http, signatures, ct);
+                if (refused is not null)
                 {
-                    return Results.Problem(
-                        title: "Electronic signature required",
-                        detail: $"Supply a valid '{OverrideSignatureAction}' signature id via the '{OverrideSignatureHeader}' header.",
-                        statusCode: StatusCodes.Status403Forbidden);
+                    return refused;
                 }
+
+                request = request with { SignatureId = signatureId };
             }
 
             var result = await service.SaveTestResultAsync(request, ct);
@@ -93,14 +94,13 @@ public static class ResultEndpoints
                     return Results.BadRequest(new { error = "An override reason is required." });
                 }
 
-                var signatureValid = await TryValidateOverrideSignatureAsync(http, signatures, ct);
-                if (!signatureValid)
+                var (signatureId, refused) = await UseOverrideSignatureAsync(http, signatures, ct);
+                if (refused is not null)
                 {
-                    return Results.Problem(
-                        title: "Electronic signature required",
-                        detail: $"Supply a valid '{OverrideSignatureAction}' signature id via the '{OverrideSignatureHeader}' header.",
-                        statusCode: StatusCodes.Status403Forbidden);
+                    return refused;
                 }
+
+                request = request with { SignatureId = signatureId };
             }
 
             var result = await service.VerifyResultAsync(id, request, ct);
@@ -168,11 +168,27 @@ public static class ResultEndpoints
         || historyResolution is not null
         || signatureId is not null;
 
-    private static async Task<bool> TryValidateOverrideSignatureAsync(
+    /// <summary>
+    /// Checks the signature in the header and marks it used, before the result changes, so one signature
+    /// authorizes one override. The caller records the returned id, not the one in the request body.
+    /// </summary>
+    private static async Task<(long SignatureId, IResult? Refused)> UseOverrideSignatureAsync(
         HttpContext http, ISignatureService signatures, CancellationToken ct)
     {
-        var header = http.Request.Headers[OverrideSignatureHeader].ToString();
-        return long.TryParse(header, out var signatureId)
-            && await signatures.IsValidForCurrentUserAsync(signatureId, OverrideSignatureAction, ct);
+        if (!long.TryParse(http.Request.Headers[OverrideSignatureHeader].ToString(), out var signatureId)
+            || !await signatures.IsValidForCurrentUserAsync(signatureId, OverrideSignatureAction, ct))
+        {
+            return (0, Results.Problem(
+                title: "Electronic signature required",
+                detail: $"Supply a valid, unused '{OverrideSignatureAction}' signature id via the '{OverrideSignatureHeader}' header.",
+                statusCode: StatusCodes.Status403Forbidden));
+        }
+
+        return await signatures.ConsumeAsync(signatureId, ct)
+            ? (signatureId, null)
+            : (0, Results.Problem(
+                title: "Electronic signature already used",
+                detail: "This electronic signature has already authorized an action. Sign again to override.",
+                statusCode: StatusCodes.Status403Forbidden));
     }
 }

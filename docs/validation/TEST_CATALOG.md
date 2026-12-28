@@ -1618,5 +1618,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1610 | I | `SupplierOrderTests.Order_FromMinimumStockShortfall_EditSubmitReceive`; `ConcurrentAtomicUpdateTests.ParallelConsume_ConsumesSignatureExactlyOnce` | URS-BB-411 / FRS-BB-603 |
 | TEST-BB-1611 | I | `ConcurrentAtomicUpdateTests.ParallelFailedSignIns_CountEveryAttemptAndLockOnce` | URS-BB-148 / FRS-BB-182 / RISK-BB-255 |
 | TEST-BB-1612 | I | `AuditHashChainTests.ParallelSaves_OnSeparateContexts_ExtendOneChainWithoutForks`; `DevelopmentSqliteBootstrapTests.InitializeAsync_AddsAuditChainHeadAtTheExistingTip` | URS-BB-1285 / FRS-BB-1404 |
+| TEST-BB-1613 | API | `ResultOverrideSignatureApiTests.Verify_UsesTheSignatureOnce_AndRecordsTheOneThatWasChecked`; `ResultOverrideSignatureApiTests.Verify_AtTheSameMoment_OneSignatureOverridesOneResult`; `ResultOverrideSignatureApiTests.Verify_RefusesASignatureMadeForAnotherAction`; `ResultOverrideSignatureApiTests.Save_ChecksTheSignature_AndUsesItOnce` | URS-BB-203 / FRS-BB-238 |
+| TEST-BB-1614 | I | `BenchWorkflowTests.Batch_RefusesATestThatNeedsItsOwnScreen_AndAnExistingResult` | URS-BB-203 / FRS-BB-238 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).
