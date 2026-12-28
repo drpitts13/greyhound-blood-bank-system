@@ -94,6 +94,7 @@ public sealed class DowntimeReconciliationService
             m => m.Direction == Hl7Direction.Outbound
                 && (m.Status == Hl7MessageStatus.Received
                     || m.Status == Hl7MessageStatus.Errored
+                    || m.Status == Hl7MessageStatus.Sending
                     || m.Status == Hl7MessageStatus.Nacked),
             ct);
         var openIssues = await _issues.ListAsync(i => i.Status == IssueStatus.Issued, ct);

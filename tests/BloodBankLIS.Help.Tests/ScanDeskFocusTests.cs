@@ -58,7 +58,7 @@ public class ScanDeskFocusTests : BunitContext
 
         var page = Render<Issuing>();
         page.FindAll("button").First(b => b.TextContent.StartsWith("Issued units")).Click();
-        AngleSharp.Dom.IElement RowReturn() => page.FindAll("table.bb tbody tr")
+        AngleSharp.Dom.IElement RowReturn() => page.FindAll("table.bb tbody.record")
             .First(r => r.TextContent.Contains("W0001230009205"))
             .QuerySelectorAll("button").First(b => b.TextContent.Trim() == "Return");
         page.WaitForAssertion(() => Assert.NotNull(RowReturn()));
@@ -85,7 +85,7 @@ public class ScanDeskFocusTests : BunitContext
 
         var page = Render<Issuing>();
         page.FindAll("button").First(b => b.TextContent.StartsWith("Issued units")).Click();
-        AngleSharp.Dom.IElement RowReturn() => page.FindAll("table.bb tbody tr")
+        AngleSharp.Dom.IElement RowReturn() => page.FindAll("table.bb tbody.record")
             .First(r => r.TextContent.Contains("W0001230009205"))
             .QuerySelectorAll("button").First(b => b.TextContent.Trim() == "Return");
         page.WaitForAssertion(() => Assert.NotNull(RowReturn()));
@@ -123,7 +123,7 @@ public class ScanDeskFocusTests : BunitContext
 
         var page = Render<Issuing>();
         page.FindAll("button").First(b => b.TextContent.StartsWith("In transit")).Click();
-        AngleSharp.Dom.IElement RowReceive() => page.FindAll("table.bb tbody tr")
+        AngleSharp.Dom.IElement RowReceive() => page.FindAll("table.bb tbody.record")
             .First(r => r.TextContent.Contains("W0001230009205"))
             .QuerySelectorAll("button").First(b => b.TextContent.Trim() == "Receive");
         page.WaitForAssertion(() => Assert.NotNull(RowReceive()));
@@ -165,7 +165,7 @@ public class ScanDeskFocusTests : BunitContext
 
         var page = Render<Issuing>();
         page.FindAll("button").First(b => b.TextContent.StartsWith("Issued units")).Click();
-        AngleSharp.Dom.IElement RowButton(string unit, string text) => page.FindAll("table.bb tbody tr")
+        AngleSharp.Dom.IElement RowButton(string unit, string text) => page.FindAll("table.bb tbody.record")
             .First(r => r.TextContent.Contains(unit)).QuerySelectorAll("button").First(b => b.TextContent.Trim() == text);
         page.WaitForAssertion(() => Assert.NotNull(RowButton("W0001230009205", "Complete")));
         RowButton("W0001230009205", "Complete").Click();
@@ -216,7 +216,7 @@ public class ScanDeskFocusTests : BunitContext
 
         var page = Render<Issuing>();
         page.FindAll("button").First(b => b.TextContent.StartsWith("Issued units")).Click();
-        AngleSharp.Dom.IElement RowButton(string unit, string text) => page.FindAll("table.bb tbody tr")
+        AngleSharp.Dom.IElement RowButton(string unit, string text) => page.FindAll("table.bb tbody.record")
             .First(r => r.TextContent.Contains(unit)).QuerySelectorAll("button").First(b => b.TextContent.Trim() == text);
         page.WaitForAssertion(() => Assert.NotNull(RowButton("W0001230009206", "Start / document")));
         Assert.Single(page.FindAll("[data-issued-reaction-open]"));

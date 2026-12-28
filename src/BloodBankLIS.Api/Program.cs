@@ -1,5 +1,6 @@
 using BloodBankLIS.Api.Auth;
 using BloodBankLIS.Api.Endpoints;
+using BloodBankLIS.Api.ErrorHandling;
 using BloodBankLIS.Api.Hosting;
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Application.Identity;
@@ -118,6 +119,8 @@ builder.Services.AddSingleton<BloodBankLIS.Api.Approval.EndpointReplay>();
 builder.Services.AddScoped<BloodBankLIS.Api.Approval.HeldChangeService>();
 builder.Services.AddScoped<BloodBankLIS.Api.Interfaces.Hl7TestBench>();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ConcurrencyConflictExceptionHandler>();
 
 var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 var allowAnyCors = builder.Configuration.GetValue("Cors:AllowAnyOrigin", false);

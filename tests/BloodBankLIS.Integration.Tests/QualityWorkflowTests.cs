@@ -54,7 +54,7 @@ public sealed class QualityWorkflowTests : IDisposable
 
     private AuditChainService Chain(BloodBankDbContext c) => new(new AuditQuery(c), Repo<AuditChainCheck>(c), Policy(c), c, _factory.Clock, _factory.CurrentUser);
 
-    private Hl7OutboundSender Sender(BloodBankDbContext c) => new(Repo<Hl7MessageLog>(c), Repo<InterfaceEndpoint>(c), Repo<InterfaceErrorQueueItem>(c), c, _factory.Clock);
+    private Hl7OutboundSender Sender(BloodBankDbContext c) => new(Repo<Hl7MessageLog>(c), Repo<InterfaceEndpoint>(c), Repo<InterfaceErrorQueueItem>(c), new Hl7OutboundClaimStore(c, _factory.CurrentUser), c, _factory.Clock);
 
     private InterfaceHealthService Health(BloodBankDbContext c) => new(Repo<Hl7MessageLog>(c), Repo<InterfaceEndpoint>(c), Repo<InterfaceErrorQueueItem>(c), Policy(c), Audit(c), c, _factory.Clock);
 

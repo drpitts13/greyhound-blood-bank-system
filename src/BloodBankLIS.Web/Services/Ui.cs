@@ -164,7 +164,7 @@ public static class Ui
     public static string Badge(Hl7MessageStatus status) => status switch
     {
         Hl7MessageStatus.Processed or Hl7MessageStatus.Acked => "badge badge-green",
-        Hl7MessageStatus.Received or Hl7MessageStatus.Replayed => "badge badge-blue",
+        Hl7MessageStatus.Received or Hl7MessageStatus.Sending or Hl7MessageStatus.Replayed => "badge badge-blue",
         Hl7MessageStatus.Errored or Hl7MessageStatus.Nacked => "badge badge-red",
         _ => "badge badge-gray"
     };

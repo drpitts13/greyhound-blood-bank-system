@@ -35,7 +35,7 @@ public class UserAdminAuthorizationTests : IClassFixture<SqliteContextFactory>
             new ConfigurationHistoryWriter(c, _factory.Clock, _factory.CurrentUser, env),
             permissionEvaluator: permissions,
             sessions: new AuthSessionService(
-                new EfRepository<User>(c), new EfRepository<AuthSession>(c), c, _factory.Clock,
+                new EfRepository<User>(c), new EfRepository<AuthSession>(c), new UserSignInStore(c, _factory.Clock, _factory.CurrentUser), c, _factory.Clock,
                 new AuditWriter(c, _factory.Clock, _factory.CurrentUser, env),
                 permissions ?? new FixedPermissionEvaluator(1), new AuthSessionOptions()));
     }

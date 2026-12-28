@@ -55,7 +55,7 @@ public class ReadyToIssuePageTests : BunitContext
     }
 
     private static IElement RowFor(IRenderedComponent<Issuing> page, string unitNumber) =>
-        page.FindAll("tr").First(r => r.QuerySelector("td") is not null && r.TextContent.Contains(unitNumber));
+        page.FindAll("table.bb tbody.record").First(r => r.QuerySelector("td") is not null && r.TextContent.Contains(unitNumber));
 
     // TEST-BB-661
     [Fact]

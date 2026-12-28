@@ -36,12 +36,15 @@ var devMode = new DevModeState
 };
 builder.Services.AddSingleton(devMode);
 
-// Per-circuit operator identity, and a handler that forwards it to the API.
 var desktopHost = builder.Configuration.GetSection(DesktopHostOptions.SectionName).Get<DesktopHostOptions>()
     ?? new DesktopHostOptions();
 builder.Services.AddSingleton(desktopHost);
 builder.Services.AddSingleton<DesktopHostLifetime>();
-builder.Services.AddSingleton<CircuitHandler, DesktopShutdownCircuitHandler>();
+if (!desktopHost.IsServer)
+{
+    // A shared server stays up regardless of how many browser sessions are open.
+    builder.Services.AddSingleton<CircuitHandler, DesktopShutdownCircuitHandler>();
+}
 
 builder.Services.AddSingleton<SystemMode>();
 builder.Services.AddHostedService<FacilityClockSync>();

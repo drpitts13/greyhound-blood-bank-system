@@ -26,6 +26,7 @@ public class MfaTests : IDisposable
     private AuthSessionService Sessions(BloodBankDbContext c, params string[] permissions) =>
         new(new EfRepository<User>(c),
             new EfRepository<AuthSession>(c),
+            new UserSignInStore(c, _factory.Clock, _factory.CurrentUser),
             c,
             _factory.Clock,
             new AuditWriter(c, _factory.Clock, _factory.CurrentUser, new StaticEnvironmentInfo("Development", false)),

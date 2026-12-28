@@ -20,7 +20,7 @@ public sealed class InterfaceHealthService(
         var dayAgo = now.AddDays(-1);
         var alertAfter = await policy.GetInterfaceQueueAlertMinutesAsync(ct);
         var all = (await endpoints.ListAsync(e => e.Direction == Hl7Direction.Outbound, ct)).ToDictionary(e => e.Id);
-        var open = await logs.ListAsync(m => m.Direction == Hl7Direction.Outbound && (m.Status == Hl7MessageStatus.Received || m.Status == Hl7MessageStatus.Errored || m.Status == Hl7MessageStatus.Nacked), ct);
+        var open = await logs.ListAsync(m => m.Direction == Hl7Direction.Outbound && (m.Status == Hl7MessageStatus.Received || m.Status == Hl7MessageStatus.Sending || m.Status == Hl7MessageStatus.Errored || m.Status == Hl7MessageStatus.Nacked), ct);
         var recent = await logs.ListAsync(m => m.Direction == Hl7Direction.Outbound && m.Status == Hl7MessageStatus.Acked && m.ProcessedUtc >= dayAgo, ct);
         var openIds = open.Select(m => m.Id).ToList();
         var next = (await errors.ListAsync(e => !e.Resolved && openIds.Contains(e.Hl7MessageId), ct)).GroupBy(e => e.Hl7MessageId).ToDictionary(g => g.Key, g => g.Max(e => e.NextRetryUtc));

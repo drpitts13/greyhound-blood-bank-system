@@ -18,7 +18,7 @@ public class Hl7OutboundWaitingTests : IDisposable
     public void Dispose() => _factory.Dispose();
 
     private Hl7OutboundSender Sender(BloodBankDbContext c) =>
-        new(new EfRepository<Hl7MessageLog>(c), new EfRepository<InterfaceEndpoint>(c), new EfRepository<InterfaceErrorQueueItem>(c), c, _factory.Clock);
+        new(new EfRepository<Hl7MessageLog>(c), new EfRepository<InterfaceEndpoint>(c), new EfRepository<InterfaceErrorQueueItem>(c), new Hl7OutboundClaimStore(c, _factory.CurrentUser), c, _factory.Clock);
 
     private Hl7MessageLog Outbound(string control, Hl7MessageStatus status, TimeSpan age, int retries = 0, string? detail = null, string type = "DFT^P03") => new()
     {
@@ -45,6 +45,37 @@ public class Hl7OutboundWaitingTests : IDisposable
         Assert.All(waiting, w => Assert.Equal(OutboundMessageWaitRule.NoInterface, w.Reason));
         Assert.Equal((true, false), (waiting[0].Stuck, waiting[1].Stuck));
         Assert.Equal("ORU^R01", waiting[1].MessageType);
+    }
+
+    // TEST-BB-1609: a message whose sender stopped part way still counts as waiting, and is sent once its claim is old.
+    [Fact]
+    public async Task SendingLeftUnfinished_StillWaits_AndIsSentLater()
+    {
+        var folder = Directory.CreateTempSubdirectory("bb-claim-");
+        try
+        {
+            await using var c = _factory.Create();
+            c.InterfaceEndpoints.Add(new InterfaceEndpoint
+            {
+                Name = "Billing out", Direction = Hl7Direction.Outbound, InterfaceType = InterfaceType.Results, MessageTypes = "DFT,ORU",
+                Transport = InterfaceTransport.File, Path = folder.FullName, IsEnabled = true, MaxRetryCount = 3
+            });
+            var message = Outbound("HALF", Hl7MessageStatus.Sending, TimeSpan.FromMinutes(20));
+            message.ClaimedUtc = _factory.Clock.UtcNow;
+            c.Hl7Messages.Add(message);
+            await c.SaveChangesAsync();
+
+            Assert.Equal("HALF", Assert.Single(await Sender(c).ListWaitingAsync()).ControlId);
+            Assert.False((await Sender(c).SendOneAsync(message.Id)).Succeeded);
+
+            _factory.Clock.UtcNow += Hl7OutboundSender.ClaimTimeout + TimeSpan.FromSeconds(1);
+            Assert.Equal(1, await Sender(c).SendPendingAsync());
+            Assert.Empty(await Sender(c).ListWaitingAsync());
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 
     // TEST-BB-1199: the billing queue says under a charge's DFT how long it has been queued and why it has not gone

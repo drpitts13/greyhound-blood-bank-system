@@ -680,7 +680,7 @@ public sealed class ShiftHandoffService
         }
 
         var waiting = await _hl7Messages.ListAsync(m => m.Direction == Hl7Direction.Outbound
-            && (m.Status == Hl7MessageStatus.Received || m.Status == Hl7MessageStatus.Errored), ct);
+            && (m.Status == Hl7MessageStatus.Received || m.Status == Hl7MessageStatus.Errored || m.Status == Hl7MessageStatus.Sending), ct);
         return waiting.Count(m => m.ErrorDetail != BloodBankLIS.Application.Billing.BillingService.UnsentDftWithheldDetail
             && OutboundMessageWaitRule.IsStuck(m.ReceivedUtc, now));
     }

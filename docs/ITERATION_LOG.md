@@ -32686,3 +32686,22 @@ The user asked whether previously entered results can be brought up to view or c
 - Decisions OCD-126 to OCD-129 replace the answers on which the branches differed.
 - `main`'s identifiers were renumbered because both branches had used the same numbers: TEST-BB +1220, OCD +57, URS-BB +838, SRS-BB +45, FRS-BB +922, RISK-BB +72.
 - The loop's page checks (scrolling tables, plain wording, local time, focus after drawing) now also hold for `main`'s pages.
+
+## Iteration 1281 — Many people on one server, phase 1 (pull request 10) (2026-12-28)
+
+Work from October that lets many workstations share one server was combined with the current `main`.
+
+### Change
+
+- Each save now waits its turn on one `AuditChainHead` row, so saves at the same moment extend one audit chain. It replaces the search and retry.
+- A signature, a failed sign-in count and an outbound HL7 message are each claimed by one conditional update. Submitting a supplier order and approving or signing a procedure also stop when the signature was already used.
+- The authenticator and temporary password steps are unchanged; what they save is applied after the sign-in itself is recorded.
+- A message left half sent still counts as waiting in the HL7 page, interface health, downtime and shift handoff, and is sent again after five minutes.
+- Two people changing the same record get a message to refresh and try again. `DesktopHost:Mode` `Server` keeps the program running when the last browser closes.
+- The sign-in identity fix already in `main` was kept instead of this branch's version, because it also covers the screen lock and background requests.
+- The Issue desk lists show each row's notices and buttons on a line under the row.
+
+### Checked
+
+- On SQL Server LocalDB: all migrations on an empty database, the two new migrations on a database already at `main`, and 600 saves by 50 users at once. None failed and the chain was whole. LocalDB is not a production server; repeat on the facility's own server before go-live.
+- TEST-BB-1609 to TEST-BB-1612.

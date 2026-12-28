@@ -122,8 +122,8 @@ public sealed class ProcedureService(
         if (request.EffectiveOn < Today) return OperationResult<ProcedureVersion>.Fail("A version cannot start on a past day.");
         var signature = await signatures.RecordAsync(ProcedureRule.ApproveAction, "I approve this procedure version for use", nameof(ProcedureVersion), row.Id, request.Password, ct);
         if (!signature.Succeeded) return OperationResult<ProcedureVersion>.Fail(signature.Error!);
+        if (!await signatures.ConsumeAsync(signature.Value, ct)) return OperationResult<ProcedureVersion>.Fail("That signature was already used. Sign again.");
         (row.ApprovedBy, row.ApprovedUtc, row.EffectiveOn, row.ApprovalSignatureId) = (currentUser.UserName, clock.UtcNow, request.EffectiveOn, signature.Value);
-        await signatures.ConsumeAsync(signature.Value, ct);
         await unitOfWork.SaveChangesAsync(ct);
         return OperationResult<ProcedureVersion>.Ok(row);
     }
@@ -155,9 +155,9 @@ public sealed class ProcedureService(
         if (await receipts.AnyAsync(r => r.ProcedureVersionId == versionId && r.UserName == currentUser.UserName, ct)) return OperationResult<ProcedureReceipt>.Fail("You already signed this version.");
         var signature = await signatures.RecordAsync(ProcedureRule.ReadAction, "I have read this procedure version and will follow it", nameof(ProcedureVersion), row.Id, request.Password, ct);
         if (!signature.Succeeded) return OperationResult<ProcedureReceipt>.Fail(signature.Error!);
+        if (!await signatures.ConsumeAsync(signature.Value, ct)) return OperationResult<ProcedureReceipt>.Fail("That signature was already used. Sign again.");
         var receipt = new ProcedureReceipt { ProcedureVersionId = versionId, UserName = currentUser.UserName, SignedUtc = clock.UtcNow, SignatureId = signature.Value };
         await receipts.AddAsync(receipt, ct);
-        await signatures.ConsumeAsync(signature.Value, ct);
         await unitOfWork.SaveChangesAsync(ct);
         return OperationResult<ProcedureReceipt>.Ok(receipt);
     }

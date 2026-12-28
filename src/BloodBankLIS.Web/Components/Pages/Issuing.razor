@@ -318,12 +318,11 @@
                         <th>XM</th>
                         <th>Status</th>
                         <th>Specimen</th>
-                        <th></th>
                     </tr>
                 </thead>
-                <tbody>
-                    @foreach (var row in _readyItems)
-                    {
+                @foreach (var row in _readyItems)
+                {
+                    <tbody class="record">
                         <tr>
                             <td><a href="@($"/patients/{row.PatientId}?tab=products")">@(row.PatientDisplayName ?? "—")</a><span class="sub mono">@(row.MedicalRecordNumber ?? "—")</span></td>
                             <td>
@@ -361,156 +360,160 @@
                                 }
                                 @SpecimenExpiryCell(row.SpecimenExpiresUtc, row.SpecimenExpired)
                             </td>
-                            <td class="right nowrap">
-                                @if (row.IssueRequestedUtc is DateTime requestedAt)
-                                {
-                                    <span class="badge badge-blue" title="Requested @requestedAt.FacilityText() by @row.IssueRequestedBy" data-ready-requested>Requested → @row.IssueRequestedTo @ClockText.Short(requestedAt)</span>
-                                    @* Pass 56: a request the desk cannot fill (crossmatch expired, reservation ended) could only be cancelled from the chart. *@
-                                    @if (Session.Has(PermissionCodes.IssueCreate) || Session.Has(PermissionCodes.TransfusionDocument))
+                        </tr>
+                        <tr class="row-actions">
+                            <td colspan="9">
+                                <div class="row-actions-bar">
+                                    @if (row.IssueRequestedUtc is DateTime requestedAt)
                                     {
-                                        @if (_cancellingRequestId == row.AllocationId)
+                                        <span class="badge badge-blue" title="Requested @requestedAt.FacilityText() by @row.IssueRequestedBy" data-ready-requested>Requested → @row.IssueRequestedTo @ClockText.Short(requestedAt)</span>
+                                        @* Pass 56: a request the desk cannot fill (crossmatch expired, reservation ended) could only be cancelled from the chart. *@
+                                        @if (Session.Has(PermissionCodes.IssueCreate) || Session.Has(PermissionCodes.TransfusionDocument))
                                         {
-                                            <input style="width:12rem;" @bind="_cancelRequestReason" @bind:event="oninput" placeholder="Why cancel the request?" data-ready-cancel-request-reason />
-                                            <button type="button" class="btn btn-ghost btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_cancelRequestReason))" @onclick="() => CancelWardRequestAsync(row)" data-ready-cancel-request-submit>Cancel request</button>
-                                            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _cancellingRequestId = null">Keep</button>
+                                            @if (_cancellingRequestId == row.AllocationId)
+                                            {
+                                                <input style="width:12rem;" @bind="_cancelRequestReason" @bind:event="oninput" placeholder="Why cancel the request?" data-ready-cancel-request-reason />
+                                                <button type="button" class="btn btn-ghost btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_cancelRequestReason))" @onclick="() => CancelWardRequestAsync(row)" data-ready-cancel-request-submit>Cancel request</button>
+                                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _cancellingRequestId = null">Keep</button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => { _cancellingRequestId = row.AllocationId; _cancelRequestReason = string.Empty; }" data-ready-cancel-request>Cancel request…</button>
+                                            }
                                         }
-                                        else
+                                    }
+                                    @if (row.OpenReactionInvestigationId is long readyReaction)
+                                    {
+                                        <span class="badge badge-red" title="A transfusion reaction is under investigation for this patient (#@readyReaction)" data-ready-reaction-open>Reaction under investigation</span>
+                                    }
+                                    @if (row.NeededByUtc is DateTime readyNeededBy)
+                                    {
+                                        @* When the order this unit is reserved for is needed: red once passed, amber inside the facility's window. *@
+                                        <span class="@(row.NeededByPassed ? "badge badge-red" : row.NeededBySoon ? "badge badge-amber" : "badge badge-gray")"
+                                              title="Needed by @readyNeededBy.FacilityText() for order @row.OrderNumber" data-ready-needed-by>Needed @ClockText.Short(readyNeededBy)@(row.NeededByPassed ? " (passed)" : row.NeededInMinutes is int readyIn ? $" (in {readyIn} min)" : "")</span>
+                                    }
+                                    @if (row.ExpiresBeforeNeeded)
+                                    {
+                                        <span class="badge badge-amber" title="The crossmatch or its specimen expires before the order is needed: issue before then, or draw a new specimen" data-ready-expires-before-needed>Expires before needed-by</span>
+                                    }
+                                    @if (row.OpenAntibodyWorkup)
+                                    {
+                                        <span class="badge badge-amber" title="@row.OpenAntibodyWorkupNotice">Open ABID</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(row.ConsentNotice))
+                                    {
+                                        <span class="badge badge-amber" title="@row.ConsentNotice">Consent</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(row.ReactionNotice))
+                                    {
+                                        <span class="badge badge-amber" title="@row.ReactionNotice">Reaction</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(row.DonationRestrictionNotice))
+                                    {
+                                        <span class="badge badge-amber" title="@row.DonationRestrictionNotice">@row.DonationRestrictionNotice</span>
+                                    }
+                                    @if (row.ExpiresSoon)
+                                    {
+                                        <span class="badge badge-amber">Expires soon</span>
+                                    }
+                                    @if (ReadyToIssueAttentionRule.ReservationLapsed(row, DateTime.UtcNow))
+                                    {
+                                        <span class="badge badge-amber" title="The reservation was set to end at @row.ReservationExpiresUtc!.Value.FacilityText(). The unit stays held for this patient until it is issued or released." data-reservation-ended>Reservation ended @row.ReservationExpiresUtc!.Value.ToLocalTime().ToString("MM-dd HH:mm")</span>
+                                    }
+                                    @if (row.CrossmatchBlocksRoutineIssue)
+                                    {
+                                        <span class="badge badge-red" title="@row.CrossmatchNotice">Crossmatch</span>
+                                        @* The badge said what was wrong but not where to fix it (end-user testing, 2026-11-12): repeat the
+                                           crossmatch for this patient and unit, on a current specimen. *@
+                                        @if (!row.SpecimenBlocksIssue && Session.Has(PermissionCodes.CompatibilityCrossmatch))
                                         {
-                                            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => { _cancellingRequestId = row.AllocationId; _cancelRequestReason = string.Empty; }" data-ready-cancel-request>Cancel request…</button>
+                                            @* Pass 194: "Repeat" only when a crossmatch was recorded; the link fills only the crossmatch form
+                                               (the unit is already reserved, so Allocate unit would not list it). *@
+                                            <a class="btn btn-ghost btn-sm" href="@($"/compatibility?patientId={row.PatientId}&bloodUnitId={row.BloodUnitId}&from=xm")" title="@row.CrossmatchNotice" data-ready-recrossmatch>@(row.LatestCrossmatchResult is null or CrossmatchResult.NotPerformed ? "Crossmatch" : "Repeat crossmatch")</a>
                                         }
                                     }
-                                }
-                                @if (row.OpenReactionInvestigationId is long readyReaction)
-                                {
-                                    <span class="badge badge-red" title="A transfusion reaction is under investigation for this patient (#@readyReaction)" data-ready-reaction-open>Reaction under investigation</span>
-                                }
-                                @if (row.NeededByUtc is DateTime readyNeededBy)
-                                {
-                                    @* When the order this unit is reserved for is needed: red once passed, amber inside the facility's window. *@
-                                    <span class="@(row.NeededByPassed ? "badge badge-red" : row.NeededBySoon ? "badge badge-amber" : "badge badge-gray")"
-                                          title="Needed by @readyNeededBy.FacilityText() for order @row.OrderNumber" data-ready-needed-by>Needed @ClockText.Short(readyNeededBy)@(row.NeededByPassed ? " (passed)" : row.NeededInMinutes is int readyIn ? $" (in {readyIn} min)" : "")</span>
-                                }
-                                @if (row.ExpiresBeforeNeeded)
-                                {
-                                    <span class="badge badge-amber" title="The crossmatch or its specimen expires before the order is needed: issue before then, or draw a new specimen" data-ready-expires-before-needed>Expires before needed-by</span>
-                                }
-                                @if (row.OpenAntibodyWorkup)
-                                {
-                                    <span class="badge badge-amber" title="@row.OpenAntibodyWorkupNotice">Open ABID</span>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(row.ConsentNotice))
-                                {
-                                    <span class="badge badge-amber" title="@row.ConsentNotice">Consent</span>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(row.ReactionNotice))
-                                {
-                                    <span class="badge badge-amber" title="@row.ReactionNotice">Reaction</span>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(row.DonationRestrictionNotice))
-                                {
-                                    <span class="badge badge-amber" title="@row.DonationRestrictionNotice">@row.DonationRestrictionNotice</span>
-                                }
-                                @if (row.ExpiresSoon)
-                                {
-                                    <span class="badge badge-amber">Expires soon</span>
-                                }
-                                @if (ReadyToIssueAttentionRule.ReservationLapsed(row, DateTime.UtcNow))
-                                {
-                                    <span class="badge badge-amber" title="The reservation was set to end at @row.ReservationExpiresUtc!.Value.FacilityText(). The unit stays held for this patient until it is issued or released." data-reservation-ended>Reservation ended @row.ReservationExpiresUtc!.Value.ToLocalTime().ToString("MM-dd HH:mm")</span>
-                                }
-                                @if (row.CrossmatchBlocksRoutineIssue)
-                                {
-                                    <span class="badge badge-red" title="@row.CrossmatchNotice">Crossmatch</span>
-                                    @* The badge said what was wrong but not where to fix it (end-user testing, 2026-11-12): repeat the
-                                       crossmatch for this patient and unit, on a current specimen. *@
-                                    @if (!row.SpecimenBlocksIssue && Session.Has(PermissionCodes.CompatibilityCrossmatch))
+                                    else if (!string.IsNullOrWhiteSpace(row.CrossmatchNotice))
                                     {
-                                        @* Pass 194: "Repeat" only when a crossmatch was recorded; the link fills only the crossmatch form
-                                           (the unit is already reserved, so Allocate unit would not list it). *@
-                                        <a class="btn btn-ghost btn-sm" href="@($"/compatibility?patientId={row.PatientId}&bloodUnitId={row.BloodUnitId}&from=xm")" title="@row.CrossmatchNotice" data-ready-recrossmatch>@(row.LatestCrossmatchResult is null or CrossmatchResult.NotPerformed ? "Crossmatch" : "Repeat crossmatch")</a>
+                                        <span class="badge badge-amber" title="@row.CrossmatchNotice">XM incompatible</span>
                                     }
-                                }
-                                else if (!string.IsNullOrWhiteSpace(row.CrossmatchNotice))
-                                {
-                                    <span class="badge badge-amber" title="@row.CrossmatchNotice">XM incompatible</span>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(row.SpecialRequirementNotice))
-                                {
-                                    <span class="badge badge-red" title="@row.SpecialRequirementNotice">Special need</span>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(row.AntigenNotice))
-                                {
-                                    <span class="badge badge-amber" title="@row.AntigenNotice">Antigen</span>
-                                }
-                                @if (row.AboRhDiscrepancyBlocksIssue)
-                                {
-                                    <span class="badge badge-red" title="@row.AboRhDiscrepancyNotice">ABO discrepancy</span>
-                                }
-                                else if (!string.IsNullOrWhiteSpace(row.AboRhDiscrepancyNotice))
-                                {
-                                    <span class="badge badge-amber" title="@row.AboRhDiscrepancyNotice">ABO discrepancy</span>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(row.RetypeNotice))
-                                {
-                                    @* Pass 149: reserved before its ABO/Rh retype was confirmed; shown whatever else the row needs. *@
-                                    <span class="badge badge-amber" title="@row.RetypeNotice" data-ready-retype>Retype</span>
-                                    <a class="btn btn-ghost btn-sm" href="@($"/inventory?board=retype&unitId={row.BloodUnitId}#pending-retype")">Open retype desk</a>
-                                }
-                                @if (row.SpecimenBlocksIssue)
-                                {
-                                    <span class="badge badge-red" title="@row.SpecimenBlockReason">Specimen</span>
-                                    <a class="btn btn-ghost btn-sm" href="@BloodOrderPreparationRule.CollectSpecimenHref(row.PatientId)" data-ready-new-specimen>New specimen</a>
-                                    @if (row.PreSpecimenEmergencyAllowed && Session.Has(PermissionCodes.IssueEmergencyRelease))
+                                    @if (!string.IsNullOrWhiteSpace(row.SpecialRequirementNotice))
                                     {
-                                        <button type="button" class="btn btn-secondary btn-sm" title="@row.SpecimenBlockReason" @onclick="() => SelectEmergencyIssue(row)">Emergency</button>
+                                        <span class="badge badge-red" title="@row.SpecialRequirementNotice">Special need</span>
                                     }
-                                }
-                                else if (row.UnitOutdated)
-                                {
-                                    <span class="badge badge-red" title="@row.UnitBlockReason">Outdated</span>
-                                }
-                                else if (!string.IsNullOrWhiteSpace(row.SpecialRequirementNotice))
-                                {
-                                }
-                                else if (row.AboRhDiscrepancyBlocksIssue)
-                                {
-                                }
-                                else if (row.NeedsSecondAbo || row.CrossmatchBlocksRoutineIssue)
-                                {
-                                    @if (row.NeedsSecondAbo)
+                                    @if (!string.IsNullOrWhiteSpace(row.AntigenNotice))
                                     {
-                                        <span class="badge badge-amber" title="@ReadyToIssueFormCue.SecondAbo">Second ABO</span>
-                                        <a class="btn btn-ghost btn-sm" href="@($"/patients/{row.PatientId}?tab=tests")">Enter type</a>
+                                        <span class="badge badge-amber" title="@row.AntigenNotice">Antigen</span>
                                     }
-                                    @if (Session.Has(PermissionCodes.IssueEmergencyRelease))
+                                    @if (row.AboRhDiscrepancyBlocksIssue)
                                     {
-                                        <button type="button" class="btn btn-secondary btn-sm" @onclick="() => SelectEmergencyIssue(row)">Emergency</button>
+                                        <span class="badge badge-red" title="@row.AboRhDiscrepancyNotice">ABO discrepancy</span>
                                     }
-                                }
-                                else
-                                {
-                                    <button type="button" class="btn btn-primary btn-sm" @onclick="() => SelectReadyToIssue(row)">Issue</button>
-                                }
-                                @if (ReadyToIssueAttentionRule.ReleaseReason(row, DateTime.UtcNow) is not null && Session.Has(PermissionCodes.CompatibilityAllocate))
-                                {
-                                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => BeginReleaseReady(row)">Release</button>
-                                }
-                                @* Pass 281: what the badges mean, in view rather than only on hover. *@
-                                @foreach (var reason in ReadyToIssueFormCue.Reasons(row))
-                                {
-                                    <div class="sub" data-ready-reason>@reason</div>
-                                }
-                                @if (row.SpecialRequirementsMet is { Count: > 0 } met)
-                                {
-                                    @* Pass 300: the patient's special requirements this unit meets, checked at the window. *@
-                                    <div class="sub muted" data-ready-requirements-met>Meets: @string.Join(", ", met)</div>
-                                }
+                                    else if (!string.IsNullOrWhiteSpace(row.AboRhDiscrepancyNotice))
+                                    {
+                                        <span class="badge badge-amber" title="@row.AboRhDiscrepancyNotice">ABO discrepancy</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(row.RetypeNotice))
+                                    {
+                                        @* Pass 149: reserved before its ABO/Rh retype was confirmed; shown whatever else the row needs. *@
+                                        <span class="badge badge-amber" title="@row.RetypeNotice" data-ready-retype>Retype</span>
+                                        <a class="btn btn-ghost btn-sm" href="@($"/inventory?board=retype&unitId={row.BloodUnitId}#pending-retype")">Open retype desk</a>
+                                    }
+                                    @if (row.SpecimenBlocksIssue)
+                                    {
+                                        <span class="badge badge-red" title="@row.SpecimenBlockReason">Specimen</span>
+                                        <a class="btn btn-ghost btn-sm" href="@BloodOrderPreparationRule.CollectSpecimenHref(row.PatientId)" data-ready-new-specimen>New specimen</a>
+                                        @if (row.PreSpecimenEmergencyAllowed && Session.Has(PermissionCodes.IssueEmergencyRelease))
+                                        {
+                                            <button type="button" class="btn btn-secondary btn-sm" title="@row.SpecimenBlockReason" @onclick="() => SelectEmergencyIssue(row)">Emergency</button>
+                                        }
+                                    }
+                                    else if (row.UnitOutdated)
+                                    {
+                                        <span class="badge badge-red" title="@row.UnitBlockReason">Outdated</span>
+                                    }
+                                    else if (!string.IsNullOrWhiteSpace(row.SpecialRequirementNotice))
+                                    {
+                                    }
+                                    else if (row.AboRhDiscrepancyBlocksIssue)
+                                    {
+                                    }
+                                    else if (row.NeedsSecondAbo || row.CrossmatchBlocksRoutineIssue)
+                                    {
+                                        @if (row.NeedsSecondAbo)
+                                        {
+                                            <span class="badge badge-amber" title="@ReadyToIssueFormCue.SecondAbo">Second ABO</span>
+                                            <a class="btn btn-ghost btn-sm" href="@($"/patients/{row.PatientId}?tab=tests")">Enter type</a>
+                                        }
+                                        @if (Session.Has(PermissionCodes.IssueEmergencyRelease))
+                                        {
+                                            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => SelectEmergencyIssue(row)">Emergency</button>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn btn-primary btn-sm" @onclick="() => SelectReadyToIssue(row)">Issue</button>
+                                    }
+                                    @if (ReadyToIssueAttentionRule.ReleaseReason(row, DateTime.UtcNow) is not null && Session.Has(PermissionCodes.CompatibilityAllocate))
+                                    {
+                                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => BeginReleaseReady(row)">Release</button>
+                                    }
+                                    @* Pass 281: what the badges mean, in view rather than only on hover. *@
+                                    @foreach (var reason in ReadyToIssueFormCue.Reasons(row))
+                                    {
+                                        <div class="sub" data-ready-reason>@reason</div>
+                                    }
+                                    @if (row.SpecialRequirementsMet is { Count: > 0 } met)
+                                    {
+                                        @* Pass 300: the patient's special requirements this unit meets, checked at the window. *@
+                                        <div class="sub muted" data-ready-requirements-met>Meets: @string.Join(", ", met)</div>
+                                    }
+                                </div>
                             </td>
                         </tr>
                         @if (_releasingReadyId == row.AllocationId)
                         {
                             <tr>
-                                <td colspan="10">
+                                <td colspan="9">
                                     <div class="alert alert-info" style="margin:.25rem 0;">
                                         <div class="muted">Release <span class="mono">@row.UnitNumber</span> from @(row.PatientDisplayName ?? "this patient") back to stock (@ReadyToIssueAttentionRule.ReleaseReason(row, DateTime.UtcNow)). If the patient still needs it, reserve it again from the chart.</div>
                                         <div class="flex gap" style="align-items:flex-end;flex-wrap:wrap;margin-top:.35rem;">
@@ -522,8 +525,8 @@
                                 </td>
                             </tr>
                         }
-                    }
-                </tbody>
+                    </tbody>
+                }
             </table>
             </div>
         }
@@ -554,12 +557,11 @@
                         <th>Issue details</th>
                         <th>Issued to</th>
                         <th>Issued / due</th>
-                        <th></th>
                     </tr>
                 </thead>
-                <tbody>
-                    @foreach (var row in _retroItems)
-                    {
+                @foreach (var row in _retroItems)
+                {
+                    <tbody class="record">
                         <tr>
                             <td><a href="@($"/patients/{row.PatientId}")">@(row.PatientDisplayName ?? $"Issue #{row.IssueId}")</a><span class="sub mono">@(row.MedicalRecordNumber ?? "—")</span></td>
                             <td>
@@ -606,15 +608,19 @@
                                     <span class="badge badge-amber" data-receipt-overdue>@OverdueText.Badge(row.DueUtc, DateTime.UtcNow)</span>
                                 }
                             </td>
-                            <td class="right nowrap">
-                                @if (Session.Has(PermissionCodes.CompatibilityCrossmatch))
-                                {
-                                    <a class="btn btn-primary btn-sm" href="@RetroXmHref(row)">Record crossmatch</a>
-                                }
+                        </tr>
+                        <tr class="row-actions">
+                            <td colspan="9">
+                                <div class="row-actions-bar">
+                                    @if (Session.Has(PermissionCodes.CompatibilityCrossmatch))
+                                    {
+                                        <a class="btn btn-primary btn-sm" href="@RetroXmHref(row)">Record crossmatch</a>
+                                    }
+                                </div>
                             </td>
                         </tr>
-                    }
-                </tbody>
+                    </tbody>
+                }
             </table>
             </div>
         }
@@ -679,12 +685,11 @@
                         <th>Issue details</th>
                         <th>Issued to</th>
                         <th>Issued / due</th>
-                        <th></th>
                     </tr>
                 </thead>
-                <tbody>
-                    @foreach (var row in _inTransitItems)
-                    {
+                @foreach (var row in _inTransitItems)
+                {
+                    <tbody class="record">
                         <tr>
                             <td><a href="@($"/patients/{row.PatientId}")">@(row.PatientDisplayName ?? $"Issue #{row.IssueId}")</a><span class="sub mono">@(row.MedicalRecordNumber ?? "—")</span>
                                 @if (row.IssuedUnderEarlierMrn is { } earlierMrn)
@@ -746,15 +751,19 @@
                                     <span class="badge badge-blue" title="Issued on paper during downtime. Back-enter the receipt from the paper record.">Back-enter receipt</span>
                                 }
                             </td>
-                            <td>
-                                @if (Session.Has(PermissionCodes.TransfusionDocument))
-                                {
-                                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => SelectWardIssue(row.IssueId, row.ProductName, row.UnitExpiresUtc, row.UnitBloodType, row.SpecimenAccession, row.CrossmatchExpiresUtc, row.LatestCrossmatchResult, row.IssuedTo, row.CoolerId, row.IssuedToLocation, row.IssuedBy, row.EmergencyReleaseDetails, row.SecondVerifier, row.EmergencyReleaseAuthorizer, row.IssueAppearance, row.PtagCode, row.CrossmatchStatus)">Receive</button>
-                                }
+                        </tr>
+                        <tr class="row-actions">
+                            <td colspan="9">
+                                <div class="row-actions-bar">
+                                    @if (Session.Has(PermissionCodes.TransfusionDocument))
+                                    {
+                                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => SelectWardIssue(row.IssueId, row.ProductName, row.UnitExpiresUtc, row.UnitBloodType, row.SpecimenAccession, row.CrossmatchExpiresUtc, row.LatestCrossmatchResult, row.IssuedTo, row.CoolerId, row.IssuedToLocation, row.IssuedBy, row.EmergencyReleaseDetails, row.SecondVerifier, row.EmergencyReleaseAuthorizer, row.IssueAppearance, row.PtagCode, row.CrossmatchStatus)">Receive</button>
+                                    }
+                                </div>
                             </td>
                         </tr>
-                    }
-                </tbody>
+                    </tbody>
+                }
             </table>
             </div>
         }
@@ -790,12 +799,11 @@
                         <th>Ward receipt</th>
                         <th>Issued to</th>
                         <th>Issued / time out</th>
-                        <th></th>
                     </tr>
                 </thead>
-                <tbody>
-                    @foreach (var row in _outstandingItems)
-                    {
+                @foreach (var row in _outstandingItems)
+                {
+                    <tbody class="record">
                         <tr>
                             <td><a href="@($"/patients/{row.PatientId}")">@(row.PatientDisplayName ?? $"Issue #{row.IssueId}")</a><span class="sub mono">@(row.MedicalRecordNumber ?? "—")</span>
                                 @if (row.IssuedUnderEarlierMrn is { } earlierMrn)
@@ -872,23 +880,27 @@
                                     }
                                 }
                             </td>
-                            <td class="right nowrap">
-                                @if (IssueRun.NextStepForIssued(row) == IssuedNextStep.ReceiveOnWard && Session.Has(PermissionCodes.TransfusionDocument))
-                                {
-                                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => SelectWardIssue(row.IssueId, row.ProductName, row.UnitExpiresUtc, row.UnitBloodType, row.SpecimenAccession, row.CrossmatchExpiresUtc, row.LatestCrossmatchResult, row.IssuedTo, row.CoolerId, row.IssuedToLocation, row.IssuedBy, row.EmergencyReleaseDetails, row.SecondVerifier, row.EmergencyReleaseAuthorizer, row.IssueAppearance, row.PtagCode, row.CrossmatchStatus)">Receive</button>
-                                }
-                                @if (Session.Has(PermissionCodes.IssueReturn) && row.TransfusionStartedUtc is null)
-                                {
-                                    <button type="button" class="btn btn-secondary btn-sm" @onclick="() => SelectReturnIssue(row)">Return</button>
-                                }
-                                @if (IssueRun.NextStepForIssued(row) != IssuedNextStep.ReceiveOnWard && CanRecordTransfusion)
-                                {
-                                    <button type="button" class="btn btn-primary btn-sm" @onclick="() => SelectTransfusionIssue(row)">@(row.TransfusionStartedUtc is null ? "Start / document" : "Complete")</button>
-                                }
+                        </tr>
+                        <tr class="row-actions">
+                            <td colspan="10">
+                                <div class="row-actions-bar">
+                                    @if (IssueRun.NextStepForIssued(row) == IssuedNextStep.ReceiveOnWard && Session.Has(PermissionCodes.TransfusionDocument))
+                                    {
+                                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => SelectWardIssue(row.IssueId, row.ProductName, row.UnitExpiresUtc, row.UnitBloodType, row.SpecimenAccession, row.CrossmatchExpiresUtc, row.LatestCrossmatchResult, row.IssuedTo, row.CoolerId, row.IssuedToLocation, row.IssuedBy, row.EmergencyReleaseDetails, row.SecondVerifier, row.EmergencyReleaseAuthorizer, row.IssueAppearance, row.PtagCode, row.CrossmatchStatus)">Receive</button>
+                                    }
+                                    @if (Session.Has(PermissionCodes.IssueReturn) && row.TransfusionStartedUtc is null)
+                                    {
+                                        <button type="button" class="btn btn-secondary btn-sm" @onclick="() => SelectReturnIssue(row)">Return</button>
+                                    }
+                                    @if (IssueRun.NextStepForIssued(row) != IssuedNextStep.ReceiveOnWard && CanRecordTransfusion)
+                                    {
+                                        <button type="button" class="btn btn-primary btn-sm" @onclick="() => SelectTransfusionIssue(row)">@(row.TransfusionStartedUtc is null ? "Start / document" : "Complete")</button>
+                                    }
+                                </div>
                             </td>
                         </tr>
-                    }
-                </tbody>
+                    </tbody>
+                }
             </table>
             </div>
         }

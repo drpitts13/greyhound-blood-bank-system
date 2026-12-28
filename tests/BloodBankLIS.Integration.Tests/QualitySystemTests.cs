@@ -266,6 +266,6 @@ public sealed class QualitySystemTests : IDisposable
 
         public Task<bool> IsValidForCurrentUserAsync(long signatureId, string? expectedAction = null, CancellationToken cancellationToken = default) => Task.FromResult(true);
 
-        public Task ConsumeAsync(long signatureId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<bool> ConsumeAsync(long signatureId, CancellationToken cancellationToken = default) => Task.FromResult(true);
     }
 }

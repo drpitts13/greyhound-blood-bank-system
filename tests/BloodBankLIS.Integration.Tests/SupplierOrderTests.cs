@@ -132,6 +132,12 @@ public class SupplierOrderTests : IDisposable
         Assert.False(unsigned.Succeeded);
         Assert.Contains(SupplierOrderRule.SignatureCode, unsigned.Error);
 
+        // TEST-BB-1610: a signature another request used first does not submit the order.
+        _signatures.UsedElsewhere = true;
+        Assert.False((await service.SubmitAsync(order.Id, new SubmitSupplierOrderRequest(FakeSignatures.ValidId))).Succeeded);
+        Assert.Equal(SupplierOrderStatus.Draft, (await c.SupplierOrders.AsNoTracking().SingleAsync(o => o.Id == order.Id)).Status);
+        _signatures.UsedElsewhere = false;
+
         var submitted = await service.SubmitAsync(order.Id, new SubmitSupplierOrderRequest(FakeSignatures.ValidId));
         Assert.True(submitted.Succeeded, submitted.Error);
         Assert.Equal(SupplierOrderStatus.Submitted, submitted.Value!.Status);
@@ -340,16 +346,24 @@ public class SupplierOrderTests : IDisposable
 
         public List<long> Consumed { get; } = new();
 
+        /// <summary>Another request used the signature after it was checked here.</summary>
+        public bool UsedElsewhere { get; set; }
+
         public Task<OperationResult<long>> RecordAsync(string action, string meaningOfSignature, string? contextType = null, long? contextId = null, string? reauthenticationSecret = null, CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResult<long>.Ok(ValidId));
 
         public Task<bool> IsValidForCurrentUserAsync(long signatureId, string? expectedAction = null, CancellationToken cancellationToken = default) =>
             Task.FromResult(signatureId == ValidId && expectedAction == SupplierOrderRule.SignatureAction && !Consumed.Contains(signatureId));
 
-        public Task ConsumeAsync(long signatureId, CancellationToken cancellationToken = default)
+        public Task<bool> ConsumeAsync(long signatureId, CancellationToken cancellationToken = default)
         {
+            if (UsedElsewhere)
+            {
+                return Task.FromResult(false);
+            }
+
             Consumed.Add(signatureId);
-            return Task.CompletedTask;
+            return Task.FromResult(true);
         }
     }
 }

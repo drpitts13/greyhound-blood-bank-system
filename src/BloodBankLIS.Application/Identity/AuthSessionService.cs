@@ -14,6 +14,7 @@ public sealed partial class AuthSessionService : IAuthSessionService
 
     private readonly IRepository<User> _users;
     private readonly IRepository<AuthSession> _sessions;
+    private readonly IUserSignInStore _signIns;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IClock _clock;
     private readonly IAuditWriter _audit;
@@ -25,6 +26,7 @@ public sealed partial class AuthSessionService : IAuthSessionService
     public AuthSessionService(
         IRepository<User> users,
         IRepository<AuthSession> sessions,
+        IUserSignInStore signIns,
         IUnitOfWork unitOfWork,
         IClock clock,
         IAuditWriter audit,
@@ -35,6 +37,7 @@ public sealed partial class AuthSessionService : IAuthSessionService
     {
         _users = users;
         _sessions = sessions;
+        _signIns = signIns;
         _unitOfWork = unitOfWork;
         _clock = clock;
         _audit = audit;
@@ -115,6 +118,8 @@ public sealed partial class AuthSessionService : IAuthSessionService
             return OperationResult<AuthLoginResult>.Fail("Sign-in failed.");
         }
 
+        // What a good code changes, applied only after the sign-in itself is recorded below: that step re-reads the user.
+        Action? applySecondFactor = null;
         if (mfa == MfaRequirement.Challenge)
         {
             if (string.IsNullOrWhiteSpace(oneTimeCode))
@@ -129,7 +134,7 @@ public sealed partial class AuthSessionService : IAuthSessionService
                 return await FailSignInAsync(user, "Failed one-time code", cancellationToken);
             }
 
-            user.TotpLastStep = step;
+            applySecondFactor = () => user.TotpLastStep = step;
         }
         else if (mfa == MfaRequirement.EnrollmentRequired)
         {
@@ -163,20 +168,31 @@ public sealed partial class AuthSessionService : IAuthSessionService
                 return await FailSignInAsync(user, "Failed one-time code during authenticator setup", cancellationToken);
             }
 
-            user.TotpSecretProtected = user.TotpPendingSecretProtected;
-            user.TotpPendingSecretProtected = null;
-            user.TotpEnrolledUtc = now;
-            user.TotpLastStep = step;
-            _audit.Record(
-                AuditEventType.Update,
-                nameof(User),
-                user.Id,
-                new { MfaEnrolled = false },
-                new { MfaEnrolled = true },
-                "Authenticator enrolled at sign-in.",
-                actingUserName: user.UserName);
+            var enrolled = user.TotpPendingSecretProtected;
+            applySecondFactor = () =>
+            {
+                user.TotpSecretProtected = enrolled;
+                user.TotpPendingSecretProtected = null;
+                user.TotpEnrolledUtc = now;
+                user.TotpLastStep = step;
+                _audit.Record(
+                    AuditEventType.Update,
+                    nameof(User),
+                    user.Id,
+                    new { MfaEnrolled = false },
+                    new { MfaEnrolled = true },
+                    "Authenticator enrolled at sign-in.",
+                    actingUserName: user.UserName);
+            };
         }
 
+        if (!await _signIns.RecordSuccessfulSignInAsync(user.Id, now, cancellationToken))
+        {
+            // Locked or deactivated by a concurrent request after the checks above.
+            return OperationResult<AuthLoginResult>.Fail("Sign-in failed.");
+        }
+
+        applySecondFactor?.Invoke();
         if (user.MustChangePassword)
         {
             SetPassword(user, newPassword!, mustChange: false, "Temporary password replaced at sign-in.");
@@ -201,8 +217,6 @@ public sealed partial class AuthSessionService : IAuthSessionService
         };
 
         await _sessions.AddAsync(session, cancellationToken);
-        user.LastLoginUtc = now;
-        user.FailedSignInCount = 0;
         _audit.Record(
             AuditEventType.Login,
             nameof(User),
@@ -232,14 +246,16 @@ public sealed partial class AuthSessionService : IAuthSessionService
     /// <summary>Counts a failed attempt; the fifth in a row locks the account.</summary>
     private async Task<OperationResult<AuthLoginResult>> FailSignInAsync(User user, string reason, CancellationToken cancellationToken)
     {
-        user.FailedSignInCount++;
-        if (user.FailedSignInCount >= FailedSignInLockoutThreshold)
+        // One conditional UPDATE per step, so failures at the same moment never lose a count;
+        // the explicit audit events below carry what the bypassed audit hook would have.
+        var failure = await _signIns.RecordFailedSignInAsync(user.Id, FailedSignInLockoutThreshold, cancellationToken);
+        if (failure.LockedNow)
         {
-            user.IsLocked = true;
             _audit.Record(
                 AuditEventType.Lockout,
                 nameof(User),
                 user.Id,
+                newValue: new { failure.FailedSignInCount, IsLocked = true },
                 reason: reason + " lockout",
                 actingUserName: user.UserName);
             await RevokeOpenSessionsAsync(user.Id, "Account locked after failed sign-in", cancellationToken);
@@ -250,6 +266,7 @@ public sealed partial class AuthSessionService : IAuthSessionService
                 AuditEventType.SignatureFailed,
                 nameof(User),
                 user.Id,
+                newValue: new { failure.FailedSignInCount },
                 reason: reason,
                 actingUserName: user.UserName);
         }

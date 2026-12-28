@@ -356,7 +356,11 @@ public sealed class SupplierOrderService
             return OperationResult<SupplierOrderDto>.Fail($"{submit.Code}: {submit.Message}");
         }
 
-        await _signatures!.ConsumeAsync(request.SignatureId, ct);
+        if (!await _signatures!.ConsumeAsync(request.SignatureId, ct))
+        {
+            return OperationResult<SupplierOrderDto>.Fail("That signature was already used. Sign again.");
+        }
+
         order.Status = SupplierOrderStatus.Submitted;
         order.SubmittedBy = _currentUser.UserName;
         order.SubmittedUtc = _clock.UtcNow;

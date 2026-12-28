@@ -403,6 +403,7 @@ public static class DevelopmentSqliteBootstrap
         ("Deviations", "EffectivenessCheckedUtc", """ALTER TABLE "Deviations" ADD COLUMN "EffectivenessCheckedUtc" TEXT NULL;"""),
         ("ReactionInvestigations", "HemovigilanceCategoryId", """ALTER TABLE "ReactionInvestigations" ADD COLUMN "HemovigilanceCategoryId" INTEGER NULL;"""),
         ("ReactionInvestigations", "ImputabilityId", """ALTER TABLE "ReactionInvestigations" ADD COLUMN "ImputabilityId" INTEGER NULL;"""),
+        ("HL7Messages", "ClaimedUtc", """ALTER TABLE "HL7Messages" ADD COLUMN "ClaimedUtc" TEXT NULL"""),
     ];
 
     public static async Task InitializeAsync(
@@ -432,6 +433,8 @@ public static class DevelopmentSqliteBootstrap
         await EnsureTransportContainersTableAsync(context, cancellationToken);
         await EnsureMtpPackRecordsTableAsync(context, cancellationToken);
         await EnsurePatientMergeTablesAsync(context, cancellationToken);
+        // Before the model tables: those are created empty, and the chain head must start at the current tip.
+        await EnsureAuditChainHeadTableAsync(context, cancellationToken);
         await EnsureModelTablesAsync(context, logger, cancellationToken);
         await EnsureInterfaceUnmappedValuesTableAsync(context, cancellationToken);
         await EnsureInstrumentValueTranslationsTableAsync(context, cancellationToken);
@@ -607,6 +610,39 @@ public static class DevelopmentSqliteBootstrap
             ct);
         await context.Database.ExecuteSqlRawAsync(
             """CREATE INDEX "IX_OrderCancellationReasons_IsActive_SortOrder" ON "OrderCancellationReasons" ("IsActive", "SortOrder")""",
+            ct);
+    }
+
+    /// <summary>
+    /// Creates the audit chain head when an existing dev database predates it, seeded from
+    /// the hashed row no other row points back to (or GENESIS when nothing is hashed yet).
+    /// </summary>
+    private static async Task EnsureAuditChainHeadTableAsync(BloodBankDbContext context, CancellationToken ct)
+    {
+        if (!await context.Database.CanConnectAsync(ct)
+            || !await TableExistsAsync(context, "AuditEvents", ct)
+            || await TableExistsAsync(context, "AuditChainHead", ct))
+        {
+            return;
+        }
+
+        await context.Database.ExecuteSqlRawAsync(
+            """
+            CREATE TABLE "AuditChainHead" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_AuditChainHead" PRIMARY KEY,
+                "TipHash" TEXT NOT NULL
+            );
+            INSERT INTO "AuditChainHead" ("Id", "TipHash")
+            SELECT 1, COALESCE((
+                SELECT a."RecordHash"
+                FROM "AuditEvents" a
+                WHERE a."RecordHash" IS NOT NULL AND a."RecordHash" <> ''
+                  AND NOT EXISTS (
+                      SELECT 1 FROM "AuditEvents" c WHERE c."PreviousHash" = a."RecordHash")
+                ORDER BY a."Id" DESC
+                LIMIT 1
+            ), 'GENESIS');
+            """,
             ct);
     }
 
