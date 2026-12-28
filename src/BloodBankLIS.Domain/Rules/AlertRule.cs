@@ -42,6 +42,7 @@ public static class AlertRule
     public const string CompetencyExpired = "competency-expired";
     public const string ReportFailed = "report-failed";
     public const string InterfaceStopped = "interface-stopped";
+    public const string StaffTaskLate = "staff-task-late";
     public const string AuditChainBroken = "audit-chain-broken";
 
     /// <summary>Sources the scan keeps in step with the current condition.</summary>

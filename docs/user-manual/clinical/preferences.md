@@ -14,6 +14,8 @@ Open **Preferences** from your name at the bottom of the sidebar. Each choice sa
 
 - **Theme**: light, dark, or match this computer.
 - **Text size**: normal, large, or larger. The whole interface scales.
+- **Touch layout**: larger buttons and fields, with the menu behind a **Menu** button. It comes on by itself on touch screens unless you choose otherwise.
+- **After a scan**: a high tone and green frame when a scan is accepted, two low tones and a red frame when it is not. Choose color only, or neither. The page always says the result in words too.
 - **Dashboard view**: which queues lead your dashboard. *Choose from my permissions* picks the view that fits your duties.
 
 ## Defaults

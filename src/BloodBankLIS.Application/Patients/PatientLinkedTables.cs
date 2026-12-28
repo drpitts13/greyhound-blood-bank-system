@@ -1,6 +1,7 @@
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Domain.Common;
 using BloodBankLIS.Domain.Entities;
+using BloodBankLIS.Domain.Enums;
 
 namespace BloodBankLIS.Application.Patients;
 
@@ -17,12 +18,14 @@ public sealed class PatientLinkedTables
         IRepository<MassiveTransfusionEvent> mtpEvents,
         IRepository<BloodPickupRequest> pickups,
         IRepository<TransfusionVital> vitals,
-        IRepository<DerivativeDispense> derivatives)
+        IRepository<DerivativeDispense> derivatives,
+        IRepository<RecordNote>? notes = null,
+        IRepository<RecordFile>? files = null)
     {
         _tables = new ITable[] 
         {
             For(titers), For(sendOuts), For(notices), For(surgicalCases), For(mtpEvents), For(pickups), For(vitals), For(derivatives)
-        }.ToDictionary(t => t.Name, StringComparer.Ordinal);
+        }.Concat(notes is null ? [] : [ForLinked(notes)]).Concat(files is null ? [] : [ForLinked(files)]).ToDictionary(t => t.Name, StringComparer.Ordinal);
     }
 
     public bool Handles(string entityType) => _tables.ContainsKey(entityType);
@@ -48,6 +51,8 @@ public sealed class PatientLinkedTables
 
     private static ITable For<T>(IRepository<T> repository) where T : BaseEntity, IPatientOwned => new Table<T>(repository);
 
+    private static ITable ForLinked<T>(IRepository<T> repository) where T : BaseEntity, IRecordLinked => new LinkedTable<T>(repository);
+
     private interface ITable
     {
         string Name { get; }
@@ -57,6 +62,29 @@ public sealed class PatientLinkedTables
         Task<bool> ChangedAsync(long id, long patientId, DateTime mergedUtc, CancellationToken ct);
 
         Task AssignAsync(long id, long patientId, CancellationToken ct);
+    }
+
+    /// <summary>Notes and files on the patient. Those on a unit, order, or other record follow that record.</summary>
+    private sealed class LinkedTable<T>(IRepository<T> repository) : ITable where T : BaseEntity, IRecordLinked
+    {
+        public string Name => typeof(T).Name;
+
+        public async Task<List<long>> MoveAsync(long from, long to, CancellationToken ct)
+        {
+            var ids = (await repository.ListAsync(r => r.Kind == RecordKind.Patient && r.RecordId == from, ct)).Select(r => r.Id).ToList();
+            foreach (var id in ids) await AssignAsync(id, to, ct);
+            return ids;
+        }
+
+        public async Task<bool> ChangedAsync(long id, long patientId, DateTime mergedUtc, CancellationToken ct) =>
+            await repository.GetByIdAsync(id, ct) is not { } row || row.RecordId != patientId || row.ModifiedUtc > mergedUtc;
+
+        public async Task AssignAsync(long id, long patientId, CancellationToken ct)
+        {
+            if (await repository.GetByIdAsync(id, ct) is not { } row) return;
+            row.RecordId = patientId;
+            repository.Update(row);
+        }
     }
 
     private sealed class Table<T>(IRepository<T> repository) : ITable where T : BaseEntity, IPatientOwned

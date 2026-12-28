@@ -76,6 +76,31 @@ public class BrowserTests(AppFixture app) : IClassFixture<AppFixture>
     }
 
     [BrowserFact]
+    public async Task List_SortsBothWaysAndBack_AndSavesWhatItShows()
+    {
+        var page = await app.SignInAsync("admin", "/patients");
+        var rows = page.Locator(".bb-content table.bb tbody tr td:first-child");
+        await Expect(rows.First).ToBeVisibleAsync();
+        await Expect(page.Locator(".bb-content th.bb-sortable").First).ToBeVisibleAsync();
+        var original = await rows.AllInnerTextsAsync();
+
+        var heading = page.Locator(".bb-content th.bb-sortable").First;
+        await heading.ClickAsync();
+        Assert.Equal("ascending", await heading.GetAttributeAsync("aria-sort"));
+        var up = await rows.AllInnerTextsAsync();
+        Assert.Equal(original.Order(StringComparer.Ordinal), up.Order(StringComparer.Ordinal));
+        await heading.ClickAsync();
+        Assert.Equal(up.Reverse(), await rows.AllInnerTextsAsync());
+        await heading.ClickAsync();
+        Assert.Equal(original, await rows.AllInnerTextsAsync());
+
+        var file = await page.RunAndWaitForDownloadAsync(() => page.Locator(".bb-content").GetByText("Save as CSV").First.ClickAsync());
+        Assert.Equal("patients.csv", file.SuggestedFilename);
+        var lines = await File.ReadAllLinesAsync((await file.PathAsync())!);
+        Assert.Equal(original.Count + 1, lines.Length);
+    }
+
+    [BrowserFact]
     public async Task TemporaryPassword_IsReplacedAtSignIn()
     {
         const string chosen = "copper lantern river 42";

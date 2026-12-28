@@ -60,6 +60,7 @@ else
         OnCancelMerge="() => _showMerge = false"
         OnUnmerge="UnmergeAsync" />
 
+    <RecordNotes Kind="RecordKind.Patient" RecordId="Id" />
     <PatientWorkflowRibbon Steps="WorkflowSteps" OnStepSelected="OpenWorkflowStepAsync" />
     <PatientChartTabBar Current="_tab" OnSelect="SelectTab" />
 
@@ -115,6 +116,7 @@ else
             OnAddAntibody="AddAntibodyAsync"
             OnSaveAntigen="SaveAntigenProfileAsync" />
         <PatientTransplantCard PatientId="Id" />
+        <div class="bb-card"><RecordFiles Kind="RecordKind.Patient" RecordId="Id" /></div>
     }
 
     @if (_tab == "visits")

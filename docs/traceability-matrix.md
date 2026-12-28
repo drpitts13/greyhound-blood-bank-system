@@ -487,6 +487,13 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-448 / FRS-BB-483 | Security: Manage passwords and sessions | `AuthSessionService`, `UserAdminService` | TEST-BB-338 | Domain/Integration/Browser | Item 48; OCD-048 |
 | URS-BB-449 / FRS-BB-484 | Platform: Read long lists one page at a time | `Hl7Endpoints`, `PrintEndpoints`, `InstrumentEndpoints`, `InventoryService` | TEST-BB-339 | API/Domain | Item 49 |
 | URS-BB-450 / FRS-BB-485 | Platform: Monitor and test the running system | `HealthEndpoints` | TEST-BB-340 | API/Browser | Item 50 |
+| URS-BB-451 / FRS-BB-486 | Facility time: Show and accept every time on the facility clock | PR-004 | TEST-BB-341 | Domain | OCD-049 |
+| URS-BB-452 / FRS-BB-487 | Lists: Sort any list and save what it shows | PR-004 | TEST-BB-342 | E2E |  |
+| URS-BB-453 / FRS-BB-488 | Teamwork: Pin short notes on patients, units, and orders | PR-004 | TEST-BB-343 | Integration |  |
+| URS-BB-454 / FRS-BB-489 | Teamwork: Post announcements that staff acknowledge | PR-004 | TEST-BB-344 | Integration |  |
+| URS-BB-455 / FRS-BB-490 | Teamwork: Keep tasks with due dates | PR-004 | TEST-BB-345 | Integration |  |
+| URS-BB-456 / FRS-BB-491 | Teamwork: Keep files with patients, send-outs, deviations, and equipment | PR-004 | TEST-BB-346 | Integration |  |
+| URS-BB-457 / FRS-BB-492 | Wall display: Show waiting work on a lab wall screen without patient names | PR-004 | TEST-BB-347 | API |  |
 
 Citations support validation evidence. They are **not** a claim that this software is AABB-accredited or FDA-cleared.
 

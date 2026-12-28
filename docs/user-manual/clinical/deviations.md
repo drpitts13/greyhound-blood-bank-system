@@ -30,3 +30,5 @@ Choose **Open** on a deviation to see its plan.
 - **Did it work?** is recorded after closing. If it did not work, the deviation opens again so you can plan something else.
 
 A late task, a late deviation, or a late check raises an alert.
+
+Open a deviation to add **Files**, such as photos or letters. Only people who manage deviations can read them. Files can be PDF, picture, Word, Excel, CSV, or text, up to 10 MB.

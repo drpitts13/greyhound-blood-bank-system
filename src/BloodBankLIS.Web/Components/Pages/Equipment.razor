@@ -98,6 +98,7 @@
                                     <tbody>@foreach (var h in _history) { <tr><td class="nowrap">@h.PerformedOn.ToString("yyyy-MM-dd")</td><td>@h.Work<span class="sub">@h.Reference</span></td><td><span class="badge @(h.Passed ? "badge-green" : "badge-red")">@(h.Passed ? "Passed" : "Failed")</span></td><td>@h.PerformedBy<span class="sub">Entered by @h.RecordedBy</span></td><td>@h.Notes</td></tr> }</tbody>
                                 </table>
                             }
+                            <RecordFiles Kind="RecordKind.Equipment" RecordId="e.Id" />
                         </td></tr>
                     }
                 }

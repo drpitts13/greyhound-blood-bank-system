@@ -50,3 +50,11 @@ Merging is for a confirmed duplicate. It requires supervisor permission. You mer
 ## Special requirements
 
 Active special requirements (irradiated, antigen-negative, and the others your laboratory defined) are enforced when a unit is selected and issued. An end-dated requirement is inactive. Adding or ending one is audited. The catalog of requirement types is maintained in Administration.
+
+## Notes and files
+
+**Pin a note** puts a short message at the top of the chart for everyone who opens it, such as "Call the ward before issue". Set a last day, or choose **Take down** when it no longer applies. No safety check reads a note, so record antibodies, special requirements, and other clinical facts in their own places.
+
+The same button is on a unit's page. On the **Orders** tab, choose **Notes** under an order.
+
+**Files** on the Overview tab keeps outside reports and letters with the chart: PDF, PNG, JPG, Word, Excel, CSV, or text, up to 10 MB each. Opening a file is written to the audit trail. **Remove** needs a reason and hides the file; it is not erased. When two charts are merged, notes and files move with the patient.

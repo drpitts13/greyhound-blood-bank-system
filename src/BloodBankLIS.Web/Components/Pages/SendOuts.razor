@@ -63,6 +63,7 @@
                             else { <span>Cancelled: @s.CancelReason</span> }
                         </td>
                         <td class="right nowrap">
+                            <button type="button" class="btn btn-ghost btn-sm" @onclick='() => Begin(s.Id, "files")'>Files</button>
                             @if (CanEdit && s.Status == SendOutStatus.Sent)
                             {
                                 @if (s.ArrivedUtc is null) { <button type="button" class="btn btn-secondary btn-sm" @onclick='() => Begin(s.Id, "arrived")'>Reached lab</button> }
@@ -74,7 +75,8 @@
                     @if (_actionId == s.Id)
                     {
                         <tr data-scroll-on-show><td colspan="7">
-                            @if (_action == "arrived")
+                            @if (_action == "files") { <RecordFiles Kind="RecordKind.SendOut" RecordId="s.Id" /> }
+                            else if (_action == "arrived")
                             {
                                 <div class="form-row">
                                     <div class="field"><label>Reached the lab</label><input type="datetime-local" @bind="_arrived" /></div>
@@ -91,7 +93,7 @@
                             {
                                 <div class="field"><label>Why is it cancelled?</label><input @bind="_text" @bind:event="oninput" /></div>
                             }
-                            <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || (_action != "arrived" && string.IsNullOrWhiteSpace(_text)))" @onclick="ApplyAsync">Save</button>
+                            @if (_action != "files") { <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || (_action != "arrived" && string.IsNullOrWhiteSpace(_text)))" @onclick="ApplyAsync">Save</button> }
                             <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _actionId = null">Close</button>
                         </td></tr>
                     }

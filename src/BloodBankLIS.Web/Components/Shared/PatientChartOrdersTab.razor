@@ -1,4 +1,5 @@
 @inject UserSession Session
+@inject BloodBankApiClient Api
 
 <div class="bb-card">
     <div class="bb-card-title flex-between">
@@ -297,9 +298,18 @@
                         </td>
                         <td>@(string.IsNullOrWhiteSpace(o.Comment) ? "—" : o.Comment)</td>
                     </tr>
+                    @if (_notesOpen == o.Id)
+                    {
+                        <tr><td colspan="8"><RecordNotes Kind="RecordKind.Order" RecordId="o.Id" OnChanged="LoadNotesAsync" /></td></tr>
+                    }
+                    else if (_notes.TryGetValue(o.Id, out var notes))
+                    {
+                        <tr><td colspan="8">@foreach (var n in notes) { <div class="bb-note"><p>@n.Text<span class="sub">@n.WrittenBy @n.WrittenUtc.FacilityStamp()</span></p></div> }</td></tr>
+                    }
                     <tr class="row-actions @OrderRowClass(o)">
                         <td colspan="8">
                             <div class="row-actions-bar">
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _notesOpen = _notesOpen == o.Id ? null : o.Id">@(_notesOpen == o.Id ? "Close notes" : "Notes")</button>
                                 @if (CanVerifyPostedOrderResult(o))
                                 {
                                     <button type="button" class="btn btn-primary btn-sm" disabled="@Busy" @onclick="() => OnVerify.InvokeAsync(o)">Verify</button>
@@ -521,6 +531,22 @@
 </div>
 
 @code {
+    private Dictionary<long, List<RecordNoteDto>> _notes = [];
+    private string? _notesFor;
+    private long? _notesOpen;
+
+    /// <summary>One request for the whole list, and only when the list holds different orders.</summary>
+    protected override Task OnParametersSetAsync()
+    {
+        var shown = string.Join(',', Orders.Select(o => o.Id));
+        if (shown == _notesFor) return Task.CompletedTask;
+        _notesFor = shown;
+        return LoadNotesAsync();
+    }
+
+    private async Task LoadNotesAsync() =>
+        _notes = Orders.Count == 0 ? [] : (await Api.GetNotesAsync(RecordKind.Order, Orders.Select(o => o.Id))).Value ?? [];
+
     [Parameter] public bool Busy { get; set; }
     [Parameter] public IReadOnlyList<OrderSetDto> OrderSets { get; set; } = [];
     [Parameter] public EventCallback<OrderSetDto> OnApplyOrderSet { get; set; }

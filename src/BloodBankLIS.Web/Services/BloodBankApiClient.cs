@@ -468,6 +468,57 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<byte[]>> PrintAntibodyCardAsync(long patientId, CancellationToken ct = default) =>
         SendForFileAsync(HttpMethod.Post, $"api/patients/{patientId}/antibody-card", ct);
 
+    public Task<ApiResult<List<RecordNoteDto>>> GetNotesAsync(RecordKind kind, long recordId, CancellationToken ct = default) =>
+        SendAsync<List<RecordNoteDto>>(HttpMethod.Get, $"api/notes?kind={(int)kind}&recordId={recordId}", ct: ct);
+
+    public Task<ApiResult<Dictionary<long, List<RecordNoteDto>>>> GetNotesAsync(RecordKind kind, IEnumerable<long> recordIds, CancellationToken ct = default) =>
+        SendAsync<Dictionary<long, List<RecordNoteDto>>>(HttpMethod.Get, $"api/notes/many?kind={(int)kind}{string.Concat(recordIds.Distinct().Take(300).Select(id => $"&id={id}"))}", ct: ct);
+
+    public Task<ApiResult<object>> AddNoteAsync(AddNoteRequest request, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, "api/notes", request, ct: ct);
+
+    public Task<ApiResult<object>> EndNoteAsync(long id, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/notes/{id}/end", ct: ct);
+
+    public Task<ApiResult<List<AnnouncementDto>>> GetAnnouncementsAsync(bool all = false, CancellationToken ct = default) =>
+        SendAsync<List<AnnouncementDto>>(HttpMethod.Get, all ? "api/announcements/all" : "api/announcements", ct: ct);
+
+    public Task<ApiResult<object>> PostAnnouncementAsync(PostAnnouncementRequest request, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, "api/announcements", request, ct: ct);
+
+    public Task<ApiResult<object>> WithdrawAnnouncementAsync(long id, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/announcements/{id}/withdraw", ct: ct);
+
+    public Task<ApiResult<object>> MarkAnnouncementReadAsync(long id, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/announcements/{id}/read", ct: ct);
+
+    public Task<ApiResult<List<StaffTaskDto>>> GetStaffTasksAsync(bool everyone, bool closed, CancellationToken ct = default) =>
+        SendAsync<List<StaffTaskDto>>(HttpMethod.Get, $"api/tasks?everyone={everyone}&closed={closed}", ct: ct);
+
+    public Task<ApiResult<List<StaffPersonDto>>> GetStaffPeopleAsync(CancellationToken ct = default) => SendAsync<List<StaffPersonDto>>(HttpMethod.Get, "api/tasks/people", ct: ct);
+
+    public Task<ApiResult<object>> SaveStaffTaskAsync(long? id, SaveStaffTaskRequest request, CancellationToken ct = default) =>
+        SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/tasks" : $"api/tasks/{id}", request, ct: ct);
+
+    public Task<ApiResult<object>> EndStaffTaskAsync(long id, EndStaffTaskRequest request, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/tasks/{id}/end", request, ct: ct);
+
+    public Task<ApiResult<List<RecordFileDto>>> GetFilesAsync(RecordKind kind, long recordId, CancellationToken ct = default) =>
+        SendAsync<List<RecordFileDto>>(HttpMethod.Get, $"api/files?kind={(int)kind}&recordId={recordId}", ct: ct);
+
+    public Task<ApiResult<object>> AddFileAsync(RecordKind kind, long recordId, string fileName, string? description, byte[] content, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"api/files?kind={(int)kind}&recordId={recordId}&fileName={Uri.EscapeDataString(fileName)}&description={Uri.EscapeDataString(description ?? string.Empty)}", new ByteArrayContent(content), ct: ct);
+
+    public Task<ApiResult<byte[]>> OpenFileAsync(long id, CancellationToken ct = default) => SendForFileAsync(HttpMethod.Get, $"api/files/{id}/content", ct);
+
+    public Task<ApiResult<object>> RemoveFileAsync(long id, string reason, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/files/{id}/remove", new { reason }, ct: ct);
+
+    public Task<ApiResult<List<AccessKeyDto>>> GetAccessKeysAsync(CancellationToken ct = default) => SendAsync<List<AccessKeyDto>>(HttpMethod.Get, "api/admin/access-keys", ct: ct);
+
+    public Task<ApiResult<NewAccessKeyDto>> CreateAccessKeyAsync(CreateAccessKeyRequest request, CancellationToken ct = default) => SendAsync<NewAccessKeyDto>(HttpMethod.Post, "api/admin/access-keys", request, ct: ct);
+
+    public Task<ApiResult<object>> RevokeAccessKeyAsync(long id, string reason, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/admin/access-keys/{id}/revoke", new { reason }, ct: ct);
+
+    public Task<ApiResult<WallDto>> GetWallAsync(string key, CancellationToken ct = default) =>
+        SendAsync<WallDto>(HttpMethod.Get, "api/wall", ct: ct, extraHeaders: new Dictionary<string, string> { ["X-Access-Key"] = key });
+
+    public Task<ApiResult<object>> RecordTableExportAsync(string page, string columns, int rows, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/table-exports", new { page, columns, rows }, ct: ct);
+
     private async Task<ApiResult<byte[]>> SendForFileAsync(HttpMethod method, string path, CancellationToken ct)
     {
         try
@@ -2446,7 +2497,7 @@ public sealed class BloodBankApiClient
         using var request = new HttpRequestMessage(method, uri);
         if (body is not null)
         {
-            request.Content = JsonContent.Create(body, body.GetType(), options: Json);
+            request.Content = body as HttpContent ?? JsonContent.Create(body, body.GetType(), options: Json);
         }
 
         if (extraHeaders is not null)

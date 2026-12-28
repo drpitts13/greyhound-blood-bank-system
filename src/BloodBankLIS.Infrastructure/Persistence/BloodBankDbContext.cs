@@ -207,6 +207,20 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
 
     public DbSet<StoredReport> StoredReports => Set<StoredReport>();
 
+    public DbSet<RecordNote> RecordNotes => Set<RecordNote>();
+
+    public DbSet<Announcement> Announcements => Set<Announcement>();
+
+    public DbSet<AnnouncementReceipt> AnnouncementReceipts => Set<AnnouncementReceipt>();
+
+    public DbSet<StaffTask> StaffTasks => Set<StaffTask>();
+
+    public DbSet<RecordFile> RecordFiles => Set<RecordFile>();
+
+    public DbSet<RecordFileContent> RecordFileContents => Set<RecordFileContent>();
+
+    public DbSet<AccessKey> AccessKeys => Set<AccessKey>();
+
     public DbSet<AuditChainCheck> AuditChainChecks => Set<AuditChainCheck>();
 
     public DbSet<DerivativeDispense> DerivativeDispenses => Set<DerivativeDispense>();
@@ -521,7 +535,7 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
 
     /// <summary>Never copied into the audit trail, where anyone who reads the trail could see them.</summary>
     private static readonly HashSet<string> SecretProperties =
-        [nameof(User.PasswordHash), nameof(User.PinHash), nameof(User.TotpSecretProtected), nameof(User.TotpPendingSecretProtected)];
+        [nameof(User.PasswordHash), nameof(User.PinHash), nameof(AccessKey.KeyHash), nameof(User.TotpSecretProtected), nameof(User.TotpPendingSecretProtected)];
 
     private static string SerializeValues(PropertyValues values)
     {

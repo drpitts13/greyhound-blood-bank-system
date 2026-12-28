@@ -39,6 +39,7 @@
                 </div>
             }
             <header class="bb-topbar">
+                <button type="button" class="btn btn-secondary btn-sm bb-menu-button" data-toggle-menu>Menu</button>
                 <AppBreadcrumb />
                 <RecordSearchBox />
                 <div class="flex">
@@ -50,10 +51,12 @@
                 </div>
             </header>
             <div class="bb-content">
+                <AnnouncementBanner />
                 @Body
             </div>
         </div>
     </div>
+    <TableExportHost />
     <ShortcutHelp />
     <UnsavedChangesGuard />
 }

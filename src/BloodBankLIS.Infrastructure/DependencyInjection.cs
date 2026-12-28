@@ -143,6 +143,13 @@ public static class DependencyInjection
         services.AddScoped<HemovigilanceService>();
         services.AddScoped<ReportScheduleService>();
         services.AddScoped<DowntimePacketService>();
+        services.AddScoped<RecordLinks>();
+        services.AddScoped<RecordNoteService>();
+        services.AddScoped<AnnouncementService>();
+        services.AddScoped<StaffTaskService>();
+        services.AddScoped<RecordFileService>();
+        services.AddScoped<AccessKeyService>();
+        services.AddScoped<WallService>();
         services.AddScoped<AuditChainService>();
         services.AddScoped<IDiscardReader, DiscardReader>();
         services.AddScoped<IStoredReportStore, StoredReportStore>();

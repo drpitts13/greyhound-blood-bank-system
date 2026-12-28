@@ -451,3 +451,10 @@
 | SRS-BB-445 | `PasswordRule`, `AuthSessionService` (account part); `User.MustChangePassword`, `PasswordChangedUtc`; policy `Security.PasswordMinLength` | FRS-BB-483 |
 | SRS-BB-446 | `PagedResult`, `Pager`, `AuditChainReader` | FRS-BB-484 |
 | SRS-BB-447 | `HealthEndpoints`, `RequestLogMiddleware`, `ApiHealthCheck`, `.github/workflows/ci.yml` | FRS-BB-485 |
+| SRS-BB-448 | `FacilityTime` converts at the edge; storage stays UTC; a repeated hour is the first one, a skipped hour moves forward | FRS-BB-486 |
+| SRS-BB-449 | `bbTables` in ui.js; `POST /api/table-exports` records page, columns, and row count before the file is made | FRS-BB-487 |
+| SRS-BB-450 | `RecordNote` by kind and record id; moved by patient merge; no rule reads it | FRS-BB-488 |
+| SRS-BB-451 | `Announcement` and one `AnnouncementReceipt` per person | FRS-BB-489 |
+| SRS-BB-452 | `StaffTask`; `StaffTaskRule.IsOwnPage`; alert `staff-task-late` | FRS-BB-490 |
+| SRS-BB-453 | `RecordFile` with bytes in `RecordFileContent`; name, first bytes, and SHA-256 are checked | FRS-BB-491 |
+| SRS-BB-454 | `AccessKey` stored as a hash; `WallService`; old data is marked after 90 seconds | FRS-BB-492 |

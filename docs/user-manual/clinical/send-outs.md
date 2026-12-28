@@ -17,3 +17,5 @@ Choose **Send a specimen** and give the accession, the laboratory, the tests, an
 A report past its due time is marked **Overdue** and appears under **Alerts**.
 
 > A recorded report does not change the chart. Add any antibody, antigen, or special requirement to the chart yourself.
+
+Choose **Files** on a send-out to keep the laboratory's own report with it. Files can be PDF, picture, Word, Excel, CSV, or text, up to 10 MB.

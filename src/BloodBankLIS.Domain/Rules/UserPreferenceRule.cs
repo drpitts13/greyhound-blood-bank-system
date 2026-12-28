@@ -5,6 +5,8 @@ public static class UserPreferenceRule
 {
     public const string Theme = "ui.theme";
     public const string TextSize = "ui.text-size";
+    public const string Touch = "ui.touch";
+    public const string ScanSignal = "ui.scan-signal";
     public const string HomeView = "ui.home-view";
     public const string DefaultLocation = "default.location";
     public const string DefaultPdfPrinter = "default.pdf-printer";
@@ -18,6 +20,8 @@ public static class UserPreferenceRule
     {
         [Theme] = ["system", "light", "dark"],
         [TextSize] = ["normal", "large", "larger"],
+        [Touch] = ["auto", "on", "off"],
+        [ScanSignal] = ["sound", "color", "off"],
         [HomeView] = ["auto", "bench", "supervisor", "administrator"],
         [DefaultLocation] = null,
         [DefaultPdfPrinter] = null,

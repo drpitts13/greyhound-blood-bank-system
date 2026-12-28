@@ -4,6 +4,8 @@
 <nav class="bb-nav">
     <NavLink href="" Match="NavLinkMatch.All" ActiveClass="active">Dashboard</NavLink>
     <NavLink href="alerts" ActiveClass="active">Alerts</NavLink>
+    <NavLink href="tasks" ActiveClass="active">Tasks</NavLink>
+    <NavLink href="announcements" ActiveClass="active">Announcements</NavLink>
 
     <div class="group-label">Patient &amp; Lab</div>
     <NavLink href="patients" ActiveClass="active">Patients</NavLink>
@@ -208,6 +210,7 @@
                 @if (Session.Has(PermissionCodes.AdminUsersManage))
                 {
                     <NavLink href="admin/users" ActiveClass="active">Users</NavLink>
+                    <NavLink href="admin/access-keys" ActiveClass="active">Access Keys</NavLink>
                 }
             </details>
         }

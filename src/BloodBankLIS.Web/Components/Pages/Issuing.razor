@@ -2,6 +2,7 @@
 @using Microsoft.AspNetCore.Components
 @inject BloodBankApiClient Api
 @inject UserSession Session
+@inject IJSRuntime Js
 
 <PageTitle>Issue &amp; Transfuse &middot; Greyhound Blood Bank LIS</PageTitle>
 
@@ -1422,6 +1423,7 @@
             _ptagJobId = null;
         }
         _busy = false;
+        await Js.ScanSignalAsync(r.Succeeded);
     }
 
     private async Task PrintPreparedPtagAsync()

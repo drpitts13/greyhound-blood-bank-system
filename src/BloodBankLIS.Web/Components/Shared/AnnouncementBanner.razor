@@ -1,0 +1,51 @@
+@implements IDisposable
+@inject BloodBankApiClient Api
+@inject NavigationManager Nav
+@inject UserSession Session
+
+@* Announcements this person has not marked read. Looked up as they move between pages, at most once a minute. *@
+@foreach (var a in _rows)
+{
+    <div class="alert @(a.MustAcknowledge ? "alert-warning" : "alert-info") no-print" @key="a.Id">
+        <div class="flex-between" style="align-items:flex-start;">
+            <div><strong>@a.Title</strong><p style="margin:.25rem 0 0;white-space:pre-wrap;">@a.Text</p><span class="muted">@a.PostedBy @a.PostedUtc.FacilityStamp()</span></div>
+            <button type="button" class="btn btn-sm @(a.MustAcknowledge ? "btn-primary" : "btn-secondary")" disabled="@_busy" @onclick="() => ReadAsync(a.Id)">@(a.MustAcknowledge ? "I have read this" : "Dismiss")</button>
+        </div>
+    </div>
+}
+
+@code {
+    private List<AnnouncementDto> _rows = [];
+    private DateTime _checked;
+    private bool _busy;
+
+    protected override Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+        return LoadAsync();
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        if (DateTime.UtcNow - _checked < TimeSpan.FromMinutes(1)) return;
+        _ = InvokeAsync(async () => { await LoadAsync(); StateHasChanged(); });
+    }
+
+    private async Task LoadAsync()
+    {
+        _checked = DateTime.UtcNow;
+        if (!Session.IsSignedIn) return;
+        var r = await Api.GetAnnouncementsAsync();
+        // A missed look keeps what is showing; the next page tries again.
+        if (r.Succeeded) _rows = r.Value!.Where(a => a.ReadByMe is null).OrderByDescending(a => a.MustAcknowledge).ToList();
+    }
+
+    private async Task ReadAsync(long id)
+    {
+        _busy = true;
+        if ((await Api.MarkAnnouncementReadAsync(id)).Succeeded) _rows.RemoveAll(a => a.Id == id);
+        _busy = false;
+    }
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+}

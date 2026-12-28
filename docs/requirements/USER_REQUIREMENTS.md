@@ -456,3 +456,10 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-448 | Manage passwords and sessions | P7 | FRS-BB-483 |
 | URS-BB-449 | Read long lists one page at a time | P7 | FRS-BB-484 |
 | URS-BB-450 | Monitor and test the running system | P7 | FRS-BB-485 |
+| URS-BB-451 | Show and accept every time on the facility clock | P7 | FRS-BB-486 |
+| URS-BB-452 | Sort any list and save what it shows | P7 | FRS-BB-487 |
+| URS-BB-453 | Pin short notes on patients, units, and orders | P7 | FRS-BB-488 |
+| URS-BB-454 | Post announcements that staff acknowledge | P7 | FRS-BB-489 |
+| URS-BB-455 | Keep tasks with due dates | P7 | FRS-BB-490 |
+| URS-BB-456 | Keep files with patients, send-outs, deviations, and equipment | P7 | FRS-BB-491 |
+| URS-BB-457 | Show waiting work on a lab wall screen without patient names | P7 | FRS-BB-492 |

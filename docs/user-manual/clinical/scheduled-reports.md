@@ -8,7 +8,7 @@ routes:
   - /reports/stored
 ---
 
-A person who can design reports adds a schedule: which report, PDF, Excel, or CSV, and how often. Times are UTC.
+A person who can design reports adds a schedule: which report, PDF, Excel, or CSV, and how often. Times are on the facility clock.
 
 **Days to cover** fills in the date range when the report asks for one. Other questions keep the report's own starting value. **Files to keep** is how many are held before the oldest is deleted.
 

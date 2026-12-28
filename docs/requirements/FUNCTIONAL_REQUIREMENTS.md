@@ -454,3 +454,10 @@
 | FRS-BB-483 | Own password change with current password; one-time temporary password from an administrator; list and end sessions | URS-BB-448 | `AuthSessionService`, `UserAdminService` | TEST-BB-338 |
 | FRS-BB-484 | Message log, print jobs, instrument messages, and inventory search page in the database; the audit check reads row by row | URS-BB-449 | `Hl7Endpoints`, `PrintEndpoints`, `InstrumentEndpoints`, `InventoryService` | TEST-BB-339 |
 | FRS-BB-485 | Health addresses, one log line for each request without patient data, API and browser tests, and a CI workflow | URS-BB-450 | `HealthEndpoints` | TEST-BB-340 |
+| FRS-BB-486 | `Facility.TimeZone` sets the zone for screens, printouts, typed times, report days, and schedules; the clock in the top bar names it | URS-BB-451 | PR-004 | TEST-BB-341 |
+| FRS-BB-487 | A column heading sorts the rows shown; people with `report.run` save them as CSV, and each file is audited first | URS-BB-452 | PR-004 | TEST-BB-342 |
+| FRS-BB-488 | A note shows until its last day or until someone takes it down; writer and ender are kept | URS-BB-453 | PR-004 | TEST-BB-343 |
+| FRS-BB-489 | An announcement can require each person to mark it read; the poster sees who has not | URS-BB-454 | PR-004 | TEST-BB-344 |
+| FRS-BB-490 | A task has a person, a day, and an optional page in this system; a late one raises an alert | URS-BB-455 | PR-004 | TEST-BB-345 |
+| FRS-BB-491 | Allowed types up to 10 MB; opening is audited; removal needs a reason and keeps the file | URS-BB-456 | PR-004 | TEST-BB-346 |
+| FRS-BB-492 | `/wall` shows urgent work with no name or MRN; it needs a revocable key that opens nothing else | URS-BB-457 | PR-004 | TEST-BB-347 |

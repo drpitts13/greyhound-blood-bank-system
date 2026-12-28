@@ -1,0 +1,128 @@
+@page "/wall"
+@layout WallLayout
+@implements IDisposable
+@inject BloodBankApiClient Api
+@inject IJSRuntime Js
+
+@* A screen in the lab with nobody signed in. It names no patient, and the key it uses opens nothing else. *@
+<PageTitle>Lab wall display &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<div class="bb-wall">
+    @if (_data is null)
+    {
+        <h1>Lab wall display</h1>
+        @if (_ready)
+        {
+            <p>Enter the key an administrator made for this screen under Administration, Access keys.</p>
+            @if (_error is not null) { <p class="old" role="alert">@_error</p> }
+            <form @onsubmit="StartAsync"><label for="wall-key">Key</label><br /><input id="wall-key" type="password" autocomplete="off" style="width:min(36rem,100%);" @bind="_entered" @bind:event="oninput" /> <button type="submit" class="btn btn-primary" disabled="@string.IsNullOrWhiteSpace(_entered)">Start</button></form>
+        }
+    }
+    else
+    {
+        <div class="top"><h1>Blood bank</h1><span>@DateTime.UtcNow.FacilityStamp()</span></div>
+        @if (DateTime.UtcNow - _updated > TimeSpan.FromSeconds(90)) { <div class="old" role="alert">Not updating. This is from @_updated.FacilityStamp().</div> }
+        @foreach (var place in _data.MassiveTransfusions) { <div class="band">MASSIVE TRANSFUSION: @place</div> }
+        <div class="areas">
+            <div>
+                <h2>Urgent and late tests (@_data.WaitingTests waiting in all)</h2>
+                @if (_data.Tests.Count == 0) { <p>None.</p> }
+                else
+                {
+                    <table>
+                        <thead><tr><th>Specimen ending</th><th>Test</th><th>Priority</th><th>Due</th></tr></thead>
+                        <tbody>@foreach (var t in _data.Tests) { <tr class="@(t.IsLate ? "late" : "")"><td class="mono">@t.SpecimenEnding</td><td>@t.Test</td><td class="strong">@t.Priority</td><td>@Clock(t.DueUtc)@(t.IsLate ? " LATE" : "")</td></tr> }</tbody>
+                    </table>
+                }
+            </div>
+            <div>
+                <h2>Blood pickups</h2>
+                @if (_data.Pickups.Count == 0) { <p>None.</p> }
+                else { <table><tbody>@foreach (var p in _data.Pickups) { <tr class="@(p.IsLate ? "late" : "")"><td>@p.Destination</td><td>@p.Quantity</td><td class="strong">@(p.IsReady ? "Ready" : "Preparing")@(p.IsLate ? ", LATE" : "")</td><td>@Clock(p.NeededByUtc)</td></tr> }</tbody></table> }
+                <h2 style="margin-top:1.2rem;">Coolers out</h2>
+                @if (_data.Coolers.Count == 0) { <p>None.</p> }
+                else { <table><tbody>@foreach (var c in _data.Coolers) { <tr class="@(c.IsLate ? "late" : "")"><td>@c.Code</td><td>@c.Destination</td><td>Back by @Clock(c.DueUtc)@(c.IsLate ? " LATE" : "")</td></tr> }</tbody></table> }
+                <h2 style="margin-top:1.2rem;">Open alerts</h2>
+                <p class="strong">@_data.OpenAlerts</p>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private const string Store = "bb-wall-key";
+
+    private readonly CancellationTokenSource _cts = new();
+    private WallDto? _data;
+    private DateTime _updated;
+    private string? _key, _entered, _error;
+    private bool _ready;
+
+    private static string Clock(DateTime? utc) => utc is DateTime at ? at.FacilityText()[11..] : "—";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _key = await Js.InvokeAsync<string?>("localStorage.getItem", Store);
+        }
+        catch (JSException)
+        {
+            // Storage may be blocked; the key is then asked for each time.
+        }
+
+        if (!string.IsNullOrWhiteSpace(_key)) await LoadAsync();
+        _ready = true;
+        StateHasChanged();
+        _ = RunAsync();
+    }
+
+    private async Task StartAsync()
+    {
+        _key = _entered?.Trim();
+        await LoadAsync();
+        if (_data is null) return;
+        _entered = null;
+        try
+        {
+            await Js.InvokeVoidAsync("localStorage.setItem", Store, _key);
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        var r = await Api.GetWallAsync(_key!);
+        if (r.Succeeded) (_data, _updated, _error) = (r.Value, DateTime.UtcNow, null);
+        else
+        {
+            _error = r.Error ?? "The display could not load.";
+            // A key that ended takes the last picture off the screen; a lost connection leaves it, marked as old.
+            if (r.StatusCode == 401) _data = null;
+        }
+    }
+
+    private async Task RunAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_cts.Token))
+            {
+                await InvokeAsync(async () => { if (!string.IsNullOrWhiteSpace(_key) && (_data is not null || _error is not null)) await LoadAsync(); StateHasChanged(); });
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+        }
+    }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
+}

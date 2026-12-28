@@ -8,6 +8,8 @@ public static class AppBreadcrumbTrail
     private static readonly Dictionary<string, string> Exact = new(StringComparer.OrdinalIgnoreCase)
     {
         ["account/security"] = "Password and Sessions",
+        ["tasks"] = "Tasks",
+        ["announcements"] = "Announcements",
         ["patients"] = "Patients",
         ["test-worklist"] = "Test Worklist",
         ["antibody-id"] = "Antibody ID",
@@ -76,6 +78,7 @@ public static class AppBreadcrumbTrail
         ["translations"] = "Translations",
         ["history"] = "Config History",
         ["roles"] = "Roles",
+        ["access-keys"] = "Access Keys",
         ["users"] = "Users"
     };
 

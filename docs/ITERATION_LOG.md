@@ -7298,3 +7298,11 @@ Added batch entry and verification, titers, reference send-outs, specimen storag
 - Health addresses, request logs, 12 API tests, 5 browser tests, and a CI workflow.
 - Patched packages with known vulnerabilities: SQLitePCLRaw.lib.e_sqlite3, System.Security.Cryptography.Pkcs, Microsoft.OpenApi.
 - Migration `PasswordAndSessions` (2 columns). OCD-048 awaits facility confirmation. All 50 backlog items are done.
+
+## Iteration 269 (2026-12-28) - Improvement backlog 51-59: everyday use
+
+- Facility time zone for every screen, printout, and typed time. Fixed: visit admit times and ISBT expirations typed as local time had been saved as UTC.
+- Any list sorts by its headings and saves as CSV with an audit row. Pinned notes, announcements with acknowledgement, tasks with a late alert, and files on patients, send-outs, deviations, and equipment.
+- Lab wall display without patient names, opened with a revocable access key. Tone and color after a scan, and a touch layout.
+- Tone and color after a scan and the touch layout have no automated test.
+- Migration `TeamworkTools` (7 tables). OCD-049 awaits facility confirmation.

@@ -76,15 +76,15 @@ The product owner picked all 50 on 2026-12-28. Status values and the "Decision" 
 
 | # | Area | Improvement | Size | Status |
 |---|---|---|---|---|
-| 51 | Everyday use | Show every date and time in the facility's own time zone (62 screens show UTC) | M | Picked |
-| 52 | Everyday use | Sort any table by column and export what is shown to CSV | M | Picked |
-| 53 | Everyday use | Pinned notes on patients, units, and orders, with an expiry date | S | Picked |
-| 54 | Everyday use | Staff announcements that each person must acknowledge | S | Picked |
-| 55 | Everyday use | Personal task list: assigned follow-ups with due dates and links to the record | M | Picked |
-| 56 | Everyday use | File attachments on patients, send-outs, deviations, and equipment | L | Picked |
-| 57 | Everyday use | Wall display for the lab: urgent orders, pickups, coolers, and overdue work, without patient names | M | Picked |
-| 58 | Everyday use | Sound and color feedback when a scan is accepted or refused | S | Picked |
-| 59 | Everyday use | Tablet layout with large targets for scanning at the refrigerator | M | Picked |
+| 51 | Everyday use | Show every date and time in the facility's own time zone (62 screens show UTC) | M | Done |
+| 52 | Everyday use | Sort any table by column and export what is shown to CSV | M | Done |
+| 53 | Everyday use | Pinned notes on patients, units, and orders, with an expiry date | S | Done |
+| 54 | Everyday use | Staff announcements that each person must acknowledge | S | Done |
+| 55 | Everyday use | Personal task list: assigned follow-ups with due dates and links to the record | M | Done |
+| 56 | Everyday use | File attachments on patients, send-outs, deviations, and equipment | L | Done |
+| 57 | Everyday use | Wall display for the lab: urgent orders, pickups, coolers, and overdue work, without patient names | M | Done |
+| 58 | Everyday use | Sound and color feedback when a scan is accepted or refused | S | Done |
+| 59 | Everyday use | Tablet layout with large targets for scanning at the refrigerator | M | Done |
 | 60 | Patient | Transfusion consent and refusal record, shown at allocation and issue (Decision) | M | Picked |
 | 61 | Patient | Link mother and newborn charts, with a cord blood workup | L | Picked |
 | 62 | Patient | Red cell genotype results that feed the antigen profile, with review | M | Picked |

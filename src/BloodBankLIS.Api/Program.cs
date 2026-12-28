@@ -207,6 +207,7 @@ app.MapWorkspaceEndpoints();
 app.MapSupplierOrderEndpoints();
 app.MapBackupEndpoints();
 app.MapQualityEndpoints();
+app.MapTeamworkEndpoints();
 app.MapMfaEndpoints();
 app.MapPbmEndpoints();
 app.MapIsbtEndpoints();

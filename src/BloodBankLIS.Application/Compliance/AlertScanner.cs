@@ -7,6 +7,7 @@ using BloodBankLIS.Domain.Enums;
 using BloodBankLIS.Application.Operations;
 using BloodBankLIS.Application.Inventory;
 using BloodBankLIS.Application.Results;
+using BloodBankLIS.Application.Workspace;
 using BloodBankLIS.Domain.Rules;
 
 namespace BloodBankLIS.Application.Compliance;
@@ -33,11 +34,12 @@ public sealed class AlertScanner
     private readonly ReportScheduleService? _schedules;
     private readonly IInterfaceHealth? _interfaces;
     private readonly AuditChainService? _chain;
+    private readonly StaffTaskService? _staffTasks;
 
     public AlertScanner(AlertService alerts, StockParService par, InventoryService inventory, ReagentQcService reagents,
         TestWorklistService? worklist = null, CriticalResultService? critical = null, ReferenceSendOutService? sendOuts = null,
         CoolerService? coolers = null, PickupRequestService? pickups = null, DerivativeService? derivatives = null,
-        DeviationCapaService? capa = null, EquipmentService? equipment = null, CompetencyService? competency = null, ReportScheduleService? schedules = null, IInterfaceHealth? interfaces = null, AuditChainService? chain = null)
+        DeviationCapaService? capa = null, EquipmentService? equipment = null, CompetencyService? competency = null, ReportScheduleService? schedules = null, IInterfaceHealth? interfaces = null, AuditChainService? chain = null, StaffTaskService? staffTasks = null)
     {
         _alerts = alerts;
         _par = par;
@@ -55,6 +57,7 @@ public sealed class AlertScanner
         _schedules = schedules;
         _interfaces = interfaces;
         _chain = chain;
+        _staffTasks = staffTasks;
     }
 
     public async Task<(int Raised, int Resolved)> ScanAsync(CancellationToken ct = default)
@@ -206,6 +209,13 @@ public sealed class AlertScanner
         {
             Add(await _alerts.SyncAsync(AlertRule.InterfaceStopped, (await _interfaces.ListProblemsAsync(ct))
                 .Select(h => new AlertCandidate(AlertRule.InterfaceStopped, $"HL7:{h.EndpointId}", h.EndpointId is null ? AlertSeverity.Warning : AlertSeverity.Critical, $"HL7 messages are not going out: {h.Name}", h.Problem + ".", "/hl7"))
+                .ToList(), ct));
+        }
+
+        if (_staffTasks is not null)
+        {
+            Add(await _alerts.SyncAsync(AlertRule.StaffTaskLate, (await _staffTasks.ListAsync(mine: false, closed: false, ct)).Where(t => t.IsLate)
+                .Select(t => new AlertCandidate(AlertRule.StaffTaskLate, $"TASK:{t.Id}", AlertSeverity.Info, $"Task is late: {t.Title}", $"Given to {t.AssignedToName}, due {t.DueOn:yyyy-MM-dd}.", "/tasks?everyone=true"))
                 .ToList(), ct));
         }
 
