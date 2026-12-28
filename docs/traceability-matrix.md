@@ -523,6 +523,15 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-484 / FRS-BB-519 | Quality indicators: Alert when a quality target is missed | PR-004 | TEST-BB-374 | Integration |  |
 | URS-BB-485 / FRS-BB-520 | Reports: Print transfusion use for each provider or location | PR-004 | TEST-BB-375 | Integration |  |
 | URS-BB-486 / FRS-BB-521 | Reports: Show workload by hour, shift, weekday, and test | PR-004 | TEST-BB-376 | Integration |  |
+| URS-BB-487 / FRS-BB-522 | Configuration: Hold changes to clinical settings until a second person approves | PR-004 | TEST-BB-377 | Integration |  |
+| URS-BB-488 / FRS-BB-523 | Configuration: Move settings between systems with a comparison first | PR-004 | TEST-BB-378 | Integration |  |
+| URS-BB-489 / FRS-BB-524 | Go-live: Show what is left before go-live | PR-004 | TEST-BB-379 | Integration |  |
+| URS-BB-490 / FRS-BB-525 | Sign-in: Mark training copies and refuse the demonstration password elsewhere | PR-004 | TEST-BB-380 | Integration |  |
+| URS-BB-491 / FRS-BB-526 | Privacy: Show who opened a patient chart | PR-004 | TEST-BB-381 | Integration |  |
+| URS-BB-492 / FRS-BB-527 | Users: Review accounts and roles on a schedule | PR-004 | TEST-BB-382 | Integration |  |
+| URS-BB-493 / FRS-BB-528 | Sign-in: Lock the screen without losing unsaved work | PR-004 | TEST-BB-383 | Integration | The cover itself is checked by hand. |
+| URS-BB-494 / FRS-BB-529 | Interfaces: Give each connected system its own key that ends | PR-004 | TEST-BB-384 | Integration |  |
+| URS-BB-495 / FRS-BB-530 | Backups: Prove on a schedule that backups can be restored | PR-004 | TEST-BB-385 | Integration | SQL Server path checked by hand on LocalDB on 2026-12-28. |
 
 Citations support validation evidence. They are **not** a claim that this software is AABB-accredited or FDA-cleared.
 

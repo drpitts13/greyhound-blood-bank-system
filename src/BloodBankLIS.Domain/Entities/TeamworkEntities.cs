@@ -90,6 +90,9 @@ public class AccessKey : BaseEntity
     public string KeyHash { get; set; } = string.Empty;
     public DateOnly? LastDay { get; set; }
     public DateTime? LastUsedUtc { get; set; }
+
+    /// <summary>The key made to take over from this one.</summary>
+    public long? ReplacedById { get; set; }
     public DateTime? RevokedUtc { get; set; }
     public string? RevokedBy { get; set; }
     public string? RevokeReason { get; set; }

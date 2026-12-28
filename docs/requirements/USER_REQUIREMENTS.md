@@ -492,3 +492,12 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-484 | Alert when a quality target is missed | P7 | FRS-BB-519 |
 | URS-BB-485 | Print transfusion use for each provider or location | P7 | FRS-BB-520 |
 | URS-BB-486 | Show workload by hour, shift, weekday, and test | P7 | FRS-BB-521 |
+| URS-BB-487 | Hold changes to clinical settings until a second person approves | P7 | FRS-BB-522 |
+| URS-BB-488 | Move settings between systems with a comparison first | P7 | FRS-BB-523 |
+| URS-BB-489 | Show what is left before go-live | P7 | FRS-BB-524 |
+| URS-BB-490 | Mark training copies and refuse the demonstration password elsewhere | P7 | FRS-BB-525 |
+| URS-BB-491 | Show who opened a patient chart | P7 | FRS-BB-526 |
+| URS-BB-492 | Review accounts and roles on a schedule | P7 | FRS-BB-527 |
+| URS-BB-493 | Lock the screen without losing unsaved work | P7 | FRS-BB-528 |
+| URS-BB-494 | Give each connected system its own key that ends | P7 | FRS-BB-529 |
+| URS-BB-495 | Prove on a schedule that backups can be restored | P7 | FRS-BB-530 |

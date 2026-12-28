@@ -490,3 +490,12 @@
 | FRS-BB-519 | The last full month is compared with the facility target | URS-BB-484 | PR-004 | TEST-BB-374 |
 | FRS-BB-520 | Units given, by component, with the last laboratory values before each; wasted units left out | URS-BB-485 | PR-004 | TEST-BB-375 |
 | FRS-BB-521 | Counted on the facility clock; names no person | URS-BB-486 | PR-004 | TEST-BB-376 |
+| FRS-BB-522 | When turned on, a valid change is stored and answered with 409; someone else with the same right signs; a record that moved meanwhile is refused | URS-BB-487 | PR-004 | TEST-BB-377 |
+| FRS-BB-523 | Records match by code; the file carries a check value; all or none are brought in; nothing is removed | URS-BB-488 | PR-004 | TEST-BB-378 |
+| FRS-BB-524 | Checks what the system can see; people record the rest with name and time | URS-BB-489 | PR-004 | TEST-BB-379 |
+| FRS-BB-525 | `Training:Enabled` shows a banner on every page; outside training and development the password `demo` never signs in | URS-BB-490 | PR-004 | TEST-BB-380 |
+| FRS-BB-526 | One row for each stretch of use by one person; refreshes are not counted; searches send the record number in the body | URS-BB-491 | PR-004 | TEST-BB-381 |
+| FRS-BB-527 | Every account needs a decision; own account is decided by someone else; signing turns off marked accounts | URS-BB-492 | PR-004 | TEST-BB-382 |
+| FRS-BB-528 | The API answers 423 to everything until the same person enters their password or PIN | URS-BB-493 | PR-004 | TEST-BB-383 |
+| FRS-BB-529 | One purpose for each key; keys for systems end within a year; replacement can overlap; alert before the end | URS-BB-494 | PR-004 | TEST-BB-384 |
+| FRS-BB-530 | The newest good backup is restored to a separate copy, checked, compared, and the copy removed | URS-BB-495 | PR-004 | TEST-BB-385 |

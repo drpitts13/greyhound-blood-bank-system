@@ -221,7 +221,10 @@ public sealed class RecordFileService(
 
 public sealed record CreateAccessKeyRequest(string Name, string Scope, DateOnly? LastDay);
 
-public sealed record AccessKeyDto(long Id, string Name, string Scope, string Prefix, DateOnly? LastDay, DateTime? LastUsedUtc, bool IsUsable, DateTime CreatedUtc, string CreatedBy, string? RevokeReason);
+public sealed record AccessKeyDto(long Id, string Name, string Scope, string Prefix, DateOnly? LastDay, DateTime? LastUsedUtc, bool IsUsable, DateTime CreatedUtc, string CreatedBy, string? RevokeReason, bool IsReplaced = false);
+
+/// <param name="KeepDays">Days the old key keeps working, so the other system can be changed over.</param>
+public sealed record ReplaceAccessKeyRequest(DateOnly? LastDay, int KeepDays);
 
 /// <param name="Key">Shown once. Only its hash is kept.</param>
 public sealed record NewAccessKeyDto(long Id, string Name, string Scope, string Key);
@@ -232,18 +235,46 @@ public sealed class AccessKeyService(IRepository<AccessKey> keys, IUnitOfWork un
 
     public async Task<IReadOnlyList<AccessKeyDto>> ListAsync(CancellationToken ct = default) =>
         (await keys.ListAsync(ct)).OrderByDescending(k => AccessKeyRule.IsUsable(k, Today)).ThenBy(k => k.Name)
-            .Select(k => new AccessKeyDto(k.Id, k.Name, k.Scope, k.Prefix, k.LastDay, k.LastUsedUtc, AccessKeyRule.IsUsable(k, Today), k.CreatedUtc, k.CreatedBy, k.RevokeReason)).ToList();
+            .Select(k => new AccessKeyDto(k.Id, k.Name, k.Scope, k.Prefix, k.LastDay, k.LastUsedUtc, AccessKeyRule.IsUsable(k, Today), k.CreatedUtc, k.CreatedBy, k.RevokeReason, k.ReplacedById is not null)).ToList();
 
     public async Task<OperationResult<NewAccessKeyDto>> CreateAsync(CreateAccessKeyRequest request, CancellationToken ct = default)
     {
         if (Optional.Text(request.Name) is not { } name || name.Length > 100) return OperationResult<NewAccessKeyDto>.Fail("Name the screen or system that will use the key.");
         if (!AccessKeyRule.Scopes.ContainsKey(request.Scope ?? string.Empty)) return OperationResult<NewAccessKeyDto>.Fail("Choose what the key is for.");
-        if (request.LastDay < Today) return OperationResult<NewAccessKeyDto>.Fail("The last day is already past.");
-        var key = "bbk_" + Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
-        var row = new AccessKey { Name = name, Scope = request.Scope!, Prefix = key[..10], KeyHash = SecretHasher.HashOpaqueToken(key), LastDay = request.LastDay };
-        await keys.AddAsync(row, ct);
+        if (DayProblem(request.Scope!, request.LastDay) is { } problem) return OperationResult<NewAccessKeyDto>.Fail(problem);
+        var (row, key) = await AddAsync(name, request.Scope!, request.LastDay, ct);
+        return OperationResult<NewAccessKeyDto>.Ok(new NewAccessKeyDto(row.Id, row.Name, row.Scope, key));
+    }
+
+    /// <summary>Makes a new key for the same use. The old one keeps working for the days chosen.</summary>
+    public async Task<OperationResult<NewAccessKeyDto>> ReplaceAsync(long id, ReplaceAccessKeyRequest request, CancellationToken ct = default)
+    {
+        var old = await keys.GetByIdAsync(id, ct);
+        if (old is null || old.RevokedUtc is not null) return OperationResult<NewAccessKeyDto>.Fail("Key not found.");
+        if (old.ReplacedById is not null) return OperationResult<NewAccessKeyDto>.Fail("This key was already replaced.");
+        if (request.KeepDays is < 0 or > AccessKeyRule.LongestOverlapDays) return OperationResult<NewAccessKeyDto>.Fail($"The old key can keep working for 0 to {AccessKeyRule.LongestOverlapDays} days.");
+        if (DayProblem(old.Scope, request.LastDay) is { } problem) return OperationResult<NewAccessKeyDto>.Fail(problem);
+        var (row, key) = await AddAsync(old.Name, old.Scope, request.LastDay, ct);
+        old.ReplacedById = row.Id;
+        if (request.KeepDays == 0) (old.RevokedUtc, old.RevokedBy, old.RevokeReason) = (clock.UtcNow, currentUser.UserName, "Replaced");
+        else if (old.LastDay is null || old.LastDay > Today.AddDays(request.KeepDays)) old.LastDay = Today.AddDays(request.KeepDays);
         await unitOfWork.SaveChangesAsync(ct);
         return OperationResult<NewAccessKeyDto>.Ok(new NewAccessKeyDto(row.Id, row.Name, row.Scope, key));
+    }
+
+    private string? DayProblem(string scope, DateOnly? lastDay) =>
+        lastDay < Today ? "The last day is already past."
+        : lastDay is null && AccessKeyRule.MustEnd(scope) ? "Choose a last day. A key for another system must end."
+        : lastDay > Today.AddDays(AccessKeyRule.LongestDays) && AccessKeyRule.MustEnd(scope) ? "A key for another system can last one year at most."
+        : null;
+
+    private async Task<(AccessKey Row, string Key)> AddAsync(string name, string scope, DateOnly? lastDay, CancellationToken ct)
+    {
+        var key = "bbk_" + Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
+        var row = new AccessKey { Name = name, Scope = scope, Prefix = key[..10], KeyHash = SecretHasher.HashOpaqueToken(key), LastDay = lastDay };
+        await keys.AddAsync(row, ct);
+        await unitOfWork.SaveChangesAsync(ct);
+        return (row, key);
     }
 
     public async Task<OperationResult<AccessKey>> RevokeAsync(long id, string? reason, CancellationToken ct = default)
@@ -257,19 +288,22 @@ public sealed class AccessKeyService(IRepository<AccessKey> keys, IUnitOfWork un
     }
 
     /// <summary>True when the key is good for this use. Its last use is noted at most once an hour.</summary>
-    public async Task<bool> AllowsAsync(string? key, string scope, CancellationToken ct = default)
+    public async Task<bool> AllowsAsync(string? key, string scope, CancellationToken ct = default) => await FindAsync(key, scope, ct) is not null;
+
+    /// <summary>The name of a key that is good for this use, or null.</summary>
+    public async Task<string?> FindAsync(string? key, string scope, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(key) || key.Length > 200) return false;
+        if (string.IsNullOrWhiteSpace(key) || key.Length > 200) return null;
         var hash = SecretHasher.HashOpaqueToken(key.Trim());
         var row = await keys.FirstOrDefaultAsync(k => k.KeyHash == hash, ct);
-        if (row is null || row.Scope != scope || !AccessKeyRule.IsUsable(row, Today)) return false;
+        if (row is null || row.Scope != scope || !AccessKeyRule.IsUsable(row, Today)) return null;
         if (row.LastUsedUtc is null || row.LastUsedUtc < clock.UtcNow.AddHours(-1))
         {
             row.LastUsedUtc = clock.UtcNow;
             await unitOfWork.SaveChangesAsync(ct);
         }
 
-        return true;
+        return row.Name;
     }
 }
 

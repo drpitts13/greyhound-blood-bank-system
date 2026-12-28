@@ -54,6 +54,7 @@ public static class TeamworkEndpoints
         var keys = app.MapGroup("/api/admin/access-keys").WithTags("Admin").RequireAuthenticatedUser().RequirePermission(PermissionCodes.AdminUsersManage);
         keys.MapGet("/", async (AccessKeyService service, CancellationToken ct) => Results.Ok(await service.ListAsync(ct)));
         keys.MapPost("/", async (CreateAccessKeyRequest request, AccessKeyService service, CancellationToken ct) => EndpointResults.From(await service.CreateAsync(request, ct), k => k));
+        keys.MapPost("/{id:long}/replace", async (long id, ReplaceAccessKeyRequest request, AccessKeyService service, CancellationToken ct) => EndpointResults.From(await service.ReplaceAsync(id, request, ct), k => k));
         keys.MapPost("/{id:long}/revoke", async (long id, ReasonBody request, AccessKeyService service, CancellationToken ct) => EndpointResults.From(await service.RevokeAsync(id, request.Reason, ct), k => new { k.Id }));
 
         // A screen on a wall has no person signed in, so it carries a key that opens only this.

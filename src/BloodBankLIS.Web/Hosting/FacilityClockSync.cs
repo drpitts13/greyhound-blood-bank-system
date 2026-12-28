@@ -9,7 +9,7 @@ namespace BloodBankLIS.Web.Hosting;
 /// Keeps this site on the same clock as the API. The top bar always names the zone in use, so a time on screen is
 /// labeled correctly even in the moment before the first answer.
 /// </summary>
-public sealed class FacilityClockSync(IHttpClientFactory clients, IConfiguration configuration, ILogger<FacilityClockSync> logger) : BackgroundService
+public sealed class FacilityClockSync(IHttpClientFactory clients, IConfiguration configuration, SystemMode mode, ILogger<FacilityClockSync> logger) : BackgroundService
 {
     private static readonly TimeSpan Settled = TimeSpan.FromSeconds(30), Starting = TimeSpan.FromSeconds(1);
 
@@ -22,6 +22,7 @@ public sealed class FacilityClockSync(IHttpClientFactory clients, IConfiguration
             try
             {
                 var clock = await clients.CreateClient(nameof(BloodBankApiClient)).GetFromJsonAsync<FacilityClockDto>(address, stoppingToken);
+                mode.Current = await clients.CreateClient(nameof(BloodBankApiClient)).GetFromJsonAsync<EnvironmentVm>(new Uri(address, "../environment"), stoppingToken) ?? mode.Current;
                 known = clock is not null && FacilityTime.Use(clock.ZoneId);
                 if (!known) logger.LogError("This server does not know the facility time zone {Zone}. Times are shown in {Current}.", clock?.ZoneId, FacilityTime.Zone.Id);
             }

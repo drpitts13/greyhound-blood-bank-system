@@ -13,7 +13,7 @@ public sealed class IdentityHeaderHandler : DelegatingHandler
         _session = session;
     }
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         if (!string.IsNullOrWhiteSpace(_session.SessionToken))
         {
@@ -33,6 +33,8 @@ public sealed class IdentityHeaderHandler : DelegatingHandler
             request.Headers.Add(BackgroundRequests.Header, "1");
         }
 
-        return base.SendAsync(request, cancellationToken);
+        var response = await base.SendAsync(request, cancellationToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Locked) _session.SetLocked(true);
+        return response;
     }
 }

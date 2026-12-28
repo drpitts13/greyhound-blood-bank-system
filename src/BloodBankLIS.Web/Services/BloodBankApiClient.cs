@@ -2,6 +2,7 @@ using BloodBankLIS.Application.Bench;
 using BloodBankLIS.Application.Operations;
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Application.Audit;
+using BloodBankLIS.Application.Governance;
 using BloodBankLIS.Application.Quality;
 using System.Net;
 using System.Net.Http.Json;
@@ -688,6 +689,51 @@ public sealed class BloodBankApiClient
         SendForFileAsync(HttpMethod.Get, $"api/transfusion-use/pdf?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&by={(int)by}&name={Uri.EscapeDataString(name)}", ct);
 
     public Task<ApiResult<WorkloadDto>> GetWorkloadAsync(DateOnly from, DateOnly to, CancellationToken ct = default) => SendAsync<WorkloadDto>(HttpMethod.Get, $"api/workload?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}", ct: ct);
+
+    // ---- Governance ----
+    public Task<ApiResult<HeldChangesVm>> GetHeldChangesAsync(bool decided, CancellationToken ct = default) => SendAsync<HeldChangesVm>(HttpMethod.Get, $"api/admin/held-changes?decided={(decided ? "true" : "false")}", ct: ct);
+
+    public Task<ApiResult<object>> ApproveChangeAsync(long id, string password, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/admin/held-changes/{id}/approve", new { password }, ct);
+
+    public Task<ApiResult<object>> CloseChangeAsync(long id, string reason, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/admin/held-changes/{id}/close", new { reason }, ct);
+
+    public Task<ApiResult<byte[]>> ExportSettingsAsync(CancellationToken ct = default) => SendForFileAsync(HttpMethod.Get, "api/admin/config-transfer/export", ct);
+
+    public Task<ApiResult<TransferComparisonVm>> CompareSettingsAsync(string file, CancellationToken ct = default) => SendAsync<TransferComparisonVm>(HttpMethod.Post, "api/admin/config-transfer/compare", new { file }, ct);
+
+    public Task<ApiResult<object>> ImportSettingsAsync(string file, string reason, IReadOnlyCollection<string> only, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, "api/admin/config-transfer/import", new { file, reason, only }, ct);
+
+    public Task<ApiResult<List<SetupStepVm>>> GetSetupAsync(CancellationToken ct = default) => SendAsync<List<SetupStepVm>>(HttpMethod.Get, "api/admin/setup", ct: ct);
+
+    public Task<ApiResult<object>> AnswerSetupAsync(string key, SetupAnswer answer, string? note, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Put, $"api/admin/setup/{key}", new { answer, note }, ct);
+
+    public Task<ApiResult<object>> ClearSetupAsync(string key, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/admin/setup/{key}/clear", ct: ct);
+
+    public Task<ApiResult<ChartAccessReportDto>> GetChartAccessAsync(DateOnly from, DateOnly through, string? mrn, string? userName, CancellationToken ct = default) => SendAsync<ChartAccessReportDto>(HttpMethod.Post, "api/chart-access/search", new { from, through, mrn, userName }, ct);
+
+    public Task<ApiResult<byte[]>> PrintChartAccessAsync(DateOnly from, DateOnly through, string? mrn, string? userName, CancellationToken ct = default) => SendForFileAsync(HttpMethod.Post, "api/chart-access/pdf", ct, new { from, through, mrn, userName });
+
+    public Task<ApiResult<AccessReviewBoardDto>> GetAccessReviewsAsync(CancellationToken ct = default) => SendAsync<AccessReviewBoardDto>(HttpMethod.Get, "api/admin/access-reviews", ct: ct);
+
+    public Task<ApiResult<object>> StartAccessReviewAsync(CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, "api/admin/access-reviews", ct: ct);
+
+    public Task<ApiResult<object>> DecideAccessAsync(long itemId, AccountDecision decision, string? note, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Put, $"api/admin/access-reviews/items/{itemId}", new DecideAccessRequest(decision, note), ct);
+
+    public Task<ApiResult<object>> FinishAccessReviewAsync(long id, string password, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/admin/access-reviews/{id}/finish", new { password }, ct);
+
+    public Task<ApiResult<object>> CancelAccessReviewAsync(long id, string reason, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/admin/access-reviews/{id}/cancel", new { reason }, ct);
+
+    public Task<ApiResult<NewAccessKeyDto>> ReplaceAccessKeyAsync(long id, ReplaceAccessKeyRequest request, CancellationToken ct = default) => SendAsync<NewAccessKeyDto>(HttpMethod.Post, $"api/admin/access-keys/{id}/replace", request, ct);
+
+    public Task<ApiResult<List<RestoreTestVm>>> GetRestoreTestsAsync(CancellationToken ct = default) => SendAsync<List<RestoreTestVm>>(HttpMethod.Get, "api/admin/backups/restore-tests", ct: ct);
+
+    public Task<ApiResult<RestoreTestVm>> RunRestoreTestAsync(CancellationToken ct = default) => SendAsync<RestoreTestVm>(HttpMethod.Post, "api/admin/backups/restore-tests", ct: ct);
+
+    public Task<ApiResult<EnvironmentVm>> GetEnvironmentAsync(CancellationToken ct = default) => SendAsync<EnvironmentVm>(HttpMethod.Get, "api/environment", ct: ct);
+
+    public Task<ApiResult<object>> LockScreenAsync(CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, "api/auth/lock", ct: ct);
+
+    public Task<ApiResult<object>> UnlockScreenAsync(string password, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, "api/auth/unlock", new { password }, ct);
 
     private async Task<ApiResult<byte[]>> SendForFileAsync(HttpMethod method, string path, CancellationToken ct, object? body = null)
     {
@@ -2707,7 +2753,7 @@ public sealed class BloodBankApiClient
 
         if (!IsSuccess(status))
         {
-            return ApiResult<T>.Fail(ExtractError(content, code), code);
+            return new ApiResult<T> { Error = ExtractError(content, code), StatusCode = code, Held = code == 409 && IsHeld(content) };
         }
 
         if (string.IsNullOrWhiteSpace(content))
@@ -2817,6 +2863,19 @@ public sealed class BloodBankApiClient
         }
 
         return $"Request failed ({code}).";
+    }
+
+    private static bool IsHeld(string content)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(content);
+            return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("heldChangeId", out var id) && id.ValueKind == JsonValueKind.Number;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     private static bool IsSuccess(HttpStatusCode status) => (int)status is >= 200 and < 300;

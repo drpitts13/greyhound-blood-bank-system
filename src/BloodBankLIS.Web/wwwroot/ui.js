@@ -49,6 +49,7 @@ var bbUnsaved = (function () {
             dirty.forEach(function (el) { if (!el.isConnected) dirty.delete(el); });
             return dirty.size > 0;
         },
+        forget: function () { dirty.clear(); saving.clear(); },
         failed: function () {
             saving.forEach(function (at, el) {
                 if (el.isConnected && Date.now() - at < 15000) dirty.add(el);
@@ -354,3 +355,28 @@ document.addEventListener('click', function (e) {
     else if (e.target.closest('.bb-nav a') || !e.target.closest('.bb-sidebar')) shell.removeAttribute('data-menu-open');
 });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelector('.bb-shell')?.removeAttribute('data-menu-open'); });
+
+// Screen lock. Counts minutes without a key, click, touch, or scroll in this window.
+window.bbIdle = (function () {
+    var host = null, limit = 0, last = Date.now(), timer = 0;
+    ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(function (name) {
+        document.addEventListener(name, function () { last = Date.now(); }, { capture: true, passive: true });
+    });
+    return {
+        start: function (dotnet, minutes) {
+            host = dotnet; limit = minutes * 60000; last = Date.now();
+            clearInterval(timer);
+            if (limit > 0) timer = setInterval(function () {
+                if (Date.now() - last < limit) return;
+                last = Date.now();
+                host.invokeMethodAsync('LockAsync').catch(function () { });
+            }, 5000);
+        },
+        // An open window from <dialog> would sit above the cover.
+        cover: function (id) {
+            document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
+            document.getElementById(id)?.focus();
+        },
+        forget: function () { bbUnsaved.forget(); }
+    };
+})();

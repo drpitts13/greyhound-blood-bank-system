@@ -49,6 +49,10 @@ if (!builder.Environment.IsDevelopment())
     authOptions.AllowLegacyIdentityHeader = false;
 }
 
+// A copy that people practice on. Its screens say so, and only it and a development copy accept the demonstration password.
+var training = new TrainingMode(builder.Configuration.GetValue("Training:Enabled", false));
+authOptions.AllowDemoPassword = training.IsOn || builder.Environment.IsDevelopment();
+builder.Services.AddSingleton(training);
 builder.Services.AddSingleton(authOptions);
 // Authenticator keys are protected with keys kept beside the app (Auth:DataProtectionKeysFolder).
 builder.Services.AddDataProtection()
@@ -97,6 +101,8 @@ builder.Services.AddSingleton<IEnvironmentInfo>(
 // metadata and authorization reflect the calling user (registered after AddInfrastructure
 // so this registration wins). Falls back to the system account outside an HTTP request.
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<BloodBankLIS.Api.Approval.EndpointReplay>();
+builder.Services.AddScoped<BloodBankLIS.Api.Approval.HeldChangeService>();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
 var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -192,6 +198,8 @@ app.UseMiddleware<SecurityHeadersMiddleware>();
 if (allowAnyCors || corsOrigins.Length > 0)
     app.UseCors("BloodBank");
 app.UseMiddleware<AuthSessionMiddleware>();
+app.UseMiddleware<BloodBankLIS.Api.Approval.HeldChangeMiddleware>();
+app.UseMiddleware<ChartAccessMiddleware>();
 
 app.MapBloodBankHealth();
 app.MapPatientEndpoints();
@@ -212,6 +220,7 @@ app.MapPatientCareEndpoints();
 app.MapDeskEndpoints();
 app.MapSupplyEndpoints();
 app.MapQualitySystemEndpoints();
+app.MapGovernanceEndpoints();
 app.MapMfaEndpoints();
 app.MapPbmEndpoints();
 app.MapIsbtEndpoints();

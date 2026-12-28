@@ -1,3 +1,4 @@
+using BloodBankLIS.Application.Compliance;
 using BloodBankLIS.Api.Auth;
 using BloodBankLIS.Application.Abstractions;
 using BloodBankLIS.Application.Identity;
@@ -11,6 +12,11 @@ namespace BloodBankLIS.Api.Endpoints;
 /// present the token as Authorization Bearer. Identity introspection is for UI
 /// gating only; the API re-checks permissions on every protected route.
 /// </summary>
+public sealed record UnlockRequest(string? Password);
+
+/// <summary>Set by <c>Training:Enabled</c> for a copy that people practice on.</summary>
+public sealed record TrainingMode(bool IsOn);
+
 public static class MeEndpoints
 {
     public static void MapMeEndpoints(this WebApplication app)
@@ -42,6 +48,20 @@ public static class MeEndpoints
         })
         .RequireAuthenticatedUser()
         .WithTags("Identity");
+
+        app.MapPost("/api/auth/lock", async (HttpContext http, IAuthSessionService sessions, CancellationToken ct) =>
+        {
+            if (http.Items[AuthHttpContext.SessionIdKey] is not long id) return Results.BadRequest(new { error = "There is no session to lock." });
+            await sessions.LockAsync(id, ct);
+            return Results.Ok(new { locked = true });
+        }).RequireAuthenticatedUser().WithTags("Identity");
+        app.MapPost("/api/auth/unlock", async (UnlockRequest request, HttpContext http, IAuthSessionService sessions, CancellationToken ct) =>
+            http.Items[AuthHttpContext.SessionIdKey] is long id ? EndpointResults.From(await sessions.UnlockAsync(id, request.Password, ct), x => new { unlocked = x }) : Results.BadRequest(new { error = "This session has ended. Sign in again." }))
+            .RequireAuthenticatedUser().WithTags("Identity");
+
+        // Asked before anyone signs in, so it says nothing but how the screens should behave.
+        app.MapGet("/api/environment", async (TrainingMode training, AuthSessionOptions options, FacilityPolicyService policy, CancellationToken ct) =>
+            Results.Ok(new { training = training.IsOn, demoAccounts = options.AllowDemoPassword, lockMinutes = await policy.GetIntAsync(FacilityPolicyKeys.LockMinutes, 0, ct) })).WithTags("Identity");
 
         app.MapGet("/api/me", async (
             ICurrentUser currentUser,

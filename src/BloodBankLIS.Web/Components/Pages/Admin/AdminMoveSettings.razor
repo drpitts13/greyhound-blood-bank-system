@@ -1,0 +1,109 @@
+@page "/admin/move-settings"
+@inject BloodBankApiClient Api
+@inject UserSession Session
+@inject ReportDownloadCache Downloads
+@inject NavigationManager Nav
+
+<PageTitle>Move settings &middot; Admin</PageTitle>
+
+<h1>Move settings</h1>
+<p class="muted">Copy tests, products, clinical rules, reasons, and facility policies from one system to another, such as from a test copy to the live one. The file holds no patients, units, users, printers, or interfaces.</p>
+<Outcome Value="_fb" />
+<div class="grid-2">
+    <div class="bb-card"><h2>Save this system's settings</h2><p class="muted">Makes a file to open on the other system.</p><button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="SaveAsync">Save to a file</button></div>
+    <div class="bb-card"><h2>Compare a file with this system</h2><p class="muted">Choose a file saved on the other system. Comparing changes nothing.</p><InputFile accept=".json" OnChange="OpenAsync" aria-label="Settings file" /></div>
+</div>
+@if (_found is { } f)
+{
+    <div class="bb-card" data-scroll-on-show>
+        <h2>Differences</h2>
+        <p>From <strong>@f.From</strong>, saved @f.ExportedUtc.FacilityStamp() by @f.ExportedBy. @f.Same records are the same.</p>
+        @if (Changes.Count == 0) { <p>Nothing in the file is new or different.</p> }
+        else
+        {
+            <div class="flex gap" style="flex-wrap:wrap;"><button type="button" class="btn btn-secondary btn-sm" @onclick="() => _chosen = Changes.Select(i => i.Id).ToHashSet()">Choose all</button><button type="button" class="btn btn-secondary btn-sm" @onclick="() => _chosen.Clear()">Choose none</button><span class="muted">@_chosen.Count of @Changes.Count chosen</span></div>
+            @foreach (var area in Changes.GroupBy(i => i.Area))
+            {
+                <h3 style="margin-top:1rem;">@area.Key</h3>
+                <div style="overflow-x:auto;"><table class="bb" data-no-sort><thead><tr><th></th><th>Record</th><th>Here now</th><th>In the file</th></tr></thead><tbody>
+                    @foreach (var i in area)
+                    {
+                        <tr @key="i.Id">
+                            <td><input type="checkbox" checked="@_chosen.Contains(i.Id)" aria-label="@($"Choose {i.Type} {i.Key}")" @onchange="e => Choose(i.Id, e.Value is true)" /></td>
+                            <td>@i.Key<span class="sub">@i.Type</span></td>
+                            @if (i.Kind == 0) { <td class="muted">Not here</td><td><details><summary>New</summary>@foreach (var d in i.Differences) { <div>@d.Field: @d.After</div> }</details></td> }
+                            else
+                            {
+                                <td class="diff-old">@foreach (var d in i.Differences) { <div style="overflow-wrap:anywhere;">@d.Field: @(d.Before ?? "—")</div> }</td>
+                                <td class="diff-new">@foreach (var d in i.Differences) { <div style="overflow-wrap:anywhere;">@d.Field: @(d.After ?? "—")</div> }</td>
+                            }
+                        </tr>
+                    }
+                </tbody></table></div>
+            }
+            @if (CanImport)
+            {
+                <div class="field" style="margin-top:1rem;"><label>Reason</label><input @bind="_reason" @bind:event="oninput" maxlength="300" /></div>
+                <button type="button" class="btn btn-primary" disabled="@(_busy || _chosen.Count == 0 || string.IsNullOrWhiteSpace(_reason))" @onclick="ImportAsync">Bring in @_chosen.Count</button>
+                <p class="muted">All chosen records are brought in together, or none. A new compatibility table arrives not in use. Make it active on its own page.</p>
+            }
+            else { <p class="muted">You need the rights to edit and activate every kind of setting to bring them in.</p> }
+        }
+        @if (OnlyHere.Count > 0)
+        {
+            <details style="margin-top:1rem;"><summary>@OnlyHere.Count records are only on this system</summary><p class="muted">They stay as they are.</p><ul>@foreach (var i in OnlyHere) { <li>@i.Type: @i.Key</li> }</ul></details>
+        }
+    </div>
+}
+
+@code {
+    private TransferComparisonVm? _found;
+    private HashSet<string> _chosen = [];
+    private Feedback? _fb;
+    private bool _busy;
+    private string? _file;
+    private string _reason = "";
+
+    private List<TransferItemVm> Changes => _found?.Items.Where(i => i.Kind != 2).ToList() ?? [];
+    private List<TransferItemVm> OnlyHere => _found?.Items.Where(i => i.Kind == 2).ToList() ?? [];
+    private bool CanImport => Session.Has(PermissionCodes.AdminConfigEdit) && Session.Has(PermissionCodes.AdminConfigActivate) && Session.Has(PermissionCodes.AdminTestsManage) && Session.Has(PermissionCodes.AdminProductsManage);
+
+    private void Choose(string id, bool on) => _ = on ? _chosen.Add(id) : _chosen.Remove(id);
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var r = await Api.ExportSettingsAsync();
+        _busy = false;
+        _fb = r.Succeeded ? null : r.ToFeedback();
+        if (r.Succeeded) Nav.NavigateTo($"/downloads/reports/{Downloads.Put($"blood-bank-settings-{DateTime.UtcNow.FacilityDay()}.json", "application/json", r.Value!)}", forceLoad: true);
+    }
+
+    private async Task OpenAsync(InputFileChangeEventArgs e)
+    {
+        (_found, _file, _fb) = (null, null, null);
+        if (e.File.Size > 20 * 1024 * 1024) { _fb = Feedback.Fail("The file is larger than 20 MB."); return; }
+        _busy = true;
+        using var reader = new StreamReader(e.File.OpenReadStream(20 * 1024 * 1024));
+        _file = await reader.ReadToEndAsync();
+        await CompareAsync();
+        _busy = false;
+    }
+
+    private async Task CompareAsync()
+    {
+        var r = await Api.CompareSettingsAsync(_file!);
+        if (!r.Succeeded) _fb = r.ToFeedback();
+        _found = r.Value;
+        _chosen = Changes.Select(i => i.Id).ToHashSet();
+    }
+
+    private async Task ImportAsync()
+    {
+        _busy = true;
+        var r = await Api.ImportSettingsAsync(_file!, _reason, _chosen);
+        _fb = r.ToFeedback($"{_chosen.Count} records brought in.");
+        if (r.Succeeded) { _reason = ""; await CompareAsync(); }
+        _busy = false;
+    }
+}

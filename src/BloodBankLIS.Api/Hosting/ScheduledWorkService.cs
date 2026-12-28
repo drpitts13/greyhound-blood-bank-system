@@ -45,6 +45,14 @@ public sealed class ScheduledWorkService(IServiceScopeFactory scopes, IConfigura
                     var made = await services.GetRequiredService<StandingOrderService>().DraftDueAsync(stoppingToken);
                     if (made > 0) logger.LogInformation("Standing orders: {Count} drafted.", made);
                 }, stoppingToken);
+                await RunAsync("Restore test", async services =>
+                {
+                    var restore = services.GetRequiredService<BloodBankLIS.Infrastructure.Persistence.RestoreTestService>();
+                    if (!await restore.IsDueAsync(stoppingToken)) return;
+                    if (await restore.RunAsync("Scheduled", stoppingToken) is not { } test) return;
+                    if (test.Passed) logger.LogInformation("Restore test passed. {Detail}", test.Detail);
+                    else logger.LogCritical("Restore test failed. {Detail}", test.Detail);
+                }, stoppingToken);
                 await RunAsync("Audit trail check", async services =>
                 {
                     var chain = services.GetRequiredService<AuditChainService>();

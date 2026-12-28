@@ -36,36 +36,36 @@ public static class PermissionFilterExtensions
     public static TBuilder RequirePermission<TBuilder>(this TBuilder builder, string permissionCode)
         where TBuilder : IEndpointConventionBuilder
     {
-        builder.AddEndpointFilter(async (context, next) =>
-        {
-            var http = context.HttpContext;
-            var current = http.RequestServices.GetRequiredService<ICurrentUser>();
-            var evaluator = http.RequestServices.GetRequiredService<IPermissionEvaluator>();
-
-            var isAuthenticated = current is HttpCurrentUser shim
-                ? shim.IsAuthenticated
-                : !string.IsNullOrWhiteSpace(current.UserName) && current.UserName != "system";
-
-            var granted = isAuthenticated
-                ? await evaluator.GetPermissionsAsync(current.UserName)
-                : null;
-
-            var decision = PermissionPolicy.Evaluate(isAuthenticated, granted, permissionCode);
-            return decision switch
-            {
-                AccessDecision.Unauthenticated => Results.Problem(
-                    title: "Authentication required",
-                    detail: "Sign in and supply a session token via the Authorization Bearer header.",
-                    statusCode: StatusCodes.Status401Unauthorized),
-                AccessDecision.Forbidden => Results.Problem(
-                    title: "Forbidden",
-                    detail: $"The '{permissionCode}' permission is required for this action.",
-                    statusCode: StatusCodes.Status403Forbidden),
-                _ => await next(context)
-            };
-        });
-
+        builder.AddEndpointFilter(async (context, next) => await CheckAsync(context.HttpContext, permissionCode) ?? await next(context));
         return builder;
+    }
+
+    /// <summary>The refusal, or null when the signed-in person has the permission.</summary>
+    internal static async Task<IResult?> CheckAsync(HttpContext http, string permissionCode)
+    {
+        var current = http.RequestServices.GetRequiredService<ICurrentUser>();
+        var evaluator = http.RequestServices.GetRequiredService<IPermissionEvaluator>();
+
+        var isAuthenticated = current is HttpCurrentUser shim
+            ? shim.IsAuthenticated
+            : !string.IsNullOrWhiteSpace(current.UserName) && current.UserName != "system";
+
+        var granted = isAuthenticated
+            ? await evaluator.GetPermissionsAsync(current.UserName)
+            : null;
+
+        return PermissionPolicy.Evaluate(isAuthenticated, granted, permissionCode) switch
+        {
+            AccessDecision.Unauthenticated => Results.Problem(
+                title: "Authentication required",
+                detail: "Sign in and supply a session token via the Authorization Bearer header.",
+                statusCode: StatusCodes.Status401Unauthorized),
+            AccessDecision.Forbidden => Results.Problem(
+                title: "Forbidden",
+                detail: $"The '{permissionCode}' permission is required for this action.",
+                statusCode: StatusCodes.Status403Forbidden),
+            _ => null
+        };
     }
 
     /// <summary>Allows the call when the user holds any one of the listed permissions.</summary>

@@ -357,6 +357,8 @@ table.bb tr.row-actions:not(:has(.btn, .badge, .muted)) { display: none; }
 .bb-login-card { background: var(--bb-surface); border-radius: 16px; padding: 2rem; width: 380px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
 .bb-login-card h1 { display: flex; align-items: center; gap: .5rem; }
 
+.bb-lock { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 1rem; background: #14181f; }
+
 .loading { color: var(--bb-muted); padding: 1rem 0; }
 .empty { color: var(--bb-muted); padding: 1.5rem; text-align: center; }
 
@@ -452,6 +454,7 @@ kbd { background: var(--bb-gray-soft); color: var(--bb-gray-ink); border: 1px so
 .bb-topbar .bb-breadcrumb { flex: 0 1 auto; }
 .bb-topbar .btn { white-space: nowrap; }
 @media (max-width: 1250px) { .bb-topbar [data-open-shortcuts] { display: none; } }
+@media (max-width: 1500px) { .bb-topbar { flex-wrap: wrap; row-gap: .35rem; } .bb-topbar .bb-breadcrumb { flex: 1 1 100%; } }
 
 /* Sorting and saving a list */
 th.bb-sortable { cursor: pointer; }

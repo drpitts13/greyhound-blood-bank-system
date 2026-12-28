@@ -487,3 +487,12 @@
 | SRS-BB-481 | `QualityWatchService`; alert `quality-target` | FRS-BB-519 |
 | SRS-BB-482 | `TransfusionUseService`; `/transfusion-use` | FRS-BB-520 |
 | SRS-BB-483 | `WorkloadService`; `ShiftRule`; `Workload.ShiftStarts` | FRS-BB-521 |
+| SRS-BB-484 | `HeldChange`; `HeldChangeRule`; `HeldChangeMiddleware`; `EndpointReplay`; `Configuration.SecondApproval` | FRS-BB-522 |
+| SRS-BB-485 | `ConfigurationTransferService`; `/admin/move-settings` | FRS-BB-523 |
+| SRS-BB-486 | `SetupSignOff`; `SetupChecklist`; `SetupService` | FRS-BB-524 |
+| SRS-BB-487 | `TrainingMode`; `AuthSessionOptions.AllowDemoPassword`; `/api/environment` | FRS-BB-525 |
+| SRS-BB-488 | `ChartAccess`; `ChartAccessMiddleware`; `ChartAccessService` | FRS-BB-526 |
+| SRS-BB-489 | `AccessReview`, `AccessReviewItem`; `AccessReviewService`; alert `access-review-due` | FRS-BB-527 |
+| SRS-BB-490 | `AuthSession.LockedUtc`; `ScreenLock`; `Security.LockMinutes` | FRS-BB-528 |
+| SRS-BB-491 | `AccessKeyRule`; `AccessKeyFilter`; `AccessKey.ReplacedById`; alert `access-key-ending`; `/api/status` | FRS-BB-529 |
+| SRS-BB-492 | `RestoreTest`; `RestoreTestService`; `Security.RestoreTestDays`; alert `restore-test-failed` | FRS-BB-530 |

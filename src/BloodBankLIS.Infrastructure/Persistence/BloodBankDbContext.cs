@@ -295,6 +295,18 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
 
     public DbSet<InspectionAnswer> InspectionAnswers => Set<InspectionAnswer>();
 
+    public DbSet<HeldChange> HeldChanges => Set<HeldChange>();
+
+    public DbSet<SetupSignOff> SetupSignOffs => Set<SetupSignOff>();
+
+    public DbSet<ChartAccess> ChartAccesses => Set<ChartAccess>();
+
+    public DbSet<AccessReview> AccessReviews => Set<AccessReview>();
+
+    public DbSet<AccessReviewItem> AccessReviewItems => Set<AccessReviewItem>();
+
+    public DbSet<RestoreTest> RestoreTests => Set<RestoreTest>();
+
     public DbSet<AuditChainCheck> AuditChainChecks => Set<AuditChainCheck>();
 
     public DbSet<DerivativeDispense> DerivativeDispenses => Set<DerivativeDispense>();
@@ -454,7 +466,7 @@ public class BloodBankDbContext : DbContext, IUnitOfWork
                 _ => null
             };
 
-            if (eventType is null || entry.Entity is AuthSession or IUserInterfaceState)
+            if (eventType is null || entry.Entity is AuthSession or IUserInterfaceState or ChartAccess)
             {
                 continue;
             }

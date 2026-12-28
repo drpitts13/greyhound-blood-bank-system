@@ -179,6 +179,13 @@ public static class DependencyInjection
         services.AddScoped<QualityWatchService>();
         services.AddScoped<TransfusionUseService>();
         services.AddScoped<WorkloadService>();
+        services.AddScoped<Configuration.ConfigurationTransferService>();
+        services.AddScoped<Configuration.SetupService>();
+        services.AddScoped<RestoreTestService>();
+        services.AddSingleton<Application.Governance.ChartAccessMemory>();
+        services.AddScoped<Application.Governance.ChartAccessService>();
+        services.AddScoped<Application.Governance.AccessReviewService>();
+        services.AddScoped<Application.Governance.AdminWatchService>();
         services.AddScoped<AuditChainService>();
         services.AddScoped<IDiscardReader, DiscardReader>();
         services.AddScoped<IStoredReportStore, StoredReportStore>();

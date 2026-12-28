@@ -43,11 +43,13 @@ public sealed class AlertScanner
     private readonly SupplyService? _supplies;
     private readonly StandingOrderService? _standing;
     private readonly QualityWatchService? _quality;
+    private readonly Governance.AdminWatchService? _admin;
 
     public AlertScanner(AlertService alerts, StockParService par, InventoryService inventory, ReagentQcService reagents,
         TestWorklistService? worklist = null, CriticalResultService? critical = null, ReferenceSendOutService? sendOuts = null,
         CoolerService? coolers = null, PickupRequestService? pickups = null, DerivativeService? derivatives = null,
-        DeviationCapaService? capa = null, EquipmentService? equipment = null, CompetencyService? competency = null, ReportScheduleService? schedules = null, IInterfaceHealth? interfaces = null, AuditChainService? chain = null, StaffTaskService? staffTasks = null, SpecimenFollowUpService? specimens = null, HoldService? holds = null, SupplyService? supplies = null, StandingOrderService? standing = null, QualityWatchService? quality = null)
+        DeviationCapaService? capa = null, EquipmentService? equipment = null, CompetencyService? competency = null, ReportScheduleService? schedules = null, IInterfaceHealth? interfaces = null, AuditChainService? chain = null, StaffTaskService? staffTasks = null, SpecimenFollowUpService? specimens = null, HoldService? holds = null, SupplyService? supplies = null, StandingOrderService? standing = null, QualityWatchService? quality = null,
+        Governance.AdminWatchService? admin = null)
     {
         _alerts = alerts;
         _par = par;
@@ -71,6 +73,7 @@ public sealed class AlertScanner
         _supplies = supplies;
         _standing = standing;
         _quality = quality;
+        _admin = admin;
     }
 
     public async Task<(int Raised, int Resolved)> ScanAsync(CancellationToken ct = default)
@@ -272,6 +275,11 @@ public sealed class AlertScanner
         if (_quality is not null)
         {
             foreach (var (source, candidates) in await _quality.ListAsync(ct)) Add(await _alerts.SyncAsync(source, candidates, ct));
+        }
+
+        if (_admin is not null)
+        {
+            foreach (var (source, candidates) in await _admin.ListAsync(ct)) Add(await _alerts.SyncAsync(source, candidates, ct));
         }
 
         return (raised, resolved);

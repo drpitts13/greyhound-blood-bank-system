@@ -20,6 +20,8 @@ public sealed class AuthSessionMiddleware
     /// </summary>
     public const string BackgroundHeader = "X-Background-Refresh";
 
+    private static readonly string[] OpenWhileLocked = ["/api/auth/unlock", "/api/auth/logout", "/api/auth/login", "/api/environment", "/api/facility/clock"];
+
     private readonly RequestDelegate _next;
 
     public AuthSessionMiddleware(RequestDelegate next) => _next = next;
@@ -45,7 +47,14 @@ public sealed class AuthSessionMiddleware
         {
             context.Items[AuthHttpContext.SessionIdKey] = session.SessionId;
             context.Items[AuthHttpContext.BearerTokenKey] = token;
-            if (!context.Request.Headers.ContainsKey(BackgroundHeader))
+            if (session.IsLocked && !OpenWhileLocked.Contains(context.Request.Path.Value?.TrimEnd('/') ?? "", StringComparer.OrdinalIgnoreCase))
+            {
+                context.Response.StatusCode = StatusCodes.Status423Locked;
+                await context.Response.WriteAsJsonAsync(new { error = "This screen is locked. Enter your password to go on." }, context.RequestAborted);
+                return;
+            }
+
+            if (!session.IsLocked && !context.Request.Headers.ContainsKey(BackgroundHeader))
             {
                 await sessions.TouchAsync(session.SessionId, context.RequestAborted);
             }

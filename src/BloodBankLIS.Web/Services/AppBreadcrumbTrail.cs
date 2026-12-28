@@ -31,6 +31,7 @@ public static class AppBreadcrumbTrail
         ["inspections"] = "Inspections",
         ["transfusion-use"] = "Transfusion use",
         ["workload"] = "Workload",
+        ["chart-access"] = "Chart Access",
         ["patients"] = "Patients",
         ["test-worklist"] = "Test Worklist",
         ["antibody-id"] = "Antibody ID",
@@ -66,6 +67,10 @@ public static class AppBreadcrumbTrail
 
     private static readonly Dictionary<string, string> AdminPages = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["setup"] = "Go-live Checklist",
+        ["approvals"] = "Change Approvals",
+        ["move-settings"] = "Move Settings",
+        ["access-review"] = "Access Review",
         ["antibody-panel-lots"] = "Antibody Panel Lots",
         ["blood-attributes"] = "Blood Attributes",
         ["action-billing"] = "Action Billing",

@@ -7332,3 +7332,8 @@ Added batch entry and verification, titers, reference send-outs, specimen storag
 - Controlled procedures with approval and read-and-sign, proficiency surveys, facility inspection checklists, an alert for missed quality targets, a transfusion use report, and workload by hour and shift.
 - Section headings and right-aligned table columns now have proper sizes and alignment in every screen.
 - Migration `QualitySystem` (10 tables). OCD-059 to OCD-062 recorded.
+
+## Iteration 274 (2026-12-28) - Improvement backlog 89-96 and 98: control and upkeep
+
+- Second-person approval of clinical settings (off by default), moving settings between systems, a go-live checklist, training mode, chart access report, access reviews, screen lock, keys for connected systems that end and are replaced, and scheduled test restores.
+- Migration `Governance` (6 tables, 2 columns). OCD-063 to OCD-067 recorded.

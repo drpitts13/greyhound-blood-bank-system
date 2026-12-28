@@ -1,0 +1,54 @@
+@page "/chart-access"
+@inject BloodBankApiClient Api
+
+<PageTitle>Chart access &middot; Greyhound Blood Bank LIS</PageTitle>
+
+<h1>Chart access</h1>
+<p class="muted">Who opened which patient chart, and when. Opening the same chart again within 15 minutes is one use.</p>
+<Outcome Value="_fb" />
+<div class="bb-card">
+    <div class="form-row">
+        <div class="field"><label>From</label><input type="date" @bind="_from" /></div>
+        <div class="field"><label>Through</label><input type="date" @bind="_through" /></div>
+        <div class="field"><label>MRN (optional)</label><input @bind="_mrn" maxlength="50" /></div>
+        <div class="field"><label>Username (optional)</label><input @bind="_user" maxlength="100" /></div>
+        <div class="field"><label>&nbsp;</label><div class="flex gap"><button type="button" class="btn btn-primary" disabled="@_busy" @onclick="LoadAsync">Show</button><button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="PrintAsync">Print</button></div></div>
+    </div>
+    @if (_data is { Rows.Count: 0 }) { <p class="muted">No chart was opened that matches.</p> }
+    else if (_data is not null)
+    {
+        @if (_data.Truncated) { <div class="alert alert-warning">Only the newest @ChartAccessService.MaxRows are shown. Choose fewer days.</div> }
+        <div style="overflow-x:auto;"><table class="bb"><thead><tr><th>Opened</th><th>Person</th><th>Workstation</th><th>Patient</th></tr></thead><tbody>
+            @foreach (var a in _data.Rows) { <tr @key="a.Id"><td class="nowrap">@a.OpenedUtc.FacilityText()</td><td>@a.DisplayName<span class="sub">@a.UserName</span></td><td>@a.Workstation</td><td>@a.PatientName<span class="sub mono">@a.Mrn</span></td></tr> }
+        </tbody></table></div>
+    }
+</div>
+@if (_url is not null) { <div class="bb-card" data-scroll-on-show><iframe src="@_url" title="Chart access report" style="width:100%;height:36rem;border:0;"></iframe></div> }
+
+@code {
+    private ChartAccessReportDto? _data;
+    private Feedback? _fb;
+    private bool _busy;
+    private DateOnly _from = FacilityTime.Day(DateTime.UtcNow).AddDays(-7), _through = FacilityTime.Day(DateTime.UtcNow);
+    private string? _mrn, _user, _url;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        (_busy, _url) = (true, null);
+        var r = await Api.GetChartAccessAsync(_from, _through, _mrn, _user);
+        _busy = false;
+        _fb = r.Succeeded ? null : r.ToFeedback();
+        _data = r.Value;
+    }
+
+    private async Task PrintAsync()
+    {
+        _busy = true;
+        var r = await Api.PrintChartAccessAsync(_from, _through, _mrn, _user);
+        _busy = false;
+        _fb = r.Succeeded ? null : r.ToFeedback();
+        _url = r.Succeeded ? "data:application/pdf;base64," + Convert.ToBase64String(r.Value!) : null;
+    }
+}

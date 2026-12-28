@@ -385,5 +385,14 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-374 | Integration | `QualitySystemTests.QualityTarget_AlertsForTheLastFullMonthOnly` | URS-BB-484 / FRS-BB-519 / RISK-BB-586 |
 | TEST-BB-375 | Integration | `QualitySystemTests.TransfusionUse_CountsByProviderAndLocation_AndShowsOnlyRecentValuesBefore` | URS-BB-485 / FRS-BB-520 / RISK-BB-587 |
 | TEST-BB-376 | Integration | `QualitySystemTests.Workload_CountsEachHourOnTheFacilityClock_AndEachShift`, `QualitySystemRulesTests.Shift_TakesTheHoursBeforeTheFirstStartFromTheNightBefore` | URS-BB-486 / FRS-BB-521 / RISK-BB-588 |
+| TEST-BB-377 | Integration | `GovernanceApiTests.WithApprovalOn_AChangeWaits_UntilSomeoneElseApproves`, `GovernanceApiTests.WithApprovalOn_DraftsAreFree_AndMakingOneActiveWaits`, `HeldChangeRuleTests.OnlyARecordInUse_NeedsApproval`, `HeldChangeRuleTests.Compare_LeavesOutBookkeeping_AndIgnoresTheOrderOfLists`, `HeldChangeRuleTests.TheRequester_CannotApprove`, `HeldChangeRuleTests.Label_ReadsAsWords` | URS-BB-487 / FRS-BB-522 / RISK-BB-589 |
+| TEST-BB-378 | Integration | `GovernanceApiTests.SettingsFile_ComparesEqualToItself_AndBringsInOnlyWhatIsChosen`, `GovernanceApiTests.SettingsFile_FillsANewSystem_WithItsLinks` | URS-BB-488 / FRS-BB-523 / RISK-BB-590 |
+| TEST-BB-379 | Integration | `SecurityUpkeepApiTests.SetupChecklist_ChecksWhatItCanSee_AndRecordsTheRest`, `GovernanceRulesTests.SetupSteps_HaveTheirOwnKeys_AndSayWhyInWords` | URS-BB-489 / FRS-BB-524 / RISK-BB-591 |
+| TEST-BB-380 | Integration | `AuthSessionServiceTests.Login_WithTheDemoPassword_IsRefusedOnALiveSystem`, `SecurityUpkeepApiTests.Environment_IsReadableBeforeSignIn_AndSaysOnlyHowScreensBehave` | URS-BB-490 / FRS-BB-525 / RISK-BB-592 |
+| TEST-BB-381 | Integration | `SecurityUpkeepApiTests.ChartAccess_NotesEachOpening_OncePerStretch_AndNotScreenRefreshes`, `GovernanceRulesTests.ChartUse_IsOneStretch_UntilFifteenMinutesPass` | URS-BB-491 / FRS-BB-526 / RISK-BB-593 |
+| TEST-BB-382 | Integration | `SecurityUpkeepApiTests.AccessReview_NeedsEveryDecision_AndTurnsOffWhatWasMarked`, `GovernanceRulesTests.Account_IsUnused_CountingFromCreationWhenNeverSignedIn`, `GovernanceRulesTests.AccessReview_IsNotDue_WhenTurnedOff` | URS-BB-492 / FRS-BB-527 / RISK-BB-594 |
+| TEST-BB-383 | Integration | `SecurityUpkeepApiTests.LockedScreen_RefusesEverything_UntilTheSamePersonUnlocks` | URS-BB-493 / FRS-BB-528 / RISK-BB-595 |
+| TEST-BB-384 | Integration | `SecurityUpkeepApiTests.AccessKey_OpensOnlyItsOwnDoor_AndIsReplacedWithAnOverlap`, `GovernanceRulesTests.AccessKey_WarnsBeforeItEnds_AndAfterOnlyIfItWasInUse` | URS-BB-494 / FRS-BB-529 / RISK-BB-596 |
+| TEST-BB-385 | Integration | `SecurityUpkeepApiTests.RestoreTest_ReadsTheBackupBack_AndFailsLoudlyWhenItIsDamaged` | URS-BB-495 / FRS-BB-530 / RISK-BB-597 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

@@ -91,6 +91,11 @@ public static class FacilityPolicyKeys
     public const string PlateletEarlyMinutes = "Platelet.EarlyCountMinutes";
     public const string PlateletEarlyCutoff = "Platelet.EarlyCciCutoff";
     public const string PlateletLaterCutoff = "Platelet.LaterCciCutoff";
+    public const string SecondApproval = "Configuration.SecondApproval";
+    public const string AccessReviewDays = "Security.AccessReviewDays";
+    public const string UnusedAccountDays = "Security.UnusedAccountDays";
+    public const string LockMinutes = "Security.LockMinutes";
+    public const string RestoreTestDays = "Security.RestoreTestDays";
     public const string ShiftStarts = "Workload.ShiftStarts";
     public const string LabValueCodes = "Interfaces.LabValueCodes";
     public const string SpecimenExpiringHours = "Specimen.ExpiringNoticeHours";

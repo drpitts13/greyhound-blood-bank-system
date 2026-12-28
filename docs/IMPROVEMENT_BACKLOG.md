@@ -114,16 +114,16 @@ The product owner picked all 50 on 2026-12-28. Status values and the "Decision" 
 | 86 | Quality | Facility targets on quality indicators, with an alert when one is missed | S | Done |
 | 87 | Quality | Transfusion report for each provider and service, ready to print | M | Done |
 | 88 | Quality | Workload by hour, shift, and test, for staffing | M | Done |
-| 89 | Administration | Second-person approval before a clinical setting takes effect (Decision) | L | Picked |
-| 90 | Administration | Move configuration between test and production, with a comparison before import | L | Picked |
-| 91 | Administration | Setup checklist that shows what is missing before go-live | M | Picked |
-| 92 | Administration | Training mode banner, and demo accounts hidden and refused outside training | S | Picked |
-| 93 | Security | Patient record access log and report: who opened which chart | M | Picked |
-| 94 | Security | Access review: unused accounts, last sign-in, and signed periodic review of roles | M | Picked |
-| 95 | Security | Quick lock and unlock for shared workstations without losing unsaved work | M | Picked |
-| 96 | Security | Keys for connected systems, with limited permissions, expiry, and rotation | M | Picked |
+| 89 | Administration | Second-person approval before a clinical setting takes effect (Decision) | L | Done |
+| 90 | Administration | Move configuration between test and production, with a comparison before import | L | Done |
+| 91 | Administration | Setup checklist that shows what is missing before go-live | M | Done |
+| 92 | Administration | Training mode banner, and demo accounts hidden and refused outside training | S | Done |
+| 93 | Security | Patient record access log and report: who opened which chart | M | Done |
+| 94 | Security | Access review: unused accounts, last sign-in, and signed periodic review of roles | M | Done |
+| 95 | Security | Quick lock and unlock for shared workstations without losing unsaved work | M | Done |
+| 96 | Security | Keys for connected systems, with limited permissions, expiry, and rotation | M | Done |
 | 97 | Interfaces | HL7 test bench: try a message against the mappings without saving anything | M | Picked |
-| 98 | Platform | Scheduled restore test that proves a backup can be opened and read | M | Picked |
+| 98 | Platform | Scheduled restore test that proves a backup can be opened and read | M | Done |
 | 99 | Platform | Automated accessibility checks on every page, and fixes for what they find | M | Picked |
 | 100 | Platform | Installation package and upgrade guide, with a check before the database is updated | L | Picked |
 

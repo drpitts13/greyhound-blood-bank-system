@@ -99,6 +99,35 @@ public sealed partial class AuthSessionService
         return OperationResult<TemporaryPasswordDto>.Ok(new(user.UserName, temporary, user.IsLocked));
     }
 
+    /// <summary>Locks one screen. The session stays open and still ends when it has been idle too long.</summary>
+    public async Task LockAsync(long sessionId, CancellationToken cancellationToken = default)
+    {
+        var session = await _sessions.GetByIdAsync(sessionId, cancellationToken);
+        if (session is null || session.RevokedUtc is not null || session.LockedUtc is not null) return;
+        session.LockedUtc = _clock.UtcNow;
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Opens a locked screen for the person who locked it. A wrong secret counts as a failed sign-in.</summary>
+    public async Task<OperationResult<bool>> UnlockAsync(long sessionId, string? secret, CancellationToken cancellationToken = default)
+    {
+        var session = await _sessions.GetByIdAsync(sessionId, cancellationToken);
+        var user = session is null ? null : await _users.GetByIdAsync(session.UserId, cancellationToken);
+        if (session is null || user is null || session.RevokedUtc is not null || !user.IsActive || user.IsLocked) return OperationResult<bool>.Fail("This session has ended. Sign in again.");
+        var good = !string.IsNullOrEmpty(secret)
+            && ((!string.IsNullOrEmpty(user.PasswordHash) && SecretHasher.Verify(secret, user.PasswordHash)) || (!string.IsNullOrEmpty(user.PinHash) && SecretHasher.Verify(secret, user.PinHash)));
+        if (!good)
+        {
+            await FailSignInAsync(user, "Wrong password at a locked screen", cancellationToken);
+            return OperationResult<bool>.Fail(user.IsLocked ? "The account is now locked after too many wrong passwords. Ask an administrator to unlock it." : "That password or PIN is not right.");
+        }
+
+        user.FailedSignInCount = 0;
+        session.LockedUtc = null;
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return OperationResult<bool>.Ok(true);
+    }
+
     /// <summary>Open sessions, newest activity first; one person's, or everyone's when <paramref name="userName"/> is null.</summary>
     public async Task<IReadOnlyList<SessionDto>> ListOpenSessionsAsync(string? userName, long? currentSessionId, CancellationToken cancellationToken = default)
     {

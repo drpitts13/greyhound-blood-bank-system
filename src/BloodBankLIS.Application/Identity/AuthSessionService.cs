@@ -81,6 +81,13 @@ public sealed partial class AuthSessionService : IAuthSessionService
             return await FailSignInAsync(user, "Failed sign-in", cancellationToken);
         }
 
+        if (password == AuthSessionOptions.DemoPassword && !_options.AllowDemoPassword)
+        {
+            _audit.Record(AuditEventType.Login, nameof(User), user.Id, newValue: new { Refused = "Demonstration password outside training" }, reason: "Sign-in refused: the demonstration password works only in training.", actingUserName: user.UserName);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            return OperationResult<AuthLoginResult>.Fail("Sign-in failed.");
+        }
+
         if (user.MustChangePassword)
         {
             // Asked before the one-time code, so a rejected new password does not use up the code.
@@ -292,7 +299,7 @@ public sealed partial class AuthSessionService : IAuthSessionService
             session.User.IsLocked);
 
         return check.Severity == RuleSeverity.Pass
-            ? new AuthSessionPrincipal(session.Id, session.UserId, session.User.UserName, session.Workstation)
+            ? new AuthSessionPrincipal(session.Id, session.UserId, session.User.UserName, session.Workstation, session.LockedUtc is not null)
             : null;
     }
 

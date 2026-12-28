@@ -53,9 +53,13 @@ public static class AlertRule
     public const string ProficiencyDue = "proficiency-due";
     public const string InspectionDue = "inspection-due";
     public const string QualityTargetMissed = "quality-target";
+    public const string ChangeWaiting = "change-waiting";
+    public const string AccessReviewDue = "access-review-due";
+    public const string AccessKeyEnding = "access-key-ending";
+    public const string RestoreTestFailed = "restore-test-failed";
 
     /// <summary>Sources the scan keeps in step with the current condition.</summary>
-    public static readonly IReadOnlyList<string> ConditionSources = [ParShortage, NearExpiry, ReagentQc, BackupOverdue, TestOverdue, CriticalResult, SendOutOverdue, CoolerOverdue, PickupLate, DerivativeLow, CapaOverdue, EquipmentDue, CompetencyExpired, ReportFailed, InterfaceStopped, AuditChainBroken, SpecimenExpiring, HoldEnding, SupplyLow, StandingDraft, ProcedureReview, ProcedureUnread, ProficiencyDue, InspectionDue, QualityTargetMissed];
+    public static readonly IReadOnlyList<string> ConditionSources = [ParShortage, NearExpiry, ReagentQc, BackupOverdue, TestOverdue, CriticalResult, SendOutOverdue, CoolerOverdue, PickupLate, DerivativeLow, CapaOverdue, EquipmentDue, CompetencyExpired, ReportFailed, InterfaceStopped, AuditChainBroken, SpecimenExpiring, HoldEnding, SupplyLow, StandingDraft, ProcedureReview, ProcedureUnread, ProficiencyDue, InspectionDue, QualityTargetMissed, ChangeWaiting, AccessReviewDue, AccessKeyEnding, RestoreTestFailed];
 
     /// <summary>Still active: the condition has not cleared. An acknowledged alert can still be active.</summary>
     public static bool IsActive(Alert alert) => alert.ResolvedUtc is null;

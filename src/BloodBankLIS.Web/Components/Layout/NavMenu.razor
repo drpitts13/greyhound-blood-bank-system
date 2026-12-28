@@ -159,6 +159,10 @@
         <NavLink href="handoff" ActiveClass="active">Shift Handoff</NavLink>
         <NavLink href="audit" ActiveClass="active">Audit Trail</NavLink>
     }
+    @if (Session.Has(PermissionCodes.AdminAuditReview))
+    {
+        <NavLink href="chart-access" ActiveClass="active">Chart Access</NavLink>
+    }
     @if (Session.HasAny(PermissionCodes.AuditRead, PermissionCodes.ResultEnter, PermissionCodes.IssueCreate))
     {
         <NavLink href="downtime" Match="NavLinkMatch.All" ActiveClass="active">Downtime</NavLink>
@@ -244,6 +248,9 @@
                 @if (Session.Has(PermissionCodes.AdminConfigView))
                 {
                     <NavLink href="admin/backups" ActiveClass="active">Database Backups</NavLink>
+                    <NavLink href="admin/setup" ActiveClass="active">Go-live Checklist</NavLink>
+                    <NavLink href="admin/approvals" ActiveClass="active">Change Approvals</NavLink>
+                    <NavLink href="admin/move-settings" ActiveClass="active">Move Settings</NavLink>
                 }
                 @if (Session.HasAny(PermissionCodes.AdminConfigView, PermissionCodes.AdminRolesManage))
                 {
@@ -253,6 +260,7 @@
                 {
                     <NavLink href="admin/users" ActiveClass="active">Users</NavLink>
                     <NavLink href="admin/access-keys" ActiveClass="active">Access Keys</NavLink>
+                    <NavLink href="admin/access-review" ActiveClass="active">Access Review</NavLink>
                 }
             </details>
         }
@@ -295,6 +303,10 @@
                 || path.StartsWith("admin/printers", StringComparison.OrdinalIgnoreCase),
             "directory" => path.StartsWith("admin/history", StringComparison.OrdinalIgnoreCase)
                 || path.StartsWith("admin/backups", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith("admin/setup", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith("admin/approvals", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith("admin/move-settings", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith("admin/access-", StringComparison.OrdinalIgnoreCase)
                 || path.StartsWith("admin/roles", StringComparison.OrdinalIgnoreCase)
                 || path.StartsWith("admin/users", StringComparison.OrdinalIgnoreCase),
             _ => false

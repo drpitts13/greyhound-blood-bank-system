@@ -59,9 +59,31 @@ public static class AccessKeyRule
     /// <summary>The wall display. It carries no patient names, MRNs, or full specimen numbers.</summary>
     public const string Wall = "wall";
 
+    /// <summary>Another system sends HL7 messages over HTTPS.</summary>
+    public const string Hl7Inbound = "hl7-inbound";
+
+    /// <summary>An instrument or its middleware sends results over HTTPS.</summary>
+    public const string InstrumentInbound = "instrument-inbound";
+
+    /// <summary>A monitoring tool reads whether the system is well. No patient or unit is named.</summary>
+    public const string Status = "status";
+
+    public const int LongestDays = 366, NoticeDays = 14, LongestOverlapDays = 30;
+
+    /// <summary>A key that another system uses always ends, so a forgotten one stops by itself.</summary>
+    public static bool MustEnd(string scope) => scope != Wall;
+
+    /// <summary>In its last two weeks, or ended without being replaced while it was still in use.</summary>
+    public static bool IsEnding(AccessKey key, DateOnly today) =>
+        key.RevokedUtc is null && key.ReplacedById is null && key.LastDay is DateOnly last && last <= today.AddDays(NoticeDays)
+        && (last >= today || key.LastUsedUtc is DateTime used && FacilityTime.Day(used) >= last.AddDays(-7) && last >= today.AddDays(-NoticeDays));
+
     public static IReadOnlyDictionary<string, string> Scopes { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        [Wall] = "Wall display: work waiting in the lab, without patient names"
+        [Wall] = "Wall display: work waiting in the lab, without patient names",
+        [Hl7Inbound] = "Send HL7 messages to this system",
+        [InstrumentInbound] = "Send instrument results to this system",
+        [Status] = "Read whether this system is well, for a monitoring tool"
     };
 
     public static bool IsUsable(AccessKey key, DateOnly today) => key.RevokedUtc is null && (key.LastDay is null || key.LastDay >= today);

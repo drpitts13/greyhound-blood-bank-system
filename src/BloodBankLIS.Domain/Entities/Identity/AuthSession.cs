@@ -22,6 +22,9 @@ public class AuthSession : BaseEntity
 
     public DateTime IdleExpiresUtc { get; set; }
 
+    /// <summary>Set while the screen is locked. Nothing but unlocking or signing out works until it is cleared.</summary>
+    public DateTime? LockedUtc { get; set; }
+
     public string? Workstation { get; set; }
 
     public DateTime? RevokedUtc { get; set; }

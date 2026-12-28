@@ -1329,6 +1329,9 @@ public static partial class DatabaseSeeder
         return changed;
     }
 
+    /// <summary>Accounts that come with the demonstration data. None belongs on a live system.</summary>
+    public static readonly string[] DemoUserNames = ["admin", "supervisor", "tech1", "viewer", "analyst", "invmgr", "biller", "auditor", "DEV_ADMIN"];
+
     private static void AddUser(BloodBankDbContext context, string userName, string displayName, Role role, bool isServiceAccount = false)
     {
         var user = new User
