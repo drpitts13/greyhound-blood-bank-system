@@ -30,7 +30,7 @@ public sealed class DeskRulesTests
     [Fact]
     public void DowntimeForm_NeedsWhatEachKindOfWorkNeeds()
     {
-        var outage = new DowntimeOutage { StartedUtc = Now.AddHours(-5), EndedUtc = Now.AddHours(-1) };
+        var outage = new DowntimeEpisode { StartedUtc = Now.AddHours(-5), EndedUtc = Now.AddHours(-1) };
         DowntimeEntry Entry(DowntimeEntryKind kind) => new() { Kind = kind, FormNumber = "1", UnitNumber = "U1", PerformedBy = "RN", OccurredUtc = Now.AddHours(-2), Mrn = "M", DateOfBirth = "1980-01-01", ReturnReason = "Not used" };
         foreach (var kind in Enum.GetValues<DowntimeEntryKind>()) Assert.Null(DowntimeEntryRule.Problem(Entry(kind), outage, Now));
 
@@ -63,13 +63,4 @@ public sealed class DeskRulesTests
         Assert.True(PreparationRule.IsLate(new PreparationTask { NeededByUtc = Now }, Now.AddMinutes(1)));
     }
 
-    [Fact]
-    public void OverrideReview_IsNeverByTheOneWhoEnteredOrAuthorizedIt()
-    {
-        var row = new Override { AuthorizedBy = "Dr.A", CreatedBy = "tech" };
-        Assert.NotNull(OverrideReviewRule.Problem(row, OverrideReviewOutcome.Accepted, null, "dr.a"));
-        Assert.NotNull(OverrideReviewRule.Problem(row, OverrideReviewOutcome.Accepted, null, "TECH"));
-        Assert.Null(OverrideReviewRule.Problem(row, OverrideReviewOutcome.Accepted, null, "lead"));
-        Assert.NotNull(OverrideReviewRule.Problem(row, OverrideReviewOutcome.NeedsFollowUp, " ", "lead"));
-    }
 }

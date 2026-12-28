@@ -3,54 +3,6 @@ using BloodBankLIS.Domain.Enums;
 
 namespace BloodBankLIS.Domain.Entities;
 
-/// <summary>What the facility puts in one massive transfusion pack. The software ships none.</summary>
-public class MtpPackDefinition : BaseEntity
-{
-    public string Name { get; set; } = string.Empty;
-    public int SortOrder { get; set; }
-    public int RedCells { get; set; }
-    public int Plasma { get; set; }
-    public int Platelets { get; set; }
-    public int Cryo { get; set; }
-    public string? Comment { get; set; }
-    public bool IsActive { get; set; } = true;
-}
-
-/// <summary>One activation of the massive transfusion protocol. Units are still issued one by one through the issue gate.</summary>
-public class MassiveTransfusionEvent : BaseEntity, IPatientOwned
-{
-    public long PatientId { get; set; }
-    public DateTime StartedUtc { get; set; }
-    public string StartedBy { get; set; } = "system";
-    public string Location { get; set; } = string.Empty;
-
-    /// <summary>Who to call at the bedside.</summary>
-    public string? Contact { get; set; }
-    public DateTime? EndedUtc { get; set; }
-    public string? EndedBy { get; set; }
-    public string? EndReason { get; set; }
-}
-
-/// <summary>One pack asked for during an event. The contents are copied from the definition when it is requested.</summary>
-public class MtpRound : BaseEntity
-{
-    public long EventId { get; set; }
-    public int Number { get; set; }
-    public string PackName { get; set; } = string.Empty;
-    public int RedCells { get; set; }
-    public int Plasma { get; set; }
-    public int Platelets { get; set; }
-    public int Cryo { get; set; }
-    public DateTime RequestedUtc { get; set; }
-    public string RequestedBy { get; set; } = "system";
-    public DateTime? ReadyUtc { get; set; }
-    public string? ReadyBy { get; set; }
-    public DateTime? SentUtc { get; set; }
-    public string? SentBy { get; set; }
-    public DateTime? CancelledUtc { get; set; }
-    public string? CancelReason { get; set; }
-}
-
 /// <summary>A ward's request for someone to collect blood.</summary>
 public class BloodPickupRequest : BaseEntity, IPatientOwned
 {
@@ -69,35 +21,6 @@ public class BloodPickupRequest : BaseEntity, IPatientOwned
     public string? PickedUpBy { get; set; }
     public string? Comment { get; set; }
     public string? CancelReason { get; set; }
-}
-
-/// <summary>A transport cooler the facility has validated, and for how long it holds temperature.</summary>
-public class TransportCooler : BaseEntity
-{
-    public string Code { get; set; } = string.Empty;
-    public string? Description { get; set; }
-
-    /// <summary>Hours the facility validated this cooler to hold temperature. Entered by the facility.</summary>
-    public decimal HoldHours { get; set; }
-
-    /// <summary>When the validation must be repeated.</summary>
-    public DateOnly? ValidatedThrough { get; set; }
-    public bool IsActive { get; set; } = true;
-}
-
-public class CoolerTrip : BaseEntity
-{
-    public long CoolerId { get; set; }
-    public string Destination { get; set; } = string.Empty;
-    public DateTime SentUtc { get; set; }
-    public string SentBy { get; set; } = "system";
-    public DateTime DueUtc { get; set; }
-    public DateTime? ReturnedUtc { get; set; }
-    public string? ReturnedBy { get; set; }
-
-    /// <summary>Whether the cooler still read in range when it came back.</summary>
-    public bool? TemperatureAcceptable { get; set; }
-    public string? Comment { get; set; }
 }
 
 /// <summary>One set of vital signs taken for an issued unit.</summary>

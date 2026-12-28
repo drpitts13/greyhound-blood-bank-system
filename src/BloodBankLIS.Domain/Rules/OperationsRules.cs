@@ -22,18 +22,6 @@ public static class VitalSignsRule
     }
 }
 
-public static class CoolerRule
-{
-    public static DateTime Due(DateTime sentUtc, decimal holdHours) => sentUtc.AddMinutes((double)(holdHours * 60));
-
-    /// <summary>Why the cooler cannot be sent, or null.</summary>
-    public static string? SendProblem(TransportCooler cooler, bool isOut, DateOnly today) =>
-        !cooler.IsActive ? "This cooler is not in use."
-        : isOut ? "This cooler is already out. Record its return first."
-        : cooler.ValidatedThrough < today ? $"The validation of this cooler ended {cooler.ValidatedThrough:yyyy-MM-dd}."
-        : null;
-}
-
 /// <summary>Matches what was scanned at a location with what the record says is there.</summary>
 public static class InventoryCountRule
 {

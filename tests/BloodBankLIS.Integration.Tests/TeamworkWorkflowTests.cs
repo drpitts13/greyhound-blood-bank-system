@@ -24,7 +24,7 @@ public sealed class TeamworkWorkflowTests : IDisposable
     private static EfRepository<T> Repo<T>(BloodBankDbContext c) where T : Domain.Common.BaseEntity => new(c);
 
     private RecordLinks Links(BloodBankDbContext c, params string[] permissions) => new(
-        Repo<Patient>(c), Repo<BloodUnit>(c), Repo<Order>(c), Repo<ReferenceSendOut>(c), Repo<Deviation>(c), Repo<EquipmentItem>(c), new FixedPermissionEvaluator(1, permissions), _factory.CurrentUser);
+        Repo<Patient>(c), Repo<BloodUnit>(c), Repo<Order>(c), Repo<ReferenceSendOut>(c), Repo<Deviation>(c), Repo<Equipment>(c), new FixedPermissionEvaluator(1, permissions), _factory.CurrentUser);
 
     private RecordNoteService Notes(BloodBankDbContext c, params string[] p) => new(Repo<RecordNote>(c), Links(c, p), c, _factory.Clock, _factory.CurrentUser);
 
@@ -121,7 +121,7 @@ public sealed class TeamworkWorkflowTests : IDisposable
         c.AddRange(own, unit, file);
         await c.SaveChangesAsync();
         var tables = new PatientLinkedTables(Repo<AntibodyTiter>(c), Repo<ReferenceSendOut>(c), Repo<CriticalResultNotice>(c), Repo<SurgicalCase>(c),
-            Repo<MassiveTransfusionEvent>(c), Repo<BloodPickupRequest>(c), Repo<TransfusionVital>(c), Repo<DerivativeDispense>(c), Repo<RecordNote>(c), Repo<RecordFile>(c));
+            Repo<BloodPickupRequest>(c), Repo<TransfusionVital>(c), Repo<DerivativeDispense>(c), Repo<RecordNote>(c), Repo<RecordFile>(c));
 
         Assert.Equal(2, (await tables.MoveAllAsync(from.Id, to.Id, default)).Count);
         await c.SaveChangesAsync();

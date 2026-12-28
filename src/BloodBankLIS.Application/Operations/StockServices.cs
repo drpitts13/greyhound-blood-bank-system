@@ -151,7 +151,7 @@ public sealed record ParForecastRowDto(long ProductTypeId, string ProductCode, s
 public sealed record ParForecastDto(int DaysOfHistory, int DaysOfStock, IReadOnlyList<ParForecastRowDto> Rows);
 
 /// <summary>Suggests par levels from how many units were issued and not returned. Someone must accept each suggestion.</summary>
-public sealed class ParForecastService(IRepository<Issue> issues, IRepository<BloodUnit> units, IRepository<ProductType> products, IRepository<StockParLevel> pars, FacilityPolicyService policy, IClock clock)
+public sealed class ParForecastService(IRepository<Issue> issues, IRepository<BloodUnit> units, IRepository<ProductType> products, IRepository<MinimumStockLevel> pars, FacilityPolicyService policy, IClock clock)
 {
     /// <summary>Blank values use the facility's own settings.</summary>
     public async Task<OperationResult<ParForecastDto>> ForecastAsync(int? days, int? cover, CancellationToken ct = default)
@@ -165,7 +165,7 @@ public sealed class ParForecastService(IRepository<Issue> issues, IRepository<Bl
         var unitOf = (await units.ListAsync(u => ids.Contains(u.Id), ct)).ToDictionary(u => u.Id);
         var onHand = (await units.ListAsync(u => u.Status == UnitStatus.Available, ct)).GroupBy(u => (u.ProductTypeId, u.Abo)).ToDictionary(g => g.Key, g => g.Count());
         var productOf = (await products.ListAsync(ct)).ToDictionary(p => p.Id);
-        var parOf = (await pars.ListAsync(p => p.Abo != null, ct)).ToDictionary(p => (p.ProductTypeId, p.Abo!.Value), p => p.MinimumAvailable);
+        var parOf = (await pars.ListAsync(p => p.Abo != null && p.RhD == null, ct)).ToDictionary(p => (p.ProductTypeId, p.Abo!.Value), p => p.MinimumAvailable);
         IReadOnlyList<ParForecastRowDto> rows = used.Where(i => unitOf.ContainsKey(i.BloodProductId))
             .GroupBy(i => (unitOf[i.BloodProductId].ProductTypeId, unitOf[i.BloodProductId].Abo))
             .Where(g => productOf.GetValueOrDefault(g.Key.ProductTypeId)?.IsActive == true)

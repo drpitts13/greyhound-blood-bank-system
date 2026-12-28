@@ -28,8 +28,6 @@ public sealed class PatientCareTests : IDisposable
 
     private ConsentService Consents(BloodBankDbContext c) => new(Repo<TransfusionConsent>(c), Repo<Patient>(c), Policy(c), c, _factory.Clock, _factory.CurrentUser);
 
-    private MaternalService Family(BloodBankDbContext c) => new(Repo<MaternalLink>(c), Repo<CordBloodWorkup>(c), Repo<Patient>(c), Repo<Specimen>(c), Repo<PatientBloodTypeHistory>(c), Repo<AntibodyHistory>(c), c, _factory.Clock, _factory.CurrentUser);
-
     private LabValueService Labs(BloodBankDbContext c) => new(Repo<PatientLabValue>(c), Repo<TestResult>(c), Repo<Patient>(c), Policy(c), c, _factory.Clock, _factory.CurrentUser);
 
     private PlateletResponseService Platelets(BloodBankDbContext c) => new(Repo<PlateletResponse>(c), Repo<TransfusionEvent>(c), new InventoryRepository(c), Repo<ProductType>(c), Repo<Patient>(c), Labs(c), Policy(c), c, _factory.Clock, _factory.CurrentUser);
@@ -92,38 +90,11 @@ public sealed class PatientCareTests : IDisposable
     }
 
     [Fact]
-    public async Task Family_LinksOneMother_AndFollowsHerMergedChart()
-    {
-        await using var c = _factory.Create();
-        var mother = await PatientAsync(c, "MOM-1");
-        var survivor = await PatientAsync(c, "MOM-2");
-        var baby = await PatientAsync(c, "BABY-1", 2026);
-        c.Add(new AntibodyHistory { PatientId = survivor.Id, AntibodySpecificity = "anti-K" });
-        await c.SaveChangesAsync();
-        var service = Family(c);
-
-        Assert.False((await service.LinkAsync(mother.Id, "BABY-1")).Succeeded);
-        Assert.False((await service.LinkAsync(baby.Id, "NOBODY")).Succeeded);
-        Assert.True((await service.LinkAsync(baby.Id, "MOM-1")).Succeeded);
-        Assert.False((await service.LinkAsync(baby.Id, "MOM-2")).Succeeded);
-        Assert.Equal("BABY-1", Assert.Single((await service.GetAsync(mother.Id)).Newborns).Mrn);
-
-        (mother.Status, mother.MergedIntoPatientId) = (PatientStatus.Merged, survivor.Id);
-        await c.SaveChangesAsync();
-        var family = await service.GetAsync(baby.Id);
-        Assert.Equal("MOM-2", family.Mother!.Mrn);
-        Assert.Equal(["anti-K"], family.Mother.Antibodies);
-        Assert.Single((await service.GetAsync(survivor.Id)).Newborns);
-        Assert.True((await service.UnlinkAsync(family.Mother.LinkId, "Wrong chart")).Succeeded);
-        Assert.Null((await service.GetAsync(baby.Id)).Mother);
-    }
-
-    [Fact]
     public async Task CordBlood_NeedsEveryResultToComplete_AndDoesNotSetTheBloodType()
     {
         await using var c = _factory.Create();
         var baby = await PatientAsync(c, "BABY-2", 2026);
-        var service = Family(c);
+        var service = new CordBloodService(Repo<CordBloodWorkup>(c), Repo<Patient>(c), Repo<Specimen>(c), c, _factory.Clock, _factory.CurrentUser);
         var saved = await service.SaveCordAsync(baby.Id, null, new(null, AboGroup.A, RhType.Unknown, DatWorkupResult.Positive, "1+", null));
         Assert.False((await service.CompleteCordAsync(saved.Value!.Id)).Succeeded);
         Assert.True((await service.SaveCordAsync(baby.Id, saved.Value.Id, new(null, AboGroup.A, RhType.Positive, DatWorkupResult.Positive, "1+", null))).Succeeded);
@@ -306,14 +277,14 @@ public sealed class PatientCareTests : IDisposable
         c.Add(product);
         await c.SaveChangesAsync();
         c.AddRange(
-            new TransfusionConsent { PatientId = from.Id, SignedUtc = Now, ObtainedBy = "x" }, new MaternalLink { PatientId = from.Id, MotherPatientId = to.Id }, new CordBloodWorkup { PatientId = from.Id },
+            new TransfusionConsent { PatientId = from.Id, SignedUtc = Now, ObtainedBy = "x" }, new CordBloodWorkup { PatientId = from.Id },
             new GenotypeReport { PatientId = from.Id, Laboratory = "x", ReportNumber = "x", ReportedOn = Today }, new PlateletResponse { PatientId = from.Id, TransfusedUtc = Now, AfterUtc = Now },
             new PatientLabValue { PatientId = from.Id, Code = "HGB", Name = "x", CollectedUtc = Now }, new TransfusionCarePlan { PatientId = from.Id, Reason = "x", ProductTypeId = product.Id, NextDue = Today },
             new AdsorptionWorkup { PatientId = from.Id, Cells = "x" }, new SpecimenRejection { PatientId = from.Id, SpecimenId = specimen.Id, Reason = "x", RejectedUtc = Now });
         await c.SaveChangesAsync();
-        var tables = new PatientLinkedTables(Repo<AntibodyTiter>(c), Repo<ReferenceSendOut>(c), Repo<CriticalResultNotice>(c), Repo<SurgicalCase>(c), Repo<MassiveTransfusionEvent>(c), Repo<BloodPickupRequest>(c), Repo<TransfusionVital>(c), Repo<DerivativeDispense>(c),
-            consents: Repo<TransfusionConsent>(c), maternalLinks: Repo<MaternalLink>(c), cordWorkups: Repo<CordBloodWorkup>(c), genotypes: Repo<GenotypeReport>(c), plateletResponses: Repo<PlateletResponse>(c),
+        var tables = new PatientLinkedTables(Repo<AntibodyTiter>(c), Repo<ReferenceSendOut>(c), Repo<CriticalResultNotice>(c), Repo<SurgicalCase>(c), Repo<BloodPickupRequest>(c), Repo<TransfusionVital>(c), Repo<DerivativeDispense>(c),
+            consents: Repo<TransfusionConsent>(c), cordWorkups: Repo<CordBloodWorkup>(c), genotypes: Repo<GenotypeReport>(c), plateletResponses: Repo<PlateletResponse>(c),
             labValues: Repo<PatientLabValue>(c), carePlans: Repo<TransfusionCarePlan>(c), adsorptions: Repo<AdsorptionWorkup>(c), specimenRejections: Repo<SpecimenRejection>(c));
-        Assert.Equal(9, (await tables.MoveAllAsync(from.Id, to.Id, default)).Count);
+        Assert.Equal(8, (await tables.MoveAllAsync(from.Id, to.Id, default)).Count);
     }
 }

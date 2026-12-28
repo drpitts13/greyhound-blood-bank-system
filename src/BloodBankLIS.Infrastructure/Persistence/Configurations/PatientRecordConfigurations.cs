@@ -20,19 +20,6 @@ public sealed class PatientTransplantConfiguration : IEntityTypeConfiguration<Pa
     }
 }
 
-public sealed class DuplicatePatientReviewConfiguration : IEntityTypeConfiguration<DuplicatePatientReview>
-{
-    public void Configure(EntityTypeBuilder<DuplicatePatientReview> b)
-    {
-        b.ToTable("DuplicatePatientReviews");
-        b.Property(r => r.Reason).HasMaxLength(500).IsRequired();
-        b.Property(r => r.ReviewedBy).HasMaxLength(100).IsRequired();
-        b.Property(r => r.CreatedBy).HasMaxLength(100).IsRequired();
-        b.Property(r => r.ModifiedBy).HasMaxLength(100);
-        b.HasIndex(r => new { r.FirstPatientId, r.SecondPatientId }).IsUnique();
-    }
-}
-
 public sealed class HistoricalImportRowConfiguration : IEntityTypeConfiguration<HistoricalImportRow>
 {
     public void Configure(EntityTypeBuilder<HistoricalImportRow> b)

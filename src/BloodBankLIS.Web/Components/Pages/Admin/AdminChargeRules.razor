@@ -9,9 +9,6 @@
 <div class="flex-between">
     <h1>Charge Rules</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/charge-codes">Open Charge Codes</a>
-        <a class="btn btn-ghost" href="/admin/product-billing">Open Product Billing</a>
-        <a class="btn btn-ghost" href="/admin/test-service-billing">Open Test/Service Billing</a>
         @if (CanEdit)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New charge rule</button>
@@ -19,11 +16,19 @@
     </div>
 </div>
 <p class="muted">Map a billing trigger to a charge code.</p>
+@* Loop 3 tick 150: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/charge-codes">Charge codes</a> ·
+    <a href="/admin/product-billing">Product billing</a> ·
+    <a href="/admin/action-billing">Action billing</a> ·
+    <a href="/admin/test-service-billing">Test/service billing</a>
+</p>
 <details class="bb-help">
     <summary>How it works</summary>
     <ul>
-        <li>Leave the trigger key blank to apply to every event of that type; otherwise match a test code (result verified) or product code (unit issued).</li>
-        <li>A product choice keeps its product code. A blank name stays Product {id} and is not replaced by the code.</li>
+        <li data-charge-rule-fallback>A charge rule is the fallback. It is used only when Test/Service Billing, Product Billing, or Action Billing has no active entry for the event, so a rule and one of those never both charge.</li>
+        <li>Leave the trigger key blank to apply to every event of that type; otherwise match a test code (result verified), a product code (unit issued or transfused), or an action code (action completed).</li>
+        <li>Two rules for the same event both charge: a rule with no key and a rule keyed to that test or product each add a charge.</li>
     </ul>
 </details>
 
@@ -45,13 +50,14 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Trigger</th><th>Key</th><th>Charge code</th><th>Status</th><th></th></tr></thead>
             <tbody>
                 @foreach (var r in Filtered)
                 {
                     <tr>
-                        <td>@r.TriggerType</td>
+                        <td>@Ui.EnumText(r.TriggerType)</td>
                         <td class="mono">@(r.TriggerKey ?? "(any)")</td>
                         <td>
                             <span class="mono">@r.ChargeCode</span>
@@ -82,6 +88,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 
@@ -95,7 +102,7 @@
                 <select @bind="_draft.TriggerType">
                     @foreach (var t in Enum.GetValues<BillingTriggerType>())
                     {
-                        <option value="@t">@t</option>
+                        <option value="@t">@Ui.EnumText(t)</option>
                     }
                 </select>
             </div>
@@ -127,7 +134,7 @@
                 }
                 else
                 {
-                    <input class="mono" @bind="_draft.TriggerKey" placeholder="Optional procedure key" />
+                    <input class="mono" @bind="_draft.TriggerKey" placeholder="@(_draft.TriggerType == BillingTriggerType.ActionCompleted ? "Any action, or type an action code" : "Optional procedure key")" />
                 }
             </div>
             <div class="field">

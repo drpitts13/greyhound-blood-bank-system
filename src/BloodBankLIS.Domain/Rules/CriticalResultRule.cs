@@ -4,7 +4,7 @@ using BloodBankLIS.Domain.ValueObjects;
 
 namespace BloodBankLIS.Domain.Rules;
 
-/// <summary>Which results the facility wants called (OCD-043), and what a call must record.</summary>
+/// <summary>Which results the facility wants called (OCD-100), and what a call must record.</summary>
 public static class CriticalResultRule
 {
     /// <summary>True when the interpretation or value of a result is the listed text.</summary>

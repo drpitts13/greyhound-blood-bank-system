@@ -7,13 +7,6 @@ public enum EffectivenessResult
     NotEffective = 2
 }
 
-public enum EquipmentStatus
-{
-    InService = 0,
-    OutOfService = 1,
-    Retired = 2
-}
-
 /// <summary>Where a dated obligation stands today.</summary>
 public enum DueState
 {

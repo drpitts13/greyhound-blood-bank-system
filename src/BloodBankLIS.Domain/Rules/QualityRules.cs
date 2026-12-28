@@ -38,17 +38,6 @@ public static class DeviationCapaRule
     }
 }
 
-public static class EquipmentRule
-{
-    /// <summary>The next due date counts from the day the work was done, not from the day it was due.</summary>
-    public static DateOnly NextDue(DateOnly performedOn, int intervalDays) => performedOn.AddDays(intervalDays);
-
-    public static string? RecordProblem(EquipmentItem item, DateOnly performedOn, DateOnly today) =>
-        item.Status == EquipmentStatus.Retired ? "This item is retired."
-        : performedOn > today ? "The work date cannot be in the future."
-        : null;
-}
-
 public static class CompetencyRule
 {
     public static DateOnly? Expires(DateOnly assessedOn, int validMonths) => validMonths <= 0 ? null : assessedOn.AddMonths(validMonths);

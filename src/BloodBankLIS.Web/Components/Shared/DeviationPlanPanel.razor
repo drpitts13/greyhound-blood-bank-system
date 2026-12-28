@@ -1,22 +1,20 @@
 @inject BloodBankApiClient Api
 
-@* Owner, cause, dates, tasks, and the effectiveness check for one deviation. *@
+@* Tasks and the effectiveness check for one deviation. Who has it, by when, and the root cause are in the form above. *@
 <div style="margin-top:1rem;">
     <h4>Corrective action plan</h4>
     @if (Plan.Overdue is not null) { <div class="alert alert-warning">@Plan.Overdue</div> }
     <Outcome Value="_fb" />
     <div class="form-row">
-        <div class="field"><label>Owner</label><select @bind="_owner"><option value="">Nobody yet</option>@foreach (var u in Users) { <option value="@u.UserName">@u.Label</option> }</select></div>
-        <div class="field"><label>Finish by</label><input type="date" @bind="_due" /></div>
         <div class="field"><label>Check that it worked on</label><input type="date" @bind="_checkOn" /></div>
     </div>
-    <div class="field"><label>Root cause</label><textarea rows="2" @bind="_cause" maxlength="4000"></textarea></div>
-    <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="SavePlanAsync">Save plan</button>
+    <button type="button" class="btn btn-secondary btn-sm" disabled="@(_busy || _checkOn == Plan.EffectivenessDueOn)" @onclick="SavePlanAsync">Save date</button>
 
     <h4 style="margin-top:1rem;">Tasks</h4>
     @if (Plan.Tasks.Count == 0) { <p class="muted">No tasks yet.</p> }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Task</th><th>Who</th><th>Due</th><th></th></tr></thead>
             <tbody>
@@ -45,6 +43,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
     @if (Plan.Status != DeviationStatus.Closed)
     {
@@ -78,21 +77,21 @@
     private long _loadedId;
     private bool _busy, _cancel;
     private long? _taskId;
-    private string _owner = string.Empty, _who = string.Empty;
-    private string? _cause, _note, _task, _checkNote;
-    private DateOnly? _due, _checkOn, _taskDue;
+    private string _who = string.Empty;
+    private string? _note, _task, _checkNote;
+    private DateOnly? _checkOn, _taskDue;
     private Feedback? _fb;
 
     protected override void OnParametersSet()
     {
         // Only a different deviation resets the form, so adding a task keeps what is typed in the plan.
         if (_loadedId == Plan.DeviationId) return;
-        (_loadedId, _owner, _cause, _due, _checkOn, _fb) = (Plan.DeviationId, Plan.Owner ?? string.Empty, Plan.RootCause, Plan.DueOn, Plan.EffectivenessDueOn, null);
+        (_loadedId, _checkOn, _fb) = (Plan.DeviationId, Plan.EffectivenessDueOn, null);
     }
 
     private void Ask(long id, bool cancel) => (_taskId, _cancel, _note) = (id, cancel, null);
 
-    private Task SavePlanAsync() => RunAsync(() => Api.SaveDeviationPlanAsync(Plan.DeviationId, new(_owner, _cause, _due, _checkOn)), "Plan saved.", () => { });
+    private Task SavePlanAsync() => RunAsync(() => Api.SaveDeviationPlanAsync(Plan.DeviationId, new(Plan.Owner, Plan.RootCause, Plan.DueOn, _checkOn)), "Date saved.", () => { });
 
     private Task AddTaskAsync() => RunAsync(() => Api.AddDeviationTaskAsync(Plan.DeviationId, new(_task!, _who, _taskDue!.Value)), "Task added.", () => (_task, _who, _taskDue) = (null, string.Empty, null));
 

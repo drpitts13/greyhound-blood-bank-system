@@ -23,11 +23,8 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                 type: "bigint",
                 nullable: true);
 
-            migrationBuilder.AddColumn<DateOnly>(
-                name: "DueOn",
-                table: "Deviations",
-                type: "date",
-                nullable: true);
+            // Two branches added this column; whichever comes second finds it there.
+            migrationBuilder.Sql("IF COL_LENGTH('Deviations', 'DueOn') IS NULL ALTER TABLE [Deviations] ADD [DueOn] date NULL;");
 
             migrationBuilder.AddColumn<int>(
                 name: "Effectiveness",
@@ -69,12 +66,8 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                 maxLength: 100,
                 nullable: true);
 
-            migrationBuilder.AddColumn<string>(
-                name: "RootCause",
-                table: "Deviations",
-                type: "nvarchar(4000)",
-                maxLength: 4000,
-                nullable: true);
+            // Two branches added this column; whichever comes second finds it there.
+            migrationBuilder.Sql("IF COL_LENGTH('Deviations', 'RootCause') IS NULL ALTER TABLE [Deviations] ADD [RootCause] nvarchar(4000) NULL;");
 
             migrationBuilder.CreateTable(
                 name: "AuditChainChecks",
@@ -606,9 +599,7 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                 name: "ImputabilityId",
                 table: "ReactionInvestigations");
 
-            migrationBuilder.DropColumn(
-                name: "DueOn",
-                table: "Deviations");
+            migrationBuilder.Sql("IF COL_LENGTH('Deviations', 'DueOn') IS NOT NULL ALTER TABLE [Deviations] DROP COLUMN [DueOn];");
 
             migrationBuilder.DropColumn(
                 name: "Effectiveness",
@@ -634,9 +625,7 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                 name: "Owner",
                 table: "Deviations");
 
-            migrationBuilder.DropColumn(
-                name: "RootCause",
-                table: "Deviations");
+            migrationBuilder.Sql("IF COL_LENGTH('Deviations', 'RootCause') IS NOT NULL ALTER TABLE [Deviations] DROP COLUMN [RootCause];");
         }
     }
 }

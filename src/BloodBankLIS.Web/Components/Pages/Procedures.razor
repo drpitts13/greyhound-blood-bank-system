@@ -4,7 +4,7 @@
 @inject ReportDownloadCache Downloads
 @inject IJSRuntime Js
 
-<PageTitle>Procedures &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Procedures &middot; HemoCore</PageTitle>
 
 <h1>Procedures</h1>
 <p class="muted">The version in force of each procedure, and what you still have to read and sign.</p>
@@ -77,7 +77,8 @@
         @if (Manage)
         {
             <details style="margin-top:.75rem;" open="@(p.Versions!.Any(v => v.State == ProcedureVersionState.Draft))"><summary>Versions (@p.Versions!.Count)</summary>
-                <div style="overflow-x:auto;"><table class="bb"><thead><tr><th>Version</th><th>What changed</th><th>Added</th><th>Approved</th><th></th></tr></thead><tbody>
+                <div style="overflow-x:auto;"><div class="table-scroll">
+                <table class="bb"><thead><tr><th>Version</th><th>What changed</th><th>Added</th><th>Approved</th><th></th></tr></thead><tbody>
                     @foreach (var v in p.Versions!)
                     {
                         <tr @key="v.Id">
@@ -105,12 +106,15 @@
                             </td></tr>
                         }
                     }
-                </tbody></table></div>
+                </tbody></table>
+                </div></div>
             </details>
             @if (p.Receipts is { Count: > 0 } receipts)
             {
                 <details><summary>Signed by @receipts.Count(r => r.SignedUtc is not null) of @receipts.Count</summary>
+                    <div class="table-scroll">
                     <table class="bb"><thead><tr><th>Person</th><th>Signed version @p.ToRead!.Label</th></tr></thead><tbody>@foreach (var r in receipts) { <tr><td>@r.DisplayName</td><td>@(r.SignedUtc is { } at ? at.FacilityText() : "Not yet")</td></tr> }</tbody></table>
+                    </div>
                 </details>
             }
             <div class="flex gap" style="margin-top:.75rem;">

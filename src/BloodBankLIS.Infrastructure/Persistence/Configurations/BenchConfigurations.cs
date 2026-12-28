@@ -65,23 +65,6 @@ public sealed class ReferenceSendOutConfiguration : IEntityTypeConfiguration<Ref
     }
 }
 
-public sealed class SpecimenStorageConfiguration : IEntityTypeConfiguration<SpecimenStorage>
-{
-    public void Configure(EntityTypeBuilder<SpecimenStorage> b)
-    {
-        b.ToTable("SpecimenStorage");
-        ActorColumns.Map(b);
-        b.Property(s => s.Rack).HasMaxLength(50).IsRequired();
-        b.Property(s => s.Position).HasMaxLength(20).IsRequired();
-        b.Property(s => s.StoredBy).HasMaxLength(100).IsRequired();
-        b.Property(s => s.RetrievedBy).HasMaxLength(100);
-        b.Property(s => s.DiscardedBy).HasMaxLength(100);
-        b.HasOne<Specimen>().WithMany().HasForeignKey(s => s.SpecimenId).OnDelete(DeleteBehavior.Restrict);
-        b.HasIndex(s => s.SpecimenId).IsUnique();
-        b.HasIndex(s => new { s.Rack, s.Position });
-    }
-}
-
 public sealed class CriticalResultDefinitionConfiguration : IEntityTypeConfiguration<CriticalResultDefinition>
 {
     public void Configure(EntityTypeBuilder<CriticalResultDefinition> b)

@@ -3,26 +3,11 @@ using BloodBankLIS.Domain.Enums;
 
 namespace BloodBankLIS.Domain.Entities;
 
-/// <summary>One stretch of time worked on paper, open until every form is entered and checked.</summary>
-public class DowntimeOutage : BaseEntity
-{
-    public string Description { get; set; } = string.Empty;
-    public DateTime StartedUtc { get; set; }
-    public DateTime? EndedUtc { get; set; }
-
-    /// <summary>How many paper forms were handed out and used. Compared with the forms entered.</summary>
-    public int? FormsUsed { get; set; }
-    public string OpenedBy { get; set; } = string.Empty;
-    public DateTime? ClosedUtc { get; set; }
-    public string? ClosedBy { get; set; }
-    public string? CloseComment { get; set; }
-}
-
 /// <summary>What one line of a paper form says, kept as written even when it cannot be filed yet.</summary>
 public class DowntimeEntry : BaseEntity
 {
     public long OutageId { get; set; }
-    public DowntimeOutage? Outage { get; set; }
+    public DowntimeEpisode? Outage { get; set; }
     public string FormNumber { get; set; } = string.Empty;
     public DowntimeEntryKind Kind { get; set; }
     public DowntimeEntryStatus Status { get; set; }
@@ -86,9 +71,5 @@ public class PreparationTask : BaseEntity
 public class OverrideReview : BaseEntity
 {
     public long OverrideId { get; set; }
-    public OverrideReviewOutcome Outcome { get; set; }
-    public string? Comment { get; set; }
-    public long? DeviationId { get; set; }
-    public string ReviewedBy { get; set; } = string.Empty;
-    public DateTime ReviewedUtc { get; set; }
+    public long DeviationId { get; set; }
 }

@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Print many labels &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Print many labels &middot; HemoCore</PageTitle>
 <div class="flex-between" style="margin-bottom:1rem;"><h1>Print many labels</h1><a class="btn btn-secondary" href="/printing">One label</a></div>
 @if (!Session.Has(PermissionCodes.PrintLabel)) { <div class="muted">You do not have permission to print labels.</div> }
 else
@@ -25,9 +25,11 @@ else
     {
         <div class="bb-card" data-scroll-on-show>
             <div class="bb-card-title"><h3>What happened</h3>@if (_rows.Any(r => r.Problem is not null)) { <button type="button" class="btn btn-secondary btn-sm" @onclick="KeepFailed">Keep only the ones that failed</button> }</div>
+            <div class="table-scroll">
             <table class="bb"><thead><tr><th>Number</th><th>Result</th></tr></thead><tbody>
                 @foreach (var r in _rows) { <tr><td class="mono">@r.Item</td><td>@if (r.Problem is null) { <span class="badge badge-green">Printed</span> } else { <span class="badge badge-red">Not printed</span> @r.Problem }</td></tr> }
             </tbody></table>
+            </div>
         </div>
     }
     @if (_url is not null)

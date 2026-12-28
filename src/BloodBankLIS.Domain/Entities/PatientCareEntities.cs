@@ -23,18 +23,6 @@ public class TransfusionConsent : BaseEntity, IPatientOwned
     public string? EndReason { get; set; }
 }
 
-/// <summary>Ties a newborn's chart to the mother's. The row belongs to the newborn.</summary>
-public class MaternalLink : BaseEntity, IPatientOwned
-{
-    /// <summary>The newborn.</summary>
-    public long PatientId { get; set; }
-    public long MotherPatientId { get; set; }
-    public string LinkedBy { get; set; } = "system";
-    public DateTime? EndedUtc { get; set; }
-    public string? EndedBy { get; set; }
-    public string? EndReason { get; set; }
-}
-
 /// <summary>Cord blood testing as observed. It does not post the newborn's blood type.</summary>
 public class CordBloodWorkup : BaseEntity, IPatientOwned
 {

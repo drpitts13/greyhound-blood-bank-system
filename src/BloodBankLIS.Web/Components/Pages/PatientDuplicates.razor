@@ -2,99 +2,157 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Possible duplicates &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Possible duplicates &middot; HemoCore</PageTitle>
 
-<div class="flex-between" style="margin-bottom:1rem;">
-    <h1>Possible duplicate patients</h1>
-    <a class="btn btn-secondary" href="/patients">Back to patients</a>
+<div class="flex-between">
+    <h1>Possible duplicates</h1>
+    <a class="btn btn-ghost" href="/patients">Patients</a>
 </div>
+<p class="muted">
+    Active charts that may be one person: the same date of birth with the same last name and first initial, or with
+    first and last names swapped, including patients registered by ADT, or that carry the same identifier from another system (such as an enterprise id). Each pair says why it is listed. Two charts split the ABO/Rh and antibody history
+    the issue gate relies on. Compare them, then merge the duplicate into the chart that should survive, usually the one
+    that holds the blood bank history. This list changes nothing; the merge asks for a reason and is audited. If the two
+    charts are different people, <strong>Not the same person</strong> takes the pair off the list with your reason (audited);
+    it comes back if something new links them.
+</p>
+
+<Outcome Value="_fb" />
 
 @if (!Session.Has(PermissionCodes.PatientMerge))
 {
-    <div class="alert alert-warning">You need the merge permission to review possible duplicates.</div>
+    <div class="muted">Reviewing possible duplicates requires the patient merge permission.</div>
+}
+else if (_pairs is null)
+{
+    <div class="loading">Loading…</div>
+}
+else if (_pairs.Count == 0)
+{
+    <div class="bb-card"><p class="muted" style="margin:0;" data-duplicates-empty>No possible duplicates among active patients.</p></div>
 }
 else
 {
     <div class="bb-card">
-        <p class="muted">These records look alike. Compare the full charts before deciding. Nothing is merged from here on its own.</p>
-        <Outcome Value="_fb" />
-        @if (_rows is null)
-        {
-            <div class="loading">Comparing records...</div>
-        }
-        else if (_rows.Count == 0)
-        {
-            <p class="muted">No possible duplicates.</p>
-        }
-        else
-        {
-            <table class="bb">
-                <thead><tr><th>Record</th><th>Looks like</th><th>Why</th><th></th></tr></thead>
-                <tbody>
-                    @foreach (var row in _rows)
+        <div class="bb-card-title"><h3>@_pairs.Count pair@(_pairs.Count == 1 ? "" : "s") to review</h3></div>
+        <div class="table-scroll">
+        <table class="bb" data-duplicate-pairs>
+            <thead><tr><th>Chart</th><th>Born</th><th>Registered</th><th>Blood bank history</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var pair in _pairs)
+                {
+                    <tr>
+                        <td colspan="5" class="sub" data-duplicate-reason>
+                            @if (!string.IsNullOrWhiteSpace(pair.Reason))
+                            {
+                                <strong>Why:</strong> @pair.Reason
+                            }
+                            @if (_dismissing == (pair.First.Id, pair.Second.Id))
+                            {
+                                <span class="flex gap" style="display:inline-flex;align-items:center;margin-left:.75rem;flex-wrap:wrap;">
+                                    <input placeholder="Why they are different people" @bind="_dismissReason" @bind:event="oninput" style="min-width:18rem;" data-dismiss-reason />
+                                    <button class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_dismissReason))" @onclick="() => DismissAsync(pair)">Confirm</button>
+                                    <button class="btn btn-ghost btn-sm" @onclick="() => _dismissing = null">Cancel</button>
+                                </span>
+                            }
+                            else
+                            {
+                                <button class="btn btn-ghost btn-sm" style="margin-left:.75rem;" @onclick="() => BeginDismiss(pair)" data-dismiss-pair
+                                        title="Record that these charts are different people; the pair returns if something new links them">Not the same person</button>
+                            }
+                        </td>
+                    </tr>
+                    @foreach (var (p, other) in new[] { (pair.First, pair.Second), (pair.Second, pair.First) })
                     {
-                        <tr>
-                            <td><a href="/patients/@row.First.Id">@Describe(row.First)</a></td>
-                            <td><a href="/patients/@row.Second.Id">@Describe(row.Second)</a></td>
-                            <td>@row.Reason</td>
-                            <td style="white-space:nowrap;">
-                                <a class="btn btn-secondary btn-sm" href="@MergeHref(row.First, row.Second)">Compare, keep first</a>
-                                <a class="btn btn-secondary btn-sm" href="@MergeHref(row.Second, row.First)">Compare, keep second</a>
-                                <button class="btn btn-secondary btn-sm" @onclick="() => Begin(row)">Different people</button>
+                        <tr class="@(p == pair.First ? "" : "row-continued")">
+                            <td><a href="@($"/patients/{p.Id}")">@p.LastName, @p.FirstName</a> <span class="sub mono">@p.MedicalRecordNumber</span></td>
+                            <td class="nowrap">@p.DateOfBirth.ToString("yyyy-MM-dd")</td>
+                            <td class="nowrap">@p.CreatedUtc.FacilityDay() <span class="sub">@p.CreatedBy</span></td>
+                            <td data-duplicate-history="@p.Id">@History(p, p == pair.First ? pair.FirstActivity : pair.SecondActivity)</td>
+                            <td class="right">
+                                <a class="btn btn-secondary btn-sm" href="@($"/patients/{p.Id}?mergeMrn={Uri.EscapeDataString(other.MedicalRecordNumber)}")"
+                                   title="Opens this chart's merge form naming @other.MedicalRecordNumber; you give the reason and confirm">Keep this, merge @other.MedicalRecordNumber in</a>
                             </td>
                         </tr>
-                        @if (_deciding == row)
-                        {
-                            <tr data-scroll-on-show>
-                                <td colspan="4">
-                                    <div class="field"><label>How do you know they are different people?</label><input @bind="_reason" @bind:event="oninput" /></div>
-                                    <button class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="ConfirmAsync">Remove from this list</button>
-                                    <button class="btn btn-secondary btn-sm" @onclick="() => _deciding = null">Cancel</button>
-                                </td>
-                            </tr>
-                        }
                     }
-                </tbody>
-            </table>
-        }
+                }
+            </tbody>
+        </table>
+        </div>
     </div>
 }
 
 @code {
-    private List<DuplicateCandidateDto>? _rows;
-    private DuplicateCandidateDto? _deciding;
-    private string _reason = string.Empty;
-    private Feedback? _fb;
+    private List<PossibleDuplicatePairDto>? _pairs;
+    private (long, long)? _dismissing;
+    private string _dismissReason = string.Empty;
     private bool _busy;
+    private Feedback? _fb;
+
+    private void BeginDismiss(PossibleDuplicatePairDto pair)
+    {
+        _dismissing = (pair.First.Id, pair.Second.Id);
+        _dismissReason = string.Empty;
+    }
+
+    private async Task DismissAsync(PossibleDuplicatePairDto pair)
+    {
+        _busy = true;
+        var r = await Api.DismissPossibleDuplicateAsync(new DismissPossibleDuplicateRequest(pair.First.Id, pair.Second.Id, _dismissReason));
+        _busy = false;
+        _fb = r.ToFeedback($"Recorded: {pair.First.MedicalRecordNumber} and {pair.Second.MedicalRecordNumber} are different people.");
+        if (r.Succeeded)
+        {
+            _dismissing = null;
+            _pairs?.Remove(pair);
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
-        if (Session.Has(PermissionCodes.PatientMerge)) await LoadAsync();
+        if (!Session.Has(PermissionCodes.PatientMerge))
+        {
+            return;
+        }
+
+        var r = await Api.GetPossibleDuplicatePairsAsync();
+        _pairs = r.Succeeded ? r.Value ?? new() : new();
     }
 
-    private async Task LoadAsync()
+    private static string History(PatientDto p, ChartActivityDto? activity = null)
     {
-        var r = await Api.GetDuplicatePatientsAsync();
-        _rows = r.Value ?? new();
-        if (!r.Succeeded) _fb = r.ToFeedback();
-    }
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(p.CurrentBloodType))
+        {
+            parts.Add(p.CurrentBloodType!);
+        }
 
-    private static string Describe(PatientDto p) =>
-        $"{p.LastName}, {p.FirstName} {p.MiddleName} \u00b7 {p.MedicalRecordNumber} \u00b7 {p.DateOfBirth:yyyy-MM-dd} \u00b7 {p.Sex}";
+        if (p.ActiveAntibodies is { Count: > 0 } antibodies)
+        {
+            parts.Add($"antibodies: {string.Join(", ", antibodies)}");
+        }
 
-    private static string MergeHref(PatientDto keep, PatientDto other) =>
-        $"/patients/{keep.Id}?mergeFrom={other.Id}";
+        if (p.ActiveSpecialRequirements > 0)
+        {
+            parts.Add($"{p.ActiveSpecialRequirements} special requirement{(p.ActiveSpecialRequirements == 1 ? "" : "s")}");
+        }
 
-    private void Begin(DuplicateCandidateDto row) => (_deciding, _reason, _fb) = (row, string.Empty, null);
+        // Pass 318: what else the chart holds.
+        if (activity is { Specimens: > 0 })
+        {
+            parts.Add($"{activity.Specimens} specimen{(activity.Specimens == 1 ? "" : "s")}");
+        }
 
-    private async Task ConfirmAsync()
-    {
-        _busy = true;
-        var r = await Api.MarkNotDuplicateAsync(new NotDuplicateRequest(_deciding!.First.Id, _deciding.Second.Id, _reason));
-        _busy = false;
-        _fb = r.ToFeedback("Removed from the list.");
-        if (!r.Succeeded) return;
-        _deciding = null;
-        await LoadAsync();
+        if (activity is { UnitsIssued: > 0 })
+        {
+            parts.Add($"{activity.UnitsIssued} unit{(activity.UnitsIssued == 1 ? "" : "s")} issued");
+        }
+
+        if (p.ReactionUnderInvestigation)
+        {
+            parts.Add("reaction under investigation");
+        }
+
+        return parts.Count == 0 ? "None on file" : string.Join("; ", parts);
     }
 }

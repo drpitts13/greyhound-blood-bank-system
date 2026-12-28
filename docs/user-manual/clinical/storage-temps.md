@@ -16,6 +16,12 @@ Staff with inventory receive permission pick the location, type the reading in �
 
 Readings are never edited. If a reading is wrong, record the correct one and say why in the comment.
 
+## Readings due
+
+When Facility Policies › Inventory › *Storage temperature reading interval (hours)* is set, each location with a temperature range whose last reading is that old or older is marked **Reading due** (*Due since …*), and one never read says *No reading recorded*. The home card **Temperature readings due** counts them. A location without a range, such as an issue window, is never marked. While the interval is not set (0, the default) nothing is marked, the home card **Temperature readings due** says *not tracked: the reading interval is not set* (so it is not listed as clear), and the Locations table says so above it (*Readings are not marked due: the storage temperature reading interval is not set …*), so check each location's last reading and its age yourself; the interval is your procedure's (for example every 4 hours when readings are taken by hand).
+
+Whatever the interval, **Time** says how old the last reading is (*5 d 3 h ago*), and a location holding units with no reading ever recorded says *No reading on record; 6 units stored here*.
+
 ## Ranges and excursions
 
 The range is the minimum and maximum set on the device in Admin › Refrigerators & Freezers (or Admin › Inventory locations). Each reading keeps the range that was in force when it was taken, so a later range change does not rewrite history. A location with no range records readings but never raises an excursion.
@@ -31,3 +37,13 @@ Consecutive out-of-range readings belong to the same excursion and share one dev
 ## Readings from a monitoring system
 
 Choose **Read a monitoring file** to bring in many readings at once. See [Read a temperature file](temperature-import).
+
+## After an excursion
+
+A reading outside the location's range opens a deviation and shows **Review the units stored at this location**, which opens Inventory filtered to that location. Inventory's search has a **Location** filter for the same list at any time.
+
+The excursion message also says how long you have: if no in-range reading is recorded within the facility's time (Facility Policies › *Inventory.ExcursionQuarantineMinutes*, 30 minutes unless changed), the units stored at the location are quarantined automatically (OCD-036). Record the in-range reading as soon as the temperature is back.
+
+Times on this page and on the temperature history report are local time. The report's CSV gives the reading time in local time too ("Reading time (local)").
+
+An open excursion whose location has had an in-range reading since is marked **Back in range: close the deviation**. The dashboard's *Temperature excursions* counts only excursions still out of range; recovered ones are left to their deviations (counted under *Open deviations*).

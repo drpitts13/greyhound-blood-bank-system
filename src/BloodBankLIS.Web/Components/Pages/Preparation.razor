@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Preparation board &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Preparation board &middot; HemoCore</PageTitle>
 <h1>Preparation board</h1>
 <p class="muted">Units to thaw, wash, irradiate, or divide. A row leaves when the change is recorded on the unit.</p>
 <LiveRefresh OnRefresh="LoadAsync" Seconds="30" />
@@ -35,7 +35,8 @@
         @if (board.Open.Count == 0) { <p class="muted">Nothing is waiting.</p> }
         else
         {
-            <div style="overflow-x:auto;"><table class="bb">
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb">
                 <thead><tr><th>Needed by</th><th>Work</th><th>Unit</th><th>Held for</th><th>Asked by</th><th>State</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var r in board.Open)
@@ -67,17 +68,20 @@
                         @if (_cancel is not null && _cancel == r.TaskId) { <tr><td colspan="7"><AskReason Label="Why is it no longer needed?" Confirm="Take it off the board" Busy="_busy" OnConfirm="t => ActAsync(Api.CancelPreparationAsync(r.TaskId.Value, t))" OnCancel="() => _cancel = null" /></td></tr> }
                     }
                 </tbody>
-            </table></div>
+            </table>
+            </div></div>
         }
     </div>
     @if (board.Done.Count > 0)
     {
         <div class="bb-card">
             <div class="bb-card-title"><h3>Done in the last 12 hours</h3></div>
+            <div class="table-scroll">
             <table class="bb">
                 <thead><tr><th>Recorded</th><th>Work</th><th>Unit</th><th>By</th></tr></thead>
                 <tbody>@foreach (var d in board.Done) { <tr><td class="nowrap">@d.PerformedUtc.FacilityText() @if (d.PerformedUtc > d.NeededByUtc) { <span class="badge badge-amber">After it was needed</span> }</td><td>@Name(d.Type)</td><td class="mono">@d.UnitNumber</td><td>@d.PerformedBy</td></tr> }</tbody>
             </table>
+            </div>
         </div>
     }
 }

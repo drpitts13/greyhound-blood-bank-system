@@ -3,7 +3,7 @@
 
 <PageTitle>Access review &middot; Admin</PageTitle>
 
-<h1>Access review</h1>
+<h1>Access Review</h1>
 <p class="muted">Go through every active account from time to time and sign that each person still needs it, with the right roles.</p>
 <Outcome Value="_fb" />
 @if (_board is { } b)
@@ -20,7 +20,8 @@
         <div class="bb-card">
             <h2>Open review</h2>
             <p class="muted">Started @r.StartedUtc.FacilityStamp() by @r.StartedBy. Each line shows the account as it was then. @left of @r.Items.Count still need a decision.</p>
-            <div style="overflow-x:auto;"><table class="bb" data-no-sort><thead><tr><th>Person</th><th>Roles</th><th>Last sign-in</th><th>Decision</th></tr></thead><tbody>
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb" data-no-sort><thead><tr><th>Person</th><th>Roles</th><th>Last sign-in</th><th>Decision</th></tr></thead><tbody>
                 @foreach (var i in r.Items)
                 {
                     <tr @key="i.Id">
@@ -42,7 +43,8 @@
                         </td>
                     </tr>
                 }
-            </tbody></table></div>
+            </tbody></table>
+            </div></div>
             @if (_cancel) { <AskReason Label="Why cancel this review?" Confirm="Cancel the review" Busy="_busy" OnConfirm="@(n => ActAsync(Api.CancelAccessReviewAsync(r.Id, n)))" OnCancel="() => _cancel = false" /> }
             else
             {
@@ -60,9 +62,11 @@
         @foreach (var past in Past)
         {
             <details @key="past.Id"><summary>@(past.FinishedUtc is { } at ? $"Signed {at.FacilityStamp()} by {past.FinishedBy}" : $"Cancelled: {past.CancelReason}"). @past.Items.Count accounts, @past.Items.Count(i => i.Decision == AccountDecision.TurnOff) turned off, @past.Items.Count(i => i.Decision == AccountDecision.ChangeRoles) with roles to change</summary>
-                <div style="overflow-x:auto;"><table class="bb"><thead><tr><th>Person</th><th>Roles</th><th>Last sign-in</th><th>Decision</th><th>Note</th><th>By</th></tr></thead><tbody>
+                <div style="overflow-x:auto;"><div class="table-scroll">
+                <table class="bb"><thead><tr><th>Person</th><th>Roles</th><th>Last sign-in</th><th>Decision</th><th>Note</th><th>By</th></tr></thead><tbody>
                     @foreach (var i in past.Items) { <tr><td>@i.DisplayName<span class="sub">@i.UserName</span></td><td>@i.Roles</td><td class="nowrap">@(i.LastLoginUtc?.FacilityDay() ?? "Never")</td><td>@Words(i.Decision)</td><td>@i.Note</td><td>@i.DecidedBy</td></tr> }
-                </tbody></table></div></details>
+                </tbody></table>
+                </div></div></details>
         }
     </div>
 }
@@ -75,10 +79,10 @@
     private AccountDecision _decision;
     private string _password = "";
 
-    private AccessReviewDto? Open => _board?.Reviews.FirstOrDefault(IsOpen);
-    private List<AccessReviewDto> Past => _board?.Reviews.Where(r => !IsOpen(r)).ToList() ?? [];
+    private AccessReviewSheetDto? Open => _board?.Reviews.FirstOrDefault(IsOpen);
+    private List<AccessReviewSheetDto> Past => _board?.Reviews.Where(r => !IsOpen(r)).ToList() ?? [];
 
-    private static bool IsOpen(AccessReviewDto r) => r.FinishedUtc is null && r.CancelReason is null;
+    private static bool IsOpen(AccessReviewSheetDto r) => r.FinishedUtc is null && r.CancelReason is null;
 
     protected override Task OnInitializedAsync() => LoadAsync();
 

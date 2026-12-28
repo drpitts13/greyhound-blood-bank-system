@@ -15,8 +15,10 @@
         @if (_status.Checks.Count > 1)
         {
             <details><summary>Earlier checks</summary>
+                <div class="table-scroll">
                 <table class="bb"><thead><tr><th>Checked</th><th>By</th><th>Rows</th><th>Result</th></tr></thead>
                     <tbody>@foreach (var c in _status.Checks.Skip(1)) { <tr @key="c.Id"><td class="nowrap">@UtcForm.Text(c.CheckedUtc)</td><td>@c.CheckedBy</td><td>@c.RowsChecked.ToString("N0")</td><td>@if (!c.Passed) { <span class="badge badge-red">Problem</span> } @c.Message</td></tr> }</tbody></table>
+                </div>
             </details>
         }
     }

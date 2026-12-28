@@ -42,7 +42,8 @@
     }
     @if (rows.Count > 0)
     {
-        <div style="overflow-x:auto;"><table class="bb">
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb">
             <thead><tr><th>Transfused</th><th class="right">Before</th><th class="right">After</th><th>Taken after</th><th class="right">CCI</th><th>Response</th><th>Comment</th><th></th></tr></thead>
             <tbody>
                 @foreach (var r in rows)
@@ -63,7 +64,8 @@
                     }
                 }
             </tbody>
-        </table></div>
+        </table>
+        </div></div>
         <p class="muted">CCI is the rise per microliter × body surface area ÷ platelets given (10¹¹). @(_sheet.HasCutoffs ? "Poor means below the cutoff in Facility Policies." : "Nothing is marked poor until the facility enters its cutoffs in Facility Policies.")</p>
     }
 </div>

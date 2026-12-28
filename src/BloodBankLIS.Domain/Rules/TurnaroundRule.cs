@@ -2,7 +2,7 @@ using BloodBankLIS.Domain.Enums;
 
 namespace BloodBankLIS.Domain.Rules;
 
-/// <summary>How long a test may take, from specimen receipt to a verified result (OCD-042).</summary>
+/// <summary>How long a test may take, from specimen receipt to a verified result (OCD-099).</summary>
 public static class TurnaroundRule
 {
     public const int DefaultStatMinutes = 60;

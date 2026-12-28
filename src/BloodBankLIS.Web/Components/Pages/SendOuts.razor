@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Reference lab send-outs &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Reference lab send-outs &middot; HemoCore</PageTitle>
 
 <div class="flex-between" style="margin-bottom:1rem;">
     <h1>Reference lab send-outs</h1>
@@ -38,6 +38,7 @@
     else if (_page.Total == 0) { <p class="muted">@(_showOpen ? "No reports are outstanding." : "Nothing closed yet.")</p> }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Specimen</th><th>Patient</th><th>Laboratory</th><th>Tests</th><th>Sent</th><th>@(_showOpen ? "Due" : "Report")</th><th></th></tr></thead>
             <tbody>
@@ -100,6 +101,7 @@
                 }
             </tbody>
         </table>
+        </div>
         <Pager Skip="_skip" Take="PageSize" Total="_page.Total" OnPage="s => { _skip = s; return LoadAsync(); }" />
     }
 </div>

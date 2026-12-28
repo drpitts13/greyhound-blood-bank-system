@@ -3,7 +3,7 @@ slug: patient-care
 title: Care tab
 order: 122
 chapter: Patients and orders
-summary: Keep consent, laboratory values, platelet response, transfusion plans, and mother and newborn links on the chart.
+summary: Keep consent, laboratory values, platelet response, transfusion plans, and cord blood tests on the chart.
 routes:
   - /patients/{id}?tab=care
 ---
@@ -44,9 +44,9 @@ The corrected count increment (CCI) is the rise per microliter × body surface a
 
 A result is marked **Poor** only when your facility has entered its own cutoffs in Facility Policies. The system supplies none.
 
-## Mother and newborn
+## Cord blood
 
-Open the newborn's chart, choose **Link to the mother**, and enter the mother's record number. Each chart then shows the other's blood type and antibodies on file. If the mother's chart is merged later, the link follows it.
+Link a newborn to the mother in the chart header. See [Patient chart](patient-chart).
 
 **Record cord blood tests** keeps the ABO, Rh, and DAT as you saw them. **Complete** needs all three, or that the DAT was not performed.
 

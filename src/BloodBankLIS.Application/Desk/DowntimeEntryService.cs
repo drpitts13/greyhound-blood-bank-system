@@ -31,7 +31,7 @@ public sealed record DowntimeEntryDto(long Id, long OutageId, DowntimeEntryStatu
 /// nothing done on paper is lost and nothing unsafe is hidden.
 /// </summary>
 public sealed class DowntimeEntryService(
-    IRepository<DowntimeOutage> outages, IRepository<DowntimeEntry> entries, IRepository<BloodUnit> units, IRepository<Issue> issues, IRepository<Patient> patients,
+    IRepository<DowntimeEpisode> outages, IRepository<DowntimeEntry> entries, IRepository<BloodUnit> units, IRepository<Issue> issues, IRepository<Patient> patients,
     IssuingService issuing, IUnitOfWork unitOfWork, IClock clock, ICurrentUser user)
 {
     private const string NotOpen = "Open outage not found.";
@@ -44,20 +44,22 @@ public sealed class DowntimeEntryService(
         return rows.Select(o => Map(o, lines[o.Id].ToList())).ToList();
     }
 
-    public async Task<OperationResult<DowntimeOutage>> SaveOutageAsync(long? id, OpenOutageRequest request, CancellationToken ct = default)
+    public async Task<OperationResult<DowntimeEpisode>> SaveOutageAsync(long? id, OpenOutageRequest request, CancellationToken ct = default)
     {
-        if (Optional.Text(request.Description) is not { } description) return OperationResult<DowntimeOutage>.Fail("Say what was down.");
-        var now = clock.UtcNow;
-        if (request.StartedUtc > now || request.EndedUtc > now) return OperationResult<DowntimeOutage>.Fail("The outage cannot start or end in the future.");
-        if (request.EndedUtc <= request.StartedUtc) return OperationResult<DowntimeOutage>.Fail("The end must be after the start.");
-        if (request.FormsUsed < 0) return OperationResult<DowntimeOutage>.Fail("The number of forms cannot be negative.");
-        DowntimeOutage row;
+        if (request.FormsUsed < 0) return OperationResult<DowntimeEpisode>.Fail("The number of forms cannot be negative.");
+        var others = await outages.ListAsync(o => o.Id != (id ?? 0), ct);
+        if (DowntimeEpisodeRule.Validate(request.StartedUtc, request.EndedUtc, request.Description, clock.UtcNow, others) is { Count: > 0 } stops)
+        {
+            return OperationResult<DowntimeEpisode>.Fail(string.Join(" ", stops.Select(r => r.Message)));
+        }
+
+        DowntimeEpisode row;
         if (id is long existing)
         {
-            if (await outages.GetByIdAsync(existing, ct) is not { ClosedUtc: null } found) return OperationResult<DowntimeOutage>.Fail(NotOpen);
+            if (await outages.GetByIdAsync(existing, ct) is not { ClosedUtc: null } found) return OperationResult<DowntimeEpisode>.Fail(NotOpen);
             if (await entries.AnyAsync(e => e.OutageId == existing && (e.OccurredUtc < request.StartedUtc || (request.EndedUtc != null && e.OccurredUtc > request.EndedUtc)), ct))
             {
-                return OperationResult<DowntimeOutage>.Fail("A form already entered falls outside those times.");
+                return OperationResult<DowntimeEpisode>.Fail("A form already entered falls outside those times.");
             }
 
             row = found;
@@ -65,28 +67,29 @@ public sealed class DowntimeEntryService(
         }
         else
         {
-            row = new DowntimeOutage { OpenedBy = user.UserName };
+            row = new DowntimeEpisode { CreatedUtc = clock.UtcNow, CreatedBy = user.UserName };
             await outages.AddAsync(row, ct);
         }
 
-        (row.Description, row.StartedUtc, row.EndedUtc, row.FormsUsed) = (description, request.StartedUtc, request.EndedUtc, request.FormsUsed);
+        if (request.EndedUtc != row.EndedUtc) row.EndedBy = request.EndedUtc is null ? null : user.UserName;
+        (row.Description, row.StartedUtc, row.EndedUtc, row.FormsUsed) = (request.Description.Trim(), request.StartedUtc, request.EndedUtc, request.FormsUsed);
         await unitOfWork.SaveChangesAsync(ct);
-        return OperationResult<DowntimeOutage>.Ok(row);
+        return OperationResult<DowntimeEpisode>.Ok(row);
     }
 
     /// <summary>Unfiled and unchecked entries always stop it. A difference in the number of forms needs a comment.</summary>
-    public async Task<OperationResult<DowntimeOutage>> CloseAsync(long id, string? comment, CancellationToken ct = default)
+    public async Task<OperationResult<DowntimeEpisode>> CloseAsync(long id, string? comment, CancellationToken ct = default)
     {
-        if (await outages.GetByIdAsync(id, ct) is not { ClosedUtc: null } row) return OperationResult<DowntimeOutage>.Fail(NotOpen);
+        if (await outages.GetByIdAsync(id, ct) is not { ClosedUtc: null } row) return OperationResult<DowntimeEpisode>.Fail(NotOpen);
         var lines = await entries.ListAsync(e => e.OutageId == id, ct);
         var points = DowntimeEntryRule.OpenPoints(row, lines);
         var formsDiffer = row.FormsUsed is { } used && used != DowntimeEntryRule.FormsEntered(lines);
         var why = Optional.Text(comment);
-        if (points.Count > (formsDiffer && why is not null ? 1 : 0)) return OperationResult<DowntimeOutage>.Fail(string.Join(" ", points) + (formsDiffer && points.Count == 1 ? " Explain the difference to close it." : ""));
+        if (points.Count > (formsDiffer && why is not null ? 1 : 0)) return OperationResult<DowntimeEpisode>.Fail(string.Join(" ", points) + (formsDiffer && points.Count == 1 ? " Explain the difference to close it." : ""));
         (row.ClosedUtc, row.ClosedBy, row.CloseComment) = (clock.UtcNow, user.UserName, why);
         outages.Update(row);
         await unitOfWork.SaveChangesAsync(ct);
-        return OperationResult<DowntimeOutage>.Ok(row);
+        return OperationResult<DowntimeEpisode>.Ok(row);
     }
 
     public async Task<IReadOnlyList<DowntimeEntryDto>> EntriesAsync(long outageId, CancellationToken ct = default) =>
@@ -160,7 +163,7 @@ public sealed class DowntimeEntryService(
         var result = await issuing.IssueUnitAsync(new IssueUnitRequest(unit.Id, patient.Id,
             PatientIdentifier1Value: e.Mrn, PatientIdentifier2Value: e.DateOfBirth, IssuedToLocation: e.Location, IssueType: e.IssueType,
             VisualInspectionAcceptable: e.AppearanceAcceptable, SecondVerifier: e.SecondVerifier, OverrideReason: e.OverrideReason, AuthorizedBy: e.AuthorizedBy,
-            IssuedUtc: e.OccurredUtc, Comment: Note(e), VerifiedScan: Scan(e), Appearance: e.AppearanceAcceptable ? UnitAppearance.Acceptable : UnitAppearance.OtherDefect), ct, e.OccurredUtc);
+            IssuedUtc: e.OccurredUtc, Comment: Note(e), LateEntryReason: Note(e), BackEntryDin: e.UnitNumber, VerifiedScan: Scan(e), Appearance: e.AppearanceAcceptable ? UnitAppearance.Acceptable : UnitAppearance.OtherDefect), ct, e.OccurredUtc);
         return (result.Value?.Id, result.Succeeded ? null : Why(result.Error, result.Evaluation));
     }
 
@@ -179,7 +182,7 @@ public sealed class DowntimeEntryService(
         var (issue, problem) = await FindIssueAsync(e, ct);
         if (issue is null) return (null, problem);
         var result = await issuing.DocumentTransfusionAsync(issue.Id, new DocumentTransfusionRequest(e.Disposition, e.OccurredUtc, e.StopUtc, e.VolumeTransfused, e.PerformedBy, e.ReactionSuspected,
-            Scan(e), e.SecondVerifier, e.Location, UnitIdentificationMethod: $"Downtime form {e.FormNumber}", PatientIdentifier1Value: e.Mrn, PatientIdentifier2Value: e.DateOfBirth), ct, e.OccurredUtc);
+            Scan(e), e.SecondVerifier, e.Location, UnitIdentificationMethod: $"Downtime form {e.FormNumber}", PatientIdentifier1Value: e.Mrn, PatientIdentifier2Value: e.DateOfBirth, BackEntryDin: Scan(e) is null ? e.UnitNumber : null), ct, e.OccurredUtc);
         return (issue.Id, result.Succeeded ? null : Why(result.Error, result.Evaluation));
     }
 
@@ -233,7 +236,7 @@ public sealed class DowntimeEntryService(
             e.IssueType, e.OverrideReason, e.AuthorizedBy, e.ReturnReason, e.TemperatureAcceptable, e.SealAcceptable, e.AppearanceAcceptable, e.Disposition, e.StopUtc, e.VolumeTransfused, e.ReactionSuspected),
         e.EnteredBy, e.EnteredUtc, e.Problem, e.FiledUtc, e.IssueId, e.CheckedBy, e.CheckedUtc, e.SetAsideReason);
 
-    private static OutageDto Map(DowntimeOutage o, IReadOnlyCollection<DowntimeEntry> lines) => new(o.Id, o.Description, o.StartedUtc, o.EndedUtc, o.FormsUsed, o.OpenedBy,
+    private static OutageDto Map(DowntimeEpisode o, IReadOnlyCollection<DowntimeEntry> lines) => new(o.Id, o.Description, o.StartedUtc, o.EndedUtc, o.FormsUsed, o.CreatedBy,
         DowntimeEntryRule.FormsEntered(lines), lines.Count(e => e.Status == DowntimeEntryStatus.Waiting), lines.Count(e => e.Status == DowntimeEntryStatus.Filed && e.CheckedUtc is null),
         o.ClosedUtc is null ? DowntimeEntryRule.OpenPoints(o, lines) : [], o.ClosedUtc, o.ClosedBy, o.CloseComment);
 }

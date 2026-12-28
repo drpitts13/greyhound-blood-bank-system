@@ -162,7 +162,7 @@ public class ModificationRun : BaseEntity
 {
     public ModificationType Type { get; set; }
     public long EquipmentId { get; set; }
-    public EquipmentItem? Equipment { get; set; }
+    public Equipment? Equipment { get; set; }
     public string LoadNumber { get; set; } = string.Empty;
     public DateTime StartedUtc { get; set; }
     public DateTime EndedUtc { get; set; }

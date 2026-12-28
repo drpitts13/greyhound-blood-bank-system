@@ -31,6 +31,18 @@ public static class PrintEndpoints
                 j => ($"/api/print/jobs/{j.Id}", (object)PrintJobDto.Full(j))))
             .RequirePermission(PermissionCodes.PrintLabel);
 
+        // The active specimen label designs the print desk can choose from (tube and aliquot, defaults first).
+        group.MapGet("/specimen-label-designs", async (SpecimenLabelDesignAdminService designs, CancellationToken ct) =>
+            Results.Ok(await designs.ListAsync(activeOnly: true, ct)))
+            .RequirePermission(PermissionCodes.PrintLabel);
+
+        group.MapPost("/specimen-labels/{specimenId:long}/aliquots", async (long specimenId, PrintAliquotLabelsRequest request, PrintService service, CancellationToken ct) =>
+            EndpointResults.From(
+                await service.PrintSpecimenAliquotLabelsAsync(specimenId, request.Count,
+                    new PrintRequest(request.Format, request.TemplateCode, request.TargetPrinter), ct),
+                jobs => jobs.Select(PrintJobDto.Full).ToList()))
+            .RequirePermission(PermissionCodes.PrintLabel);
+
         group.MapGet("/ptag-id-required", async (LabelLayoutAdminService layouts, CancellationToken ct) =>
             Results.Ok(new { required = await layouts.RequiresPtagIdAsync(ct) }))
             // Issuers must scan the P-tag ID even when someone else prints the tag.
@@ -66,11 +78,11 @@ public static class PrintEndpoints
             EndpointResults.From(await service.ReprintAsync(id, request.Reason, ct), j => PrintJobDto.Full(j)))
             .RequirePermission(PermissionCodes.PrintReprint);
 
-        group.MapGet("/jobs", async (int? skip, int? take, IRepository<PrintJob> jobs, CancellationToken ct) =>
+        group.MapGet("/jobs", async (int? skip, int? take, IRepository<PrintJob> jobs, PrintService service, CancellationToken ct) =>
         {
             var (from, size) = PagedResult<PrintJobDto>.Clamp(skip, take);
             var rows = await jobs.PageAsync(q => q.OrderByDescending(j => j.CreatedUtc).ThenByDescending(j => j.Id), from, size, ct);
-            return Results.Ok(new PagedResult<PrintJobDto>(rows.Select(PrintJobDto.Summary).ToList(), await jobs.CountAsync(q => q, ct), from, size));
+            return Results.Ok(new PagedResult<PrintJobDto>(await service.SummariesAsync(rows, ct), await jobs.CountAsync(q => q, ct), from, size));
         });
 
         group.MapGet("/jobs/{id:long}", async (long id, PrintService service, CancellationToken ct) =>

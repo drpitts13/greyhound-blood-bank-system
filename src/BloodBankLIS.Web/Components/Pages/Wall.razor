@@ -5,7 +5,7 @@
 @inject IJSRuntime Js
 
 @* A screen in the lab with nobody signed in. It names no patient, and the key it uses opens nothing else. *@
-<PageTitle>Lab wall display &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Lab wall display &middot; HemoCore</PageTitle>
 
 <div class="bb-wall">
     @if (_data is null)
@@ -31,7 +31,7 @@
                 {
                     <table>
                         <thead><tr><th>Specimen ending</th><th>Test</th><th>Priority</th><th>Due</th></tr></thead>
-                        <tbody>@foreach (var t in _data.Tests) { <tr class="@(t.IsLate ? "late" : "")"><td class="mono">@t.SpecimenEnding</td><td>@t.Test</td><td class="strong">@t.Priority</td><td>@Clock(t.DueUtc)@(t.IsLate ? " LATE" : "")</td></tr> }</tbody>
+                        <tbody>@foreach (var t in _data.Tests) { <tr class="@(t.IsLate ? "late" : "")"><td class="mono">@t.SpecimenEnding</td><td>@t.Test</td><td class="strong">@Ui.EnumText(t.Priority)</td><td>@Clock(t.DueUtc)@(t.IsLate ? " LATE" : "")</td></tr> }</tbody>
                     </table>
                 }
             </div>

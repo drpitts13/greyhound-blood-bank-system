@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Enter downtime forms &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Enter downtime forms &middot; HemoCore</PageTitle>
 <div class="flex-between" style="margin-bottom:1rem;"><h1>Enter downtime forms</h1><a class="btn btn-secondary" href="/downtime">Downtime</a></div>
 <p class="muted">Enter each paper form once the system is back. Every form gets the same checks as live work, judged at the time written on it.</p>
 <Outcome Value="_fb" />
@@ -28,7 +28,8 @@ else
         @if (_outages.Count == 0) { <p class="muted">None yet. Add the outage first, then its forms.</p> }
         else
         {
-            <div style="overflow-x:auto;"><table class="bb">
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb">
                 <thead><tr><th>Outage</th><th>From</th><th>To</th><th class="right">Forms entered</th><th class="right">Not filed</th><th class="right">Not checked</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var o in _outages)
@@ -44,7 +45,8 @@ else
                         </tr>
                     }
                 </tbody>
-            </table></div>
+            </table>
+            </div></div>
         }
     </div>
 
@@ -99,7 +101,7 @@ else
                             <select @bind="_f.Issue"><option value="@IssueType.Standard">Standard</option><option value="@IssueType.EmergencyRelease">Emergency release</option><option value="@IssueType.MassiveTransfusion">Massive transfusion</option></select>
                         </div>
                         <div class="field"><label>Reason for any exception</label><input maxlength="500" @bind="_f.Why" /></div>
-                        <div class="field"><label>Authorized by</label><input maxlength="100" @bind="_f.Authorized" /></div>
+                        <AuthorizerField @bind-Value="_f.Authorized" />
                     </div>
                 }
                 @if (_f.Kind == DowntimeEntryKind.Return)
@@ -136,7 +138,8 @@ else
             @if (_entries.Count == 0) { <p class="muted">None yet.</p> }
             else
             {
-                <div style="overflow-x:auto;"><table class="bb">
+                <div style="overflow-x:auto;"><div class="table-scroll">
+                <table class="bb">
                     <thead><tr><th>Form</th><th>Done</th><th>Time</th><th>Unit</th><th>Patient</th><th>State</th><th></th></tr></thead>
                     <tbody>
                         @foreach (var e in _entries)
@@ -169,7 +172,8 @@ else
                             @if (_aside == e.Id) { <tr><td colspan="7"><AskReason Label="Why will this form not be filed?" Confirm="Set aside" Busy="_busy" OnConfirm="t => ActAsync(Api.SetAsideDowntimeEntryAsync(e.Id, t))" OnCancel="() => _aside = null" /></td></tr> }
                         }
                     </tbody>
-                </table></div>
+                </table>
+                </div></div>
             }
         </div>
     }

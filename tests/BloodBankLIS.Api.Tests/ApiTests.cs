@@ -57,7 +57,8 @@ public class ApiTests(ApiFactory api) : IClassFixture<ApiFactory>
         foreach (var (last, mrn) in await api.WithDbAsync(async db => (await db.Patients.Select(x => new { x.LastName, x.MedicalRecordNumber }).ToListAsync()).Select(x => (x.LastName, x.MedicalRecordNumber)).ToList()))
         {
             Assert.DoesNotContain(mrn, text);
-            Assert.DoesNotContain($"\"{last}", text);
+            // An unidentified patient is registered as "Trauma"; the wall may name a trauma bay.
+            Assert.DoesNotContain(last == "Trauma" ? "\"Trauma," : $"\"{last}", text);
         }
 
         // The key opens the wall and nothing else.
@@ -142,17 +143,17 @@ public class ApiTests(ApiFactory api) : IClassFixture<ApiFactory>
         });
         using var client = await api.SignedInAsync("admin");
 
-        var first = await JsonAsync(await client.GetAsync("/api/hl7/messages?q=PAGETEST&skip=0&take=50"));
+        var first = await JsonAsync(await client.GetAsync("/api/hl7/messages?search=PAGETEST&skip=0&take=50"));
         Assert.Equal(60, first.GetProperty("total").GetInt32());
         Assert.Equal(50, first.GetProperty("items").GetArrayLength());
         var newest = first.GetProperty("items")[0];
         Assert.Equal("PAGE-SAME", newest.GetProperty("messageControlId").GetString());
         Assert.True(newest.GetProperty("controlAlreadyApplied").GetBoolean());
 
-        Assert.Equal(10, (await JsonAsync(await client.GetAsync("/api/hl7/messages?q=PAGETEST&skip=50&take=50"))).GetProperty("items").GetArrayLength());
-        Assert.Equal(1, (await JsonAsync(await client.GetAsync("/api/hl7/messages?q=PAGETEST&status=Processed"))).GetProperty("total").GetInt32());
-        Assert.Equal(1, (await JsonAsync(await client.GetAsync("/api/hl7/messages?q=PAGEMRN42"))).GetProperty("total").GetInt32());
-        Assert.Equal(0, (await JsonAsync(await client.GetAsync("/api/hl7/messages?q=PAGETEST&direction=Outbound"))).GetProperty("total").GetInt32());
+        Assert.Equal(10, (await JsonAsync(await client.GetAsync("/api/hl7/messages?search=PAGETEST&skip=50&take=50"))).GetProperty("items").GetArrayLength());
+        Assert.Equal(1, (await JsonAsync(await client.GetAsync("/api/hl7/messages?search=PAGETEST&status=Processed"))).GetProperty("total").GetInt32());
+        Assert.Equal(1, (await JsonAsync(await client.GetAsync("/api/hl7/messages?search=PAGEMRN42"))).GetProperty("total").GetInt32());
+        Assert.Equal(0, (await JsonAsync(await client.GetAsync("/api/hl7/messages?search=PAGETEST&direction=Outbound"))).GetProperty("total").GetInt32());
     }
 
     [Fact]

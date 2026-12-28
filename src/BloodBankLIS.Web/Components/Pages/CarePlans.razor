@@ -1,7 +1,7 @@
 @page "/care-plans"
 @inject BloodBankApiClient Api
 
-<PageTitle>Transfusion plans &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Transfusion plans &middot; HemoCore</PageTitle>
 <h1>Transfusion plans</h1>
 <p class="muted">Patients transfused again and again, soonest first. Add or change a plan on the patient's Care tab.</p>
 <div class="bb-card">
@@ -12,7 +12,8 @@
     @if (_rows is { Count: 0 }) { <p class="muted">No plan is due.</p> }
     @if (_rows is { Count: > 0 })
     {
-        <div style="overflow-x:auto;"><table class="bb">
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb">
             <thead><tr><th>Next due</th><th>Patient</th><th>Type</th><th>Antibodies</th><th>Plan</th><th>Reason</th><th>Instructions</th></tr></thead>
             <tbody>
                 @foreach (var r in _rows)
@@ -28,7 +29,8 @@
                     </tr>
                 }
             </tbody>
-        </table></div>
+        </table>
+        </div></div>
     }
 </div>
 

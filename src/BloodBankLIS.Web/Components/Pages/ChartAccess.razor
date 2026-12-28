@@ -1,7 +1,7 @@
 @page "/chart-access"
 @inject BloodBankApiClient Api
 
-<PageTitle>Chart access &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Chart access &middot; HemoCore</PageTitle>
 
 <h1>Chart access</h1>
 <p class="muted">Who opened which patient chart, and when. Opening the same chart again within 15 minutes is one use.</p>
@@ -18,9 +18,11 @@
     else if (_data is not null)
     {
         @if (_data.Truncated) { <div class="alert alert-warning">Only the newest @ChartAccessService.MaxRows are shown. Choose fewer days.</div> }
-        <div style="overflow-x:auto;"><table class="bb"><thead><tr><th>Opened</th><th>Person</th><th>Workstation</th><th>Patient</th></tr></thead><tbody>
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb"><thead><tr><th>Opened</th><th>Person</th><th>Workstation</th><th>Patient</th></tr></thead><tbody>
             @foreach (var a in _data.Rows) { <tr @key="a.Id"><td class="nowrap">@a.OpenedUtc.FacilityText()</td><td>@a.DisplayName<span class="sub">@a.UserName</span></td><td>@a.Workstation</td><td>@a.PatientName<span class="sub mono">@a.Mrn</span></td></tr> }
-        </tbody></table></div>
+        </tbody></table>
+        </div></div>
     }
 </div>
 @if (_url is not null) { <div class="bb-card" data-scroll-on-show><iframe src="@_url" title="Chart access report" style="width:100%;height:36rem;border:0;"></iframe></div> }

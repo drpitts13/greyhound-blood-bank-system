@@ -32,7 +32,8 @@
     @if (_rows.Count == 0 && !_open) { <p class="muted">No consent or refusal recorded.</p> }
     @if (_rows.Count > 0)
     {
-        <div style="overflow-x:auto;"><table class="bb">
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb">
             <thead><tr><th>Record</th><th>Products</th><th>Signed</th><th>Last day</th><th>Obtained by</th><th>Comment</th><th></th></tr></thead>
             <tbody>
                 @foreach (var r in _rows)
@@ -52,7 +53,8 @@
                     }
                 }
             </tbody>
-        </table></div>
+        </table>
+        </div></div>
     }
     <p class="muted">Staff see a refusal, or a missing consent, when they allocate and issue. It never stops an issue.</p>
 </div>

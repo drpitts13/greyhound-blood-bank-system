@@ -14,4 +14,6 @@ routes:
 
 Do not add a single reason called "Other" and expect the bench to explain in a comment if your procedure needs the reason to be reportable. The code is what reports and the audit trail group on.
 
+The reason with code **SPEC-EXPIRED** is the one the system uses when it cancels the orders of an expired specimen by itself; the page says so under it. You can change its text, and the system cancellations use the new text. Keep the code: if it is changed or the reason is inactivated, the system cancellations use the built-in text "Specimen expired."
+
 Inactivate a reason to stop new cancellations from using it. Orders already cancelled keep the reason they were given.

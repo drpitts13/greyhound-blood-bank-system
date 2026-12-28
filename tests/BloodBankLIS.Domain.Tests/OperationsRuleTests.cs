@@ -18,19 +18,6 @@ public class OperationsRuleTests
     public void Vitals_RefuseOnlyTypingMistakes(double? temp, int? pulse, int? sys, int? dia, int? resp, int? oxygen, bool ok) =>
         Assert.Equal(ok, VitalSignsRule.Problem((decimal?)temp, pulse, sys, dia, resp, oxygen) is null);
 
-    [Fact]
-    public void Cooler_CannotLeaveWhenOutRetiredOrPastValidation()
-    {
-        var today = new DateOnly(2026, 6, 1);
-        var cooler = new TransportCooler { Code = "C1", HoldHours = 1.5m, ValidatedThrough = today };
-        Assert.Null(CoolerRule.SendProblem(cooler, isOut: false, today));
-        Assert.NotNull(CoolerRule.SendProblem(cooler, isOut: true, today));
-        Assert.Contains("2026-06-01", CoolerRule.SendProblem(cooler, isOut: false, today.AddDays(1)));
-        cooler.IsActive = false;
-        Assert.NotNull(CoolerRule.SendProblem(cooler, isOut: false, today));
-        Assert.Equal(new DateTime(2026, 6, 1, 9, 30, 0), CoolerRule.Due(new DateTime(2026, 6, 1, 8, 0, 0), 1.5m));
-    }
-
     [Theory]
     [InlineData(UnitStatus.Available, 1L, CountOutcome.Found)]
     [InlineData(UnitStatus.Quarantine, 1L, CountOutcome.Found)]

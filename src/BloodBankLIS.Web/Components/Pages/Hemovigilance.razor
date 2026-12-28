@@ -4,7 +4,7 @@
 @inject ReportDownloadCache Downloads
 @inject IJSRuntime Js
 
-<PageTitle>Hemovigilance summary &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Hemovigilance summary &middot; HemoCore</PageTitle>
 
 <h1>Hemovigilance summary</h1>
 <p class="muted">Reactions counted by your facility's own categories, with no patient names or unit numbers. The files are for the person who reports. They are not in the format of any outside program, and nothing is sent. REQUIRES REGULATORY / SME VERIFICATION.</p>
@@ -25,12 +25,16 @@
         <div class="bb-card">
             <h2>Reactions</h2>
             @if (d.Counts.Count == 0) { <p class="muted">None reported in this time.</p> }
-            else { <table class="bb"><thead><tr><th>Category</th><th>Severity</th><th>Imputability</th><th>Cases</th></tr></thead><tbody>@foreach (var c in d.Counts) { <tr><td>@c.Category</td><td>@c.Severity</td><td>@c.Imputability</td><td>@c.Cases</td></tr> }</tbody></table> }
+            else { <div class="table-scroll">
+            <table class="bb"><thead><tr><th>Category</th><th>Severity</th><th>Imputability</th><th>Cases</th></tr></thead><tbody>@foreach (var c in d.Counts) { <tr><td>@Ui.EnumText(c.Category)</td><td>@Ui.EnumText(c.Severity)</td><td>@c.Imputability</td><td>@c.Cases</td></tr> }</tbody></table>
+            </div> }
         </div>
         <div class="bb-card">
             <h2>Units transfused</h2>
             @if (d.TransfusedByComponent.Count == 0) { <p class="muted">None in this time.</p> }
-            else { <table class="bb"><thead><tr><th>Component</th><th>Units</th></tr></thead><tbody>@foreach (var c in d.TransfusedByComponent) { <tr><td>@Ui.Split(c.Key)</td><td>@c.Value</td></tr> }</tbody></table> }
+            else { <div class="table-scroll">
+            <table class="bb"><thead><tr><th>Component</th><th>Units</th></tr></thead><tbody>@foreach (var c in d.TransfusedByComponent) { <tr><td>@Ui.Split(c.Key)</td><td>@c.Value</td></tr> }</tbody></table>
+            </div> }
         </div>
     </div>
     @if (d.Cases.Count > 0)
@@ -38,19 +42,21 @@
         <div class="bb-card">
             <h2>Classify</h2>
             @if (!_terms.Any(x => x.IsActive)) { <p class="muted">Add your categories and imputability levels below first.</p> }
+            <div class="table-scroll">
             <table class="bb">
                 <thead><tr><th>Case</th><th>Product</th><th>Severity</th><th>Category</th><th>Imputability</th></tr></thead>
                 <tbody>
                     @foreach (var c in d.Cases)
                     {
                         <tr @key="c.InvestigationId">
-                            <td class="nowrap">#@c.InvestigationId, @c.ReportedUtc.FacilityDay()<span class="sub">@c.Status @c.ReactionType</span></td><td>@c.ProductName</td><td>@c.Severity</td>
+                            <td class="nowrap">#@c.InvestigationId, @c.ReportedUtc.FacilityDay()<span class="sub">@Ui.EnumText(c.Status) @Ui.EnumText(c.ReactionType)</span></td><td>@c.ProductName</td><td>@Ui.EnumText(c.Severity)</td>
                             <td><select aria-label="Category" value="@(c.CategoryId ?? 0)" @onchange="e => ClassifyAsync(c, Id(e), c.ImputabilityId)"><option value="0">Not classified</option>@foreach (var x in Choices(HemovigilanceListKind.Category, c.CategoryId)) { <option value="@x.Id">@x.Name</option> }</select></td>
                             <td><select aria-label="Imputability" value="@(c.ImputabilityId ?? 0)" @onchange="e => ClassifyAsync(c, c.CategoryId, Id(e))"><option value="0">Not classified</option>@foreach (var x in Choices(HemovigilanceListKind.Imputability, c.ImputabilityId)) { <option value="@x.Id">@x.Name</option> }</select></td>
                         </tr>
                     }
                 </tbody>
             </table>
+            </div>
         </div>
     }
 }
@@ -70,8 +76,10 @@
         @if (_termId is not null) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => EditTerm(null)">Cancel</button> }
         @if (_terms.Count > 0)
         {
+            <div class="table-scroll">
             <table class="bb" style="margin-top:1rem;"><thead><tr><th>List</th><th>Code</th><th>Name</th><th></th></tr></thead>
-                <tbody>@foreach (var x in _terms) { <tr @key="x.Id"><td>@x.Kind</td><td class="mono">@x.Code</td><td>@x.Name @if (!x.IsActive) { <span class="badge badge-gray">Off</span> }</td><td class="right"><button type="button" class="btn btn-ghost btn-sm" @onclick="() => EditTerm(x)">Edit</button></td></tr> }</tbody></table>
+                <tbody>@foreach (var x in _terms) { <tr @key="x.Id"><td>@Ui.EnumText(x.Kind)</td><td class="mono">@x.Code</td><td>@x.Name @if (!x.IsActive) { <span class="badge badge-gray">Off</span> }</td><td class="right"><button type="button" class="btn btn-ghost btn-sm" @onclick="() => EditTerm(x)">Edit</button></td></tr> }</tbody></table>
+            </div>
         }
     </div>
 }

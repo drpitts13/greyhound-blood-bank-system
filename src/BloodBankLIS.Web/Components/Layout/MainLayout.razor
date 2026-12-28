@@ -13,7 +13,7 @@
 {
     <div class="bb-shell" inert="@Session.IsLocked">
         <aside class="bb-sidebar">
-            <div class="bb-brand"><span class="dot"></span> Greyhound Blood Bank LIS</div>
+            <div class="bb-brand"><span class="dot"></span> HemoCore</div>
             <NavMenu />
             <div class="bb-user">
                 <div class="name">@Session.DisplayName</div>
@@ -42,8 +42,8 @@
             <header class="bb-topbar">
                 <button type="button" class="btn btn-secondary btn-sm bb-menu-button" data-toggle-menu>Menu</button>
                 <AppBreadcrumb />
-                <RecordSearchBox />
                 <div class="flex">
+                    <GlobalLookupBar />
                     <AlertBadge />
                     @if (!Dev.Enabled) { <button type="button" class="btn btn-secondary btn-sm" title="Cover this screen and keep unsaved work" @onclick="() => _lock!.LockAsync()">Lock</button> }
                     <button type="button" class="btn btn-ghost btn-sm" data-open-shortcuts title="Keyboard shortcuts ( ? )">Shortcuts</button>
@@ -67,7 +67,7 @@ else if (IsPublicHelp)
 {
     <div class="bb-help-public">
         <header class="bb-help-public-bar">
-            <a href="/help">Greyhound Blood Bank LIS Help</a>
+            <a href="/help">HemoCore Help</a>
             <a class="btn btn-primary btn-sm" href="/login">Sign in</a>
         </header>
         <div class="bb-content">

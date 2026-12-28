@@ -9,6 +9,7 @@
 @if (_rows.Count == 0) { <p class="muted">No files.</p> }
 else
 {
+    <div class="table-scroll">
     <table class="bb">
         <thead><tr><th>File</th><th>About</th><th>Added</th><th></th></tr></thead>
         <tbody>
@@ -33,6 +34,7 @@ else
             }
         </tbody>
     </table>
+    </div>
 }
 @if (CanWrite)
 {

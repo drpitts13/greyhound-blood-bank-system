@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Critical results &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Critical results &middot; HemoCore</PageTitle>
 
 <div class="flex-between" style="margin-bottom:1rem;">
     <h1>Critical results</h1>
@@ -16,6 +16,7 @@
     else if (_rows.Count == 0) { <p class="muted">Every critical result has been called.</p> }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Patient</th><th>Result</th><th>Resulted</th><th>Tried</th><th></th></tr></thead>
             <tbody>
@@ -59,6 +60,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 <div class="bb-card">
@@ -66,6 +68,7 @@
     @if (_log is { Total: 0 }) { <p class="muted">No calls yet.</p> }
     else if (_log is not null)
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>When</th><th>Patient</th><th>Result</th><th>Outcome</th><th>After</th><th>By</th></tr></thead>
             <tbody>
@@ -82,6 +85,7 @@
                 }
             </tbody>
         </table>
+        </div>
         <Pager Skip="_skip" Take="PageSize" Total="_log.Total" OnPage="s => { _skip = s; return LoadLogAsync(); }" />
     }
 </div>

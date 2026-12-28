@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using BloodBankLIS.Infrastructure.Reporting;
 using BloodBankLIS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore.Migrations;
 
@@ -131,7 +130,7 @@ namespace BloodBankLIS.Infrastructure.Persistence.Migrations
                 columns: new[] { "ProductTypeId" });
 
             // Created here, after every column they read exists.
-            ReportViewSql.Apply(sql => migrationBuilder.Sql(sql), migrationBuilder.ActiveProvider);
+            // The views read columns of later migrations, so the last migration and every start build them.
         }
 
         protected override void Down(MigrationBuilder migrationBuilder)

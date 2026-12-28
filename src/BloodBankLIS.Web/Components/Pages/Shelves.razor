@@ -3,7 +3,7 @@
 @inject UserSession Session
 @inject IJSRuntime Js
 
-<PageTitle>Shelves and put away &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Shelves and put away &middot; HemoCore</PageTitle>
 <h1>Shelves and put away</h1>
 <p class="muted">Scan a shelf, then every unit you put on it.</p>
 <Outcome Value="_fb" />
@@ -40,7 +40,8 @@
     @if (_rows.Count == 0) { <p class="muted">No shelves yet.</p> }
     else
     {
-        <div style="overflow-x:auto;"><table class="bb">
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb">
             <thead><tr><th data-no-sort><input type="checkbox" aria-label="Select every shelf in use" checked="@(_picked.Count > 0 && _picked.Count == _rows.Count(r => r.IsActive))" @onchange="e => PickAll((bool)(e.Value ?? false))" /></th><th>Location</th><th>Shelf</th><th class="right">Units</th><th></th></tr></thead>
             <tbody>
                 @foreach (var s in _rows)
@@ -52,7 +53,8 @@
                     </tr>
                 }
             </tbody>
-        </table></div>
+        </table>
+        </div></div>
     }
 </div>
 

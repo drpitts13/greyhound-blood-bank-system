@@ -1,6 +1,7 @@
 @* What a merge would do, side by side, before anyone confirms it. *@
 @foreach (var block in Preview.Blocks) { <div class="alert alert-danger"><strong>Cannot merge.</strong> @block</div> }
 @foreach (var warning in Preview.Warnings) { <div class="alert alert-warning">@warning</div> }
+<div class="table-scroll">
 <table class="bb" style="margin-bottom:.75rem;">
     <thead><tr><th></th><th>This record (kept)</th><th>Duplicate</th></tr></thead>
     <tbody>
@@ -14,6 +15,7 @@
         }
     </tbody>
 </table>
+</div>
 <p>
     @if (Preview.Moving.Count == 0) { <span class="muted">The duplicate has no visits, orders, specimens, or units to move.</span> }
     else { <span><strong>Will move to this record:</strong> @string.Join(", ", Preview.Moving.Select(m => $"{m.Label.ToLowerInvariant()} {m.Count}")).</span> }

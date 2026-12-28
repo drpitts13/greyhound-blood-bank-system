@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Short-dated units &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Short-dated units &middot; HemoCore</PageTitle>
 <h1>Short-dated units</h1>
 <p class="muted">Free units close to expiration. Offer them to another hospital or the supplier while they can still be used.</p>
 <Outcome Value="_fb" />
@@ -12,7 +12,8 @@
     @if (_rows.Count == 0) { <p class="muted">No free unit expires in that time.</p> }
     else
     {
-        <div style="overflow-x:auto;"><table class="bb">
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb">
             <thead><tr><th data-no-sort></th><th>Expires</th><th>Unit</th><th>Product</th><th>Type</th><th>Location</th><th>Offer</th><th></th></tr></thead>
             <tbody>
                 @foreach (var u in _rows)
@@ -43,7 +44,8 @@
                     }
                 }
             </tbody>
-        </table></div>
+        </table>
+        </div></div>
     }
     @if (_picked.Count > 0)
     {

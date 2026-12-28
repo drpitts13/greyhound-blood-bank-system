@@ -1,7 +1,7 @@
 @page "/account/security"
 @inject BloodBankApiClient Api
 
-<PageTitle>Password and sessions &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Password and sessions &middot; HemoCore</PageTitle>
 
 <h1>Password and sessions</h1>
 <Outcome Value="_fb" />
@@ -10,7 +10,7 @@
     <h2>Change your password</h2>
     @if (_rules is { } rules)
     {
-        <p class="muted">Use at least @rules.MinLength characters. Several unrelated words work well. @(rules.ChangedUtc is { } at ? $"Last changed {at:yyyy-MM-dd}." : "")</p>
+        <p class="muted">Use at least @rules.MinLength characters. Several unrelated words work well. @(rules.ChangedUtc is { } at ? $"Last changed {at.FacilityDay()}." : "")</p>
     }
     <div class="form-row">
         <div class="field"><label>Current password</label><input type="password" autocomplete="current-password" maxlength="128" @bind="_current" @bind:event="oninput" /></div>

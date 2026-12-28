@@ -17,7 +17,7 @@
         }
         else if (_action == "quarantine")
         {
-            <div class="field"><label>Reason</label><select @bind="_reason"><option value="">Choose</option>@foreach (var r in Reasons) { <option value="@r">@r</option> }</select></div>
+            <div class="field"><label>Reason</label><select @bind="_reason"><option value="">Choose</option>@foreach (var r in Reasons) { <option value="@r">@Ui.EnumText(r)</option> }</select></div>
         }
         else if (_action == "discard")
         {

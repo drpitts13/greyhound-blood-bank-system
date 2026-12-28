@@ -28,6 +28,7 @@
     <div class="bb-card" data-scroll-on-show>
         @if (_result.Unreadable.Count > 0) { <div class="alert alert-warning"><strong>These lines are not donation numbers.</strong> Fix or remove them before you recall: @string.Join(", ", _result.Unreadable)</div> }
         <p>@Matched of @_result.Rows.Count donation numbers are on file here.</p>
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Donation number</th><th>Components here</th><th>Patients</th><th>Result</th><th></th></tr></thead>
             <tbody>
@@ -41,6 +42,7 @@
                 }
             </tbody>
         </table>
+        </div>
     </div>
 }
 

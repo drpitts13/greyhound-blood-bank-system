@@ -19,10 +19,10 @@ public static class UserPreferenceRule
     private static readonly Dictionary<string, string[]?> Allowed = new(StringComparer.Ordinal)
     {
         [Theme] = ["system", "light", "dark"],
-        [TextSize] = ["normal", "large", "larger"],
+        [TextSize] = ["small", "normal", "large", "larger", "largest"],
         [Touch] = ["auto", "on", "off"],
         [ScanSignal] = ["sound", "color", "off"],
-        [HomeView] = ["auto", "bench", "supervisor", "administrator"],
+        [HomeView] = ["auto", "everything", "bench", "issue-desk", "supervisor"],
         [DefaultLocation] = null,
         [DefaultPdfPrinter] = null,
         [DefaultZebraPrinter] = null,

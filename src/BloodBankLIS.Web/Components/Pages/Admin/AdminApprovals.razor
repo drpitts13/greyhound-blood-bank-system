@@ -4,7 +4,7 @@
 
 <PageTitle>Change approvals &middot; Admin</PageTitle>
 
-<h1>Change approvals</h1>
+<h1>Change Approvals</h1>
 <p class="muted">Changes to tests, products, clinical rules, and facility policies that wait for a second person. Nothing changes until someone else approves.</p>
 <Outcome Value="_fb" />
 @if (_data is { IsOn: false }) { <div class="alert alert-info">Approval is off, so changes take effect at once. Turn on <strong>Second person approves clinical settings</strong> under <a href="/admin/facility-policies">Facility Policy</a> to hold them here.</div> }
@@ -18,9 +18,11 @@
         @if (c.Differences.Count == 0) { <p>The record reads the same before and after.</p> }
         else
         {
-            <div style="overflow-x:auto;"><table class="bb" data-no-sort><thead><tr><th>Field</th><th>Now</th><th>After</th></tr></thead><tbody>
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb" data-no-sort><thead><tr><th>Field</th><th>Now</th><th>After</th></tr></thead><tbody>
                 @foreach (var d in c.Differences) { <tr><td>@d.Field</td><td class="diff-old" style="white-space:pre-line;">@(d.Before ?? "—")</td><td class="diff-new" style="white-space:pre-line;">@(d.After ?? "—")</td></tr> }
-            </tbody></table></div>
+            </tbody></table>
+            </div></div>
         }
         @if (c.State == HeldChangeState.Waiting)
         {

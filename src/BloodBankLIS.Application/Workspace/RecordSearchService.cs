@@ -84,8 +84,11 @@ public sealed class RecordSearchService
     {
         foreach (var word in ScanTextRule.Words(query))
         {
+            // A word that is not a date gives an empty range, which matches no one.
+            var (from, to) = PatientSearchMatch.BirthDates(word) ?? (DateOnly.MaxValue, DateOnly.MinValue);
             patients = patients.Where(p =>
-                p.MedicalRecordNumber.ToLower().Contains(word)
+                (p.DateOfBirth >= from && p.DateOfBirth <= to)
+                || p.MedicalRecordNumber.ToLower().Contains(word)
                 || p.LastName.ToLower().Contains(word)
                 || p.FirstName.ToLower().Contains(word)
                 || (p.MiddleName != null && p.MiddleName.ToLower().Contains(word))

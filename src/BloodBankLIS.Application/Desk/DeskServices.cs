@@ -251,15 +251,11 @@ public sealed record OverrideReviewRowDto(long Id, OverrideAction Action, string
 
 public sealed record ReviewOverridesRequest(IReadOnlyList<long> OverrideIds, OverrideReviewOutcome Outcome, string? Comment);
 
-public sealed class OverrideReviewService(
+public sealed class OverrideSignOffService(
     IRepository<Override> overrides, IRepository<OverrideReview> reviews, IRepository<Allocation> allocations, IRepository<BloodUnit> units, IRepository<Specimen> specimens, IRepository<TestResult> results, IRepository<Order> orders, IRepository<Patient> patients,
     DeviationService deviations, IUnitOfWork unitOfWork, IClock clock, ICurrentUser user)
 {
-    public async Task<int> CountWaitingAsync(CancellationToken ct = default)
-    {
-        var done = (await reviews.ListAsync(ct)).Select(r => r.OverrideId).ToHashSet();
-        return (await overrides.ListAsync(ct)).Count(o => !done.Contains(o.Id));
-    }
+    public async Task<int> CountWaitingAsync(CancellationToken ct = default) => (await overrides.ListAsync(o => o.ReviewedUtc == null, ct)).Count;
 
     public async Task<IReadOnlyList<OverrideReviewRowDto>> ListAsync(bool reviewed, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default)
     {
@@ -267,11 +263,11 @@ public sealed class OverrideReviewService(
         var ids = rows.Select(o => o.Id).ToList();
         var done = (await reviews.ListAsync(r => ids.Contains(r.OverrideId), ct)).ToDictionary(r => r.OverrideId);
         var list = new List<OverrideReviewRowDto>();
-        foreach (var o in rows.Where(o => done.ContainsKey(o.Id) == reviewed).OrderByDescending(o => o.Action == OverrideAction.EmergencyRelease).ThenByDescending(o => o.OverriddenUtc))
+        foreach (var o in rows.Where(o => o.ReviewedUtc is not null == reviewed).OrderByDescending(o => o.Action == OverrideAction.EmergencyRelease).ThenByDescending(o => o.OverriddenUtc))
         {
             var (what, link) = await DescribeAsync(o, ct);
             var review = done.GetValueOrDefault(o.Id);
-            list.Add(new(o.Id, o.Action, o.RuleCode, o.Reason, o.AuthorizedBy, o.CreatedBy, o.OverriddenUtc, what, link, review?.Outcome, review?.Comment, review?.DeviationId, review?.ReviewedBy, review?.ReviewedUtc));
+            list.Add(new(o.Id, o.Action, o.RuleCode, o.Reason, o.AuthorizedBy, o.CreatedBy, o.OverriddenUtc, what, link, o.ReviewOutcome, o.ReviewNote, review?.DeviationId, o.ReviewedBy, o.ReviewedUtc));
         }
 
         return list;
@@ -281,22 +277,25 @@ public sealed class OverrideReviewService(
     public async Task<OperationResult<IReadOnlyList<string>>> ReviewAsync(ReviewOverridesRequest request, CancellationToken ct = default)
     {
         if (request.OverrideIds.Count is 0 or > 200) return OperationResult<IReadOnlyList<string>>.Fail("Choose from 1 to 200 overrides.");
-        if (request.Outcome == OverrideReviewOutcome.NeedsFollowUp && request.OverrideIds.Count > 1) return OperationResult<IReadOnlyList<string>>.Fail("Send one override for follow-up at a time.");
+        if (request.Outcome == OverrideReviewOutcome.FollowUpRequired && request.OverrideIds.Count > 1) return OperationResult<IReadOnlyList<string>>.Fail("Send one override for follow-up at a time.");
         var (problems, signed) = (new List<string>(), 0);
         foreach (var id in request.OverrideIds.Distinct())
         {
             if (await overrides.GetByIdAsync(id, ct) is not { } row) { problems.Add($"Override {id}: not found."); continue; }
-            if (await reviews.AnyAsync(r => r.OverrideId == id, ct)) { problems.Add($"Override {id}: already reviewed."); continue; }
-            if (OverrideReviewRule.Problem(row, request.Outcome, request.Comment, user.UserName) is { } problem) { problems.Add($"Override {id}: {problem}"); continue; }
+                        var check = OverrideReviewRule.Evaluate(row.ReviewedUtc is not null, user.UserName, row.CreatedBy, row.AuthorizedBy, request.Outcome, request.Comment);
+            if (check.Severity == RuleSeverity.HardStop) { problems.Add($"Override {id}: {check.Message}"); continue; }
             long? deviationId = null;
-            if (request.Outcome == OverrideReviewOutcome.NeedsFollowUp)
+            if (request.Outcome == OverrideReviewOutcome.FollowUpRequired)
             {
                 var opened = await deviations.CreateAsync(new CreateDeviationRequest($"Override {id} needs follow-up", $"{request.Comment!.Trim()}\n\nOverride reason: {row.Reason}\nRules: {row.RuleCode}", DeviationSeverity.Minor, nameof(Override), id), ct);
                 if (!opened.Succeeded) return OperationResult<IReadOnlyList<string>>.Fail(opened.Error!);
                 deviationId = opened.Value!.Id;
             }
 
-            await reviews.AddAsync(new OverrideReview { OverrideId = id, Outcome = request.Outcome, Comment = Optional.Text(request.Comment), DeviationId = deviationId, ReviewedBy = user.UserName, ReviewedUtc = clock.UtcNow }, ct);
+            (row.ReviewOutcome, row.ReviewNote, row.ReviewedBy, row.ReviewedUtc) = (request.Outcome, Optional.Text(request.Comment), user.UserName, clock.UtcNow);
+            overrides.Update(row);
+            // Keeps which deviation the follow-up opened.
+            if (deviationId is long opened_) await reviews.AddAsync(new OverrideReview { OverrideId = id, DeviationId = opened_ }, ct);
             signed++;
         }
 

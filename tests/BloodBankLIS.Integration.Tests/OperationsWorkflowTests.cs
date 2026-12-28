@@ -23,15 +23,8 @@ public class OperationsWorkflowTests : IClassFixture<SqliteContextFactory>
 
     private static EfRepository<T> Repo<T>(BloodBankDbContext c) where T : Domain.Common.BaseEntity => new(c);
 
-    private MassiveTransfusionService Mtp(BloodBankDbContext c) => new(
-        Repo<MassiveTransfusionEvent>(c), Repo<MtpRound>(c), Repo<MtpPackDefinition>(c), Repo<Patient>(c), Repo<PatientBloodTypeHistory>(c), Repo<Issue>(c), Repo<BloodUnit>(c),
-        Repo<ProductType>(c), c, _factory.Clock, _factory.CurrentUser);
-
     private PickupRequestService Pickups(BloodBankDbContext c) => new(
         Repo<BloodPickupRequest>(c), Repo<Patient>(c), Repo<ProductType>(c), Repo<Allocation>(c), c, _factory.Clock, _factory.CurrentUser);
-
-    private CoolerService Coolers(BloodBankDbContext c, IClock? clock = null) => new(
-        Repo<TransportCooler>(c), Repo<CoolerTrip>(c), Repo<Issue>(c), Repo<BloodUnit>(c), Repo<Patient>(c), c, clock ?? _factory.Clock, _factory.CurrentUser);
 
     private InventoryCountService Counts(BloodBankDbContext c) => new(
         Repo<InventoryCount>(c), Repo<InventoryCountScan>(c), Repo<InventoryCountLine>(c), Repo<BloodUnit>(c), Repo<ProductType>(c), Repo<InventoryLocation>(c), c, _factory.Clock, _factory.CurrentUser);
@@ -90,53 +83,6 @@ public class OperationsWorkflowTests : IClassFixture<SqliteContextFactory>
     }
 
     [Fact]
-    public async Task Mtp_ShipsNoPacksAndCountsOnlyWhatWasIssuedDuringTheEvent()
-    {
-        await using var c = _factory.Create();
-        var patient = await PatientAsync(c, "MTP-1", AboGroup.O);
-        var service = Mtp(c);
-        using (var fresh = new SqliteContextFactory())
-        {
-            await fresh.SeedAsync();
-            await using var seeded = fresh.Create();
-            Assert.Empty(await Mtp(seeded).ListPacksAsync());
-        }
-
-        await IssueAsync(c, patient, await UnitAsync(c, "MTP-U0"), Now.AddHours(-1));
-        var started = await service.StartAsync(new("MTP-1", "OR 1", "5555"));
-        Assert.True(started.Succeeded, started.Error);
-        Assert.False((await service.StartAsync(new("MTP-1", "OR 1", null))).Succeeded);
-        await IssueAsync(c, patient, await UnitAsync(c, "MTP-U1"), Now);
-        await IssueAsync(c, patient, await UnitAsync(c, "MTP-U2", ComponentClass.Plasma), Now);
-        await IssueAsync(c, patient, await UnitAsync(c, "MTP-U3"), Now, IssueStatus.Returned);
-
-        var row = (await service.ListAsync(false)).Single(e => e.PatientId == patient.Id);
-        Assert.Equal(new MtpTotalsDto(1, 1, 0, 0, 0, 0), row.Issued);
-    }
-
-    [Fact]
-    public async Task Mtp_KeepsPackContentsAsRequestedAndNeedsThemClosedBeforeEnding()
-    {
-        await using var c = _factory.Create();
-        await PatientAsync(c, "MTP-2");
-        var service = Mtp(c);
-        Assert.False((await service.SavePackAsync(null, new("Empty", 1, 0, 0, 0, 0, null, true))).Succeeded);
-        var pack = (await service.SavePackAsync(null, new("Pack A", 1, 2, 1, 0, 0, null, true))).Value!;
-        var id = (await service.StartAsync(new("MTP-2", "ED", null))).Value!.Id;
-        var round = (await service.RequestPackAsync(id, pack.Id)).Value!;
-        await service.SavePackAsync(pack.Id, new("Pack A", 1, 9, 9, 0, 0, null, true));
-
-        var row = (await service.ListAsync(false)).Single(e => e.Id == id);
-        Assert.Equal("2 red cells, 1 plasma", row.Rounds.Single().Contents);
-        Assert.False((await service.EndAsync(id, "Dr. A, bleeding controlled")).Succeeded);
-        Assert.True((await service.AdvanceAsync(round.Id, sent: true)).Succeeded);
-        Assert.False((await service.CancelPackAsync(round.Id, "Late")).Succeeded);
-        Assert.False((await service.EndAsync(id, " ")).Succeeded);
-        Assert.True((await service.EndAsync(id, "Dr. A, bleeding controlled")).Succeeded);
-        Assert.False((await service.RequestPackAsync(id, pack.Id)).Succeeded);
-    }
-
-    [Fact]
     public async Task Pickup_PutsRushFirstMarksLateAndNeedsACollector()
     {
         await using var c = _factory.Create();
@@ -157,30 +103,6 @@ public class OperationsWorkflowTests : IClassFixture<SqliteContextFactory>
         Assert.True((await service.MoveAsync(stat.Id, PickupStatus.PickedUp, "Runner 4")).Succeeded);
         Assert.False((await service.MoveAsync(stat.Id, PickupStatus.Cancelled, "Changed")).Succeeded);
         Assert.Contains(await service.ListAsync(true), r => r.Id == stat.Id && r.PickedUpBy == "Runner 4");
-    }
-
-    [Fact]
-    public async Task Cooler_ShowsItsOwnContentsAndStartsEmptyAfterAReturn()
-    {
-        await using var c = _factory.Create();
-        var patient = await PatientAsync(c, "CO-1");
-        var service = Coolers(c);
-        Assert.False((await service.SaveAsync(null, new("c-9", null, 0, null, true))).Succeeded);
-        var cooler = (await service.SaveAsync(null, new("c-9", null, 4, null, true))).Value!;
-        await IssueAsync(c, patient, await UnitAsync(c, "CO-U1"), Now.AddMinutes(-10), cooler: "C-9");
-        var trip = (await service.SendAsync(cooler.Id, new("OR 3"))).Value!;
-        Assert.Equal(Now.AddHours(4), trip.DueUtc);
-        Assert.False((await service.SendAsync(cooler.Id, new("OR 4"))).Succeeded);
-
-        async Task<CoolerDto> ReadAsync(IClock? clock = null) => (await Coolers(c, clock).ListAsync()).Single(x => x.Id == cooler.Id);
-        Assert.Equal("CO-U1", Assert.Single((await ReadAsync()).Contents).UnitNumber);
-        Assert.False((await ReadAsync()).IsOverdue);
-        Assert.True((await ReadAsync(new FixedClock(Now.AddHours(5)))).IsOverdue);
-
-        Assert.False((await service.ReturnAsync(trip.Id, new(false, null))).Succeeded);
-        Assert.True((await service.ReturnAsync(trip.Id, new(true, null))).Succeeded);
-        Assert.Empty((await ReadAsync()).Contents);
-        Assert.False((await service.SaveAsync(cooler.Id, new("NEW", null, 4, null, true))).Succeeded);
     }
 
     [Fact]
@@ -304,7 +226,7 @@ public class OperationsWorkflowTests : IClassFixture<SqliteContextFactory>
         for (var i = 0; i < 3; i++) await IssueAsync(c, patient, await UnitAsync(c, $"FC-{i}", ComponentClass.Granulocytes, AboGroup.AB), Now.AddDays(-2));
         await IssueAsync(c, patient, await UnitAsync(c, "FC-R", ComponentClass.Granulocytes, AboGroup.AB), Now.AddDays(-1), IssueStatus.Returned);
         await IssueAsync(c, patient, await UnitAsync(c, "FC-OLD", ComponentClass.Granulocytes, AboGroup.AB), Now.AddDays(-40));
-        var service = new ParForecastService(Repo<Issue>(c), Repo<BloodUnit>(c), Repo<ProductType>(c), Repo<StockParLevel>(c), new FacilityPolicyService(Repo<SystemSetting>(c)), _factory.Clock);
+        var service = new ParForecastService(Repo<Issue>(c), Repo<BloodUnit>(c), Repo<ProductType>(c), Repo<MinimumStockLevel>(c), new FacilityPolicyService(Repo<SystemSetting>(c)), _factory.Clock);
 
         var result = (await service.ForecastAsync(null, null)).Value!;
         Assert.Equal((28, 3), (result.DaysOfHistory, result.DaysOfStock));

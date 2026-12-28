@@ -9,8 +9,6 @@
 <div class="flex-between">
     <h1>Reflex Rules</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/tests">Open Tests</a>
-        <a class="btn btn-ghost" href="/admin/test-groupers">Open Test Groupers</a>
         @if (CanManage)
         {
             <button class="btn btn-primary" @onclick="NewDraft">New reflex rule</button>
@@ -18,11 +16,15 @@
     </div>
 </div>
 <p class="muted">When a verified result matches a trigger value, add the reflex test onto the same order and specimen.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/tests">Tests</a> ·
+    <a href="/admin/test-groupers">Test groupers</a>
+</p>
 <details class="bb-help">
     <summary>How it works</summary>
     <ul>
         <li>Trigger and reflex tests come from Test Definitions.</li>
-        <li>The list keeps the rule code. A blank name stays Reflex {id}. That label is not written onto the rule, and the edit form keeps the stored name.</li>
     </ul>
 </details>
 
@@ -44,6 +46,7 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Code</th><th>Name</th><th>Trigger</th><th>Value</th><th>Reflex</th><th>Ver</th><th>Status</th><th></th></tr></thead>
             <tbody>
@@ -68,6 +71,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 
@@ -82,7 +86,7 @@
         <div class="form-row">
             <div class="field">
                 <label>Trigger test</label>
-                <select @bind="_editing.TriggerTestCode">
+                <select @bind="_editing.TriggerTestCode" @bind:after="LoadTriggerValuesAsync" data-reflex-trigger-test>
                     <option value="">Select test...</option>
                     @foreach (var test in _availableTests)
                     {
@@ -90,7 +94,20 @@
                     }
                 </select>
             </div>
-            <div class="field"><label>Trigger result value</label><input @bind="_editing.TriggerResultValue" placeholder="e.g. Positive" /></div>
+            <div class="field"><label>Trigger result value</label>
+                @* Loop 2 tick 11: suggest the trigger test's results and warn about one it never produces. *@
+                <input @bind="_editing.TriggerResultValue" @bind:event="oninput" list="reflex-trigger-values" placeholder="e.g. Positive" data-reflex-trigger-value />
+                <datalist id="reflex-trigger-values">
+                    @foreach (var v in _triggerValues)
+                    {
+                        <option value="@v"></option>
+                    }
+                </datalist>
+                @if (ReflexTriggerValues.Warning(_editing.TriggerResultValue, _triggerValues) is { } triggerWarning)
+                {
+                    <span class="muted" style="color:var(--amber-700,#b45309);" data-reflex-trigger-warning>@triggerWarning</span>
+                }
+            </div>
             <div class="field">
                 <label>Reflex test</label>
                 <select @bind="_editing.ReflexTestCode">
@@ -102,6 +119,11 @@
                 </select>
             </div>
         </div>
+        @* Loop 3 tick 161: draft tests are not offered as trigger or reflex; say which, and where to activate them. *@
+        @if (DraftTestNote.Text(_draftTestCodes) is { } draftNote)
+        {
+            <p class="muted" style="margin:.4rem 0 0;font-size:.85rem;" data-reflex-drafts>@draftNote <a href="/admin/tests">Tests</a>.</p>
+        }
 
         <div class="field"><label>Change reason @(EditingActive ? "(required)" : "(optional)")</label>
             <input @bind="_changeReason" placeholder="Why is this change being made?" />
@@ -137,6 +159,25 @@
 @code {
     private List<ReflexRuleDto> _items = new();
     private List<TestDefinitionListItemDto> _availableTests = new();
+    private List<string> _draftTestCodes = new();
+    private IReadOnlyList<string> _triggerValues = [];
+
+    /// <summary>The results the chosen trigger test can produce (its allowed values and interpretations).</summary>
+    private async Task LoadTriggerValuesAsync()
+    {
+        _triggerValues = [];
+        var test = _availableTests.FirstOrDefault(t => string.Equals(t.Code, _editing?.TriggerTestCode, StringComparison.OrdinalIgnoreCase));
+        if (test is null || test.Id <= 0)
+        {
+            return;
+        }
+
+        var full = await Api.GetAdminTestAsync(test.Id);
+        if (full.Succeeded && full.Value is { } definition)
+        {
+            _triggerValues = ReflexTriggerValues.Known(definition.AllowedResultValues, definition.InterpretationLogic.Select(i => i.InterpretationKey));
+        }
+    }
     private bool _loading = true;
     private bool _includeInactive = true;
     private string _filter = string.Empty;
@@ -168,6 +209,7 @@
     {
         var tests = await Api.GetTestDefinitionsListAsync();
         _availableTests = tests.Value ?? new();
+        _draftTestCodes = DraftTestNote.LeftOut(_availableTests, (await Api.GetAdminTestsAsync()).Value ?? new());
         await LoadAsync();
     }
 
@@ -186,6 +228,7 @@
         _currentIsActive = false;
         _changeReason = null;
         _editing = new EditModel();
+        _triggerValues = [];
         _feedback = null;
     }
 
@@ -198,6 +241,7 @@
         _changeReason = null;
         _editing = EditModel.From(r.Value);
         _feedback = null;
+        await LoadTriggerValuesAsync();
     }
 
     private async Task SaveAsync()

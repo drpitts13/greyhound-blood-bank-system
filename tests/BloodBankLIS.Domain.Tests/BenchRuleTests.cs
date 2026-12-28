@@ -39,7 +39,7 @@ public class BenchRuleTests
     [InlineData(3, false)]
     [InlineData(-2, false)]
     [InlineData(131072, false)]
-    public void Titer_IsADoublingDilution(int titer, bool valid) => Assert.Equal(valid, TiterRule.IsValid(titer));
+    public void Titer_IsADoublingDilution(int titer, bool valid) => Assert.Equal(valid, AntibodyTiterRule.IsValid(titer));
 
     [Theory]
     [InlineData(null, 8, "First titer")]
@@ -47,7 +47,7 @@ public class BenchRuleTests
     [InlineData(8, 32, "Up 2 dilutions from 1:8")]
     [InlineData(32, 16, "Down 1 dilution from 1:32")]
     [InlineData(0, 1, "Up 1 dilution from No reaction")]
-    public void Titer_ReportsTheChangeInDilutions(int? before, int now, string text) => Assert.Equal(text, TiterRule.Change(before, now));
+    public void Titer_ReportsTheChangeInDilutions(int? before, int now, string text) => Assert.Equal(text, AntibodyTiterRule.Change(before, now));
 
     [Theory]
     [InlineData("Positive", "SCI=2+", "Positive", true)]
@@ -84,9 +84,9 @@ public class BenchRuleTests
     [Fact]
     public void Retention_CountsFromTheLaterOfExpiryAndLastIssue()
     {
-        Assert.Equal(Noon.AddDays(10), SpecimenRetentionRule.DiscardFrom(Noon, Noon.AddDays(3), null, 7));
-        Assert.Equal(Noon.AddDays(12), SpecimenRetentionRule.DiscardFrom(Noon, Noon.AddDays(3), Noon.AddDays(5), 7));
-        Assert.Equal(Noon.AddDays(7), SpecimenRetentionRule.DiscardFrom(Noon, null, Noon.AddDays(-5), 7));
+        Assert.Equal(Noon.AddDays(10), SpecimenDiscardRule.KeepUntil(Noon, Noon.AddDays(3), 7, null));
+        Assert.Equal(Noon.AddDays(12), SpecimenDiscardRule.KeepUntil(Noon, Noon.AddDays(3), 7, Noon.AddDays(5)));
+        Assert.Equal(Noon.AddDays(7), SpecimenDiscardRule.KeepUntil(Noon, null, 7, Noon.AddDays(-5)));
     }
 
     [Theory]

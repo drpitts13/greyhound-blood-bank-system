@@ -5,12 +5,13 @@
 <PageTitle>Critical Results &middot; Admin</PageTitle>
 
 <div class="flex-between">
-    <h1>Critical results</h1>
+    <h1>Critical Results</h1>
     @if (CanEdit) { <button type="button" class="btn btn-primary" @onclick="() => Edit(null)">Add a result</button> }
 </div>
 <p class="muted">Results on this list wait on the Critical results page until someone records the call. A new or changed entry applies to results from now on. The medical director decides what belongs here.</p>
 <Outcome Value="_fb" />
 <div class="bb-card">
+    <div class="table-scroll">
     <table class="bb">
         <thead><tr><th>Name</th><th>Appears when</th><th>Status</th><th></th></tr></thead>
         <tbody>
@@ -25,6 +26,7 @@
             }
         </tbody>
     </table>
+    </div>
 </div>
 @if (_editing)
 {
@@ -38,6 +40,7 @@
                 <div class="field"><label>Test</label><select @bind="_test"><option value="">Choose</option>@foreach (var t in _tests) { <option value="@t.Code">@t.NameLabel (@t.Code)</option> }</select></div>
                 <div class="field"><label>Result</label><input @bind="_text" @bind:event="oninput" placeholder="Such as Positive" maxlength="200" /></div>
             }
+            @if (_kind == CriticalRuleKind.ResultEquals && DraftTestNote.Text(_draftTestCodes) is { } draftNote) { <p class="muted" style="margin:.4rem 0 0;font-size:.85rem;">@draftNote <a href="/admin/tests">Tests</a>.</p> }
             <div class="field"><label>On</label><input type="checkbox" @bind="_active" /></div>
         </div>
         <div class="flex gap">
@@ -48,6 +51,7 @@
 }
 
 @code {
+    private List<string> _draftTestCodes = [];
     private List<CriticalDefinitionDto> _rows = [];
     private List<TestDefinitionListItemDto> _tests = [];
     private Feedback? _fb;
@@ -69,6 +73,7 @@
     {
         await LoadAsync();
         _tests = (await Api.GetTestDefinitionsListAsync()).Value ?? [];
+        _draftTestCodes = DraftTestNote.LeftOut(_tests, (await Api.GetAdminTestsAsync()).Value ?? []);
     }
 
     private async Task LoadAsync()

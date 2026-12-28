@@ -45,9 +45,6 @@ public class BenchWorkflowTests : IClassFixture<SqliteContextFactory>
         Repo<SurgicalCase>(c), Repo<Patient>(c), Repo<Specimen>(c), Repo<TestResult>(c), Repo<TestDefinition>(c), Repo<Allocation>(c), Repo<BloodUnit>(c),
         Repo<ProductType>(c), c, _factory.Clock);
 
-    private SpecimenStorageService Storage(BloodBankDbContext c) => new(
-        Repo<SpecimenStorage>(c), Repo<Specimen>(c), Repo<Patient>(c), Repo<Issue>(c), Policy(c), c, _factory.Clock, _factory.CurrentUser);
-
     private sealed class Grants(params string[] codes) : IPermissionEvaluator
     {
         public Task<IReadOnlySet<string>> GetPermissionsAsync(string userName, CancellationToken cancellationToken = default) =>
@@ -213,36 +210,6 @@ public class BenchWorkflowTests : IClassFixture<SqliteContextFactory>
     }
 
     [Fact]
-    public async Task Storage_OnePositionHoldsOneSpecimen_AndDiscardWaitsForTheRetentionTime()
-    {
-        await using var c = _factory.Create();
-        await ArrangeAsync(c, "STO-1", "DAT");
-        var old = await ArrangeAsync(c, "STO-2", "DAT");
-        old.Specimen.ExpiresUtc = Now.AddDays(-30);
-        await c.SaveChangesAsync();
-        var service = Storage(c);
-
-        Assert.True((await service.StoreAsync(new("A-STO-1", "r1", "1"))).Succeeded);
-        Assert.Contains("A-STO-1", (await service.StoreAsync(new("A-STO-2", "R1", "1"))).Error);
-        Assert.True((await service.StoreAsync(new("A-STO-2", "R1", "2"))).Succeeded);
-
-        var kept = (await service.ListAsync("A-STO-1", false)).Single();
-        var refused = await service.DiscardAsync([kept.SpecimenId]);
-        Assert.Equal(0, refused.Value!.Done);
-        Assert.Contains("must be kept", refused.Value.NotDone.Single());
-
-        // A later issue to the patient restarts the clock.
-        c.Issues.Add(new Issue { PatientId = old.Patient.Id, BloodProductId = await c.BloodUnits.Select(u => u.Id).FirstAsync(), IssuedUtc = Now.AddDays(-1) });
-        await c.SaveChangesAsync();
-        Assert.Equal(0, (await service.DiscardAsync([old.Specimen.Id])).Value!.Done);
-        (await c.Issues.SingleAsync(i => i.PatientId == old.Patient.Id)).IssuedUtc = Now.AddDays(-20);
-        await c.SaveChangesAsync();
-        Assert.Contains(await service.ListAsync(null, true), s => s.SpecimenId == old.Specimen.Id);
-        Assert.Equal(1, (await service.DiscardAsync([old.Specimen.Id])).Value!.Done);
-        Assert.Contains("was discarded", (await service.StoreAsync(new("A-STO-2", "R1", "3"))).Error);
-    }
-
-    [Fact]
     public async Task Critical_StaysOnTheListUntilTheCallIsConfirmed()
     {
         await using var c = _factory.Create();
@@ -360,7 +327,7 @@ public class BenchWorkflowTests : IClassFixture<SqliteContextFactory>
         c.AddRange(titer, surgery);
         await c.SaveChangesAsync();
         var tables = new PatientLinkedTables(Repo<AntibodyTiter>(c), Repo<ReferenceSendOut>(c), Repo<CriticalResultNotice>(c), Repo<SurgicalCase>(c),
-            Repo<MassiveTransfusionEvent>(c), Repo<BloodPickupRequest>(c), Repo<TransfusionVital>(c), Repo<DerivativeDispense>(c));
+            Repo<BloodPickupRequest>(c), Repo<TransfusionVital>(c), Repo<DerivativeDispense>(c));
 
         var moved = await tables.MoveAllAsync(from.Patient.Id, to.Patient.Id, default);
         await c.SaveChangesAsync();

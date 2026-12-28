@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Costs &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Costs &middot; HemoCore</PageTitle>
 <h1>Costs</h1>
 <p class="muted">What stock is worth and what waste cost, from the unit costs you enter.</p>
 <Outcome Value="_fb" />
@@ -39,6 +39,7 @@
     @if (_rows.Count == 0) { <p class="muted">No costs yet.</p> }
     else
     {
+        <div class="table-scroll">
         <table class="bb"><thead><tr><th>Product</th><th>Supplier</th><th class="right">Cost</th><th>In force from</th><th></th></tr></thead><tbody>
             @foreach (var c in _rows)
             {
@@ -46,6 +47,7 @@
                     <td class="right">@if (c.IsVoided) { <span class="badge badge-gray">Removed</span> } else if (CanEdit) { <button type="button" class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => ActAsync(Api.VoidProductCostAsync(c.Id))">Remove</button> }</td></tr>
             }
         </tbody></table>
+        </div>
     }
 </div>
 
@@ -62,11 +64,13 @@
 
     private bool CanEdit => Session.Has(PermissionCodes.AdminProductsManage);
 
-    private RenderFragment Table(IReadOnlyList<CostLineDto> lines, bool reason) => @<table class="bb">
+    private RenderFragment Table(IReadOnlyList<CostLineDto> lines, bool reason) => @<div class="table-scroll">
+    <table class="bb">
         <thead><tr><th>Product</th>@if (reason) { <th>Why</th> }<th class="right">Units</th><th class="right">Without a cost</th><th class="right">Total</th></tr></thead>
         <tbody>@foreach (var l in lines) { <tr><td>@l.Product</td>@if (reason) { <td>@l.Reason</td> }<td class="right">@l.Units</td><td class="right">@(l.WithoutCost == 0 ? "" : l.WithoutCost)</td><td class="right">@l.Total.ToString("N2")</td></tr> }</tbody>
         <tfoot><tr><th>Total</th>@if (reason) { <th></th> }<th class="right">@lines.Sum(l => l.Units)</th><th class="right">@lines.Sum(l => l.WithoutCost)</th><th class="right">@lines.Sum(l => l.Total).ToString("N2")</th></tr></tfoot>
-    </table>;
+    </table>
+    </div>;
 
     protected override async Task OnInitializedAsync()
     {

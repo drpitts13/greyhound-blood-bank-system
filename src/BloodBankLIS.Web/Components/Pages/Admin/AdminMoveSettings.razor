@@ -6,7 +6,7 @@
 
 <PageTitle>Move settings &middot; Admin</PageTitle>
 
-<h1>Move settings</h1>
+<h1>Move Settings</h1>
 <p class="muted">Copy tests, products, clinical rules, reasons, and facility policies from one system to another, such as from a test copy to the live one. The file holds no patients, units, users, printers, or interfaces.</p>
 <Outcome Value="_fb" />
 <div class="grid-2">
@@ -25,7 +25,8 @@
             @foreach (var area in Changes.GroupBy(i => i.Area))
             {
                 <h3 style="margin-top:1rem;">@area.Key</h3>
-                <div style="overflow-x:auto;"><table class="bb" data-no-sort><thead><tr><th></th><th>Record</th><th>Here now</th><th>In the file</th></tr></thead><tbody>
+                <div style="overflow-x:auto;"><div class="table-scroll">
+                <table class="bb" data-no-sort><thead><tr><th></th><th>Record</th><th>Here now</th><th>In the file</th></tr></thead><tbody>
                     @foreach (var i in area)
                     {
                         <tr @key="i.Id">
@@ -39,7 +40,8 @@
                             }
                         </tr>
                     }
-                </tbody></table></div>
+                </tbody></table>
+                </div></div>
             }
             @if (CanImport)
             {

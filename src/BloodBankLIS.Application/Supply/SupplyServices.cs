@@ -249,7 +249,7 @@ public sealed record RunDto(long Id, ModificationType Type, string Device, strin
 
 /// <summary>One entry for a whole load: the device, the check, the operator, and the change on every unit in it.</summary>
 public sealed class ModificationRunService(
-    IRepository<ModificationRun> runs, IRepository<ModificationRunUnit> runUnits, IRepository<EquipmentItem> equipment, IRepository<BloodUnit> units, BloodProductModificationService modify, IUnitOfWork unitOfWork, IClock clock, ICurrentUser user)
+    IRepository<ModificationRun> runs, IRepository<ModificationRunUnit> runUnits, IRepository<Equipment> equipment, IRepository<BloodUnit> units, BloodProductModificationService modify, IUnitOfWork unitOfWork, IClock clock, ICurrentUser user)
 {
     public async Task<IReadOnlyList<RunDto>> ListAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
     {
@@ -267,7 +267,7 @@ public sealed class ModificationRunService(
         };
         if (ModificationRunRule.Problem(run, typed.Count, clock.UtcNow) is { } problem) return OperationResult<RunDto>.Fail(problem);
         if (await equipment.GetByIdAsync(request.EquipmentId, ct) is not { } device) return OperationResult<RunDto>.Fail("Choose the device.");
-        if (device.Status != EquipmentStatus.InService) return OperationResult<RunDto>.Fail($"{device.Name} is not in service.");
+        if (!device.IsActive || device.OutOfServiceUtc is not null) return OperationResult<RunDto>.Fail($"{device.Name} is not in service.");
         if (await runs.AnyAsync(r => r.EquipmentId == device.Id && r.LoadNumber == run.LoadNumber, ct)) return OperationResult<RunDto>.Fail($"Load {run.LoadNumber} is already recorded for {device.Name}.");
 
         // Every unit is checked before any is changed.

@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Run log &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Run log &middot; HemoCore</PageTitle>
 <h1>Run log</h1>
 <p class="muted">One entry for a load through an irradiator, thaw bath, or washer. It records the change on every unit in the load.</p>
 <Outcome Value="_fb" />
@@ -13,7 +13,7 @@
         <h2>Record a run</h2>
         <div class="form-row">
             <div class="field"><label>Work</label><select @bind="_type">@foreach (var t in ModificationRunRule.Types) { <option value="@t">@Text(t)</option> }</select></div>
-            <div class="field"><label>Device</label><select @bind="_device"><option value="0">Choose</option>@foreach (var d in _devices.Where(d => d.Status == EquipmentStatus.InService)) { <option value="@d.Id">@d.AssetTag @d.Name</option> }</select></div>
+            <div class="field"><label>Device</label><select @bind="_device"><option value="0">Choose</option>@foreach (var d in _devices.Where(d => d.InService)) { <option value="@d.Id">@d.Code @d.Name</option> }</select></div>
             <div class="field"><label>Load number</label><input class="mono" @bind="_load" @bind:event="oninput" maxlength="50" /></div>
             <div class="field"><label>Started</label><input type="datetime-local" @bind="_start" /></div>
             <div class="field"><label>Ended</label><input type="datetime-local" @bind="_end" /></div>
@@ -21,7 +21,7 @@
             <div class="field"><label>Settings, such as dose or program (optional)</label><input @bind="_settings" maxlength="200" /></div>
             <div class="field"><label>Supply lot (optional)</label><input class="mono" @bind="_lot" list="run-lots" maxlength="60" /><datalist id="run-lots">@foreach (var l in _lots) { <option value="@l"></option> }</datalist></div>
         </div>
-        @if (_devices.FirstOrDefault(d => d.Id == _device) is { State: DueState.Overdue } late) { <div class="alert alert-warning">Work on @late.Name was due @late.NextDueOn?.ToString("yyyy-MM-dd").</div> }
+        @if (_devices.FirstOrDefault(d => d.Id == _device) is { } device && device.Checks.FirstOrDefault(c => c.NeedsAction) is { } check) { <div class="alert alert-warning">@device.Name, @check.Name: @check.StatusText. See <a href="/equipment">Equipment</a>.</div> }
         @if (_devices.Count == 0) { <p class="muted">Add the device under <a href="/equipment">Equipment</a> first.</p> }
         <div class="field"><label>Units in the load, one on each line</label><textarea class="mono" rows="5" @bind="_units" @bind:event="oninput"></textarea></div>
         <fieldset style="border:0;padding:0;margin:0 0 .75rem;"><legend>Indicator or readout</legend>
@@ -42,14 +42,16 @@
     @if (_rows.Count == 0) { <p class="muted">No runs in these days.</p> }
     else
     {
-        <div style="overflow-x:auto;"><table class="bb"><thead><tr><th>Started</th><th>Work</th><th>Device</th><th>Load</th><th>Run by</th><th>Result</th><th>Units</th></tr></thead><tbody>
+        <div style="overflow-x:auto;"><div class="table-scroll">
+        <table class="bb"><thead><tr><th>Started</th><th>Work</th><th>Device</th><th>Load</th><th>Run by</th><th>Result</th><th>Units</th></tr></thead><tbody>
             @foreach (var r in _rows)
             {
                 <tr @key="r.Id"><td class="nowrap">@r.StartedUtc.FacilityText()<span class="sub">to @r.EndedUtc.FacilityHour()</span></td><td>@Text(r.Type)<span class="sub">@r.Settings</span></td><td>@r.Device</td><td class="mono">@r.LoadNumber</td><td>@r.OperatorName<span class="sub">entered by @r.RecordedBy</span></td>
                     <td><span class="badge @(r.Passed ? "badge-green" : "badge-red")">@(r.Passed ? "Good" : "Failed")</span><span class="sub">@r.Notes</span></td>
                     <td>@foreach (var u in r.Units) { <div><UnitLink Id="u.UnitId" Number="@u.UnitNumber" /> @if (u.Problem is not null) { <span class="text-error">Not changed: @u.Problem</span> }</div> }</td></tr>
             }
-        </tbody></table></div>
+        </tbody></table>
+        </div></div>
     }
 </div>
 

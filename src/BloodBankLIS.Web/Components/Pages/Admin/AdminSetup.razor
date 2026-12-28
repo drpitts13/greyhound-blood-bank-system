@@ -4,7 +4,7 @@
 
 <PageTitle>Go-live checklist &middot; Admin</PageTitle>
 
-<h1>Go-live checklist</h1>
+<h1>Go-live Checklist</h1>
 <p class="muted">What to finish before you use this system for patients. The system checks what it can see. You record the rest. It is a reminder and does not replace your own validation.</p>
 <Outcome Value="_fb" />
 @if (_steps is { } steps)
@@ -14,7 +14,8 @@
     {
         <div class="bb-card">
             <h2>@group.Key</h2>
-            <div style="overflow-x:auto;"><table class="bb" data-no-sort><thead><tr><th>Step</th><th>State</th><th></th></tr></thead><tbody>
+            <div style="overflow-x:auto;"><div class="table-scroll">
+            <table class="bb" data-no-sort><thead><tr><th>Step</th><th>State</th><th></th></tr></thead><tbody>
                 @foreach (var s in group)
                 {
                     <tr @key="s.Key">
@@ -39,7 +40,8 @@
                         </td></tr>
                     }
                 }
-            </tbody></table></div>
+            </tbody></table>
+            </div></div>
         </div>
     }
 }

@@ -4,50 +4,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BloodBankLIS.Infrastructure.Persistence.Configurations;
 
-public sealed class MtpPackDefinitionConfiguration : IEntityTypeConfiguration<MtpPackDefinition>
-{
-    public void Configure(EntityTypeBuilder<MtpPackDefinition> b)
-    {
-        b.ToTable("MtpPackDefinitions");
-        ActorColumns.Map(b);
-        b.Property(x => x.Name).HasMaxLength(100).IsRequired();
-        b.Property(x => x.Comment).HasMaxLength(500);
-        b.HasIndex(x => x.Name).IsUnique();
-    }
-}
-
-public sealed class MassiveTransfusionEventConfiguration : IEntityTypeConfiguration<MassiveTransfusionEvent>
-{
-    public void Configure(EntityTypeBuilder<MassiveTransfusionEvent> b)
-    {
-        b.ToTable("MassiveTransfusionEvents");
-        ActorColumns.Map(b);
-        b.Property(x => x.StartedBy).HasMaxLength(100).IsRequired();
-        b.Property(x => x.Location).HasMaxLength(200).IsRequired();
-        b.Property(x => x.Contact).HasMaxLength(200);
-        b.Property(x => x.EndedBy).HasMaxLength(100);
-        b.Property(x => x.EndReason).HasMaxLength(500);
-        b.HasOne<Patient>().WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
-        b.HasIndex(x => x.EndedUtc);
-    }
-}
-
-public sealed class MtpRoundConfiguration : IEntityTypeConfiguration<MtpRound>
-{
-    public void Configure(EntityTypeBuilder<MtpRound> b)
-    {
-        b.ToTable("MtpRounds");
-        ActorColumns.Map(b);
-        b.Property(x => x.PackName).HasMaxLength(100).IsRequired();
-        b.Property(x => x.RequestedBy).HasMaxLength(100).IsRequired();
-        b.Property(x => x.ReadyBy).HasMaxLength(100);
-        b.Property(x => x.SentBy).HasMaxLength(100);
-        b.Property(x => x.CancelReason).HasMaxLength(500);
-        b.HasOne<MassiveTransfusionEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Restrict);
-        b.HasIndex(x => new { x.EventId, x.Number }).IsUnique();
-    }
-}
-
 public sealed class BloodPickupRequestConfiguration : IEntityTypeConfiguration<BloodPickupRequest>
 {
     public void Configure(EntityTypeBuilder<BloodPickupRequest> b)
@@ -63,34 +19,6 @@ public sealed class BloodPickupRequestConfiguration : IEntityTypeConfiguration<B
         b.HasOne<Patient>().WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<ProductType>().WithMany().HasForeignKey(x => x.ProductTypeId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.Status, x.RequestedUtc });
-    }
-}
-
-public sealed class TransportCoolerConfiguration : IEntityTypeConfiguration<TransportCooler>
-{
-    public void Configure(EntityTypeBuilder<TransportCooler> b)
-    {
-        b.ToTable("TransportCoolers");
-        ActorColumns.Map(b);
-        b.Property(x => x.Code).HasMaxLength(50).IsRequired();
-        b.Property(x => x.Description).HasMaxLength(200);
-        b.Property(x => x.HoldHours).HasPrecision(6, 2);
-        b.HasIndex(x => x.Code).IsUnique();
-    }
-}
-
-public sealed class CoolerTripConfiguration : IEntityTypeConfiguration<CoolerTrip>
-{
-    public void Configure(EntityTypeBuilder<CoolerTrip> b)
-    {
-        b.ToTable("CoolerTrips");
-        ActorColumns.Map(b);
-        b.Property(x => x.Destination).HasMaxLength(200).IsRequired();
-        b.Property(x => x.SentBy).HasMaxLength(100).IsRequired();
-        b.Property(x => x.ReturnedBy).HasMaxLength(100);
-        b.Property(x => x.Comment).HasMaxLength(500);
-        b.HasOne<TransportCooler>().WithMany().HasForeignKey(x => x.CoolerId).OnDelete(DeleteBehavior.Restrict);
-        b.HasIndex(x => new { x.CoolerId, x.ReturnedUtc });
     }
 }
 

@@ -11,6 +11,7 @@ public static class FacilityPolicyValidator
     public const string IntegerCode = "POLICY.VALUE.INTEGER";
     public const string TimeZoneCode = "POLICY.VALUE.TIME-ZONE";
     public const string RangeCode = "POLICY.VALUE.RANGE";
+    public const string ListCode = "POLICY.VALUE.LIST";
 
     public static RuleEvaluation Validate(SystemSetting setting, string? newValue, string? changeReason, bool isLegalHold)
     {
@@ -54,6 +55,10 @@ public static class FacilityPolicyValidator
                 if (value.Length > 500)
                 {
                     results.Add(RuleResult.HardStop(RangeCode, $"{definition.DisplayName} cannot be longer than 500 characters."));
+                }
+                else if (FacilityPolicyLists.Problem(definition.Key, value) is { } problem)
+                {
+                    results.Add(RuleResult.HardStop(ListCode, $"{definition.DisplayName}: {problem}"));
                 }
                 break;
             case FacilityPolicyValueKind.Integer:

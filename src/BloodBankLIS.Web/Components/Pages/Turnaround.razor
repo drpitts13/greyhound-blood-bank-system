@@ -1,7 +1,7 @@
 @page "/turnaround"
 @inject BloodBankApiClient Api
 
-<PageTitle>Turnaround &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Turnaround &middot; HemoCore</PageTitle>
 
 <h1>Turnaround</h1>
 <p class="muted">Time from specimen receipt, or from the order if that came later, to the first verified result. Targets are set in Facility Policy.</p>
@@ -15,6 +15,7 @@
     @if (_rows is { Count: 0 }) { <p class="muted">No results were verified in this period.</p> }
     else if (_rows is not null)
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Test</th><th>Priority</th><th>Verified</th><th>On time</th><th>Median</th><th>Longest</th><th>Target</th></tr></thead>
             <tbody>
@@ -32,6 +33,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 

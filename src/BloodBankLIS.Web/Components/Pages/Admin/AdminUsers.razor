@@ -8,11 +8,14 @@
 <div class="flex-between">
     <h1>Users</h1>
     <div class="flex gap">
-        <a class="btn btn-ghost" href="/admin/roles">Open Roles</a>
         <button class="btn btn-primary" @onclick="NewUser">New user</button>
     </div>
 </div>
 <p class="muted">Role definitions live on Roles &amp; Permissions. Privilege escalation here still requires a reason.</p>
+@* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
+<p class="muted" data-related-setup>Related setup:
+    <a href="/admin/roles">Roles</a>
+</p>
 
 <Outcome Value="_feedback" />
 @if (_temporary is { } temp)
@@ -27,8 +30,12 @@
 }
 
 <div class="bb-card" style="margin-top:1rem;">
-    <div class="flex gap" style="margin-bottom:.6rem;">
+    <div class="flex gap" style="margin-bottom:.6rem;align-items:center;flex-wrap:wrap;">
         <input style="flex:1;" placeholder="Filter by username, name or role" @bind="_filter" @bind:event="oninput" />
+        <label class="flex" style="gap:.35rem;align-items:center;" data-dormant-filter>
+            <input type="checkbox" @bind="_dormantOnly" /> Active, not signed in for
+            <input type="number" min="1" max="3650" style="width:5rem;" @bind="_dormantDays" @bind:event="oninput" /> days
+        </label>
     </div>
 
     @if (_loading)
@@ -45,8 +52,9 @@
     }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
-            <thead><tr><th>Username</th><th>Display name</th><th>Roles</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Username</th><th>Display name</th><th>Roles</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
             <tbody>
                 @foreach (var u in Filtered)
                 {
@@ -61,6 +69,20 @@
                             @if (!u.IsServiceAccount && !u.HasPassword) { <span class="badge badge-gray">No password yet</span> }
                             else if (u.MustChangePassword) { <span class="badge badge-gray">Temporary password</span> }
                         </td>
+                        <td class="nowrap">
+                            @if (u.LastLoginUtc is DateTime last)
+                            {
+                                @last.FacilityDay()
+                            }
+                            else
+                            {
+                                <span class="muted">Never</span>
+                            }
+                            @if (IsDormant(u))
+                            {
+                                <span class="badge badge-amber" style="margin-left:.35rem;" title="Active, and not signed in for @_dormantDays days or more">Dormant</span>
+                            }
+                        </td>
                         <td class="right nowrap">
                             <button class="btn btn-ghost btn-sm" @onclick="() => EditAsync(u.Id)">Manage</button>
                         </td>
@@ -68,10 +90,13 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 
 <SessionListCard Everyone="true" />
+
+<p class="muted"><a href="/admin/access-review">Access review</a>: check each person's access and record that it was reviewed.</p>
 
 @if (_editing is not null)
 {
@@ -136,10 +161,15 @@
     private List<AdminRoleDto> _roles = new();
     private string _filter = string.Empty;
 
-    private IEnumerable<AdminUserDto> Filtered =>
-        string.IsNullOrWhiteSpace(_filter)
-            ? _users
-            : _users.Where(u =>
+    private bool _dormantOnly;
+    private int _dormantDays = 90;
+
+    // Active accounts (not service accounts) with no sign-in within the chosen number of days.
+    private bool IsDormant(AdminUserDto u) =>
+        DormantAccountRule.IsDormant(u.IsActive, u.IsServiceAccount, u.LastLoginUtc, DateTime.UtcNow, _dormantDays);
+
+    private IEnumerable<AdminUserDto> Filtered => (_dormantOnly ? _users.Where(IsDormant) : _users)
+        .Where(u => string.IsNullOrWhiteSpace(_filter) ||
                 u.UserName.Contains(_filter, StringComparison.OrdinalIgnoreCase)
                 || u.DisplayName.Contains(_filter, StringComparison.OrdinalIgnoreCase)
                 || u.Roles.Any(r => r.Contains(_filter, StringComparison.OrdinalIgnoreCase)));

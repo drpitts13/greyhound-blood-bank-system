@@ -6,7 +6,7 @@ namespace BloodBankLIS.Domain.Rules;
 /// <summary>
 /// Warns when a product does not suit the type or types a transplant patient's phase calls for.
 /// It only adds warnings: the normal ABO/Rh hard stops against the current type always apply.
-/// REQUIRES REGULATORY / SME VERIFICATION (OCD-039).
+/// REQUIRES REGULATORY / SME VERIFICATION (OCD-096).
 /// </summary>
 public static class TransplantPhaseRule
 {
@@ -25,7 +25,7 @@ public static class TransplantPhaseRule
     };
 
     public static IReadOnlyList<RuleResult> Evaluate(
-        IEnumerable<Transplant> transplants, AboRh unit, ComponentClass componentClass)
+        IEnumerable<Transplant> transplants, AboRh unit, ComponentClass componentClass, IReadOnlyList<PoolComponent>? components = null)
     {
         ArgumentNullException.ThrowIfNull(transplants);
         var results = new List<RuleResult>();
@@ -33,7 +33,7 @@ public static class TransplantPhaseRule
         {
             foreach (var (label, type) in TypesToMatch(transplant))
             {
-                var problems = AboCompatibilityRule.Evaluate(type, unit, componentClass)
+                var problems = AboCompatibilityRule.EvaluateUnit(type, unit, components, componentClass)
                     .Where(r => r.Severity != RuleSeverity.Pass)
                     .ToList();
                 if (problems.Count > 0)

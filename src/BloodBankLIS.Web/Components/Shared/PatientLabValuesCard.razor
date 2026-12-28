@@ -40,10 +40,12 @@
         {
             <details style="margin-top:.75rem;">
                 <summary>All values (@_rows.Count)</summary>
-                <div style="overflow-x:auto;"><table class="bb">
+                <div style="overflow-x:auto;"><div class="table-scroll">
+                <table class="bb">
                     <thead><tr><th>Collected</th><th>Value</th><th class="right">Number</th><th>Unit</th><th>Source</th></tr></thead>
-                    <tbody>@foreach (var r in _rows) { <tr><td class="nowrap">@r.CollectedUtc.FacilityText()</td><td>@r.Name</td><td class="right">@Num(r.Value)</td><td>@r.Unit</td><td>@r.Source</td></tr> }</tbody>
-                </table></div>
+                    <tbody>@foreach (var r in _rows) { <tr><td class="nowrap">@r.CollectedUtc.FacilityText()</td><td>@r.Name</td><td class="right">@Num(r.Value)</td><td>@r.Unit</td><td>@Ui.EnumText(r.Source)</td></tr> }</tbody>
+                </table>
+                </div></div>
             </details>
         }
     }

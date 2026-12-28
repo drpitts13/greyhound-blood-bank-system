@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Quality indicators &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Quality indicators &middot; HemoCore</PageTitle>
 
 <div class="flex-between" style="margin-bottom:1rem;">
     <h1>Quality indicators</h1>
@@ -28,7 +28,9 @@ else
                     <TrendChart Label="@($"{i.Name} by month")" Target="i.Target" WholeNumbers="@(i.Indicator is QualityIndicator.WastedUnits or QualityIndicator.DeviationsReported)" Points="@i.Points.Select(p => new TrendChart.Point(p.Month.ToString("MMM yy"), p.Value, $"{p.Month:MMMM yyyy}: {QualityIndicatorRule.Text(p.Value)}", QualityIndicatorRule.MeetsTarget(i.Indicator, p.Value, i.Target) == false)).ToList()" />
                 }
                 <details><summary>Numbers</summary>
+                    <div class="table-scroll">
                     <table class="bb"><thead><tr><th>Month</th><th>Value</th></tr></thead><tbody>@foreach (var p in i.Points.Reverse()) { <tr><td>@p.Month.ToString("yyyy-MM")</td><td>@QualityIndicatorRule.Text(p.Value)</td></tr> }</tbody></table>
+                    </div>
                 </details>
                 @if (CanSetTargets)
                 {

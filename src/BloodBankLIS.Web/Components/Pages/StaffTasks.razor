@@ -2,7 +2,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<PageTitle>Tasks &middot; Greyhound Blood Bank LIS</PageTitle>
+<PageTitle>Tasks &middot; HemoCore</PageTitle>
 
 <div class="flex-between" style="margin-bottom:1rem;">
     <h1>Tasks</h1>
@@ -35,6 +35,7 @@
     else if (_rows.Count == 0) { <p class="muted">@(_closed ? "None finished." : "No open tasks.")</p> }
     else
     {
+        <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Task</th><th>Who</th><th>Due</th><th>@(_closed ? "Finished" : "")</th></tr></thead>
             <tbody>
@@ -67,6 +68,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 </div>
 

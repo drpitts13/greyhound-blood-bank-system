@@ -21,20 +21,6 @@ public sealed class TransfusionConsentConfiguration : IEntityTypeConfiguration<T
     }
 }
 
-public sealed class MaternalLinkConfiguration : IEntityTypeConfiguration<MaternalLink>
-{
-    public void Configure(EntityTypeBuilder<MaternalLink> b)
-    {
-        b.ToTable("MaternalLinks");
-        ActorColumns.Map(b);
-        b.Property(x => x.LinkedBy).HasMaxLength(100).IsRequired();
-        b.Property(x => x.EndedBy).HasMaxLength(100);
-        b.Property(x => x.EndReason).HasMaxLength(500);
-        b.HasOne<Patient>().WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
-        b.HasOne<Patient>().WithMany().HasForeignKey(x => x.MotherPatientId).OnDelete(DeleteBehavior.Restrict);
-    }
-}
-
 public sealed class CordBloodWorkupConfiguration : IEntityTypeConfiguration<CordBloodWorkup>
 {
     public void Configure(EntityTypeBuilder<CordBloodWorkup> b)

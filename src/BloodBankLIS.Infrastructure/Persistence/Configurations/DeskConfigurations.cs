@@ -4,19 +4,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BloodBankLIS.Infrastructure.Persistence.Configurations;
 
-public sealed class DowntimeOutageConfiguration : IEntityTypeConfiguration<DowntimeOutage>
-{
-    public void Configure(EntityTypeBuilder<DowntimeOutage> b)
-    {
-        b.ToTable("DowntimeOutages");
-        ActorColumns.Map(b);
-        b.Property(x => x.Description).HasMaxLength(200).IsRequired();
-        b.Property(x => x.OpenedBy).HasMaxLength(100).IsRequired();
-        b.Property(x => x.ClosedBy).HasMaxLength(100);
-        b.Property(x => x.CloseComment).HasMaxLength(500);
-    }
-}
-
 public sealed class DowntimeEntryConfiguration : IEntityTypeConfiguration<DowntimeEntry>
 {
     public void Configure(EntityTypeBuilder<DowntimeEntry> b)
@@ -67,8 +54,6 @@ public sealed class OverrideReviewConfiguration : IEntityTypeConfiguration<Overr
     {
         b.ToTable("OverrideReviews");
         ActorColumns.Map(b);
-        b.Property(x => x.Comment).HasMaxLength(1000);
-        b.Property(x => x.ReviewedBy).HasMaxLength(100).IsRequired();
         b.HasOne<Override>().WithMany().HasForeignKey(x => x.OverrideId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Deviation>().WithMany().HasForeignKey(x => x.DeviationId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => x.OverrideId).IsUnique();
