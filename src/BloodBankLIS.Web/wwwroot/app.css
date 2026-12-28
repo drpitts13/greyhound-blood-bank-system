@@ -266,6 +266,9 @@ table.bb tr.row-actions > td { padding-top: 0; }
    Tick 183: and the sidebar user block, where Authenticator, Sign out and Exit follow one another outside dev mode. */
 table.bb td > .btn + .btn, .bb-card > .btn + .btn, .bb-user > .btn + .btn { margin-left: .35rem; }
 .row-actions-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .35rem; }
+/* A list wider than the page scrolls sideways; its row buttons stay at the visible edge. */
+.table-scroll:has(.row-actions-bar) { container-type: inline-size; }
+.table-scroll .row-actions-bar { position: sticky; right: .5rem; width: fit-content; max-width: calc(100cqw - 1rem); margin-left: auto; }
 table.bb tr.row-actions:not(:has(.btn, .badge, .muted)) { display: none; }
 /* A wide board scrolls sideways inside its card, with a visible scrollbar, instead of running past the card edge.
    (Not on the card itself: a scrolling card would clip the searchable dropdown menus some cards hold.) */
