@@ -499,3 +499,6 @@
 | FRS-BB-528 | The API answers 423 to everything until the same person enters their password or PIN | URS-BB-493 | PR-004 | TEST-BB-383 |
 | FRS-BB-529 | One purpose for each key; keys for systems end within a year; replacement can overlap; alert before the end | URS-BB-494 | PR-004 | TEST-BB-384 |
 | FRS-BB-530 | The newest good backup is restored to a separate copy, checked, compared, and the copy removed | URS-BB-495 | PR-004 | TEST-BB-385 |
+| FRS-BB-531 | The message runs through the real processor in a transaction that is always rolled back; read fields, answer, and changes are shown | URS-BB-496 | PR-004 | TEST-BB-386 |
+| FRS-BB-532 | Captions are tied to their boxes; contrast holds in light and dark; every page has a main heading; an automated check visits every menu page and the chart | URS-BB-497 | PR-004 | TEST-BB-387 |
+| FRS-BB-533 | The update runs first on a restored copy of a new backup; rows of each table and the audit trail are compared; the live database is changed only when the copy passes; the program does not start on a database of another version | URS-BB-498 | PR-004 | TEST-BB-388 |

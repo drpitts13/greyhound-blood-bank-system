@@ -394,5 +394,8 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-383 | Integration | `SecurityUpkeepApiTests.LockedScreen_RefusesEverything_UntilTheSamePersonUnlocks` | URS-BB-493 / FRS-BB-528 / RISK-BB-595 |
 | TEST-BB-384 | Integration | `SecurityUpkeepApiTests.AccessKey_OpensOnlyItsOwnDoor_AndIsReplacedWithAnOverlap`, `GovernanceRulesTests.AccessKey_WarnsBeforeItEnds_AndAfterOnlyIfItWasInUse` | URS-BB-494 / FRS-BB-529 / RISK-BB-596 |
 | TEST-BB-385 | Integration | `SecurityUpkeepApiTests.RestoreTest_ReadsTheBackupBack_AndFailsLoudlyWhenItIsDamaged` | URS-BB-495 / FRS-BB-530 / RISK-BB-597 |
+| TEST-BB-386 | Integration | `SecurityUpkeepApiTests.Hl7TestBench_SaysWhatWouldHappen_AndLeavesNothingBehind` | URS-BB-496 / FRS-BB-531 / RISK-BB-598 |
+| TEST-BB-387 | Browser | `AccessibilityTests.EveryPage_HasNoProblemThatAxeFinds` | URS-BB-497 / FRS-BB-532 / RISK-BB-599 |
+| TEST-BB-388 | Integration | `DatabaseUpdateRuleTests.Update_MayAddRowsAndTables_ButNeverLoseAny`, `DatabaseUpdateRuleTests.Database_UsedWithNewerSoftware_IsRecognized`, `NewSystemTests.NewLiveSystem_HasSettingsToReview_AndNothingFromTheDemonstration`, `NewSystemTests.Update_AddsWhatTheProgramNeeds_AndNoTestsOrRules`, `SecurityUpkeepApiTests.Startup_NeedsADatabaseOfTheSameVersion` | URS-BB-498 / FRS-BB-533 / RISK-BB-600 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

@@ -496,3 +496,6 @@
 | SRS-BB-490 | `AuthSession.LockedUtc`; `ScreenLock`; `Security.LockMinutes` | FRS-BB-528 |
 | SRS-BB-491 | `AccessKeyRule`; `AccessKeyFilter`; `AccessKey.ReplacedById`; alert `access-key-ending`; `/api/status` | FRS-BB-529 |
 | SRS-BB-492 | `RestoreTest`; `RestoreTestService`; `Security.RestoreTestDays`; alert `restore-test-failed` | FRS-BB-530 |
+| SRS-BB-493 | `Hl7TestBench`; `/hl7/test`; `POST /api/hl7/test` | FRS-BB-531 |
+| SRS-BB-494 | `ui.js`; `app.css`; `AccessibilityTests` | FRS-BB-532 |
+| SRS-BB-495 | `DatabaseUpdate`; `DatabaseUpdateRule`; `DatabaseVersionGuard`; `scripts/package`; `docs/INSTALLATION.md` | FRS-BB-533 |

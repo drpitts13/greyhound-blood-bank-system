@@ -13,6 +13,10 @@ using BloodBankLIS.HL7.Parsing;
 namespace BloodBankLIS.HL7.Messaging;
 
 /// <summary>Outcome of processing one inbound message: the response to send and the persisted log.</summary>
+/// <param name="Sent">What the message holds.</param>
+/// <param name="Value">After the translation table.</param>
+public sealed record Hl7ReadField(string Name, string Path, bool Required, string Sent, string Value);
+
 public sealed record Hl7ProcessResult(string AckMessage, string AckCode, Hl7MessageLog Log)
 {
     public bool Accepted => AckCode == Parsing.AckCode.Accept;
@@ -900,6 +904,15 @@ public sealed class Hl7InboundProcessor
         }
 
         return (Hl7FieldMap.From(endpoint), endpoint.Id, endpoint.IsEnabled);
+    }
+
+    /// <summary>What the mapping reads from a message: where each item was looked for, what was there, and what it becomes.</summary>
+    public async Task<(long? EndpointId, IReadOnlyList<Hl7ReadField> Fields)> ReadFieldsAsync(Hl7Message message, long? endpointId, CancellationToken ct = default)
+    {
+        var (map, resolvedId, enabled) = await ResolveInboundAsync(message.MessageType, endpointId, ct);
+        var fields = InterfaceDataItemCatalog.For(map.InterfaceType, map.Direction).Select(item => (item, Sent: map.Get(message, item.Key))).ToList();
+        if (enabled) map.Translator = await LoadTranslatorAsync(ct);
+        return (resolvedId, fields.Select(f => new Hl7ReadField(f.item.DisplayName, map.Path(f.item.Key), f.item.Required, f.Sent, map.Get(message, f.item.Key))).ToList());
     }
 
     private async Task<InterfaceValueTranslator> LoadTranslatorAsync(CancellationToken ct)

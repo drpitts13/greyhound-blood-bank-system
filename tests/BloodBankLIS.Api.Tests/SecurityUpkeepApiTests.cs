@@ -185,6 +185,39 @@ public sealed class SecurityUpkeepApiTests(ApiFactory api) : IClassFixture<ApiFa
     }
 
     [Fact]
+    public void Startup_NeedsADatabaseOfTheSameVersion()
+    {
+        Assert.Null(Hosting.DatabaseVersionGuard.Problem(["A", "B"], ["A", "B"]));
+        Assert.Contains("needs 1 update", Hosting.DatabaseVersionGuard.Problem(["A"], ["A", "B"]));
+        Assert.Contains("newer version", Hosting.DatabaseVersionGuard.Problem(["A", "B"], ["A"]));
+    }
+
+    [Fact]
+    public async Task Hl7TestBench_SaysWhatWouldHappen_AndLeavesNothingBehind()
+    {
+        var admin = await api.SignedInAsync("admin");
+        Task<(int, int, int, long)> CountAsync() => api.WithDbAsync(async db => (await db.Patients.CountAsync(), await db.Hl7Messages.CountAsync(), await db.InterfaceErrorQueue.CountAsync(), await db.AuditEvents.MaxAsync(a => a.Id)));
+        async Task<JsonNode> TryAsync(string message) => await JsonAsync(await admin.PostAsJsonAsync("/api/hl7/test", new { message }));
+        var before = await CountAsync();
+
+        const string adt = "MSH|^~\\&|HIS|HOSP|BBLIS|LAB|20260530120000||ADT^A04|BENCH-1|T|2.5.1\nPID|1||BENCH-MRN^^^HOSP^MR||Bench^Test||19700101|F\nPV1|1|I|4W";
+        var good = await TryAsync(adt);
+        Assert.True(good["accepted"]!.GetValue<bool>());
+        var patient = good["changes"]!.AsArray().First(c => c!["record"]!.GetValue<string>() == "Patient")!;
+        Assert.Equal("Add", patient["action"]!.GetValue<string>());
+        Assert.Contains(patient["differences"]!.AsArray(), d => d!["after"]?.GetValue<string>() == "BENCH-MRN");
+        Assert.Contains(good["fields"]!.AsArray(), f => f!["path"]!.GetValue<string>() == "PID-3-1" && f["sent"]!.GetValue<string>() == "BENCH-MRN");
+
+        var bad = await TryAsync(adt.Replace("BENCH-MRN^^^HOSP^MR", "", StringComparison.Ordinal));
+        Assert.False(bad["accepted"]!.GetValue<bool>());
+        Assert.Contains("PID-3", bad["problem"]!.GetValue<string>());
+        Assert.Empty(bad["changes"]!.AsArray());
+        Assert.False((await TryAsync("not a message"))["accepted"]!.GetValue<bool>());
+        Assert.Equal(before, await CountAsync());
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await api.SignedInAsync("viewer")).PostAsJsonAsync("/api/hl7/test", new { message = adt })).StatusCode);
+    }
+
+    [Fact]
     public async Task RestoreTest_ReadsTheBackupBack_AndFailsLoudlyWhenItIsDamaged()
     {
         var admin = await api.SignedInAsync("admin");

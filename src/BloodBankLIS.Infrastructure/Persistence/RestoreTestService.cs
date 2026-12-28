@@ -71,7 +71,7 @@ public sealed class RestoreTestService(BloodBankDbContext db, FacilityPolicyServ
 
             await using var restored = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = copy, Pooling = false }.ToString());
             await restored.OpenAsync(ct);
-            if (await ReadAsync(restored, "PRAGMA integrity_check", ct) is not "ok") throw new InvalidOperationException("The restored copy did not pass the integrity check.");
+            if (await SqlServerCopy.ReadAsync(restored, "PRAGMA integrity_check", ct) is not "ok") throw new InvalidOperationException("The restored copy did not pass the integrity check.");
             return await CompareAsync(restored, backup, ct);
         }
         finally
@@ -87,64 +87,33 @@ public sealed class RestoreTestService(BloodBankDbContext db, FacilityPolicyServ
         await using var server = (DbConnection)Activator.CreateInstance(live.GetType(), db.Database.GetConnectionString()!)!;
         await server.OpenAsync(ct);
         await server.ChangeDatabaseAsync("master", ct);
-        var folder = await ReadAsync(server, "SELECT CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(260))", ct) ?? throw new InvalidOperationException("The database server does not say where its files go.");
-        var files = new List<(string Logical, string Kind)>();
-        await using (var list = Command(server, "RESTORE FILELISTONLY FROM DISK = @file", backup.FilePath))
-        await using (var reader = await list.ExecuteReaderAsync(ct))
-        {
-            while (await reader.ReadAsync(ct)) files.Add((reader.GetString(0), reader.GetString(2)));
-        }
-
-        var moves = string.Join(", ", files.Select((f, i) => $"MOVE {Quote(f.Logical)} TO {Quote(Path.Combine(folder, $"{name}_{i}{(f.Kind == "L" ? ".ldf" : ".mdf")}"))}"));
         try
         {
-            // The name is new, so nothing that exists can be overwritten. REPLACE is never used.
-            await using (var restore = Command(server, $"RESTORE DATABASE [{name}] FROM DISK = @file WITH CHECKSUM, RECOVERY, {moves}", backup.FilePath)) await restore.ExecuteNonQueryAsync(ct);
-            await using (var check = Command(server, $"DBCC CHECKDB ([{name}]) WITH NO_INFOMSGS")) await check.ExecuteNonQueryAsync(ct);
+            await SqlServerCopy.RestoreAsync(server, backup.FilePath, name, ct);
+            await SqlServerCopy.CheckAsync(server, name, ct);
             await server.ChangeDatabaseAsync(name, ct);
             return await CompareAsync(server, backup, ct);
         }
         finally
         {
-            await server.ChangeDatabaseAsync("master", CancellationToken.None);
-            await using var drop = Command(server, $"IF DB_ID({Quote(name)}) IS NOT NULL BEGIN IF DATABASEPROPERTYEX({Quote(name)}, 'Status') = 'ONLINE' ALTER DATABASE [{name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{name}]; END");
-            await drop.ExecuteNonQueryAsync(CancellationToken.None);
+            await SqlServerCopy.DropAsync(server, name);
         }
     }
 
     /// <summary>The audit trail grows with every change, so its length and last seal show that the copy is whole.</summary>
     private static async Task<string> CompareAsync(DbConnection restored, DatabaseBackup backup, CancellationToken ct)
     {
-        async Task<long> CountAsync(string table) => Convert.ToInt64(await ReadAsync(restored, $"SELECT COUNT(*) FROM \"{table}\"", ct), CultureInfo.InvariantCulture);
+        async Task<long> CountAsync(string table) => Convert.ToInt64(await SqlServerCopy.ReadAsync(restored, $"SELECT COUNT(*) FROM \"{table}\"", ct), CultureInfo.InvariantCulture);
         var audit = await CountAsync("AuditEvents");
         if (backup.AuditEventCount is long expected && audit < expected) throw new InvalidOperationException($"The restored copy has {audit} audit rows. {expected} were there when it was written.");
         if (backup.LastAuditHash is { } hash)
         {
-            await using var find = Command(restored, "SELECT COUNT(*) FROM \"AuditEvents\" WHERE \"RecordHash\" = @file", hash);
+            await using var find = SqlServerCopy.Command(restored, "SELECT COUNT(*) FROM \"AuditEvents\" WHERE \"RecordHash\" = @value", hash);
             if (Convert.ToInt64(await find.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture) == 0) throw new InvalidOperationException("The last audit row noted at backup is missing from the restored copy.");
         }
 
         return $"Restored and checked: {await CountAsync("Patients")} patients, {await CountAsync("BloodProducts")} units, {audit} audit rows.";
     }
-
-    private static DbCommand Command(DbConnection connection, string sql, string? file = null)
-    {
-        var command = connection.CreateCommand();
-        (command.CommandText, command.CommandTimeout) = (sql, 3600);
-        if (file is null) return command;
-        var parameter = command.CreateParameter();
-        (parameter.ParameterName, parameter.Value) = ("@file", file);
-        command.Parameters.Add(parameter);
-        return command;
-    }
-
-    private static async Task<string?> ReadAsync(DbConnection connection, string sql, CancellationToken ct)
-    {
-        await using var command = Command(connection, sql);
-        return Convert.ToString(await command.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture);
-    }
-
-    private static string Quote(string text) => $"N'{text.Replace("'", "''", StringComparison.Ordinal)}'";
 
     private static RestoreTestDto ToDto(RestoreTest t) => new(t.Id, Path.GetFileName(t.Backup!.FilePath), t.Backup.StartedUtc, t.Trigger, t.RequestedBy, t.StartedUtc, t.CompletedUtc, t.Passed, t.Detail);
 }

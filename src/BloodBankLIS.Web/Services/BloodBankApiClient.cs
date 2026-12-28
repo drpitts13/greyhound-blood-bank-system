@@ -735,6 +735,10 @@ public sealed class BloodBankApiClient
 
     public Task<ApiResult<object>> UnlockScreenAsync(string password, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, "api/auth/unlock", new { password }, ct);
 
+    public Task<ApiResult<Hl7TrialVm>> TryHl7Async(string message, long? endpointId, CancellationToken ct = default) => SendAsync<Hl7TrialVm>(HttpMethod.Post, "api/hl7/test", new { message, endpointId }, ct);
+
+    public Task<ApiResult<List<NamedIdVm>>> GetHl7TestConnectionsAsync(CancellationToken ct = default) => SendAsync<List<NamedIdVm>>(HttpMethod.Get, "api/hl7/test/connections", ct: ct);
+
     private async Task<ApiResult<byte[]>> SendForFileAsync(HttpMethod method, string path, CancellationToken ct, object? body = null)
     {
         try

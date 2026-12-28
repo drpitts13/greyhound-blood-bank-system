@@ -380,3 +380,27 @@ window.bbIdle = (function () {
         forget: function () { bbUnsaved.forget(); }
     };
 })();
+
+// Ties the caption of a field to its box, so a screen reader says it and a click on it goes to the box.
+// Pages write <div class="field"><label>Name</label><input></div>; Blazor may replace the box later, so this looks again.
+(function () {
+    var next = 0, waiting = false;
+    function tie() {
+        waiting = false;
+        document.querySelectorAll('.field > label').forEach(function (label) {
+            if (label.htmlFor && !label.dataset.tied) return;
+            if (label.querySelector('input, select, textarea')) return;
+            var box = null;
+            for (var e = label.nextElementSibling; e && !box && e.tagName !== 'LABEL'; e = e.nextElementSibling)
+                box = e.matches('input, select, textarea') ? e : e.querySelector('input, select, textarea');
+            if (!box) { if (label.dataset.tied) label.removeAttribute('for'); return; }
+            if (!box.id) box.id = 'field-' + (++next);
+            if (label.htmlFor !== box.id) { label.htmlFor = box.id; label.dataset.tied = '1'; }
+        });
+    }
+    function start() {
+        tie();
+        new MutationObserver(function () { if (!waiting) { waiting = true; requestAnimationFrame(tie); } }).observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();

@@ -1,5 +1,4 @@
 using System.Linq.Expressions;
-using System.Security.Cryptography;
 using BloodBankLIS.Application.Common;
 using BloodBankLIS.Application.Compliance;
 using BloodBankLIS.Domain.Entities.Identity;
@@ -21,9 +20,6 @@ public sealed record PasswordRulesDto(int MinLength, int MaxLength, DateTime? Ch
 
 public sealed partial class AuthSessionService
 {
-    /// <summary>Letters and digits that are not mistaken for each other when read from paper.</summary>
-    private const string TemporaryAlphabet = "abcdefghjkmnpqrstuvwxyz23456789";
-
     public async Task<OperationResult<PasswordRulesDto>> GetPasswordRulesAsync(string userName, CancellationToken cancellationToken = default)
     {
         var user = await _users.FirstOrDefaultAsync(u => u.UserName == userName, cancellationToken);
@@ -92,7 +88,7 @@ public sealed partial class AuthSessionService
         }
 
         var length = Math.Max(16, await MinLengthAsync(cancellationToken));
-        var temporary = string.Join('-', RandomNumberGenerator.GetString(TemporaryAlphabet, length).Chunk(4).Select(c => new string(c)));
+        var temporary = SecretHasher.NewTemporaryPassword(length);
         SetPassword(user, temporary, mustChange: true, string.IsNullOrWhiteSpace(reason) ? "Temporary password set." : reason.Trim(), actingUserName);
         await RevokeOpenSessionsAsync(user.Id, "Temporary password set", cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

@@ -37,7 +37,7 @@
             <tbody>
                 @foreach (var r in _rows)
                 {
-                    <tr @key="r.Id" style="@(r.IsActive ? null : "opacity:.65;")">
+                    <tr @key="r.Id" class="@(r.IsActive ? null : "row-muted")">
                         <td><span class="badge @(!r.IsActive ? "badge-gray" : r.Kind == ConsentKind.Refusal ? "badge-red" : "badge-green")">@(r.Kind == ConsentKind.Refusal ? "Refusal" : "Consent")@(r.IsActive ? null : r.EndedUtc is null ? ", passed" : ", ended")</span></td>
                         <td>@r.Products</td>
                         <td class="nowrap">@r.SignedUtc.FacilityText()</td>

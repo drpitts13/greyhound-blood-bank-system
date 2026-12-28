@@ -41,3 +41,9 @@ Worklists marked **Live** reload on their own. They wait while the browser tab i
 ## Entries not saved yet
 
 If you try to leave a page with typed entries that were not saved, you are asked first.
+
+## Keyboard and screen readers
+
+You can work without a mouse. Press **Tab** to move, **Enter** or **Space** to choose, and **?** for shortcuts. A click on a caption goes to its box. Boxes have captions that a screen reader can say.
+
+If something does not work with the aid you use, tell your administrator which page and which aid.

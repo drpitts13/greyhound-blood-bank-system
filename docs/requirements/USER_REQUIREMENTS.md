@@ -501,3 +501,6 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-493 | Lock the screen without losing unsaved work | P7 | FRS-BB-528 |
 | URS-BB-494 | Give each connected system its own key that ends | P7 | FRS-BB-529 |
 | URS-BB-495 | Prove on a schedule that backups can be restored | P7 | FRS-BB-530 |
+| URS-BB-496 | Try an HL7 message without saving it | P7 | FRS-BB-531 |
+| URS-BB-497 | Keep every page usable with a keyboard, a screen reader, or low vision | P7 | FRS-BB-532 |
+| URS-BB-498 | Install and update a live system, with a trial before the database changes | P7 | FRS-BB-533 |

@@ -1,5 +1,8 @@
 using BloodBankLIS.Infrastructure.Persistence;
+using BloodBankLIS.DbMigrator;
 using Microsoft.Extensions.Logging;
+
+if (args.Length > 0 && UpdateCommands.Names.Contains(args[0])) return await UpdateCommands.RunAsync(args);
 
 var sqlite = GetArg(args, "--sqlite") ?? SqliteToSqlServerMigrator.ResolveDefaultSqliteConnectionString();
 var sqlServer = GetArg(args, "--sqlserver") ?? SqliteToSqlServerMigrator.DefaultSqlServerConnectionString;
@@ -82,5 +85,13 @@ static void PrintUsage()
           --sqlserver  SQL Server connection string (default: localhost\SQLEXPRESS02 / BloodBankLIS)
 
         Stop the API before running so the SQLite file is not locked.
+
+        Live systems (SQL Server), with --connection <conn> or BLOODBANK_DB:
+          status                                     what the database needs
+          install --admin <user> [--admin-name <n>]  a new database with one administrator
+                 [--practice]                        also demonstration accounts and patients, for training
+          check  --backup-folder <dir>               back up, and try the update on a restored copy
+          update --backup-folder <dir>               the same check, then the live database
+          grant  --login <windows account>           let the application account use the database
         """);
 }

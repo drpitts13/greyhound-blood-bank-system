@@ -34,7 +34,7 @@
             <tbody>
                 @foreach (var t in group)
                 {
-                    <tr @key="t.Id" style="@(t.IsVoided ? "opacity:.6;" : null)">
+                    <tr @key="t.Id" class="@(t.IsVoided ? "row-muted" : null)">
                         <td class="nowrap">@t.TestedUtc.FacilityText()<span class="sub mono">@t.AccessionNumber</span></td>
                         <td><strong>@t.Label</strong></td>
                         <td>@if (!t.IsVoided) { <div aria-hidden="true" style="height:.6rem;border-radius:.2rem;background:var(--bb-accent);width:@(100 * t.Step / highest)%;"></div> }</td>

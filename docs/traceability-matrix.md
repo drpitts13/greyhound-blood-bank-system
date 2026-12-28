@@ -532,6 +532,9 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-493 / FRS-BB-528 | Sign-in: Lock the screen without losing unsaved work | PR-004 | TEST-BB-383 | Integration | The cover itself is checked by hand. |
 | URS-BB-494 / FRS-BB-529 | Interfaces: Give each connected system its own key that ends | PR-004 | TEST-BB-384 | Integration |  |
 | URS-BB-495 / FRS-BB-530 | Backups: Prove on a schedule that backups can be restored | PR-004 | TEST-BB-385 | Integration | SQL Server path checked by hand on LocalDB on 2026-12-28. |
+| URS-BB-496 / FRS-BB-531 | Interfaces: Try an HL7 message without saving it | PR-004 | TEST-BB-386 | Integration |  |
+| URS-BB-497 / FRS-BB-532 | Screens: Keep every page usable with a keyboard, a screen reader, or low vision | PR-004 | TEST-BB-387 | Browser | A person who uses a screen reader has not tried the pages. |
+| URS-BB-498 / FRS-BB-533 | Installation: Install and update a live system, with a trial before the database changes | PR-004 | TEST-BB-388 | Integration | Install, check, and update were run by hand on SQL Server LocalDB on 2026-12-28, and the packaged programs were started. The scripts that create Windows services were not run. |
 
 Citations support validation evidence. They are **not** a claim that this software is AABB-accredited or FDA-cleared.
 

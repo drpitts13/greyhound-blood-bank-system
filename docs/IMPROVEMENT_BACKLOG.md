@@ -122,10 +122,10 @@ The product owner picked all 50 on 2026-12-28. Status values and the "Decision" 
 | 94 | Security | Access review: unused accounts, last sign-in, and signed periodic review of roles | M | Done |
 | 95 | Security | Quick lock and unlock for shared workstations without losing unsaved work | M | Done |
 | 96 | Security | Keys for connected systems, with limited permissions, expiry, and rotation | M | Done |
-| 97 | Interfaces | HL7 test bench: try a message against the mappings without saving anything | M | Picked |
+| 97 | Interfaces | HL7 test bench: try a message against the mappings without saving anything | M | Done |
 | 98 | Platform | Scheduled restore test that proves a backup can be opened and read | M | Done |
-| 99 | Platform | Automated accessibility checks on every page, and fixes for what they find | M | Picked |
-| 100 | Platform | Installation package and upgrade guide, with a check before the database is updated | L | Picked |
+| 99 | Platform | Automated accessibility checks on every page, and fixes for what they find | M | Done |
+| 100 | Platform | Installation package and upgrade guide, with a check before the database is updated | L | Done |
 
 ### Decisions for the second set (2026-12-28)
 

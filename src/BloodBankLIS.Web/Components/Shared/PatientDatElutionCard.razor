@@ -30,7 +30,7 @@
             <tbody>
                 @foreach (var w in _rows)
                 {
-                    <tr @key="w.Id" style="@(w.Status == DatElutionWorkupStatus.Voided ? "opacity:.6;" : null)">
+                    <tr @key="w.Id" class="@(w.Status == DatElutionWorkupStatus.Voided ? "row-muted" : null)">
                         <td class="nowrap">@w.CreatedUtc.FacilityText()<span class="sub mono">@w.SpecimenAccession</span></td>
                         <td>@PatientFamilyCard.DatText(w.DatResult)<span class="sub">@w.DatMethod</span></td>
                         <td>@(w.ElutionResult ?? (w.ElutionNotPerformedReason is null ? null : $"Not done: {w.ElutionNotPerformedReason}"))</td>

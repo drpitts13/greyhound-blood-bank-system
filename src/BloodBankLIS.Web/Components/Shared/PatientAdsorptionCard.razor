@@ -32,7 +32,7 @@
             <tbody>
                 @foreach (var w in _sheet.Workups)
                 {
-                    <tr @key="w.Id" style="@(w.Status == DatElutionWorkupStatus.Voided ? "opacity:.6;" : null)">
+                    <tr @key="w.Id" class="@(w.Status == DatElutionWorkupStatus.Voided ? "row-muted" : null)">
                         <td class="nowrap">@w.RecordedUtc.FacilityText()<span class="sub mono">@w.AccessionNumber</span></td>
                         <td>@w.Kind, @w.Cells<span class="sub">@w.CellTreatment @w.TimesAdsorbed time(s)</span></td>
                         <td>@w.AdsorbedPlasmaResult</td>

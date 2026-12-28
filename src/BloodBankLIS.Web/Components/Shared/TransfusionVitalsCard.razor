@@ -11,7 +11,7 @@
             <tbody>
                 @foreach (var v in _rows)
                 {
-                    <tr @key="v.Id" style="@(v.IsVoided ? "text-decoration:line-through;opacity:.6;" : null)">
+                    <tr @key="v.Id" class="@(v.IsVoided ? "row-muted" : null)" style="@(v.IsVoided ? "text-decoration:line-through;" : null)">
                         <td>@v.Stage</td><td class="nowrap">@UtcForm.Text(v.MeasuredUtc)<span class="sub">@v.RecordedBy</span></td>
                         <td>@Show(v.TemperatureC?.ToString("0.0"))</td><td>@Show(v.TemperatureChange?.ToString("+0.0;-0.0;0.0"))</td><td>@Show(v.Pulse)</td>
                         <td>@(v.Systolic is null ? "—" : $"{v.Systolic}/{v.Diastolic}")</td><td>@Show(v.Respirations)</td><td>@Show(v.OxygenSaturation)</td>

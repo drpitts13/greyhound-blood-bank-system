@@ -44,6 +44,7 @@ public static class AppBreadcrumbTrail
         ["printing"] = "Printing",
         ["billing"] = "Billing",
         ["hl7"] = "HL7 Interface",
+        ["hl7/test"] = "HL7 Test Bench",
         ["instruments"] = "Instrument Interfaces",
         ["audit"] = "Audit Trail",
         ["downtime"] = "Downtime Snapshot",

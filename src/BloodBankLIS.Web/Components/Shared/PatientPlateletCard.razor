@@ -47,7 +47,7 @@
             <tbody>
                 @foreach (var r in rows)
                 {
-                    <tr @key="r.Id" style="@(r.IsVoided ? "opacity:.6;" : null)">
+                    <tr @key="r.Id" class="@(r.IsVoided ? "row-muted" : null)">
                         <td class="nowrap">@r.TransfusedUtc.FacilityText()<span class="sub mono">@r.UnitNumber</span></td>
                         <td class="right">@r.CountBefore.ToString("0.##")</td>
                         <td class="right">@r.CountAfter.ToString("0.##")</td>

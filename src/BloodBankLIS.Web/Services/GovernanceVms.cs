@@ -18,6 +18,14 @@ public sealed record SetupStepVm(string Key, string Group, string Title, string 
 
 public sealed record RestoreTestVm(long Id, string FileName, DateTime BackupUtc, string Trigger, string RequestedBy, DateTime StartedUtc, DateTime? CompletedUtc, bool Passed, string Detail);
 
+public sealed record Hl7ReadFieldVm(string Name, string Path, bool Required, string Sent, string Value);
+
+public sealed record Hl7TrialChangeVm(string Record, string Action, List<FieldDifference> Differences);
+
+public sealed record Hl7TrialVm(bool Accepted, string? Problem, string Ack, string? MessageType, string? Connection, bool AlreadyReceived, List<Hl7ReadFieldVm> Fields, List<Hl7TrialChangeVm> Changes);
+
+public sealed record NamedIdVm(long Id, string Name);
+
 public sealed record EnvironmentVm(bool Training, bool DemoAccounts, int LockMinutes);
 
 /// <summary>What the API says about this copy of the system. Kept up to date in the background.</summary>

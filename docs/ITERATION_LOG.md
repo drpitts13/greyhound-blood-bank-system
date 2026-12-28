@@ -7337,3 +7337,10 @@ Added batch entry and verification, titers, reference send-outs, specimen storag
 
 - Second-person approval of clinical settings (off by default), moving settings between systems, a go-live checklist, training mode, chart access report, access reviews, screen lock, keys for connected systems that end and are replaced, and scheduled test restores.
 - Migration `Governance` (6 tables, 2 columns). OCD-063 to OCD-067 recorded.
+
+## Iteration 275 (2026-12-28) - Improvement backlog 97, 99, 100: message trial, accessibility, installation
+
+- HL7 test bench that leaves nothing behind.
+- Automated accessibility check of every menu page and the chart, and the problems it found fixed: captions tied to boxes, contrast in light and dark, links in sentences, the unit page heading.
+- Installation package, install and update scripts, and a guide. The update is tried on a restored copy first. The program refuses a database of another version.
+- OCD-068 recorded. No migration.

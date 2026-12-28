@@ -67,7 +67,7 @@
             <tbody>
                 @foreach (var c in _cords)
                 {
-                    <tr @key="c.Id" style="@(c.Status == DatElutionWorkupStatus.Voided ? "opacity:.6;" : null)">
+                    <tr @key="c.Id" class="@(c.Status == DatElutionWorkupStatus.Voided ? "row-muted" : null)">
                         <td class="nowrap">@c.RecordedUtc.FacilityText()<span class="sub mono">@c.AccessionNumber</span></td>
                         <td>@(c.Abo == AboGroup.Unknown ? "Not recorded" : $"{c.Abo} {(c.Rh == RhType.Unknown ? "Rh not recorded" : c.Rh.ToString())}")</td>
                         <td>@DatText(c.Dat)<span class="sub">@c.DatDetail</span></td>

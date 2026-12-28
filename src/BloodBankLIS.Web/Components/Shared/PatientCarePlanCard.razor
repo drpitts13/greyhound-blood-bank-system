@@ -30,7 +30,7 @@
             <tbody>
                 @foreach (var r in _rows)
                 {
-                    <tr @key="r.Id" style="@(r.IsActive ? null : "opacity:.65;")">
+                    <tr @key="r.Id" class="@(r.IsActive ? null : "row-muted")">
                         <td class="nowrap">@if (r.IsActive) { <strong>@r.NextDue.ToString("yyyy-MM-dd")</strong> @if (r.Due != DueState.Current) { <span class="badge @(r.Due == DueState.Overdue ? "badge-red" : "badge-amber")">@(r.Due == DueState.Overdue ? "Overdue" : "Due soon")</span> } } else { <span class="badge badge-gray">Ended</span> }</td>
                         <td>@r.Quantity × @r.Product<span class="sub">Every @r.IntervalDays days</span></td>
                         <td>@r.Reason</td>

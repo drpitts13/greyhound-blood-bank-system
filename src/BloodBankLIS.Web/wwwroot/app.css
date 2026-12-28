@@ -6,7 +6,7 @@
     --bb-border: #e2e7f0;
     --bb-primary: #b3122c;       /* blood-bank crimson */
     --bb-primary-dark: #8c0e22;
-    --bb-accent: #1f6feb;
+    --bb-accent: #1a5dc8;
     --bb-sidebar: #14181f;
     --bb-sidebar-ink: #cdd5e0;
     --bb-ok: #1c7c4a;
@@ -63,6 +63,9 @@ h3 { font-size: 1.05rem; }
 h4 { font-size: 1rem; }
 a { color: var(--bb-accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
+/* A link inside a sentence must stand out without its color. */
+:where(p, li, .alert, .muted) > a:not(.btn, .stat), :where(p, li, .alert, .muted) > strong > a { text-decoration: underline; }
+.bb-nav a, .bb-breadcrumb a { text-decoration: none; }
 
 /* Layout shell */
 .bb-shell { display: flex; min-height: 100vh; }
@@ -88,7 +91,7 @@ a:hover { text-decoration: underline; }
 }
 .bb-brand .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--bb-primary); box-shadow: 0 0 0 4px rgba(179,18,44,.25); }
 .bb-nav { padding: .5rem; overflow-y: auto; flex: 1; }
-.bb-nav .group-label { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: #6b7686; padding: .9rem .75rem .35rem; }
+.bb-nav .group-label { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: #93a0b3; padding: .9rem .75rem .35rem; }
 .bb-nav a {
     display: flex;
     align-items: center;
@@ -161,6 +164,7 @@ a:hover { text-decoration: underline; }
 .bb-user { padding: .85rem 1rem; border-top: 1px solid rgba(255,255,255,.08); font-size: .82rem; }
 .bb-user .name { color: #fff; font-weight: 600; }
 .bb-user .role { color: #8b95a3; }
+.bb-user .btn-ghost { color: #9ec3ff; }
 
 .bb-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .bb-topbar {
@@ -211,7 +215,7 @@ a.stat { display: block; color: inherit; text-decoration: none; }
 a.stat:hover { border-color: var(--bb-accent, #3b5bdb); }
 .stat .label { color: var(--bb-muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
 .stat .value { font-size: 1.7rem; font-weight: 700; margin-top: .2rem; }
-.stat .detail { color: var(--bb-warn); font-size: .82rem; margin-top: .35rem; }
+.stat .detail { color: var(--bb-warn-ink); font-size: .82rem; margin-top: .35rem; }
 
 /* Tables */
 table.bb { width: 100%; border-collapse: collapse; font-size: .88rem; }
@@ -312,7 +316,7 @@ table.bb tr.row-actions:not(:has(.btn, .badge, .muted)) { display: none; }
 .btn-primary .desk-count { background: #fff; color: var(--bb-primary); }
 
 .text-error { color: var(--bb-stop-deep); }
-.text-warn { color: var(--bb-warn); }
+.text-warn { color: var(--bb-warn-ink); }
 
 /* Buttons */
 .btn { border: 1px solid transparent; border-radius: 8px; padding: .5rem .9rem; font-size: .87rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: .4rem; }
@@ -330,7 +334,7 @@ table.bb tr.row-actions:not(:has(.btn, .badge, .muted)) { display: none; }
 .badge { display: inline-block; padding: .18rem .55rem; border-radius: 999px; font-size: .74rem; font-weight: 600; }
 .badge-gray { background: var(--bb-gray-soft); color: var(--bb-gray-ink); }
 .badge-green { background: var(--bb-ok-soft); color: var(--bb-ok); }
-.badge-amber { background: var(--bb-warn-soft); color: var(--bb-warn); }
+.badge-amber { background: var(--bb-warn-soft); color: var(--bb-warn-ink); }
 .badge-red { background: var(--bb-stop-soft); color: var(--bb-stop-ink); }
 .badge-blue { background: var(--bb-info-soft); color: var(--bb-accent); }
 
@@ -398,7 +402,8 @@ table.bb tr.row-actions:not(:has(.btn, .badge, .muted)) { display: none; }
 /* Patient workspace table highlights */
 tr.row-active td { background: var(--bb-ok-soft); }
 tr.row-urgent td { background: var(--bb-stop-soft); font-weight: 600; }
-tr.row-muted td { opacity: .75; }
+/* Voided and ended rows: gray, but still readable. No opacity, which would fade the text too. */
+tr.row-muted td { background: var(--bb-soft); color: var(--bb-muted); }
 
 .bb-help-public { min-height: 100vh; background: var(--bb-bg, #f6f7f9); }
 .bb-help-public-bar { display: flex; align-items: center; justify-content: space-between; padding: .8rem 1.4rem; background: var(--bb-surface); border-bottom: 1px solid var(--bb-border); }

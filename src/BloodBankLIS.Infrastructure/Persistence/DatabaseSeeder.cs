@@ -17,9 +17,32 @@ namespace BloodBankLIS.Infrastructure.Persistence;
 /// </summary>
 public static partial class DatabaseSeeder
 {
-    public static async Task SeedAsync(BloodBankDbContext context, bool seedDevAdmin = false, CancellationToken cancellationToken = default)
+    /// <summary>Development, training, and tests: starting settings plus demonstration accounts, patients, and units.</summary>
+    public static Task SeedAsync(BloodBankDbContext context, bool seedDevAdmin = false, CancellationToken cancellationToken = default) =>
+        SeedAsync(context, demo: true, seedDevAdmin, cancellationToken);
+
+    /// <summary>
+    /// A new live system: permissions, roles, policies, and example tests, products, and rules for the medical director to
+    /// review. No accounts, patients, units, places, providers, suppliers, instruments, or reagent lots.
+    /// </summary>
+    public static Task SeedNewSystemAsync(BloodBankDbContext context, CancellationToken cancellationToken = default) =>
+        SeedAsync(context, demo: false, seedDevAdmin: false, cancellationToken);
+
+    /// <summary>
+    /// After an update of a live system: only rows the program itself needs. New tests, products, or rules are never added
+    /// here, since a facility decides about those.
+    /// </summary>
+    public static async Task EnsureProgramRowsAsync(BloodBankDbContext context, CancellationToken cancellationToken = default)
     {
-        await SeedIdentityAsync(context, cancellationToken);
+        await EnsureIsbtPermissionsAsync(context, cancellationToken);
+        await SeedExceptionDefinitionsAsync(context, cancellationToken);
+        await EnsureReportDefinitionsAsync(context, cancellationToken);
+        await EnsureReportViewsAsync(context, cancellationToken);
+    }
+
+    private static async Task SeedAsync(BloodBankDbContext context, bool demo, bool seedDevAdmin, CancellationToken cancellationToken)
+    {
+        await SeedIdentityAsync(context, demo, cancellationToken);
         await SeedSystemSettingsAsync(context, cancellationToken);
         await EnsureWardReceiptPolicyAsync(context, cancellationToken);
         await EnsureRetrospectiveCrossmatchPolicyAsync(context, cancellationToken);
@@ -54,7 +77,7 @@ public static partial class DatabaseSeeder
         await SeedProductAttributesAsync(context, cancellationToken);
         await SeedSpecialRequirementDefinitionsAsync(context, cancellationToken);
         await SeedBloodAttributeDefinitionsAsync(context, cancellationToken);
-        await SeedAntibodyIdentificationPanelsAsync(context, cancellationToken);
+        if (demo) await SeedAntibodyIdentificationPanelsAsync(context, cancellationToken);
         await SeedSpecimenTypeDefinitionsAsync(context, cancellationToken);
         await SeedSubtestDefinitionsAsync(context, cancellationToken);
         await SeedPhaseDefinitionsAsync(context, cancellationToken);
@@ -73,12 +96,12 @@ public static partial class DatabaseSeeder
         await SeedTestGroupersAsync(context, cancellationToken);
         await SeedReflexRulesAsync(context, cancellationToken);
         await SeedRuleDefinitionsAsync(context, cancellationToken);
-        await SeedLocationsAsync(context, cancellationToken);
-        await SeedOrderingLocationsAsync(context, cancellationToken);
-        await SeedOrderingProvidersAsync(context, cancellationToken);
+        if (demo) await SeedLocationsAsync(context, cancellationToken);
+        if (demo) await SeedOrderingLocationsAsync(context, cancellationToken);
+        if (demo) await SeedOrderingProvidersAsync(context, cancellationToken);
         await SeedCriticalResultsAsync(context, cancellationToken);
         await SeedOrderSetsAsync(context, cancellationToken);
-        await SeedBloodSuppliersAsync(context, cancellationToken);
+        if (demo) await SeedBloodSuppliersAsync(context, cancellationToken);
         await SeedChargeMasterAsync(context, cancellationToken);
         await SeedBillingCatalogsAsync(context, cancellationToken);
         await SeedActionCatalogAsync(context, cancellationToken);
@@ -86,13 +109,13 @@ public static partial class DatabaseSeeder
         await DeactivateChargeRulesOverlappingCatalogsAsync(context, cancellationToken);
         await SeedExpirationModificationCodesAsync(context, cancellationToken);
         await SeedModificationRulesAsync(context, cancellationToken);
-        await SeedDemoClinicalDataAsync(context, cancellationToken);
+        if (demo) await SeedDemoClinicalDataAsync(context, cancellationToken);
         await EnsureIsbtPermissionsAsync(context, cancellationToken);
         await EnsureEmergencyReleasePermissionGrantAsync(context, cancellationToken);
         await SeedIsbt128LookupsAsync(context, cancellationToken);
         await EnsureCompatibilityRuleCatalogAsync(context, cancellationToken);
-        await SeedInstrumentInterfacesAsync(context, cancellationToken);
-        await SeedExtendedDemoScenariosAsync(context, cancellationToken);
+        if (demo) await SeedInstrumentInterfacesAsync(context, cancellationToken);
+        if (demo) await SeedExtendedDemoScenariosAsync(context, cancellationToken);
         await EnsureReportDefinitionsAsync(context, cancellationToken);
         await EnsureReportViewsAsync(context, cancellationToken);
 
@@ -924,7 +947,7 @@ public static partial class DatabaseSeeder
     /// (see docs/validation-plan.md section 3). Authorization evaluates permission
     /// codes; roles only aggregate them.
     /// </summary>
-    private static async Task SeedIdentityAsync(BloodBankDbContext context, CancellationToken ct)
+    private static async Task SeedIdentityAsync(BloodBankDbContext context, bool demo, CancellationToken ct)
     {
         if (await context.Permissions.AnyAsync(ct))
         {
@@ -1010,6 +1033,7 @@ public static partial class DatabaseSeeder
         var serviceAccount = AddRole(context, "Service Account", "Non-interactive system/service integrations", byCode, 0, serviceAccountCodes);
         await context.SaveChangesAsync(ct);
 
+        if (!demo) return;
         AddUser(context, "admin", "System Administrator", administrator);
         AddUser(context, "supervisor", "Sam Supervisor", supervisor);
         AddUser(context, "tech1", "Terry Technologist", technologist);

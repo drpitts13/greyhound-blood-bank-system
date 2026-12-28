@@ -17,8 +17,17 @@ using BloodBankLIS.Security;
 using BloodBankLIS.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Hosting.WindowsServices;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    // A Windows service starts in the system folder, not beside its files.
+    ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null
+});
+builder.Services.AddWindowsService();
+// An installed copy keeps its settings outside the program folder, so an update does not touch them.
+if (builder.Configuration["BLOODBANK_SETTINGS"] is { Length: > 0 } settingsFile) builder.Configuration.AddJsonFile(settingsFile, optional: false);
 
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -103,6 +112,7 @@ builder.Services.AddSingleton<IEnvironmentInfo>(
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<BloodBankLIS.Api.Approval.EndpointReplay>();
 builder.Services.AddScoped<BloodBankLIS.Api.Approval.HeldChangeService>();
+builder.Services.AddScoped<BloodBankLIS.Api.Interfaces.Hl7TestBench>();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
 var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -193,7 +203,10 @@ if (app.Environment.IsDevelopment())
     }
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment()) await DatabaseVersionGuard.CheckAsync(app);
+
+// The site calls this program over the server's own loopback address, which never leaves the computer.
+app.UseWhen(http => http.Connection.RemoteIpAddress is not { } from || !System.Net.IPAddress.IsLoopback(from), outside => outside.UseHttpsRedirection());
 app.UseMiddleware<SecurityHeadersMiddleware>();
 if (allowAnyCors || corsOrigins.Length > 0)
     app.UseCors("BloodBank");
