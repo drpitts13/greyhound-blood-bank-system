@@ -118,6 +118,6 @@ public class BrowserTests(AppFixture app) : IClassFixture<AppFixture>
 
         var again = await app.SignInAsync("supervisor", "/account/security", chosen);
         await Expect(again.GetByText("This session")).ToBeVisibleAsync();
-        await Expect(Button(again, "Sign out").First).ToBeVisibleAsync();
+        await Expect(again.Locator(".bb-content").GetByRole(AriaRole.Button, new() { Name = "Sign out", Exact = true }).First).ToBeVisibleAsync();
     }
 }

@@ -7,6 +7,8 @@ public static class UserPreferenceRule
     public const string TextSize = "ui.text-size";
     public const string Touch = "ui.touch";
     public const string ScanSignal = "ui.scan-signal";
+    public const string Density = "ui.density";
+    public const string Starred = "nav.starred";
     public const string HomeView = "ui.home-view";
     public const string DefaultLocation = "default.location";
     public const string DefaultPdfPrinter = "default.pdf-printer";
@@ -18,10 +20,12 @@ public static class UserPreferenceRule
 
     private static readonly Dictionary<string, string[]?> Allowed = new(StringComparer.Ordinal)
     {
-        [Theme] = ["system", "light", "dark"],
+        [Theme] = ["system", "light", "dark", "contrast"],
         [TextSize] = ["small", "normal", "large", "larger", "largest"],
         [Touch] = ["auto", "on", "off"],
         [ScanSignal] = ["sound", "color", "off"],
+        [Density] = ["roomy", "normal", "compact"],
+        [Starred] = null,
         [HomeView] = ["auto", "everything", "bench", "issue-desk", "supervisor"],
         [DefaultLocation] = null,
         [DefaultPdfPrinter] = null,

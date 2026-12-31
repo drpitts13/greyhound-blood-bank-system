@@ -136,57 +136,62 @@ The product owner picked all 50 on 2026-12-28. Status values and the "Decision" 
 
 ## Third set: 50 user experience recommendations (2026-12-30)
 
-From a survey of the code and the running screens. The product owner picks the items to build. Status values and the "Decision" mark are the same as above.
+From a survey of the code and the running screens. The product owner picked all 50 on 2026-12-30. Status values and the "Decision" mark are the same as above.
 
 | # | Area | Improvement | Size | Status |
 |---|---|---|---|---|
-| 101 | Getting around | Stay signed in after a page reload or in a new tab, until the usual idle limit (Decision) | M | Proposed |
-| 102 | Getting around | One-row top bar; today it takes three rows on a common screen width | S | Proposed |
-| 103 | Getting around | Narrow menu that folds to icons and remembers which sections were open | M | Proposed |
-| 104 | Getting around | Star screens to pin them at the top of the menu | S | Proposed |
-| 105 | Getting around | Type to filter the menu | S | Proposed |
-| 106 | Getting around | Command box (Ctrl+K): type an action or screen name and go there | M | Proposed |
-| 107 | Getting around | One account menu in place of four links under the menu | S | Proposed |
-| 108 | Getting around | Live counts beside menu items, such as results to verify and pickups waiting | M | Proposed |
-| 109 | Getting around | Going back to a list restores its filters, page, and scroll position | M | Proposed |
-| 110 | Getting around | Links to the next likely step after finishing an action | M | Proposed |
-| 111 | Messages and feedback | Save messages that stay in view wherever the page is scrolled, and are read out by screen readers | M | Proposed |
-| 112 | Messages and feedback | Placeholder shapes while a list loads, in place of "Loading..." | S | Proposed |
-| 113 | Messages and feedback | Buttons show that they are working and ignore a second click | M | Proposed |
-| 114 | Messages and feedback | Errors shown beside the field they belong to, with required fields marked | L | Proposed |
-| 115 | Messages and feedback | One consistent confirmation window in place of browser pop-ups, naming what will happen | M | Proposed |
-| 116 | Messages and feedback | Unavailable buttons look unavailable and say what is missing | S | Proposed |
-| 117 | Messages and feedback | Clear error, not-found, and lost-connection screens; the error bar close button now shows "??" | S | Proposed |
-| 118 | Messages and feedback | Undo for simple non-clinical actions, such as taking down a note or finishing a task | M | Proposed |
-| 119 | Messages and feedback | Recover long unsaved notes after a lost connection or sign-out (Decision) | L | Proposed |
-| 120 | Messages and feedback | Empty lists say what to do next, with a button | M | Proposed |
-| 121 | Lists and tables | Saved filters on every main list; today only Inventory and Audit have them | M | Proposed |
-| 122 | Lists and tables | Choose, order, and remember the columns of a list | L | Proposed |
-| 123 | Lists and tables | Table headings and the first column stay in view while scrolling | S | Proposed |
-| 124 | Lists and tables | Active filters shown as removable chips, with Clear all | M | Proposed |
-| 125 | Lists and tables | Side preview of a patient or unit without leaving the list | L | Proposed |
-| 126 | Lists and tables | Less-used row buttons move into a More menu | M | Proposed |
-| 127 | Lists and tables | Select several alerts or tasks and handle them together | M | Proposed |
-| 128 | Lists and tables | Choose rows per page and jump to a page | S | Proposed |
-| 129 | Lists and tables | Lists turn into cards on phones and small tablets | L | Proposed |
-| 130 | Lists and tables | Times also shown as "in 5 h" or "2 d ago", with overdue in color | S | Proposed |
-| 131 | Forms and entry | One date and time box with Now, quick choices, and typed entry (31 screens) | L | Proposed |
-| 132 | Forms and entry | The same scan-ready patient, unit, and specimen picker everywhere, showing who or what was picked | L | Proposed |
-| 133 | Forms and entry | Save bar that stays in view on long forms | S | Proposed |
-| 134 | Forms and entry | Guided issue screen: one step at a time, with a final summary | L | Proposed |
-| 135 | Forms and entry | Guided delivery receiving: scan, check, and finish, with running totals | M | Proposed |
-| 136 | Forms and entry | Remember the last non-clinical choices, such as printer and location | S | Proposed |
-| 137 | Key screens | Patient name, MRN, birth date, type, and antibodies stay in view on the whole chart | M | Proposed |
-| 138 | Key screens | Patient chart notices grouped into one panel, most serious first | M | Proposed |
-| 139 | Key screens | Test worklist with the list and the result entry side by side | L | Proposed |
-| 140 | Key screens | Stock grid by product and blood type at the top of Inventory, with a tidier heading | M | Proposed |
-| 141 | Key screens | Supervisor queue grouped by kind, with short details that expand; today it is over 10 screens long | M | Proposed |
-| 142 | Key screens | Alerts grouped by severity and area, with the reason and action on one line | M | Proposed |
-| 143 | Key screens | Compatibility shows the patient and the unit side by side before a crossmatch is recorded | M | Proposed |
-| 144 | Key screens | Unit chart opens with a strip showing where the unit is in its life | M | Proposed |
-| 145 | Key screens | Facility Policy with a section list, plain wording, and one setting open at a time; today it is 26 screens long | L | Proposed |
-| 146 | Key screens | Dashboard cards each person can add, hide, and arrange | L | Proposed |
-| 147 | Look and accessibility | Icons and one set of status colors on every screen, with a legend | L | Proposed |
-| 148 | Look and accessibility | Compact or roomy spacing, chosen by each person | M | Proposed |
-| 149 | Look and accessibility | High-contrast theme and colors that work for color-blind staff | M | Proposed |
-| 150 | Look and accessibility | Short guided tour for new staff, and a What is new panel after an update | M | Proposed |
+| 101 | Getting around | Stay signed in after a page reload or in a new tab, until the usual idle limit (Decision) | M | Picked |
+| 102 | Getting around | One-row top bar; today it takes three rows on a common screen width | S | Picked |
+| 103 | Getting around | Narrow menu that folds to icons and remembers which sections were open | M | Picked |
+| 104 | Getting around | Star screens to pin them at the top of the menu | S | Picked |
+| 105 | Getting around | Type to filter the menu | S | Picked |
+| 106 | Getting around | Command box (Ctrl+K): type an action or screen name and go there | M | Picked |
+| 107 | Getting around | One account menu in place of four links under the menu | S | Picked |
+| 108 | Getting around | Live counts beside menu items, such as results to verify and pickups waiting | M | Picked |
+| 109 | Getting around | Going back to a list restores its filters, page, and scroll position | M | Picked |
+| 110 | Getting around | Links to the next likely step after finishing an action | M | Picked |
+| 111 | Messages and feedback | Save messages that stay in view wherever the page is scrolled, and are read out by screen readers | M | Picked |
+| 112 | Messages and feedback | Placeholder shapes while a list loads, in place of "Loading..." | S | Picked |
+| 113 | Messages and feedback | Buttons show that they are working and ignore a second click | M | Picked |
+| 114 | Messages and feedback | Errors shown beside the field they belong to, with required fields marked | L | Picked |
+| 115 | Messages and feedback | One consistent confirmation window in place of browser pop-ups, naming what will happen | M | Picked |
+| 116 | Messages and feedback | Unavailable buttons look unavailable and say what is missing | S | Picked |
+| 117 | Messages and feedback | Clear error, not-found, and lost-connection screens; the error bar close button now shows "??" | S | Picked |
+| 118 | Messages and feedback | Undo for simple non-clinical actions, such as taking down a note or finishing a task | M | Picked |
+| 119 | Messages and feedback | Recover long unsaved notes after a lost connection or sign-out (Decision) | L | Picked |
+| 120 | Messages and feedback | Empty lists say what to do next, with a button | M | Picked |
+| 121 | Lists and tables | Saved filters on every main list; today only Inventory and Audit have them | M | Picked |
+| 122 | Lists and tables | Choose, order, and remember the columns of a list | L | Picked |
+| 123 | Lists and tables | Table headings and the first column stay in view while scrolling | S | Picked |
+| 124 | Lists and tables | Active filters shown as removable chips, with Clear all | M | Picked |
+| 125 | Lists and tables | Side preview of a patient or unit without leaving the list | L | Picked |
+| 126 | Lists and tables | Less-used row buttons move into a More menu | M | Picked |
+| 127 | Lists and tables | Select several alerts or tasks and handle them together | M | Picked |
+| 128 | Lists and tables | Choose rows per page and jump to a page | S | Picked |
+| 129 | Lists and tables | Lists turn into cards on phones and small tablets | L | Picked |
+| 130 | Lists and tables | Times also shown as "in 5 h" or "2 d ago", with overdue in color | S | Picked |
+| 131 | Forms and entry | One date and time box with Now, quick choices, and typed entry (31 screens) | L | Picked |
+| 132 | Forms and entry | The same scan-ready patient, unit, and specimen picker everywhere, showing who or what was picked | L | Picked |
+| 133 | Forms and entry | Save bar that stays in view on long forms | S | Picked |
+| 134 | Forms and entry | Guided issue screen: one step at a time, with a final summary | L | Picked |
+| 135 | Forms and entry | Guided delivery receiving: scan, check, and finish, with running totals | M | Picked |
+| 136 | Forms and entry | Remember the last non-clinical choices, such as printer and location | S | Picked |
+| 137 | Key screens | Patient name, MRN, birth date, type, and antibodies stay in view on the whole chart | M | Picked |
+| 138 | Key screens | Patient chart notices grouped into one panel, most serious first | M | Picked |
+| 139 | Key screens | Test worklist with the list and the result entry side by side | L | Picked |
+| 140 | Key screens | Stock grid by product and blood type at the top of Inventory, with a tidier heading | M | Picked |
+| 141 | Key screens | Supervisor queue grouped by kind, with short details that expand; today it is over 10 screens long | M | Picked |
+| 142 | Key screens | Alerts grouped by severity and area, with the reason and action on one line | M | Picked |
+| 143 | Key screens | Compatibility shows the patient and the unit side by side before a crossmatch is recorded | M | Picked |
+| 144 | Key screens | Unit chart opens with a strip showing where the unit is in its life | M | Picked |
+| 145 | Key screens | Facility Policy with a section list, plain wording, and one setting open at a time; today it is 26 screens long | L | Picked |
+| 146 | Key screens | Dashboard cards each person can add, hide, and arrange | L | Picked |
+| 147 | Look and accessibility | Icons and one set of status colors on every screen, with a legend | L | Picked |
+| 148 | Look and accessibility | Compact or roomy spacing, chosen by each person | M | Picked |
+| 149 | Look and accessibility | High-contrast theme and colors that work for color-blind staff | M | Picked |
+| 150 | Look and accessibility | Short guided tour for new staff, and a What is new panel after an update | M | Picked |
+
+### Decisions for the third set (2026-12-30)
+
+- **101 Stay signed in:** a page reload or a new tab in the same browser keeps the sign-in until the usual idle limit, sign-out, or the browser closes. A locked screen stays locked.
+- **119 Unsaved notes:** kept on the server for 24 hours, shown only to the person who typed them, and deleted once saved. Nothing about patients stays on the workstation.

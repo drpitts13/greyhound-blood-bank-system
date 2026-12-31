@@ -38,6 +38,9 @@ public class WorkspaceRuleTests
         Assert.NotNull(UserPreferenceRule.Validate("Order.PbmEvaluate", "true"));
         Assert.NotNull(UserPreferenceRule.Validate(null, "x"));
         Assert.NotNull(UserPreferenceRule.Validate(UserPreferenceRule.Theme, "neon"));
+        Assert.Null(UserPreferenceRule.Validate(UserPreferenceRule.Theme, "contrast"));
+        Assert.Null(UserPreferenceRule.Validate(UserPreferenceRule.Density, "compact"));
+        Assert.NotNull(UserPreferenceRule.Validate(UserPreferenceRule.Density, "tiny"));
         Assert.NotNull(UserPreferenceRule.Validate(
             UserPreferenceRule.InventoryFilters, new string('x', UserPreferenceRule.MaxValueLength + 1)));
     }

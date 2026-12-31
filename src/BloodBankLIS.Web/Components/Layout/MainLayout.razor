@@ -13,23 +13,31 @@
 {
     <div class="bb-shell" inert="@Session.IsLocked">
         <aside class="bb-sidebar">
-            <div class="bb-brand"><span class="dot"></span> HemoCore</div>
-            <NavMenu />
-            <div class="bb-user">
-                <div class="name">@Session.DisplayName</div>
-                <div class="role">@Session.UserName &middot; @Session.Workstation</div>
-                <a class="btn btn-ghost btn-sm" style="padding-left:0;" href="/account/preferences">Preferences</a>
-                <a class="btn btn-ghost btn-sm" style="padding-left:0;" href="/account/mfa">Authenticator</a>
-                <a class="btn btn-ghost btn-sm" style="padding-left:0;" href="/account/security">Password and sessions</a>
-                @if (!Dev.Enabled)
-                {
-                    <button class="btn btn-ghost btn-sm" style="padding-left:0;" @onclick="SignOut">Sign out</button>
-                }
-                @if (DesktopHost.ShutdownOnExit)
-                {
-                    <button class="btn btn-ghost btn-sm" style="padding-left:0;" @onclick="ExitApplication">Exit</button>
-                }
+            <div class="bb-brand">
+                <span class="dot"></span> <span class="bb-brand-name">HemoCore</span>
+                <button type="button" class="bb-fold" data-fold-menu aria-label="Fold or unfold the menu" title="Fold or unfold the menu"><Icon Name="menu" /></button>
             </div>
+            <NavMenu />
+            <details class="bb-user" data-popup-menu>
+                <summary title="@Session.DisplayName">
+                    <span class="bb-initials" aria-hidden="true">@Initials(Session.DisplayName)</span>
+                    <span class="bb-user-text"><span class="name">@Session.DisplayName</span><span class="role">@Session.UserName &middot; @Session.Workstation</span></span>
+                </summary>
+                <div class="bb-user-menu">
+                    <a href="/account/preferences">Preferences</a>
+                    <a href="/account/mfa">Authenticator</a>
+                    <a href="/account/security">Password and sessions</a>
+                    <button type="button" data-open-shortcuts>Keyboard shortcuts</button>
+                    @if (!Dev.Enabled)
+                    {
+                        <button type="button" @onclick="SignOut">Sign out</button>
+                    }
+                    @if (DesktopHost.ShutdownOnExit)
+                    {
+                        <button type="button" @onclick="ExitApplication">Exit</button>
+                    }
+                </div>
+            </details>
         </aside>
         <div class="bb-main">
             <TrainingBanner />
@@ -41,15 +49,16 @@
             }
             <header class="bb-topbar">
                 <button type="button" class="btn btn-secondary btn-sm bb-menu-button" data-toggle-menu>Menu</button>
-                <AppBreadcrumb />
-                <div class="flex">
-                    <GlobalLookupBar />
-                    <AlertBadge />
-                    @if (!Dev.Enabled) { <button type="button" class="btn btn-secondary btn-sm" title="Cover this screen and keep unsaved work" @onclick="() => _lock!.LockAsync()">Lock</button> }
-                    <button type="button" class="btn btn-ghost btn-sm" data-open-shortcuts title="Keyboard shortcuts ( ? )">Shortcuts</button>
-                    <a class="btn btn-secondary btn-sm" href="@HelpHref">Help for this page</a>
+                <div class="bb-where">
+                    <AppBreadcrumb />
+                    <button type="button" class="bb-star" data-star hidden aria-pressed="false" aria-label="Star this screen" title="Star this screen to keep it at the top of the menu"><Icon Name="star" /></button>
+                </div>
+                <GlobalLookupBar />
+                <div class="bb-topbar-end">
                     <FacilityClockBadge />
-                    <span class="badge badge-gray">@Session.Workstation</span>
+                    <AlertBadge />
+                    @if (!Dev.Enabled) { <button type="button" class="btn btn-secondary btn-sm" title="Cover this screen and keep unsaved work" @onclick="() => _lock!.LockAsync()"><Icon Name="lock" /> Lock</button> }
+                    <a class="btn btn-secondary btn-sm" href="@HelpHref" title="Help for this page"><Icon Name="help" /> Help</a>
                 </div>
             </header>
             <div class="bb-content">
@@ -76,10 +85,10 @@ else if (IsPublicHelp)
     </div>
 }
 
-<div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
-    <span class="dismiss">??</span>
+<div id="blazor-error-ui" data-nosnippet role="alert">
+    <strong>Something went wrong on this page.</strong> What you saved before is kept. Reload the page to go on; if it happens again, tell your supervisor what you were doing.
+    <a href="." class="reload btn btn-secondary btn-sm">Reload the page</a>
+    <button type="button" class="dismiss btn btn-ghost btn-sm">Close</button>
 </div>
 
 @code {
@@ -101,6 +110,9 @@ else if (IsPublicHelp)
         {
         }
     }
+
+    private static string Initials(string? name) =>
+        string.Concat((name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
 
     private bool IsPublicHelp => IsHelpPath(Nav);
 

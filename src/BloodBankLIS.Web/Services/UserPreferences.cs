@@ -50,7 +50,8 @@ public sealed class UserPreferences
 
     public ValueTask ApplyAppearanceAsync(IJSRuntime js) => js.InvokeVoidAsync(
         "bbAppearance.apply", Get(UserPreferenceRule.Theme) ?? "light", Get(UserPreferenceRule.TextSize) ?? "normal",
-        Get(UserPreferenceRule.Touch) ?? "auto", Get(UserPreferenceRule.ScanSignal) ?? "sound");
+        Get(UserPreferenceRule.Touch) ?? "auto", Get(UserPreferenceRule.ScanSignal) ?? "sound",
+        Get(UserPreferenceRule.Density) ?? "normal");
 
     private async Task LoadAsync()
     {
