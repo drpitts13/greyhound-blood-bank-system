@@ -58,6 +58,14 @@ Then complete appearance, location, and who is taking the unit.
 
 **A ward request that cannot be filled.** A unit the ward asked for stays on Ready to issue with **Requested →** and the place. When it cannot be issued (its reservation has ended, or its crossmatch has expired), Ready to issue says how many are held this way, and the row offers **Cancel request…**: give a reason and the request is cancelled and audited; the unit stays reserved and can then be issued or released. You need the issue or transfusion documentation permission.
 
+## One step at a time
+
+**Issue a unit** has five steps: unit and patient, identity, check the unit, destination, and review. A tick marks a step that is filled in. Go to any step in any order. Nothing is saved until you press **Issue unit**.
+
+The last step shows the patient, the unit, and the hand-over together. Read them against the wristband or request and the unit in your hand.
+
+For an emergency release or a massive transfusion the whole form shows at once.
+
 ## Second ABO/Rh
 
 **Second ABO/Rh** lists patients with reserved units whose type is not yet confirmed by a second concordant ABO/Rh (from history or a separately collected specimen), so routine red-cell issue stays blocked. Each row says what is under way. **Ordered** names an open ABO/Rh order (not yet verified) and links to it on the chart. **Order ABO/Rh** opens the chart's add-order form with ABO/Rh ticked. You choose the visit, the location, and the specimen, which must come from a separate draw. Without permission to add orders the row reads **Not ordered**. On the home screen the card names patients with no ABO/Rh ordered, which puts it under Needs attention after In transit.

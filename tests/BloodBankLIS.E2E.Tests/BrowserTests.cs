@@ -179,6 +179,70 @@ public class BrowserTests(AppFixture app) : IClassFixture<AppFixture>
         Assert.Equal("", await page.EvaluateAsync<string>("document.documentElement.scrollWidth <= innerWidth + 1 ? '' : [...document.querySelectorAll('.bb-main, .bb-main *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 12).map(e => e.tagName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right)).join('; ')"));
     }
 
+    /// <summary>A time can be typed the short way; a number says whose it is; a printer or shelf choice is kept.</summary>
+    [BrowserFact]
+    public async Task Forms_TimesPickersAndLastChoices()
+    {
+        var page = await app.SignInAsync("admin", "/pickups");
+        await page.WaitForFunctionAsync("document.querySelector('[data-facility-now]') && window.bbWhen");
+        // 2026-12-30 18:00 UTC is noon in Chicago; the zone comes from the page, so expected values are worked out there.
+        var facts = await page.EvaluateAsync<string[]>("""
+            (() => { const n = Date.UTC(2026, 11, 30, 18, 0), p = t => String(bbWhen.parse(t, n)), now = p('now');
+              return [now.slice(0, 10) + 'T14:30', p('1430'), now.slice(0, 10) + 'T14:30', p('2:30 pm'), '2026-12-29T22:10', p('y 2210'), '2026-02-28T09:15', p('02-28 0915'),
+                      'null', p('2560'), 'null', p('02-30 0900'), 'null', p('soon'), new Date(Date.parse(now + 'Z') - 1200000).toISOString().slice(0, 16), p('-20 min')]; })()
+            """);
+        for (var i = 0; i < facts.Length; i += 2) Assert.Equal(facts[i], facts[i + 1]);
+
+        await page.GotoAsync(new Uri(new Uri(page.Url), "/patients").ToString());
+        var mrn = (await page.Locator(".bb-content table.bb tbody tr td").First.InnerTextAsync()).Trim();
+        var name = (await page.Locator(".bb-content table.bb tbody tr td").Nth(1).InnerTextAsync()).Split(',')[0].Trim();
+        await page.GotoAsync(new Uri(new Uri(page.Url), "/pickups").ToString());
+        await page.Locator(".bb-content button.btn-primary").First.ClickAsync();
+        var box = page.GetByRole(AriaRole.Combobox, new() { Name = "MRN" });
+        await box.PressSequentiallyAsync(mrn);
+        await Expect(page.Locator(".bb-pick-found")).ToContainTextAsync(name);
+        await box.FillAsync("NO-SUCH-NUMBER");
+        await Expect(page.Locator(".bb-pick-found")).ToContainTextAsync("No patient has this number");
+        await box.FillAsync(name);
+        await page.Locator(".bb-pick-list button").First.ClickAsync();
+        await Expect(page.Locator(".bb-pick-found strong")).ToContainTextAsync(name);
+
+        var when = page.Locator("[data-when]").First;
+        await when.GetByRole(AriaRole.Button, new() { Name = "Other" }).ClickAsync();
+        await page.GetByLabel("Type a time; Enter sets it").FillAsync("tom 0700");
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page.Locator("input[type=datetime-local]").First).ToHaveValueAsync(new System.Text.RegularExpressions.Regex("T07:00"));
+        await Expect(when.Locator(".bb-when-said")).ToContainTextAsync("in ");
+
+        await page.GotoAsync(new Uri(new Uri(page.Url), "/printing").ToString());
+        var printer = page.Locator("select[data-remember]").First;
+        await Expect(printer).ToBeVisibleAsync();
+        var value = await printer.Locator("option").Last.GetAttributeAsync("value");
+        await printer.SelectOptionAsync(value!);
+        await page.WaitForTimeoutAsync(500);
+        await page.ReloadAsync();
+        await Expect(printer).ToHaveValueAsync(value!);
+    }
+
+    /// <summary>Issuing goes one step at a time and reads back before the unit leaves; an emergency shows the whole form.</summary>
+    [BrowserFact]
+    public async Task Issue_GoesStepByStep_AndEmergencyShowsTheWholeForm()
+    {
+        var page = await app.SignInAsync("admin", "/issuing?desk=issue");
+        var form = page.Locator("[data-stepped]");
+        await Expect(form.Locator("[data-step-panel]:visible")).ToHaveCountAsync(1);
+        await Expect(page.GetByLabel("Patient ID 1 (MRN)")).ToBeHiddenAsync();
+        await form.Locator("[data-step-next]").ClickAsync();
+        await Expect(page.GetByLabel("Patient ID 1 (MRN)")).ToBeVisibleAsync();
+        await form.GetByRole(AriaRole.Button, new() { Name = "Review and issue" }).ClickAsync();
+        await Expect(page.Locator("[data-issue-review]")).ToContainTextAsync("No unit chosen");
+        await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Issue unit" })).ToBeDisabledAsync();
+        await form.GetByRole(AriaRole.Button, new() { Name = "Unit and patient" }).First.ClickAsync();
+        await page.GetByLabel("Issue type").SelectOptionAsync("EmergencyRelease");
+        await Expect(form.Locator("[data-step-panel]:visible")).ToHaveCountAsync(5);
+        await Expect(form.Locator("[data-step-next]")).ToHaveCountAsync(0);
+    }
+
     [BrowserFact]
     public async Task PagesNeedASession()
     {

@@ -1,4 +1,5 @@
-﻿@inject UserSession Session
+﻿@using BloodBankLIS.Application.Search
+@inject UserSession Session
 @inject NavigationManager Nav
 @inject BloodBankApiClient Api
 
@@ -36,7 +37,7 @@
                 @if (Session.Has(PermissionCodes.PatientMerge))
                 {
                     <div class="form-row" style="margin-top:.4rem;align-items:flex-end;">
-                        <div class="field"><label>Identified patient's MRN</label><input @bind="_identifiedMrn" placeholder="Scan or type the MRN" data-identified-mrn /></div>
+                        <div class="field"><label>Identified patient's MRN</label><RecordPick Kind="LookupHitKind.Patient" @bind-Value="_identifiedMrn" Label="Identified patient's MRN" /></div>
                         <div class="field" style="flex:2;"><label>How identified</label><input @bind="_identifyReason" placeholder="For example: ID from family, matched to wristband" data-identify-reason /></div>
                         <button class="btn btn-primary btn-sm" disabled="@_identifying" @onclick="IdentifyAsync" data-identify-submit>Merge into identified chart</button>
                     </div>

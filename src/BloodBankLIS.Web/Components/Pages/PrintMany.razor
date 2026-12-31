@@ -14,7 +14,7 @@ else
                 <select @bind="_type"><option value="@PrintJobType.SpecimenLabel">Specimen labels</option><option value="@PrintJobType.ProductLabel">Component labels</option><option value="@PrintJobType.CompatibilityTag">Compatibility tags, latest issue</option></select>
             </div>
             <div class="field"><label>Printer</label>
-                <select @bind="_printer"><option value="">Show one PDF here</option>@foreach (var p in _pdf) { <option value="@($"p{p.Id}")">@p.Name</option> }@foreach (var p in _zebra) { <option value="@($"z{p.Id}")">@p.Name (labels)</option> }</select>
+                <select @bind="_printer" data-remember="print-many.printer"><option value="">Show one PDF here</option>@foreach (var p in _pdf) { <option value="@($"p{p.Id}")">@p.Name</option> }@foreach (var p in _zebra) { <option value="@($"z{p.Id}")">@p.Name (labels)</option> }</select>
             </div>
         </div>
         <div class="field"><label>@(_type == PrintJobType.SpecimenLabel ? "Accession numbers" : "Unit numbers"), one on each line</label><textarea class="mono" rows="8" @bind="_text" @bind:event="oninput"></textarea></div>

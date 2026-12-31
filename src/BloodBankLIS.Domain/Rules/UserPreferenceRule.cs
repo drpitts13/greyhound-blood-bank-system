@@ -26,6 +26,8 @@ public static class UserPreferenceRule
     public const string PatientFilters = "filters.patients";
     public const string Columns = "ui.columns";
     public const string Rows = "ui.rows";
+    public const string Guided = "ui.guided";
+    public const string LastChoices = "last.choices";
 
     public static readonly IReadOnlyList<string> RowChoices = ["25", "50", "100", "200"];
 
@@ -54,7 +56,9 @@ public static class UserPreferenceRule
         [SendOutFilters] = null,
         [PatientFilters] = null,
         [Columns] = null,
-        [Rows] = [.. RowChoices]
+        [Rows] = [.. RowChoices],
+        [Guided] = ["on", "off"],
+        [LastChoices] = null
     };
 
     /// <summary>Null when the preference may be saved; otherwise the reason it may not.</summary>

@@ -170,12 +170,12 @@ From a survey of the code and the running screens. The product owner picked all 
 | 128 | Lists and tables | Choose rows per page and jump to a page | S | Done |
 | 129 | Lists and tables | Lists turn into cards on phones and small tablets | L | Done |
 | 130 | Lists and tables | Times also shown as "in 5 h" or "2 d ago", with overdue in color | S | Done |
-| 131 | Forms and entry | One date and time box with Now, quick choices, and typed entry (31 screens) | L | Picked |
-| 132 | Forms and entry | The same scan-ready patient, unit, and specimen picker everywhere, showing who or what was picked | L | Picked |
+| 131 | Forms and entry | One date and time box with Now, quick choices, and typed entry (31 screens) | L | Done |
+| 132 | Forms and entry | The same scan-ready patient, unit, and specimen picker everywhere, showing who or what was picked | L | Done |
 | 133 | Forms and entry | Save bar that stays in view on long forms | S | Done |
-| 134 | Forms and entry | Guided issue screen: one step at a time, with a final summary | L | Picked |
-| 135 | Forms and entry | Guided delivery receiving: scan, check, and finish, with running totals | M | Picked |
-| 136 | Forms and entry | Remember the last non-clinical choices, such as printer and location | S | Picked |
+| 134 | Forms and entry | Guided issue screen: one step at a time, with a final summary | L | Done |
+| 135 | Forms and entry | Guided delivery receiving: scan, check, and finish, with running totals | M | Done |
+| 136 | Forms and entry | Remember the last non-clinical choices, such as printer and location | S | Done |
 | 137 | Key screens | Patient name, MRN, birth date, type, and antibodies stay in view on the whole chart | M | Picked |
 | 138 | Key screens | Patient chart notices grouped into one panel, most serious first | M | Picked |
 | 139 | Key screens | Test worklist with the list and the result entry side by side | L | Picked |

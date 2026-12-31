@@ -42,6 +42,11 @@ else
             <div class="field"><label>Supplier</label><div>@_delivery.SupplierNameLabel</div></div>
             <div class="field"><label>Packing list</label><div class="mono">@(_delivery.PackingListNumber ?? "—")</div></div>
         </div>
+        <div class="bb-totals" role="status" data-receive-totals>
+            <strong>@_delivery.Lines.Sum(l => l.ReceivedQuantity) of @_delivery.Lines.Sum(l => l.ExpectedQuantity) units in</strong>
+            <progress max="@Math.Max(1, _delivery.Lines.Sum(l => l.ExpectedQuantity))" value="@_delivery.Lines.Sum(l => l.ReceivedQuantity)" aria-label="Units received"></progress>
+            <span class="muted">@(_entered.Count == 0 ? "None entered in this window yet" : $"{_entered.Count} entered in this window")</span>
+        </div>
         <div class="table-scroll">
         <table class="bb">
             <thead><tr><th>Product</th><th>Expected</th><th>Received</th><th>Variance</th></tr></thead>
@@ -68,8 +73,9 @@ else
         }
     </div>
 
-    <div class="bb-card">
+    <div class="bb-card" data-stepped>
         <div class="bb-card-title"><h3>Receive a unit</h3></div>
+        <StepBar Steps="ReceiveSteps" @bind-Step="_step" Guided="Guided" GuidedChanged="g => _guided = g" />
         <p class="muted">The supplier comes from this delivery. Choose a catalog product in one of the products counted above.</p>
         @if (MissingCatalogLabels.Count > 0)
         {
@@ -85,6 +91,7 @@ else
                 }
             </div>
         }
+        <section data-step-panel hidden="@StepHidden(1)">
         <div class="form-row">
             <div class="field"><label>Unit number</label><input @ref="_unitNumberInput" @bind="_rec.UnitNumber" /></div>
             <div class="field"><label>Product</label>
@@ -99,17 +106,19 @@ else
             <div class="field"><label>ABO</label><select @bind="_rec.Abo"><option value="">— Select —</option>@foreach (var a in AboGroups.All.Where(g => g != AboGroup.Unknown)) { <option value="@a">@Ui.EnumText(a)</option> }</select></div>
             <div class="field"><label>Rh(D)</label><select @bind="_rec.RhD"><option value="">— Select —</option>@foreach (var r in Enum.GetValues<RhType>().Where(t => t != RhType.Unknown)) { <option value="@r">@Ui.EnumText(r)</option> }</select></div>
             <div class="field"><label>Expires</label><input type="datetime-local" @bind="_rec.ExpiresLocal" /></div>
-            <div class="field"><label>Location</label>
-                <select @bind="_rec.LocationId">
-                    <option value="0">— none —</option>
-                    @foreach (var l in _locations) { <option value="@l.Id">@l.ChoiceLabel</option> }
-                </select>
-            </div>
             <div class="field"><label>Product description code (required)</label>
                 <input @bind="_rec.ProductDescriptionCode" placeholder="E0336 or E0336000" maxlength="8" />
             </div>
         </div>
+        </section>
+        <section data-step-panel hidden="@StepHidden(2)">
         <div class="form-row">
+            <div class="field"><label>Location</label>
+                <select @bind="_rec.LocationId" data-remember="receive.location">
+                    <option value="0">— none —</option>
+                    @foreach (var l in _locations) { <option value="@l.Id">@l.ChoiceLabel</option> }
+                </select>
+            </div>
             <AppearanceSelect @bind-Value="_rec.Appearance" />
             <div class="field"><label>Visual notes</label><input @bind="_rec.VisualInspectionNotes" /></div>
             <div class="field"><label>Receipt temperature (°C)@(_requireTemperature ? " (required)" : "")</label>
@@ -151,12 +160,54 @@ else
             }
         </div>
         <button class="btn btn-primary" disabled="@_busy" @onclick="ReceiveAsync">Receive unit</button>
+        </section>
+        @if (Guided && _step == 3)
+        {
+            <section data-step-panel>
+                @if (AllExpectedReceived)
+                {
+                    <p>Every expected unit is in. Compare the packing list with the counts above, then complete the delivery.</p>
+                    <button class="btn btn-primary" disabled="@_busy" @onclick="CompleteDeliveryAsync">Complete delivery</button>
+                }
+                else
+                {
+                    <p>The count differs from the packing list: @string.Join("; ", _delivery.Lines.Where(l => l.Variance != 0).Select(l => $"{l.ProductLabel} {VarianceLabel(l.Variance)}")). Enter the units still in the box, or record the difference on the delivery record.</p>
+                    <a class="btn btn-secondary" href="@($"/inventory/deliveries/{Id}")">Open the delivery record</a>
+                }
+            </section>
+        }
+        @if (Guided) { <StepMoves @bind-Step="_step" Last="@(_step == 1 ? 2 : 1)" NextTitle="Condition and storage" /> }
         <div id="delivery-receive-outcome" style="margin-top:.6rem;"><Outcome Value="_receiveFeedback" /></div>
+        @if (_entered.Count > 0)
+        {
+            <h4>Entered in this window</h4>
+            <div class="table-scroll">
+            <table class="bb">
+                <thead><tr><th>Unit</th><th>Product</th><th>ABO/Rh</th><th>At</th></tr></thead>
+                <tbody>@foreach (var u in _entered) { <tr><td class="mono">@u.Number</td><td>@u.Product</td><td class="mono">@u.Type</td><td class="nowrap">@u.At</td></tr> }</tbody>
+            </table>
+            </div>
+        }
     </div>
 }
 
 @code {
     [Parameter] public long Id { get; set; }
+
+    private int _step = 1;
+    private bool? _guided;
+    private readonly List<(string Number, string Product, string Type, string At)> _entered = [];
+
+    private bool Guided => _guided ?? Preferences.Get(UserPreferenceRule.Guided) != "off";
+
+    private bool StepHidden(int step) => Guided && _step != step;
+
+    private IReadOnlyList<(string Title, bool Done)> ReceiveSteps =>
+    [
+        ("Unit label", !string.IsNullOrWhiteSpace(_rec.UnitNumber) && _rec is { ProductTypeId: > 0, Abo: not null, RhD: not null } && !string.IsNullOrWhiteSpace(_rec.ProductDescriptionCode)),
+        ("Condition and storage", _rec.Appearance is not null && (!_requireTemperature || _rec.ReceiveTemperatureCelsius is not null)),
+        ("Finish the delivery", AllExpectedReceived)
+    ];
 
     private DeliveryDetailDto? _delivery;
     private bool _missing;
@@ -291,6 +342,8 @@ else
             // Keep shipment-level fields so the next unit from the same cooler is quick to enter. ABO/Rh is read from
             // each unit's own label, never carried from the last one.
             var previous = _rec;
+            _entered.Insert(0, (stored, _productTypes.FirstOrDefault(p => p.Id == previous.ProductTypeId)?.Name ?? "", Ui.BloodType(previous.Abo!.Value, previous.RhD!.Value), DateTime.UtcNow.FacilityHour()));
+            _step = 1;
             _rec = new ReceiveModel
             {
                 ProductTypeId = previous.ProductTypeId,

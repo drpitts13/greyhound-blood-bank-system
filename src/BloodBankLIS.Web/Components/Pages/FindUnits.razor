@@ -1,4 +1,5 @@
 @page "/inventory/find"
+@using BloodBankLIS.Application.Search
 @inject BloodBankApiClient Api
 
 <PageTitle>Find units &middot; HemoCore</PageTitle>
@@ -8,7 +9,7 @@
 <Outcome Value="_fb" />
 <div class="bb-card">
     <div class="form-row">
-        <div class="field"><label>Patient MRN (optional)</label><input class="mono" @bind="_mrn" @bind:event="oninput" placeholder="Scan or type" /></div>
+        <div class="field"><label>Patient MRN (optional)</label><RecordPick Kind="LookupHitKind.Patient" @bind-Value="_mrn" Label="Patient MRN" /></div>
         <div class="field"><label>Component</label><select @bind="_component"><option value="">Any</option>@foreach (var c in Components) { <option value="@c.Value">@c.Name</option> }</select></div>
         <div class="field"><label>Product</label><select @bind="_productId"><option value="">Any</option>@foreach (var p in _products.Where(p => _component is null || p.ComponentClass == _component)) { <option value="@p.Id">@p.ChoiceLabel</option> }</select></div>
         <div class="field"><label>ABO</label><select @bind="_abo"><option value="">Any</option>@foreach (var a in new[] { AboGroup.O, AboGroup.A, AboGroup.B, AboGroup.AB }) { <option value="@a">@(a)</option> }</select></div>

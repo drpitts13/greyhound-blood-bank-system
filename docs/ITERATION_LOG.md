@@ -32752,3 +32752,9 @@ Work from October that lets many workstations share one server was combined with
 ### Checked
 
 - TEST-BB-1620 to TEST-BB-1622.
+
+## Iteration 1286 - Quicker and safer entry (items 131, 132, 134-136)
+
+Date and time fields have Now, quick choices, and typed short forms. A patient, unit, or specimen number shows what it belongs to. Issuing and delivery receiving go one step at a time with a read-back or a count. Printer formats and storage locations start with the last choice.
+
+The Enter that ends a scan still never presses a button, so going to the next step is a deliberate press.

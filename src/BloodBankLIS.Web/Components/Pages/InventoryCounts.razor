@@ -16,7 +16,7 @@
     {
         <div class="bb-card">
             <div class="form-row">
-                <div class="field"><label class="req">Count a location</label><select @bind="_locationId"><option value="0">Choose</option>@foreach (var l in _locations.Where(l => l.IsActive)) { <option value="@l.Id">@l.Name</option> }</select></div>
+                <div class="field"><label class="req">Count a location</label><select @bind="_locationId" data-remember="count.location"><option value="0">Choose</option>@foreach (var l in _locations.Where(l => l.IsActive)) { <option value="@l.Id">@l.Name</option> }</select></div>
                 <div class="field"><label>&nbsp;</label><button type="button" class="btn btn-primary" disabled="@(_busy || _locationId == 0)" @onclick="StartAsync">Start</button></div>
             </div>
             <p class="muted">Scan every unit in the location. Closing the count lists what is missing or should not be there. A count does not change any unit.</p>

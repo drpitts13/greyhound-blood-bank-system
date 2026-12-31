@@ -81,6 +81,13 @@ If the page closes, the connection drops, or you are signed out before you save,
 - A second press on the same button does nothing while the first is still working.
 - After some small changes, such as removing a saved filter or finishing a task, **Undo** shows for ten seconds. Records have no undo; correct them as described on their own pages.
 
+## Quicker entry
+
+- **Now** beside a date and time fills in the facility's current time. **Other** has quick choices and a box to type in: `1430`, `2:30 pm`, `y 2210` for yesterday, `-20 min`, or `12-30 0915`. Press **Enter** to set it. The text beside it says how far away the time is, so a wrong day stands out.
+- Where a form asks for an MRN, a unit number, or an accession number, scan it, type it, or type a name and choose. The name shows under the box. Check it before you save.
+- Label formats and storage locations start with what you chose last time and say *Same as last time*.
+- Long forms go one step at a time. **Show the whole form** turns that off for you.
+
 ## Keyboard and screen readers
 
 You can work without a mouse. Press **Tab** to move, **Enter** or **Space** to choose, and **?** for shortcuts. A click on a caption goes to its box. Boxes have captions that a screen reader can say.

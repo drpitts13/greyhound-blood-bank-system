@@ -1628,5 +1628,7 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1620 | E2E | `BrowserTests.Lists_ColumnsStayUnderTheirHeadings_PreviewOpens_AndPhonesShowCards` | URS-BB-1342 / FRS-BB-1461 |
 | TEST-BB-1621 | API, E2E | `MenuCountApiTests.Glance_ShowsTypeAndAlerts_AndCountsAsChartAccess`; `BrowserTests.Lists_ColumnsStayUnderTheirHeadings_PreviewOpens_AndPhonesShowCards` | URS-BB-1343 / FRS-BB-1462 |
 | TEST-BB-1622 | D, page | `AlertAreaTests.OnlySystemAlerts_FallUnderSystem`; `AlertGroupRowTests.PickedAlerts_AreAcknowledgedTogether` | URS-BB-1344 / FRS-BB-1463 |
+| TEST-BB-1623 | E2E | `BrowserTests.Forms_TimesPickersAndLastChoices` | URS-BB-1345, 1346, 1348 / FRS-BB-1464, 1465, 1467 |
+| TEST-BB-1624 | E2E | `BrowserTests.Issue_GoesStepByStep_AndEmergencyShowsTheWholeForm` | URS-BB-1347 / FRS-BB-1466 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

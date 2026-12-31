@@ -1,4 +1,5 @@
 @page "/inventory/orders"
+@using BloodBankLIS.Application.Search
 @inject BloodBankApiClient Api
 @inject UserSession Session
 @inject ReportDownloadCache Downloads
@@ -161,7 +162,7 @@
                     </select>
                 </div>
                 <div class="field" style="flex:2;"><label>Requirements</label><input @bind="_newLine.Requirements" maxlength="500" placeholder="e.g. irradiated, CMV-negative, K-negative" /></div>
-                <div class="field"><label>For patient (MRN)</label><input @bind="_newLine.PatientMrn" placeholder="Blank for stock" /></div>
+                <div class="field"><label>For patient (MRN)</label><RecordPick Kind="LookupHitKind.Patient" @bind-Value="_newLine.PatientMrn" Label="For patient (MRN)" Placeholder="Blank for stock" /></div>
                 <div class="field" style="max-width:6rem;"><label>Quantity</label><input type="number" min="1" max="@SupplierOrderRule.MaxLineQuantity" @bind="_newLine.Quantity" /></div>
                 <button class="btn btn-secondary btn-sm" disabled="@(_busy || _newLine.ProductTypeId == 0 || _newLine.Quantity < 1)" @onclick="AddLineAsync">Add line</button>
             </div>

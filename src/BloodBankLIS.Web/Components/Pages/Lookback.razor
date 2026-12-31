@@ -1,4 +1,5 @@
 @page "/lookback"
+@using BloodBankLIS.Application.Search
 @inject BloodBankApiClient Api
 @inject UserSession Session
 @inject NavigationManager Nav
@@ -321,7 +322,7 @@ else
         <div class="bb-card">
             <Outcome Value="_traceFb" />
             <div class="form-row">
-                <div class="field"><label>Recipient MRN</label><input class="mono" @bind="_mrn" @bind:event="oninput" @onkeydown="OnMrnKey" placeholder="Medical record number" /></div>
+                <div class="field"><label>Recipient MRN</label><RecordPick Kind="LookupHitKind.Patient" @bind-Value="_mrn" Label="Recipient MRN" OnEnter="OnMrnEnter" /></div>
             </div>
             <div class="flex gap">
                 <button class="btn btn-primary" disabled="@_busy" @onclick="SearchRecipientAsync">Trace recipient</button>
@@ -610,9 +611,9 @@ else
         if (e.Key == "Enter" && !_busy) await SearchDinAsync();
     }
 
-    private async Task OnMrnKey(KeyboardEventArgs e)
+    private async Task OnMrnEnter()
     {
-        if (e.Key == "Enter" && !_busy) await SearchRecipientAsync();
+        if (!_busy) await SearchRecipientAsync();
     }
 
     private async Task SearchDinAsync()

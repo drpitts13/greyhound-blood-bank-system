@@ -1,4 +1,5 @@
 @page "/printing"
+@using BloodBankLIS.Application.Search
 @inject BloodBankApiClient Api
 @inject UserSession Session
 @inject UserPreferences Preferences
@@ -17,9 +18,9 @@
         <div class="bb-card-title"><h3>Print specimen label</h3></div>
         <Outcome Value="_specFb" />
         <div class="form-row">
-            <div class="field"><label class="req">Accession number</label><input class="mono" @bind="_specimenAccession" @bind:event="oninput" @onkeydown="OnSpecimenKey" placeholder="Type or scan, e.g. ACC0001" /></div>
+            <div class="field"><label class="req">Accession number</label><RecordPick Kind="LookupHitKind.Specimen" @bind-Value="_specimenAccession" Label="Accession number" OnEnter="OnSpecimenEnter" Placeholder="Type or scan, e.g. ACC0001" /></div>
             <div class="field"><label>Format</label>
-                <select @bind="_specFormat">@foreach (var f in Enum.GetValues<LabelFormat>()) { <option value="@f">@FormatLabel(f)</option> }</select>
+                <select @bind="_specFormat" data-remember="printing.specimen-format">@foreach (var f in Enum.GetValues<LabelFormat>()) { <option value="@f">@FormatLabel(f)</option> }</select>
             </div>
         </div>
         @if (_specDesigns.Count > 0)
@@ -52,9 +53,9 @@
         <div class="bb-card-title"><h3>Print compatibility tag</h3></div>
         <Outcome Value="_tagFb" />
         <div class="form-row">
-            <div class="field"><label class="req">Unit number</label><input class="mono" @bind="_tagUnitNumber" @bind:event="oninput" @onkeydown="OnTagKey" placeholder="Issued unit; prints its latest issue" /></div>
+            <div class="field"><label class="req">Unit number</label><RecordPick Kind="LookupHitKind.Unit" @bind-Value="_tagUnitNumber" Label="Unit number" OnEnter="OnTagEnter" Placeholder="Issued unit; prints its latest issue" /></div>
             <div class="field"><label>Format</label>
-                <select @bind="_tagFormat">@foreach (var f in Enum.GetValues<LabelFormat>()) { <option value="@f">@FormatLabel(f)</option> }</select>
+                <select @bind="_tagFormat" data-remember="printing.tag-format">@foreach (var f in Enum.GetValues<LabelFormat>()) { <option value="@f">@FormatLabel(f)</option> }</select>
             </div>
         </div>
         <button class="btn btn-primary" disabled="@(_busy || !CanPrint || string.IsNullOrWhiteSpace(_tagUnitNumber))" @onclick="PrintTagAsync">Print</button>
@@ -72,7 +73,7 @@
                 <UnitPickerComboBox Scope="UnitPickerScope.OnHand" @bind-Value="_unitId" />
             </div>
             <div class="field"><label>Format</label>
-                <select @bind="_compFormat">@foreach (var f in Enum.GetValues<LabelFormat>()) { <option value="@f">@FormatLabel(f)</option> }</select>
+                <select @bind="_compFormat" data-remember="printing.component-format">@foreach (var f in Enum.GetValues<LabelFormat>()) { <option value="@f">@FormatLabel(f)</option> }</select>
             </div>
         </div>
         <button class="btn btn-primary" disabled="@(_busy || _unitId is null || !CanPrint)" @onclick="PrintComponentAsync">Print</button>
@@ -352,9 +353,9 @@
         else _jobsFb = r.ToFeedback();
     }
 
-    private async Task OnSpecimenKey(KeyboardEventArgs e)
+    private async Task OnSpecimenEnter()
     {
-        if (e.Key == "Enter" && !_busy && CanPrint && !string.IsNullOrWhiteSpace(_specimenAccession)) await PrintSpecimenAsync();
+        if (!_busy && CanPrint && !string.IsNullOrWhiteSpace(_specimenAccession)) await PrintSpecimenAsync();
     }
 
     private async Task PrintSpecimenAsync()
@@ -389,9 +390,9 @@
         if (r.Succeeded) { await ShowJobAsync(r.Value); await LoadJobsAsync(); }
     }
 
-    private async Task OnTagKey(KeyboardEventArgs e)
+    private async Task OnTagEnter()
     {
-        if (e.Key == "Enter" && !_busy && CanPrint && !string.IsNullOrWhiteSpace(_tagUnitNumber)) await PrintTagAsync();
+        if (!_busy && CanPrint && !string.IsNullOrWhiteSpace(_tagUnitNumber)) await PrintTagAsync();
     }
 
     private async Task PrintTagAsync()

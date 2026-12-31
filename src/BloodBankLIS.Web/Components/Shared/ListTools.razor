@@ -75,6 +75,7 @@
                 await Preferences.EnsureLoadedAsync();
                 _reference ??= DotNetObjectReference.Create(this);
                 await Js.InvokeVoidAsync("bbLists.start", _reference, Preferences.Get(UserPreferenceRule.Columns));
+                await Js.InvokeVoidAsync("bbRemember.start", _reference, Preferences.Get(UserPreferenceRule.LastChoices));
             }
 
             if (_focus)
@@ -95,6 +96,14 @@
         var all = System.Text.Json.Nodes.JsonNode.Parse(json) as System.Text.Json.Nodes.JsonObject ?? [];
         while (all.Count > 0 && all.ToJsonString().Length > UserPreferenceRule.MaxValueLength) all.Remove(all.First().Key);
         await Preferences.SaveAsync(UserPreferenceRule.Columns, all.Count == 0 ? null : all.ToJsonString());
+    }
+
+    [JSInvokable]
+    public async Task RememberAsync(string key, string value)
+    {
+        var all = System.Text.Json.Nodes.JsonNode.Parse(Preferences.Get(UserPreferenceRule.LastChoices) ?? "{}") as System.Text.Json.Nodes.JsonObject ?? [];
+        all[key] = value;
+        if (all.ToJsonString().Length <= UserPreferenceRule.MaxValueLength) await Preferences.SaveAsync(UserPreferenceRule.LastChoices, all.ToJsonString());
     }
 
     [JSInvokable]

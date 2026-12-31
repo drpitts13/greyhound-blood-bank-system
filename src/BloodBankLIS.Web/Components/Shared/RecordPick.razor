@@ -1,0 +1,117 @@
+@using BloodBankLIS.Application.Search
+@inject BloodBankApiClient Api
+
+@* One identifier: scan it, type it, or type a name and choose. Shows who or what it belongs to before anything is saved. *@
+<div class="bb-pick" @onfocusout="OnLeave">
+    <input class="mono" role="combobox" aria-expanded="@(Listed ? "true" : "false")" aria-controls="@_listId" aria-autocomplete="list" aria-label="@Label" autocomplete="off"
+           placeholder="@(Placeholder ?? Hint)" disabled="@Disabled" maxlength="100" @bind:get="Value" @bind:set="OnInput" @bind:event="oninput" @onkeydown="OnKey" />
+    <div id="@_listId" role="listbox" class="bb-pick-list" hidden="@(!Listed)">
+        @for (var i = 0; i < _hits.Count; i++)
+        {
+            var hit = _hits[i];
+            <button type="button" role="option" tabindex="-1" aria-selected="@(i == _active ? "true" : "false")" @onmousedown:preventDefault @onclick="() => ChooseAsync(hit)">
+                <span class="mono">@hit.Identifier</span> <strong>@hit.Title</strong> <span class="muted">@hit.Detail</span>
+            </button>
+        }
+    </div>
+    @if (_found is { } f)
+    {
+        <div class="bb-pick-found" role="status">
+            <strong>@f.Title</strong>
+            @if (f.Kind == LookupHitKind.Patient) { <span class="mono">@(f.BloodType ?? "No type on file")</span> }
+            @if (f.Antibodies is { Count: > 0 } ab) { <span class="badge badge-red">@string.Join(", ", ab)</span> }
+            @if (f.RequirementsInEffect > 0) { <span class="badge badge-amber">@PatientBloodBankFlags.RequirementsLabel(f.RequirementsInEffect)</span> }
+            @if (f.ReactionUnderInvestigation) { <span class="badge badge-red">Reaction under investigation</span> }
+            <span class="muted">@f.Detail</span>
+        </div>
+    }
+    else if (_none) { <div class="bb-pick-found text-error" role="status">No @Noun has this number. Check it before you save.</div> }
+</div>
+
+@code {
+    private static int _count;
+    private readonly string _listId = $"bb-pick-{Interlocked.Increment(ref _count)}";
+    private List<LookupHitDto> _hits = [];
+    private LookupHitDto? _found;
+    private bool _none, _list;
+    private int _active = -1, _asked;
+    private string? _seen;
+
+    [Parameter, EditorRequired] public LookupHitKind Kind { get; set; }
+
+    [Parameter] public string? Value { get; set; }
+
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    /// <summary>Enter pressed with nothing left to choose, such as the end of a scan.</summary>
+    [Parameter] public EventCallback OnEnter { get; set; }
+
+    [Parameter] public string? Placeholder { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    private bool Listed => _list && _hits.Count > 0;
+
+    private string Noun => Kind switch { LookupHitKind.Patient => "patient", LookupHitKind.Unit => "unit", _ => "specimen" };
+
+    private string Hint => Kind == LookupHitKind.Patient ? "Scan or type the MRN, or a name" : "Scan or type";
+
+    /// <summary>A value the page put here itself, such as from a link, is looked up too.</summary>
+    protected override async Task OnParametersSetAsync()
+    {
+        if (string.Equals(Value ?? string.Empty, _seen ?? string.Empty, StringComparison.Ordinal)) return;
+        _seen = Value;
+        (_found, _none, _hits, _list) = (null, false, [], false);
+        if (!string.IsNullOrWhiteSpace(Value)) await SearchAsync(Value, list: false);
+    }
+
+    private async Task OnInput(string? typed)
+    {
+        var text = typed ?? string.Empty;
+        _seen = text;
+        (_found, _none, _hits, _list, _active) = (null, false, [], false, -1);
+        var mine = ++_asked;
+        await ValueChanged.InvokeAsync(text);
+        if (text.Trim().Length < 2) return;
+        await Task.Delay(300);
+        if (mine == _asked) await SearchAsync(text, list: true);
+    }
+
+    private async Task SearchAsync(string text, bool list)
+    {
+        var mine = ++_asked;
+        var r = await Api.LookupAsync(new LookupRequest(text));
+        if (mine != _asked || !r.Succeeded || r.Value is null) return;
+        var hits = r.Value.Hits.Where(h => h.Kind == Kind).ToList();
+        var exact = hits.Where(h => h.Exact).ToList();
+        _found = exact.Count == 1 ? exact[0] : null;
+        _hits = _found is null ? hits.Take(8).ToList() : [];
+        _list = list && _found is null;
+        _none = hits.Count == 0;
+        StateHasChanged();
+    }
+
+    private async Task ChooseAsync(LookupHitDto hit)
+    {
+        _asked++;
+        _seen = hit.Identifier;
+        (_found, _none, _hits, _list, _active) = (hit, false, [], false, -1);
+        await ValueChanged.InvokeAsync(hit.Identifier);
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "ArrowDown" when Listed: _active = (_active + 1) % _hits.Count; break;
+            case "ArrowUp" when Listed: _active = (_active + _hits.Count - 1) % _hits.Count; break;
+            case "Escape": _list = false; break;
+            case "Enter" when Listed && _active >= 0: await ChooseAsync(_hits[_active]); break;
+            case "Enter": _list = false; await OnEnter.InvokeAsync(); break;
+        }
+    }
+
+    private void OnLeave() => _list = false;
+}

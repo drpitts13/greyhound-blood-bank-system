@@ -512,6 +512,10 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1342 | Each person can choose and order the columns of a list. A value always stays under its own heading, and columns with safety information stay on. | P2 | FRS-BB-1461 |
 | URS-BB-1343 | A list shows its filters in use, its times relative to now, a preview of a patient or unit, and works on a phone. | P2 | FRS-BB-1462 |
 | URS-BB-1344 | Alerts are grouped by severity and area. Several alerts or tasks can be handled together, each still recorded on its own. | P2 | FRS-BB-1463 |
+| URS-BB-1345 | A date and time field shall offer the current facility time, quick choices, and typed short forms, and shall say how far away the entered time is. | P2 | FRS-BB-1464 |
+| URS-BB-1346 | Where a form takes a patient, unit, or specimen number, it shall show whose or which record the number belongs to before the form is saved. Fields that check identity shall not be filled this way. | P2 | FRS-BB-1465 |
+| URS-BB-1347 | Issuing one unit and receiving a delivery shall be able to go one step at a time, ending with a read-back or a count, and shall show the whole form for an emergency or massive transfusion issue. | P2 | FRS-BB-1466 |
+| URS-BB-1348 | The system shall start a printer format or storage location choice with the person's last choice, and shall not do so for a clinical choice. | P2 | FRS-BB-1467 |
 | URS-BB-417 | Staff can scan or type any patient, unit, specimen, or order identifier from one place on every screen and reach that record without first choosing the right page. | P9 | FRS-BB-452 |
 | URS-BB-418 | Staff can see a patient's visits, orders, specimens, results and corrections, antibodies, requirements, and product and transfusion events in one chronological view, with safety-relevant events marked. | P9 | FRS-BB-453 |
 | URS-BB-419 | Staff can see the full history of one specimen (collection, receipt, acceptance or rejection, relabel, overrides, results, and the crossmatches and reservations that used it) with who did each step and where. | P4 | FRS-BB-454 |
