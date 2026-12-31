@@ -72,4 +72,16 @@ public class AlertGroupRowTests : BunitContext
         page.FindAll("button").First(b => b.TextContent.Trim() == "Acknowledge all (3)").Click();
         page.WaitForAssertion(() => Assert.Contains(expected, page.Markup));
     }
+
+    // TEST-BB-1622: a selection is acknowledged alert by alert; alerts are listed under their severity and area.
+    [Fact]
+    public void PickedAlerts_AreAcknowledgedTogether()
+    {
+        var page = Open(failOne: true);
+        Assert.Equal(["Warning Transfusion (1)", "Warning Quality and staff (3)"], page.FindAll("tr.group-row").Select(r => string.Join(' ', r.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))));
+        page.Find("[data-alert-group] input[type=checkbox]").Change(true);
+        Assert.Contains("3 selected", page.Markup);
+        page.FindAll("button").First(b => b.TextContent.Trim() == "Acknowledge selected").Click();
+        page.WaitForAssertion(() => Assert.Contains("2 of 3 acknowledged; not acknowledged: Reagent QC overdue: lot B2.", page.Markup));
+    }
 }

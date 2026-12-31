@@ -32740,3 +32740,15 @@ Work from October that lets many workstations share one server was combined with
 ### Checked
 
 - TEST-BB-1618 and TEST-BB-1619.
+
+## Iteration 1285 — Lists (backlog 121, 122, 124-130, 142) (2026-12-30)
+
+- Columns can be chosen and ordered. The risk is a value under the wrong heading, so a heading and its cells move as one, before the page is drawn, and a list with irregular rows is left as it is.
+- Filters in use, saved filters on more lists, page jump and rows per page, a side preview, a More menu, relative times, and cards on phones.
+- Alerts are grouped by severity and area, one line each. Alerts and tasks can be selected and handled together.
+- A window as narrow as a phone now gets the folding menu.
+- The accessibility check opens three windows at once.
+
+### Checked
+
+- TEST-BB-1620 to TEST-BB-1622.

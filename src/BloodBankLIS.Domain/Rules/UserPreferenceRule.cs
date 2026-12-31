@@ -16,6 +16,19 @@ public static class UserPreferenceRule
     public const string InventoryFilters = "filters.inventory";
     public const string AuditFilters = "filters.audit";
 
+    public const string WorklistFilters = "filters.worklist";
+    public const string Hl7Filters = "filters.hl7";
+    public const string InstrumentFilters = "filters.instruments";
+    public const string QueueFilters = "filters.queue";
+    public const string AlertFilters = "filters.alerts";
+    public const string AntibodyWorkFilters = "filters.antibody-work";
+    public const string SendOutFilters = "filters.send-outs";
+    public const string PatientFilters = "filters.patients";
+    public const string Columns = "ui.columns";
+    public const string Rows = "ui.rows";
+
+    public static readonly IReadOnlyList<string> RowChoices = ["25", "50", "100", "200"];
+
     public const int MaxValueLength = 4000;
 
     private static readonly Dictionary<string, string[]?> Allowed = new(StringComparer.Ordinal)
@@ -31,7 +44,17 @@ public static class UserPreferenceRule
         [DefaultPdfPrinter] = null,
         [DefaultZebraPrinter] = null,
         [InventoryFilters] = null,
-        [AuditFilters] = null
+        [AuditFilters] = null,
+        [WorklistFilters] = null,
+        [Hl7Filters] = null,
+        [InstrumentFilters] = null,
+        [QueueFilters] = null,
+        [AlertFilters] = null,
+        [AntibodyWorkFilters] = null,
+        [SendOutFilters] = null,
+        [PatientFilters] = null,
+        [Columns] = null,
+        [Rows] = [.. RowChoices]
     };
 
     /// <summary>Null when the preference may be saved; otherwise the reason it may not.</summary>

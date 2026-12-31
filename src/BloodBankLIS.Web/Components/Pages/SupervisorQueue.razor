@@ -47,6 +47,7 @@ else
     <div class="bb-card">
         <div class="bb-card-title"><h3>@_items.Count item@(_items.Count == 1 ? "" : "s")</h3></div>
         @* Supervisors tend to clear one kind at a time; the filter appears only when kinds are mixed. *@
+        <SavedFilters PreferenceKey="@UserPreferenceRule.QueueFilters" CanSave="false" Current="@(() => new() { ["kind"] = _kind })" OnApply="@(f => _kind = f.GetValueOrDefault("kind"))" />
         @if (Kinds.Count > 1)
         {
             <div class="flex gap" style="flex-wrap:wrap;margin-bottom:.6rem;">

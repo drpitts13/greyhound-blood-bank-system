@@ -1,5 +1,6 @@
 @page "/patients/history-import"
 @inject BloodBankApiClient Api
+@inject UserPreferences Preferences
 @inject UserSession Session
 
 <PageTitle>Import patient history &middot; HemoCore</PageTitle>
@@ -108,7 +109,7 @@ else
 
 @code {
     private const long MaxFileBytes = 5 * 1024 * 1024;
-    private const int PageSize = 50;
+    private int PageSize => Preferences.Rows(50);
     private string _batch = string.Empty, _reason = string.Empty;
     private string? _csv;
     private Feedback? _uploadFb, _reviewFb;
@@ -131,6 +132,7 @@ else
 
     private async Task LoadAsync(int skip)
     {
+        await Preferences.EnsureLoadedAsync();
         _selected.Clear();
         var r = await Api.GetHistoryImportAsync(_status, skip, PageSize);
         _page = r.Value ?? new PagedResult<HistoricalImportRowDto>([], 0, 0, PageSize);

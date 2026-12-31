@@ -36,13 +36,25 @@
     else if (_rows.Count == 0) { <p class="muted">@(_closed ? "None finished." : "No open tasks.")</p> }
     else
     {
+        @if (_picked.Count > 0)
+        {
+            <div class="bb-picked" role="group" aria-label="Selected tasks">
+                <strong>@_picked.Count selected</strong>
+                <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="EndPickedAsync">Mark done</button>
+                <label>Give to <select @bind="_giveTo"><option value="">No change</option>@foreach (var p in _people) { <option value="@p.UserName">@p.DisplayName</option> }</select></label>
+                <label>New date <input type="date" @bind="_moveTo" /></label>
+                <button type="button" class="btn btn-secondary btn-sm" disabled="@(_busy || (string.IsNullOrEmpty(_giveTo) && _moveTo is null))" @onclick="ChangePickedAsync">Change</button>
+                <button type="button" class="btn btn-ghost btn-sm" @onclick="_picked.Clear">Clear</button>
+            </div>
+        }
         <div class="table-scroll">
         <table class="bb">
-            <thead><tr><th>Task</th><th>Who</th><th>Due</th><th>@(_closed ? "Finished" : "")</th></tr></thead>
+            <thead><tr>@if (!_closed) { <th><input type="checkbox" aria-label="Select every task shown" checked="@(_picked.Count == _rows.Count)" @onchange="e => { _picked.Clear(); if (e.Value is true) _picked.UnionWith(_rows.Select(r => r.Id)); }" /></th> }<th>Task</th><th>Who</th><th>Due</th><th>@(_closed ? "Finished" : "")</th></tr></thead>
             <tbody>
                 @foreach (var t in _rows)
                 {
                     <tr @key="t.Id">
+                        @if (!_closed) { <td><input type="checkbox" aria-label="@($"Select {t.Title}")" checked="@_picked.Contains(t.Id)" @onchange="() => { if (!_picked.Remove(t.Id)) _picked.Add(t.Id); }" /></td> }
                         <td>@if (t.Link is { } link) { <a href="@link">@t.Title</a> } else { @t.Title }<span class="sub" style="white-space:pre-wrap;">@t.Detail</span></td>
                         <td>@t.AssignedToName@if (t.AssignedBy != t.AssignedTo) { <span class="sub">From @t.AssignedBy</span> }</td>
                         <td class="nowrap">@t.DueOn.ToString("yyyy-MM-dd") @if (t.IsLate) { <span class="badge badge-red">Late</span> }</td>
@@ -60,7 +72,7 @@
                     </tr>
                     @if (_cancelId == t.Id)
                     {
-                        <tr data-scroll-on-show><td colspan="4">
+                        <tr data-scroll-on-show><td colspan="5">
                             <div class="field"><label class="req">Why is it cancelled?</label><input @bind="_why" @bind:event="oninput" maxlength="1000" /></div>
                             <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_why))" @onclick="() => EndAsync(t.Id, true, _why)">Save</button>
                             <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _cancelId = null">Close</button>
@@ -94,7 +106,7 @@
     private async Task LoadAsync()
     {
         var r = await Api.GetStaffTasksAsync(Everyone, _closed);
-        if (r.Succeeded) _rows = r.Value;
+        if (r.Succeeded) (_rows, _) = (r.Value, _picked.RemoveWhere(id => r.Value!.All(t => t.Id != id)));
         else _fb = r.ToFeedback();
     }
 
@@ -120,6 +132,58 @@
         _fb = r.ToFeedback("Task saved.");
         if (!r.Succeeded) return;
         _editing = false;
+        await LoadAsync();
+    }
+
+    private readonly HashSet<long> _picked = new();
+    private string? _giveTo;
+    private DateOnly? _moveTo;
+
+    private async Task EndPickedAsync()
+    {
+        _busy = true;
+        List<long> ended = [];
+        List<string> failed = [];
+        foreach (var t in _rows!.Where(t => _picked.Contains(t.Id)).ToList())
+        {
+            if ((await Api.EndStaffTaskAsync(t.Id, new(false, null))).Succeeded) ended.Add(t.Id);
+            else failed.Add(t.Title);
+        }
+
+        _busy = false;
+        _picked.Clear();
+        _fb = failed.Count == 0 ? null : Feedback.Fail($"Not marked done: {string.Join("; ", failed)}.");
+        AlertBadge.NotifyChanged();
+        if (ended.Count > 0) Undo.Offer(ended.Count == 1 ? "Task marked done." : $"{ended.Count} tasks marked done.", async () =>
+        {
+            foreach (var id in ended)
+            {
+                var back = await Api.ReopenStaffTaskAsync(id);
+                if (!back.Succeeded) _fb = back.ToFeedback();
+            }
+
+            await LoadAsync();
+            await InvokeAsync(StateHasChanged);
+        });
+        await LoadAsync();
+    }
+
+    private async Task ChangePickedAsync()
+    {
+        _busy = true;
+        List<string> failed = [];
+        var chosen = _rows!.Where(t => _picked.Contains(t.Id)).ToList();
+        foreach (var t in chosen)
+        {
+            var who = string.IsNullOrEmpty(_giveTo) ? t.AssignedTo : _giveTo;
+            if (!(await Api.SaveStaffTaskAsync(t.Id, new(t.Title, t.Detail, who, _moveTo ?? t.DueOn, t.Link))).Succeeded) failed.Add(t.Title);
+        }
+
+        _busy = false;
+        _picked.Clear();
+        (_giveTo, _moveTo) = (null, null);
+        _fb = failed.Count == 0 ? Feedback.Succeed(chosen.Count == 1 ? "Task changed." : $"{chosen.Count} tasks changed.") : Feedback.Fail($"Not changed: {string.Join("; ", failed)}.");
+        AlertBadge.NotifyChanged();
         await LoadAsync();
     }
 

@@ -1625,5 +1625,8 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1617 | API, Web, E2E | `MenuCountApiTests.MenuCounts_CountOnlyMyTasks_AndUnreadAnnouncements`; `SignInKeeperTests.NextSteps_ShowAfterSuccessOnly`; `SignInKeeperTests.ListMemory_KeepsTheNewestLists`; `BrowserTests.CommandBox_OpensAScreen_AndBackPutsTheFilterBack` | URS-BB-1339 / FRS-BB-1458 |
 | TEST-BB-1618 | D, API, E2E | `EntryDraftRuleTests.ResultsScansAndPasswords_AreNeverKept`; `EntryDraftRuleTests.Draft_NeedsAnAddressAndEntries_AndEndsAfterADay`; `MenuCountApiTests.Draft_IsSeenOnlyByItsAuthor_AndIsDeletedWhenDroppedOrADayOld`; `BrowserTests.UnsavedEntries_ComeBack_AndLeavingAsksFirst` | URS-BB-1340 / FRS-BB-1459 |
 | TEST-BB-1619 | API, E2E | `MenuCountApiTests.Task_EndedByMistake_IsReopenedOnlyByThatPerson_AndOnlyForAWhile`; `BrowserTests.TemporaryPassword_IsReplacedAtSignIn`; `BrowserTests.UnsavedEntries_ComeBack_AndLeavingAsksFirst` | URS-BB-1341 / FRS-BB-1460 |
+| TEST-BB-1620 | E2E | `BrowserTests.Lists_ColumnsStayUnderTheirHeadings_PreviewOpens_AndPhonesShowCards` | URS-BB-1342 / FRS-BB-1461 |
+| TEST-BB-1621 | API, E2E | `MenuCountApiTests.Glance_ShowsTypeAndAlerts_AndCountsAsChartAccess`; `BrowserTests.Lists_ColumnsStayUnderTheirHeadings_PreviewOpens_AndPhonesShowCards` | URS-BB-1343 / FRS-BB-1462 |
+| TEST-BB-1622 | D, page | `AlertAreaTests.OnlySystemAlerts_FallUnderSystem`; `AlertGroupRowTests.PickedAlerts_AreAcknowledgedTogether` | URS-BB-1344 / FRS-BB-1463 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

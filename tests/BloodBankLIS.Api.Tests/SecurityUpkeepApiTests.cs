@@ -309,4 +309,17 @@ public sealed class MenuCountApiTests(ApiFactory api) : IClassFixture<ApiFactory
         await api.WithDbAsync(db => db.Set<StaffTask>().Where(t => t.Id == id).ExecuteUpdateAsync(s => s.SetProperty(t => t.DoneUtc, DateTime.UtcNow.AddMinutes(-11))));
         Assert.False((await tech.PostAsync($"/api/tasks/{id}/reopen", null)).IsSuccessStatusCode);
     }
+
+    [Fact]
+    public async Task Glance_ShowsTypeAndAlerts_AndCountsAsChartAccess()
+    {
+        var id = await api.WithDbAsync(db => db.Patients.OrderBy(p => p.Id).Select(p => p.Id).FirstAsync());
+        var before = await api.WithDbAsync(db => db.Set<ChartAccess>().CountAsync(a => a.PatientId == id && a.UserName == "tech1"));
+        var tech = await api.SignedInAsync("tech1");
+        var listed = JsonNode.Parse(await (await tech.PostAsJsonAsync("/api/patients/search", new { take = 200 })).Content.ReadAsStringAsync())!["items"]!.AsArray().Single(p => p!["id"]!.GetValue<long>() == id)!;
+        var glance = JsonNode.Parse(await tech.GetStringAsync($"/api/patients/{id}/glance"))!;
+        Assert.Equal(listed.ToJsonString(), glance.ToJsonString());
+        Assert.InRange(await api.WithDbAsync(db => db.Set<ChartAccess>().CountAsync(a => a.PatientId == id && a.UserName == "tech1")), Math.Max(1, before), before + 1);
+        Assert.Equal(HttpStatusCode.NotFound, (await tech.GetAsync("/api/patients/999999/glance")).StatusCode);
+    }
 }

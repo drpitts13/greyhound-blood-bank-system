@@ -6,12 +6,25 @@
 @inject NavigationManager Nav
 @inject IJSRuntime Js
 
-@* Named filter sets, kept with the user's own preferences. *@
-<span class="flex" style="display:inline-flex;flex-wrap:wrap;margin-left:.5rem;">
+@* What the list is filtered by, each removable, and named filter sets kept with the user's own preferences. *@
+@if (Chips() is { Count: > 0 } chips)
+{
+    <div class="bb-chips" role="group" aria-label="Filters in use">
+        <span class="muted">Showing only</span>
+        @foreach (var (key, text) in chips)
+        {
+            <button type="button" class="bb-chip" @key="key" aria-label="@($"Remove filter {text}")" title="Remove this filter" @onclick="() => ApplyAsync(Now().Where(f => f.Key != key))">@text <span aria-hidden="true">&times;</span></button>
+        }
+        @if (chips.Count > 1) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => ApplyAsync([])">Clear all</button> }
+    </div>
+}
+@if (CanSave)
+{
+<span class="flex" style="display:inline-flex;flex-wrap:wrap;">
     @foreach (var name in _saved.Keys)
     {
         <span class="flex" style="display:inline-flex;gap:0;">
-            <button type="button" class="btn btn-secondary btn-sm" title="Apply this saved filter" @onclick="() => OnApply.InvokeAsync(_saved[name])">@name</button>
+            <button type="button" class="btn btn-secondary btn-sm" title="Apply this saved filter" @onclick="() => ApplyAsync(_saved[name].Concat(Current().Where(f => Unsaved.Contains(f.Key))))">@name</button>
             <button type="button" class="btn btn-ghost btn-sm" title="@($"Remove {name}")" aria-label="@($"Remove saved filter {name}")" @onclick="() => RemoveAsync(name)">&times;</button>
         </span>
     }
@@ -27,6 +40,7 @@
     }
     @if (_error is not null) { <span class="text-error">@_error</span> }
 </span>
+}
 
 @code {
     private const int Max = 10;
@@ -37,6 +51,25 @@
     [Parameter, EditorRequired] public Func<Dictionary<string, string?>> Current { get; set; } = null!;
 
     [Parameter, EditorRequired] public EventCallback<IReadOnlyDictionary<string, string?>> OnApply { get; set; }
+
+    /// <summary>What the list was last loaded with, for a page with a Search button. Without it, <see cref="Current"/>.</summary>
+    [Parameter] public Func<IReadOnlyDictionary<string, string?>>? InUse { get; set; }
+
+    /// <summary>A filter in words, from its key and value; null leaves it off the list of filters in use.</summary>
+    [Parameter] public Func<string, string, string?>? Describe { get; set; }
+
+    /// <summary>Filters never kept under a name, such as a search that can hold a patient's name.</summary>
+    [Parameter] public string[] Unsaved { get; set; } = [];
+
+    /// <summary>False for a list whose only filter must not be kept. Going back still restores it.</summary>
+    [Parameter] public bool CanSave { get; set; } = true;
+
+    private IReadOnlyDictionary<string, string?> Now() => InUse?.Invoke() ?? Current();
+
+    private List<(string Key, string Text)> Chips() => Describe is null ? [] :
+        [.. Now().Where(f => !string.IsNullOrWhiteSpace(f.Value)).Select(f => (f.Key, Describe(f.Key, f.Value!)!)).Where(f => f.Item2 is not null)];
+
+    private Task ApplyAsync(IEnumerable<KeyValuePair<string, string?>> filter) => OnApply.InvokeAsync(filter.ToDictionary(f => f.Key, f => f.Value));
 
     private SortedDictionary<string, Dictionary<string, string?>> _saved = new(StringComparer.OrdinalIgnoreCase);
     private bool _naming;
@@ -82,7 +115,7 @@
 
     private async Task SaveAsync()
     {
-        _saved[_name.Trim()] = Current().Where(f => !string.IsNullOrEmpty(f.Value)).ToDictionary(f => f.Key, f => f.Value);
+        _saved[_name.Trim()] = Current().Where(f => !string.IsNullOrEmpty(f.Value) && !Unsaved.Contains(f.Key)).ToDictionary(f => f.Key, f => f.Value);
         _naming = false;
         _name = string.Empty;
         await StoreAsync();

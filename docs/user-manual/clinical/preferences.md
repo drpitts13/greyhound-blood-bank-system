@@ -64,6 +64,16 @@ If the page closes, the connection drops, or you are signed out before you save,
 - Results, unit and patient scans, signatures, and passwords are never kept. Enter them again.
 - A list you search by typing must be chosen again.
 
+## Working with lists
+
+- **Columns**, under a list, lets you turn columns off and move them. Only your view changes. Columns with safety information, such as blood type, alerts, status, results, and expiration, cannot be turned off.
+- Filters in use show above the list. Press one to remove it, or **Clear all**. **Save filter** keeps the set under a name. A search for a patient or unit is never kept.
+- Under a long list you can go to a page and choose how many rows a page has. Your choice is used on every list with pages.
+- The small button beside a patient or unit in a list opens a preview at the side. A patient preview is recorded like opening the chart. Open the chart or unit itself before you act on it.
+- A row with many buttons keeps the main ones. The others are under **More**.
+- A time in a list also says how far away it is, such as *in 5 h*. A passed due or expiration time is red.
+- In a narrow window or on a phone, each row becomes a card and the menu opens with **Menu**.
+
 ## What a form tells you
 
 - A red star marks a field you must fill in. Under a gray **Save** button the page lists what is still needed.

@@ -1,5 +1,6 @@
 @page "/hl7"
 @inject BloodBankApiClient Api
+@inject UserPreferences Preferences
 @inject UserSession Session
 
 <PageTitle>HL7 Interface &middot; HemoCore</PageTitle>
@@ -260,6 +261,7 @@
         </div>
         <button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="FilterAsync" data-hl7-log-apply>Search</button>
     </div>
+    <SavedFilters PreferenceKey="@UserPreferenceRule.Hl7Filters" Current="CurrentFilter" InUse="() => _inUse" Describe="DescribeFilter" Unsaved="@(["search"])" OnApply="ApplyFilterAsync" />
     @if (_loading)
     {
         <div class="loading">Loading messages...</div>
@@ -383,7 +385,7 @@
     private Feedback? _queueFb;
     private string? _resolveLabel;
 
-    private const int PageSize = 50;
+    private int PageSize => Preferences.Rows(50);
     private int _skip, _total;
     private List<Hl7MessageVm> _messages = new();
     private string _logSearch = string.Empty;
@@ -441,6 +443,31 @@
         }
     }
 
+    private Dictionary<string, string?> _inUse = new();
+
+    private Dictionary<string, string?> CurrentFilter() => new()
+    {
+        ["search"] = _logSearch, ["type"] = _logType, ["direction"] = _logDirection?.ToString(), ["status"] = _logStatus?.ToString()
+    };
+
+    private static string? DescribeFilter(string key, string value) => key switch
+    {
+        "search" => $"Has {value.Trim()}",
+        "type" => value,
+        "direction" => Enum.TryParse<Hl7Direction>(value, out var d) ? Ui.EnumText(d) : null,
+        "status" => Enum.TryParse<Hl7MessageStatus>(value, out var s) ? Ui.EnumText(s) : null,
+        _ => null
+    };
+
+    private Task ApplyFilterAsync(IReadOnlyDictionary<string, string?> filter)
+    {
+        _logSearch = filter.GetValueOrDefault("search") ?? string.Empty;
+        _logType = filter.GetValueOrDefault("type") ?? string.Empty;
+        _logDirection = Enum.TryParse<Hl7Direction>(filter.GetValueOrDefault("direction"), out var d) ? d : null;
+        _logStatus = Enum.TryParse<Hl7MessageStatus>(filter.GetValueOrDefault("status"), out var s) ? s : null;
+        return FilterAsync();
+    }
+
     private Task FilterAsync()
     {
         _skip = 0;
@@ -449,8 +476,10 @@
 
     private async Task LoadAsync()
     {
+        await Preferences.EnsureLoadedAsync();
         _loading = true;
         _busy = true;
+        _inUse = CurrentFilter();
         var messages = await Api.GetHl7MessagesAsync(_logSearch, _logType, _logDirection, _logStatus, _skip, PageSize);
         var errors = await Api.GetHl7ErrorsAsync();
         _messages = messages.Value?.Items.ToList() ?? new();

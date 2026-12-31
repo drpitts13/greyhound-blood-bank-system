@@ -1,5 +1,6 @@
 @page "/send-outs"
 @inject BloodBankApiClient Api
+@inject UserPreferences Preferences
 @inject UserSession Session
 
 <PageTitle>Reference lab send-outs &middot; HemoCore</PageTitle>
@@ -32,6 +33,7 @@
 <div class="flex gap" style="margin-bottom:1rem;">
     <button type="button" class="btn @(_showOpen ? "btn-primary" : "btn-secondary")" @onclick="() => ShowAsync(true)">Waiting for a report</button>
     <button type="button" class="btn @(_showOpen ? "btn-secondary" : "btn-primary")" @onclick="() => ShowAsync(false)">Closed</button>
+    <SavedFilters PreferenceKey="@UserPreferenceRule.SendOutFilters" CanSave="false" Current="@(() => new() { ["closed"] = _showOpen ? null : "1" })" OnApply="@(f => ShowAsync(f.GetValueOrDefault("closed") is null))" />
 </div>
 <div class="bb-card">
     @if (_page is null) { <div class="loading">Loading...</div> }
@@ -107,7 +109,7 @@
 </div>
 
 @code {
-    private const int PageSize = 50;
+    private int PageSize => Preferences.Rows(50);
     private PagedResult<SendOutDto>? _page;
     private bool _showOpen = true, _adding, _busy;
     private int _skip;
@@ -130,6 +132,7 @@
 
     private async Task LoadAsync()
     {
+        await Preferences.EnsureLoadedAsync();
         var r = await Api.GetSendOutsAsync(_showOpen, _skip, PageSize);
         if (r.Succeeded) _page = r.Value;
         else _fb = r.ToFeedback();

@@ -1,14 +1,27 @@
-@* Previous / next for a list the server pages. Hidden when everything fits on one page. *@
-@if (Total > Take || Skip > 0)
+@inject UserPreferences Preferences
+
+@* Page, rows per page, and previous / next for a list the server pages. Hidden when a short list fits on one page. *@
+@if (Total > Smallest || Skip > 0)
 {
     <div class="pager">
-        <span>@(Skip + 1)&ndash;@Math.Min(Skip + Take, Total) of @Total</span>
-        <button type="button" class="btn btn-secondary btn-sm" disabled="@(Skip == 0)" @onclick="() => OnPage.InvokeAsync(Math.Max(0, Skip - Take))">Previous</button>
-        <button type="button" class="btn btn-secondary btn-sm" disabled="@(Skip + Take >= Total)" @onclick="() => OnPage.InvokeAsync(Skip + Take)">Next</button>
+        <span>@(Total == 0 ? 0 : Skip + 1)&ndash;@Math.Min(Skip + Take, Total) of @Total</span>
+        @if (Pages > 1)
+        {
+            <button type="button" class="btn btn-secondary btn-sm" disabled="@(Skip == 0)" @onclick="() => GoAsync(Page - 1)">Previous</button>
+            <label class="pager-jump">Page <input type="number" min="1" max="@Pages" value="@Page" @onchange="e => GoAsync(int.TryParse(e.Value?.ToString(), out var n) ? n : Page)" /> of @Pages</label>
+            <button type="button" class="btn btn-secondary btn-sm" disabled="@(Skip + Take >= Total)" @onclick="() => GoAsync(Page + 1)">Next</button>
+        }
+        <label class="pager-jump">Rows
+            <select value="@Take" @onchange="ResizeAsync">
+                @foreach (var n in UserPreferenceRule.RowChoices.Select(int.Parse).Append(Take).Distinct().Order()) { <option value="@n">@($"{n}")</option> }
+            </select>
+        </label>
     </div>
 }
 
 @code {
+    private static readonly int Smallest = UserPreferenceRule.RowChoices.Select(int.Parse).Min();
+
     [Parameter, EditorRequired] public int Skip { get; set; }
 
     [Parameter, EditorRequired] public int Take { get; set; }
@@ -17,4 +30,18 @@
 
     /// <summary>Receives the new number of rows to skip.</summary>
     [Parameter, EditorRequired] public EventCallback<int> OnPage { get; set; }
+
+    private int Pages => Math.Max(1, (Total + Take - 1) / Take);
+
+    private int Page => Skip / Take + 1;
+
+    private Task GoAsync(int page) => OnPage.InvokeAsync((Math.Clamp(page, 1, Pages) - 1) * Take);
+
+    /// <summary>Kept for every paged list. The page that shows the first row of now stays on screen.</summary>
+    private async Task ResizeAsync(ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out var rows) || rows == Take) return;
+        await Preferences.SaveAsync(UserPreferenceRule.Rows, rows.ToString());
+        await OnPage.InvokeAsync(Skip / rows * rows);
+    }
 }

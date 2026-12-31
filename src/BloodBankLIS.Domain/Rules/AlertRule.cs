@@ -116,6 +116,18 @@ public static class AlertRule
         _ => null
     };
 
+    /// <summary>The part of the work an alert belongs to, in the order the inbox lists them.</summary>
+    public static readonly IReadOnlyList<string> Areas = ["Transfusion", "Patients and testing", "Inventory", "Quality and staff", "System"];
+
+    public static string Area(string source) => source switch
+    {
+        RetrospectiveCrossmatchIncompatible or TransfusionNotCompleted or MtpStillOpen or CoolerOverdue or PickupLate => Areas[0],
+        CriticalResult or TestOverdue or SendOutOverdue or SpecimenExpiring or DuplicateEhrOrder or PatientIdentityChanged or PatientDeceased => Areas[1],
+        TemperatureExcursion or UnitsExpired or MinimumStockShortage or NearExpiry or DerivativeLow or SupplyLow or StandingDraft or HoldEnding => Areas[2],
+        ReagentQc or CapaOverdue or EquipmentDue or CompetencyExpired or StaffTaskLate or ProcedureReview or ProcedureUnread or ProficiencyDue or InspectionDue or QualityTargetMissed => Areas[3],
+        _ => Areas[4]
+    };
+
     /// <summary>Still active: the condition has not cleared. An acknowledged alert can still be active.</summary>
     public static bool IsActive(Alert alert) => alert.ResolvedUtc is null;
 

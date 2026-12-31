@@ -360,6 +360,9 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<List<PatientDto>>> GetPatientsAsync(CancellationToken ct = default) =>
         SendAsync<List<PatientDto>>(HttpMethod.Get, "api/patients", ct: ct);
 
+    public Task<ApiResult<PatientDto>> GetPatientGlanceAsync(long id, CancellationToken ct = default) =>
+        SendAsync<PatientDto>(HttpMethod.Get, $"api/patients/{id}/glance", ct: ct);
+
     public Task<ApiResult<PatientDto>> GetPatientAsync(long id, CancellationToken ct = default) =>
         SendAsync<PatientDto>(HttpMethod.Get, $"api/patients/{id}", ct: ct);
 

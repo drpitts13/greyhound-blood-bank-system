@@ -245,7 +245,7 @@
     private LabelFormat _compFormat = LabelFormat.Pdf;
     private Feedback? _compFb;
 
-    private const int PageSize = 50;
+    private int PageSize => Preferences.Rows(50);
     private int _skip, _total;
     private List<PrintJobVm> _jobs = new();
     private bool _loading = true;
@@ -344,6 +344,7 @@
 
     private async Task LoadJobsAsync()
     {
+        await Preferences.EnsureLoadedAsync();
         _loading = true;
         var r = await Api.GetPrintJobsAsync(_skip, PageSize);
         _loading = false;

@@ -34,6 +34,7 @@ else
                 <label>Filter</label>
                 <input @bind="_filter" @bind:event="oninput" placeholder="Patient, MRN, lot, or manufacturer" />
             </div>
+            <SavedFilters PreferenceKey="@UserPreferenceRule.AntibodyWorkFilters" CanSave="false" Current="@(() => new() { ["search"] = _filter })" Describe="@((_, v) => $"Has {v.Trim()}")" OnApply="@(f => _filter = f.GetValueOrDefault("search") ?? "")" />
             @if (HasSpecimenAttentionFilter || HasActionFilter || HasLotAttentionFilter || HasWithdrawnFilter || HasPendingTypeFilter || HasProductsFilter)
             {
                 <div class="alert alert-warning">

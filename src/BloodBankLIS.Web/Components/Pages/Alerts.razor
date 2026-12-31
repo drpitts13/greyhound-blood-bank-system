@@ -4,7 +4,7 @@
 <PageTitle>Alerts &middot; HemoCore</PageTitle>
 
 <h1>Alerts</h1>
-<p class="muted">Conditions that need someone to look, most severe first. Open an alert's link to act on it.</p>
+<p class="muted">Conditions that need someone to look, most severe first, then by area. Open an alert's link to act on it.</p>
 <details class="bb-help">
     <summary>How it works</summary>
     <ul>
@@ -17,6 +17,7 @@
 </details>
 <LiveRefresh OnRefresh="LoadAsync" />
 <Outcome Value="_feedback" />
+<SavedFilters PreferenceKey="@UserPreferenceRule.AlertFilters" CanSave="false" Current="@(() => new() { ["kind"] = _kind })" OnApply="@(f => _kind = f.GetValueOrDefault("kind"))" />
 
 <div class="bb-card">
     <div class="bb-card-title"><h3>Open (@Open.Count)</h3></div>
@@ -36,43 +37,56 @@
     }
     else
     {
-        <div class="table-scroll">
-        <table class="bb">
-            <thead><tr><th>Severity</th><th>Alert</th><th>Raised</th><th>Note</th><th></th></tr></thead>
+        @if (_picked.Count > 0)
+        {
+            <div class="bb-picked" role="group" aria-label="Selected alerts">
+                <strong>@_picked.Count selected</strong>
+                <input placeholder="Note for each (optional)" aria-label="Note for each selected alert" @bind="_pickedNote" @bind:event="oninput" />
+                <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="AcknowledgePickedAsync">Acknowledge selected</button>
+                <button type="button" class="btn btn-ghost btn-sm" @onclick="_picked.Clear">Clear</button>
+            </div>
+        }
+        <div class="table-scroll" data-no-sort>
+        <table class="bb bb-alerts">
+            <thead><tr><th><input type="checkbox" aria-label="Select every alert shown" checked="@(ShownOpen.All(a => _picked.Contains(a.Id)))" @onchange="e => Pick(ShownOpen, e.Value is true)" /></th><th>Alert</th><th>Open for</th><th>Note</th><th></th></tr></thead>
             <tbody>
-                @foreach (var row in AlertInboxView.Rows(ShownOpen))
+                @foreach (var section in ShownOpen.GroupBy(a => (a.Severity, Area: AlertRule.Area(a.Source))).OrderByDescending(g => g.Key.Severity).ThenBy(g => Array.IndexOf(AlertRule.Areas.ToArray(), g.Key.Area)))
                 {
-                    if (!row.IsGroup)
+                    <tr class="group-row"><th colspan="5" scope="colgroup"><span class="badge @SeverityClass(section.Key.Severity)">@Ui.EnumText(section.Key.Severity)</span> @section.Key.Area <span class="muted">(@section.Count())</span></th></tr>
+                    foreach (var row in AlertInboxView.Rows(section))
                     {
-                        @AlertRow(row.Alerts[0])
-                        continue;
-                    }
-
-                    var key = GroupKey(row);
-                    @* Several of one kind raised by one scan: one row naming each, acknowledged together (Cycle 656). *@
-                    <tr data-alert-group>
-                        <td><span class="badge @SeverityClass(row.Severity)">@Ui.EnumText(row.Severity)</span></td>
-                        <td>
-                            <div><strong>@row.Heading</strong> <span class="muted">(@row.Alerts.Count)</span></div>
-                            <div class="muted" data-alert-group-items>
-                                @for (var i = 0; i < row.Items.Count; i++)
-                                {
-                                    var item = row.Items[i];
-                                    if (i > 0) { <span>, </span> }
-                                    if (item.Alert.Link is not null) { <a href="@item.Alert.Link">@item.Label</a> } else { <span>@item.Label</span> }
-                                }
-                            </div>
-                            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => ToggleGroup(key)">@(_expanded.Contains(key) ? "Hide each" : "Show each")</button>
-                        </td>
-                        <td class="nowrap">@row.RaisedUtc.FacilityText()<span class="sub" data-open-for>open @AlertInboxView.OpenFor(row.RaisedUtc, DateTime.UtcNow)</span></td>
-                        <td><input placeholder="Optional; applies to each" value="@NoteFor(key)" @oninput="e => _notes[key] = e.Value?.ToString() ?? string.Empty" /></td>
-                        <td><button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => AcknowledgeAllAsync(row)">Acknowledge all (@row.Alerts.Count)</button></td>
-                    </tr>
-                    if (_expanded.Contains(key))
-                    {
-                        foreach (var alert in row.Alerts)
+                        if (!row.IsGroup)
                         {
-                            @AlertRow(alert)
+                            @AlertRow(row.Alerts[0])
+                            continue;
+                        }
+
+                        var key = GroupKey(row);
+                        @* Several of one kind raised by one scan: one row naming each, acknowledged together (Cycle 656). *@
+                        <tr data-alert-group>
+                            <td><input type="checkbox" aria-label="@($"Select all: {row.Heading}")" checked="@(row.Alerts.All(a => _picked.Contains(a.Id)))" @onchange="e => Pick(row.Alerts, e.Value is true)" /></td>
+                            <td>
+                                <strong>@row.Heading</strong> <span class="muted">(@row.Alerts.Count)</span>
+                                <span class="muted" data-alert-group-items>
+                                    @for (var i = 0; i < row.Items.Count; i++)
+                                    {
+                                        var item = row.Items[i];
+                                        if (i > 0) { <span>, </span> }
+                                        if (item.Alert.Link is not null) { <a href="@item.Alert.Link">@item.Label</a> } else { <span>@item.Label</span> }
+                                    }
+                                </span>
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => ToggleGroup(key)">@(_expanded.Contains(key) ? "Hide each" : "Show each")</button>
+                            </td>
+                            <td class="nowrap" title="@row.RaisedUtc.FacilityText()" data-open-for>@AlertInboxView.OpenFor(row.RaisedUtc, DateTime.UtcNow)</td>
+                            <td><input placeholder="Optional; applies to each" aria-label="@($"Note for each: {row.Heading}")" value="@NoteFor(key)" @oninput="e => _notes[key] = e.Value?.ToString() ?? string.Empty" /></td>
+                            <td class="right"><button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => AcknowledgeAllAsync(row)">Acknowledge all (@row.Alerts.Count)</button></td>
+                        </tr>
+                        if (_expanded.Contains(key))
+                        {
+                            foreach (var alert in row.Alerts)
+                            {
+                                @AlertRow(alert)
+                            }
                         }
                     }
                 }
@@ -141,8 +155,33 @@
     private async Task LoadAsync()
     {
         var result = await Api.GetAlertsAsync();
-        if (result.Succeeded) _alerts = result.Value ?? new();
+        if (result.Succeeded)
+        {
+            _alerts = result.Value ?? new();
+            _picked.IntersectWith(Open.Select(a => a.Id));
+        }
         else _feedback = result.ToFeedback();
+    }
+
+    private readonly HashSet<long> _picked = new();
+    private string? _pickedNote;
+
+    private void Pick(IEnumerable<AlertDto> alerts, bool on)
+    {
+        foreach (var a in alerts)
+        {
+            if (on) _picked.Add(a.Id);
+            else _picked.Remove(a.Id);
+        }
+    }
+
+    // Only what is on screen: a kind filter chosen later must not leave unseen alerts in the selection.
+    private async Task AcknowledgePickedAsync()
+    {
+        var chosen = ShownOpen.Where(a => _picked.Contains(a.Id)).ToList();
+        if (!await AcknowledgeEachAsync(chosen, _pickedNote)) return;
+        _pickedNote = null;
+        _picked.Clear();
     }
 
     private string NoteFor(long id) => _notes.TryGetValue(id, out var note) ? note : string.Empty;
@@ -163,15 +202,12 @@
     private RenderFragment AlertRow(AlertDto alert) => __builder =>
     {
         <tr>
-            <td><span class="badge @SeverityClass(alert.Severity)">@Ui.EnumText(alert.Severity)</span></td>
-            <td>
-                <div>@if (alert.Link is not null) { <a href="@alert.Link">@alert.Title</a> } else { @alert.Title }</div>
-                <div class="muted">@SavedTimeText.Local(alert.Message)</div>
-            </td>
-            <td class="nowrap">@alert.RaisedUtc.FacilityText()<span class="sub" data-open-for>open @AlertInboxView.OpenFor(alert.RaisedUtc, DateTime.UtcNow)</span></td>
+            <td><input type="checkbox" aria-label="@($"Select {alert.Title}")" checked="@_picked.Contains(alert.Id)" @onchange="e => Pick([alert], e.Value is true)" /></td>
+            <td>@if (alert.Link is not null) { <a href="@alert.Link"><strong>@alert.Title</strong></a> } else { <strong>@alert.Title</strong> } <span class="muted">@SavedTimeText.Local(alert.Message)</span></td>
+            <td class="nowrap" title="@alert.RaisedUtc.FacilityText()" data-open-for>@AlertInboxView.OpenFor(alert.RaisedUtc, DateTime.UtcNow)</td>
             @* Kept as typed, so Enter acknowledges with the note without leaving the field first. *@
-            <td><input placeholder="Optional; Enter acknowledges" value="@NoteFor(alert.Id)" @oninput="e => _notes[alert.Id] = e.Value?.ToString() ?? string.Empty" @onkeydown="e => OnNoteKey(e, alert.Id)" /></td>
-            <td><button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => AcknowledgeAsync(alert.Id)">Acknowledge</button></td>
+            <td><input placeholder="Optional; Enter acknowledges" aria-label="@($"Note: {alert.Title}")" value="@NoteFor(alert.Id)" @oninput="e => _notes[alert.Id] = e.Value?.ToString() ?? string.Empty" @onkeydown="e => OnNoteKey(e, alert.Id)" /></td>
+            <td class="right"><button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="() => AcknowledgeAsync(alert.Id)">Acknowledge</button></td>
         </tr>
     };
 
@@ -179,29 +215,35 @@
     // the rest still go.
     private async Task AcknowledgeAllAsync(AlertInboxView.Row row)
     {
-        if (_busy) return;
+        var key = GroupKey(row);
+        await AcknowledgeEachAsync(row.Alerts, NoteFor(key));
+        _notes.Remove(key);
+        _expanded.Remove(key);
+    }
+
+    /// <summary>False when nothing was sent because another request is on its way.</summary>
+    private async Task<bool> AcknowledgeEachAsync(IReadOnlyList<AlertDto> alerts, string? note)
+    {
+        if (_busy || alerts.Count == 0) return false;
         _busy = true;
         try
         {
-            var key = GroupKey(row);
-            var note = NoteFor(key);
             var failed = new List<string>();
-            foreach (var alert in row.Alerts)
+            foreach (var alert in alerts)
             {
-                var result = await Api.AcknowledgeAlertAsync(alert.Id, string.IsNullOrWhiteSpace(note) ? null : note);
-                if (!result.Succeeded)
-                {
-                    failed.Add(alert.Title);
-                }
+                var own = NoteFor(alert.Id);
+                var text = !string.IsNullOrWhiteSpace(own) ? own : note;
+                var result = await Api.AcknowledgeAlertAsync(alert.Id, string.IsNullOrWhiteSpace(text) ? null : text);
+                if (result.Succeeded) _notes.Remove(alert.Id);
+                else failed.Add(alert.Title);
             }
 
             _feedback = failed.Count == 0
-                ? Feedback.Succeed($"{row.Alerts.Count} alerts acknowledged.")
-                : Feedback.Fail($"{row.Alerts.Count - failed.Count} of {row.Alerts.Count} acknowledged; not acknowledged: {string.Join("; ", failed)}.");
-            _notes.Remove(key);
-            _expanded.Remove(key);
+                ? Feedback.Succeed(alerts.Count == 1 ? "Alert acknowledged." : $"{alerts.Count} alerts acknowledged.")
+                : Feedback.Fail($"{alerts.Count - failed.Count} of {alerts.Count} acknowledged; not acknowledged: {string.Join("; ", failed)}.");
             await LoadAsync();
             AlertBadge.NotifyChanged();
+            return true;
         }
         finally
         {

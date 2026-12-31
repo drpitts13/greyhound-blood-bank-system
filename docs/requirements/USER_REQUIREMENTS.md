@@ -509,6 +509,9 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1339 | Ctrl+K opens any screen, common action, or record; the menu shows how much waits; going back returns to the same rows; a saved step links to the next one. | P2 | FRS-BB-1458 |
 | URS-BB-1340 | Entries typed and not saved can be put back for 24 hours by the person who typed them. Results, scans, signatures, and passwords are never kept. | P2 | FRS-BB-1459 |
 | URS-BB-1341 | A form marks what it needs, points at the field an error names, ignores a second press, and asks before anything typed is lost. | P2 | FRS-BB-1460 |
+| URS-BB-1342 | Each person can choose and order the columns of a list. A value always stays under its own heading, and columns with safety information stay on. | P2 | FRS-BB-1461 |
+| URS-BB-1343 | A list shows its filters in use, its times relative to now, a preview of a patient or unit, and works on a phone. | P2 | FRS-BB-1462 |
+| URS-BB-1344 | Alerts are grouped by severity and area. Several alerts or tasks can be handled together, each still recorded on its own. | P2 | FRS-BB-1463 |
 | URS-BB-417 | Staff can scan or type any patient, unit, specimen, or order identifier from one place on every screen and reach that record without first choosing the right page. | P9 | FRS-BB-452 |
 | URS-BB-418 | Staff can see a patient's visits, orders, specimens, results and corrections, antibodies, requirements, and product and transfusion events in one chronological view, with safety-relevant events marked. | P9 | FRS-BB-453 |
 | URS-BB-419 | Staff can see the full history of one specimen (collection, receipt, acceptance or rejection, relabel, overrides, results, and the crossmatches and reservations that used it) with who did each step and where. | P4 | FRS-BB-454 |

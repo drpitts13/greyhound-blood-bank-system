@@ -102,6 +102,9 @@
             <div class="field"><label>Assign to</label><select @bind="_assignTo"><option value="">Me</option>@foreach (var s in _staff) { <option value="@s">@Ui.EnumText(s)</option> }</select></div>
         }
     </div>
+    <div style="margin-bottom:.75rem;">
+        <SavedFilters PreferenceKey="@UserPreferenceRule.WorklistFilters" Current="CurrentFilter" Describe="DescribeFilter" Unsaved="@(["tube"])" OnApply="ApplyFilter" />
+    </div>
     @if (_picked.Count > 0)
     {
         <div class="flex gap" style="margin-bottom:.75rem;align-items:center;">
@@ -651,6 +654,28 @@
     public string? ShowQuery { get; set; }
     private bool _loading = true;
     private string _testFilter = string.Empty, _whose = string.Empty, _assignTo = string.Empty;
+
+    private Dictionary<string, string?> CurrentFilter() => new()
+    {
+        ["test"] = _testFilter, ["whose"] = _whose, ["show"] = _show == ShowAll ? null : _show, ["tube"] = _tube
+    };
+
+    private string? DescribeFilter(string key, string value) => key switch
+    {
+        "test" => _items.FirstOrDefault(i => i.TestCode == value)?.TestName ?? value,
+        "whose" => value switch { "mine" => "My tests", "free" => "Not claimed", "overdue" => "Overdue", _ => null },
+        "show" => value switch { ShowVerify => "To verify", ShowRecollect => "Recollect", ShowNoSpecimen => "No specimen", _ => null },
+        "tube" => $"Tube {TestWorklistView.TubeLabel(_items, value)}",
+        _ => null
+    };
+
+    private void ApplyFilter(IReadOnlyDictionary<string, string?> filter)
+    {
+        _testFilter = filter.GetValueOrDefault("test") ?? string.Empty;
+        _whose = filter.GetValueOrDefault("whose") ?? string.Empty;
+        _show = filter.GetValueOrDefault("show") ?? ShowAll;
+        _tube = filter.GetValueOrDefault("tube") ?? string.Empty;
+    }
     private readonly HashSet<long> _picked = new();
     private List<string> _staff = [];
     private long? _expandedLineId;

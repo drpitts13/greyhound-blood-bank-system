@@ -4,6 +4,7 @@
 @using BloodBankLIS.Application.Reference
 @using BloodBankLIS.Domain.Rules
 @inject BloodBankApiClient Api
+@inject UserPreferences Preferences
 @inject UserSession Session
 @inject NavigationManager Nav
 @inject IJSRuntime Js
@@ -899,7 +900,7 @@
         </div>
     </div>
     <button class="btn btn-secondary" disabled="@_busy" @onclick="SearchAsync">Search</button>
-    <SavedFilters PreferenceKey="@UserPreferenceRule.InventoryFilters" Current="CurrentFilter" OnApply="ApplyFilterAsync" />
+    <SavedFilters PreferenceKey="@UserPreferenceRule.InventoryFilters" Current="CurrentFilter" InUse="() => _inUse" Describe="DescribeFilter" Unsaved="@(["unit"])" OnApply="ApplyFilterAsync" />
 </div>
 
 <div class="bb-card">
@@ -978,7 +979,7 @@
 }
 
 @code {
-    private const int PageSize = 50;
+    private int PageSize => Preferences.Rows(50);
     private List<BloodUnitDto> _units = new();
     private int _skip, _total;
     private List<ExpectedInboundWorkItemDto> _expectedItems = new();
@@ -1042,7 +1043,23 @@
         ["abo"] = _searchAbo?.ToString(),
         ["rh"] = _searchRh?.ToString(),
         ["location"] = _searchLocationId?.ToString(),
+        ["antigens"] = _searchAntigens.Length == 0 ? null : string.Join(",", _searchAntigens),
         ["issued"] = _showIssuedTransfused ? "1" : null
+    };
+
+    private Dictionary<string, string?> _inUse = new();
+
+    private string? DescribeFilter(string key, string value) => key switch
+    {
+        "unit" => $"Unit number has {value}",
+        "status" => Enum.TryParse<UnitStatus>(value, out var status) ? Ui.EnumText(status) : null,
+        "product" => _productTypes.FirstOrDefault(p => p.Id.ToString() == value)?.ChoiceLabel ?? "One product",
+        "abo" => $"ABO {value}",
+        "rh" => $"Rh {value.ToLowerInvariant()}",
+        "location" => _locations.FirstOrDefault(l => l.Id.ToString() == value)?.Name ?? "One location",
+        "antigens" => $"Negative for {value}",
+        "issued" => "Units no longer in stock too",
+        _ => null
     };
 
     private async Task ApplyFilterAsync(IReadOnlyDictionary<string, string?> filter)
@@ -1054,6 +1071,7 @@
         _searchRh = Enum.TryParse<RhType>(filter.GetValueOrDefault("rh"), out var rh) ? rh : null;
         _searchLocationId = long.TryParse(filter.GetValueOrDefault("location"), out var location) ? location : null;
         _showIssuedTransfused = filter.GetValueOrDefault("issued") == "1";
+        _searchAntigens = filter.GetValueOrDefault("antigens")?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? [];
         await SearchAsync();
     }
     private string[] _searchAntigens = [];
@@ -1263,7 +1281,9 @@
 
     private async Task LoadPageAsync()
     {
+        await Preferences.EnsureLoadedAsync();
         _loading = true;
+        _inUse = CurrentFilter();
         var criteria = new InventorySearchCriteria(
             string.IsNullOrWhiteSpace(_searchUnit) ? null : _searchUnit, _searchStatus, _searchAbo, _searchRh,
             ProductTypeId: _searchProductTypeId,

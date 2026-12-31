@@ -1,5 +1,6 @@
 @page "/patients"
 @inject BloodBankApiClient Api
+@inject UserPreferences Preferences
 @inject UserSession Session
 @inject NavigationManager Nav
 
@@ -116,6 +117,8 @@
         }
     </div>
 
+    @* A search can name a patient, so it is never kept under a name; going back to the list still restores it. *@
+    <SavedFilters PreferenceKey="@UserPreferenceRule.PatientFilters" CanSave="false" Current="@(() => new() { ["search"] = _filter })" OnApply="RestoreAsync" />
     @if (_loading && _patients.Count == 0)
     {
         <div class="loading">Loading patients...</div>
@@ -237,7 +240,7 @@
     private Feedback? _createFb;
     private NewPatient _new = new();
 
-    private const int PageSize = 50;
+    private int PageSize => Preferences.Rows(50);
     private int _skip;
     private int _total;
     private CancellationTokenSource? _pendingSearch;
@@ -323,6 +326,13 @@
         await LoadAsync();
     }
 
+    private Task RestoreAsync(IReadOnlyDictionary<string, string?> filter)
+    {
+        _filter = filter.GetValueOrDefault("search") ?? string.Empty;
+        _skip = 0;
+        return LoadAsync();
+    }
+
     private Task GoToAsync(int skip)
     {
         _skip = skip;
@@ -331,6 +341,7 @@
 
     private async Task LoadAsync()
     {
+        await Preferences.EnsureLoadedAsync();
         _loading = true;
         var asked = _filter;
         var result = await Api.SearchPatientsAsync(asked, _skip, PageSize);

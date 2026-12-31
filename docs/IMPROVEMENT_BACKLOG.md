@@ -160,16 +160,16 @@ From a survey of the code and the running screens. The product owner picked all 
 | 118 | Messages and feedback | Undo for simple non-clinical actions, such as taking down a note or finishing a task | M | Done |
 | 119 | Messages and feedback | Recover long unsaved notes after a lost connection or sign-out (Decision) | L | Done |
 | 120 | Messages and feedback | Empty lists say what to do next, with a button | M | Done |
-| 121 | Lists and tables | Saved filters on every main list; today only Inventory and Audit have them | M | Picked |
-| 122 | Lists and tables | Choose, order, and remember the columns of a list | L | Picked |
+| 121 | Lists and tables | Saved filters on every main list; today only Inventory and Audit have them | M | Done |
+| 122 | Lists and tables | Choose, order, and remember the columns of a list | L | Done |
 | 123 | Lists and tables | Table headings and the first column stay in view while scrolling | S | Done |
-| 124 | Lists and tables | Active filters shown as removable chips, with Clear all | M | Picked |
-| 125 | Lists and tables | Side preview of a patient or unit without leaving the list | L | Picked |
-| 126 | Lists and tables | Less-used row buttons move into a More menu | M | Picked |
-| 127 | Lists and tables | Select several alerts or tasks and handle them together | M | Picked |
-| 128 | Lists and tables | Choose rows per page and jump to a page | S | Picked |
-| 129 | Lists and tables | Lists turn into cards on phones and small tablets | L | Picked |
-| 130 | Lists and tables | Times also shown as "in 5 h" or "2 d ago", with overdue in color | S | Picked |
+| 124 | Lists and tables | Active filters shown as removable chips, with Clear all | M | Done |
+| 125 | Lists and tables | Side preview of a patient or unit without leaving the list | L | Done |
+| 126 | Lists and tables | Less-used row buttons move into a More menu | M | Done |
+| 127 | Lists and tables | Select several alerts or tasks and handle them together | M | Done |
+| 128 | Lists and tables | Choose rows per page and jump to a page | S | Done |
+| 129 | Lists and tables | Lists turn into cards on phones and small tablets | L | Done |
+| 130 | Lists and tables | Times also shown as "in 5 h" or "2 d ago", with overdue in color | S | Done |
 | 131 | Forms and entry | One date and time box with Now, quick choices, and typed entry (31 screens) | L | Picked |
 | 132 | Forms and entry | The same scan-ready patient, unit, and specimen picker everywhere, showing who or what was picked | L | Picked |
 | 133 | Forms and entry | Save bar that stays in view on long forms | S | Done |
@@ -181,7 +181,7 @@ From a survey of the code and the running screens. The product owner picked all 
 | 139 | Key screens | Test worklist with the list and the result entry side by side | L | Picked |
 | 140 | Key screens | Stock grid by product and blood type at the top of Inventory, with a tidier heading | M | Picked |
 | 141 | Key screens | Supervisor queue grouped by kind, with short details that expand; today it is over 10 screens long | M | Picked |
-| 142 | Key screens | Alerts grouped by severity and area, with the reason and action on one line | M | Picked |
+| 142 | Key screens | Alerts grouped by severity and area, with the reason and action on one line | M | Done |
 | 143 | Key screens | Compatibility shows the patient and the unit side by side before a crossmatch is recorded | M | Picked |
 | 144 | Key screens | Unit chart opens with a strip showing where the unit is in its life | M | Picked |
 | 145 | Key screens | Facility Policy with a section list, plain wording, and one setting open at a time; today it is 26 screens long | L | Picked |

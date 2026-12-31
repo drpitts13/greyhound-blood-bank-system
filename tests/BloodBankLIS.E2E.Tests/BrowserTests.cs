@@ -127,6 +127,58 @@ public class BrowserTests(AppFixture app) : IClassFixture<AppFixture>
         await Expect(again).ToHaveURLAsync(app.Site + "/alerts");
     }
 
+    /// <summary>A hidden or moved column takes its heading along, also in rows that arrive later; a preview opens beside the list; a phone shows cards.</summary>
+    [BrowserFact]
+    public async Task Lists_ColumnsStayUnderTheirHeadings_PreviewOpens_AndPhonesShowCards()
+    {
+        var page = await app.SignInAsync("admin", "/patients");
+        var table = page.Locator(".bb-content table.bb").First;
+        await Expect(table.Locator("tbody tr").First).ToBeVisibleAsync();
+        await Button(page, "Columns").ClickAsync();
+        await Expect(page.GetByLabel("ABO/Rh", new() { Exact = true })).ToBeDisabledAsync();
+        await page.GetByLabel("Sex", new() { Exact = true }).UncheckAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Move DOB up" }).ClickAsync();
+        await Button(page, "Done").ClickAsync();
+        await Expect(Button(page, "Columns (1 hidden)")).ToBeVisibleAsync();
+
+        async Task CheckAsync()
+        {
+            Assert.Equal(["MRN", "DOB", "Name", "Sex", "Location", "ABO/Rh", "Alerts"], await table.Locator("thead th").EvaluateAllAsync<string[]>("all => all.map(c => c.textContent.trim())"));
+            foreach (var row in await table.Locator("tbody tr").AllAsync())
+            {
+                Assert.Matches(@"^\d{4}-\d\d-\d\d$", (await row.Locator("td").Nth(1).InnerTextAsync()).Trim());
+                Assert.Equal(1, await row.Locator("td:nth-child(6)[data-blood-type]").CountAsync());
+            }
+        }
+
+        await CheckAsync();
+        var search = page.GetByLabel("Search by name, MRN or date of birth");
+        var all = await table.Locator("tbody tr").CountAsync();
+        await search.FillAsync((await table.Locator("tbody tr td").First.InnerTextAsync()).Trim());
+        await Expect(table.Locator("tbody tr")).ToHaveCountAsync(1);
+        await CheckAsync();
+        await search.FillAsync("");
+        await Expect(table.Locator("tbody tr")).ToHaveCountAsync(all);
+        await CheckAsync();
+
+        // The choice is this person's own and is there after a reload.
+        await page.ReloadAsync();
+        await Expect(Button(page, "Columns (1 hidden)")).ToBeVisibleAsync();
+        await CheckAsync();
+
+        await table.Locator("tbody tr").First.HoverAsync();
+        await table.Locator("[data-preview]").First.ClickAsync();
+        await Expect(page.Locator(".bb-preview")).ToContainTextAsync("Antibodies");
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(page.Locator(".bb-preview")).ToHaveCountAsync(0);
+
+        await page.SetViewportSizeAsync(390, 800);
+        await Expect(page.Locator("table[data-cards]").First).ToBeVisibleAsync();
+        Assert.Equal("DOB", await table.Locator("tbody tr").First.Locator("td").Nth(1).GetAttributeAsync("data-label"));
+        await page.WaitForTimeoutAsync(500);
+        Assert.Equal("", await page.EvaluateAsync<string>("document.documentElement.scrollWidth <= innerWidth + 1 ? '' : [...document.querySelectorAll('.bb-main, .bb-main *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 12).map(e => e.tagName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right)).join('; ')"));
+    }
+
     [BrowserFact]
     public async Task PagesNeedASession()
     {

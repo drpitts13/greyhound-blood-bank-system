@@ -35,6 +35,9 @@ public sealed class UserPreferences
 
     public long? GetId(string key) => long.TryParse(Get(key), out var id) ? id : null;
 
+    /// <summary>Rows on one page of a list, as this person chose.</summary>
+    public int Rows(int usual = 50) => int.TryParse(Get(UserPreferenceRule.Rows), out var rows) ? rows : usual;
+
     public async Task<ApiResult<object>> SaveAsync(string key, string? value)
     {
         var result = await _api.SavePreferenceAsync(key, value);
