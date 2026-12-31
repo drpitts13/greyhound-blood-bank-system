@@ -129,7 +129,7 @@ else
                                 @if (_reviewingReportId == transfusionId)
                                 {
                                     <div class="field" style="min-width:16rem;margin:.25rem 0;text-align:left;">
-                                        <label>What the review found</label>
+                                        <label class="req">What the review found</label>
                                         <input @bind="_reportNote" @bind:event="oninput" data-report-review-note />
                                     </div>
                                     <button class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_reportNote))" @onclick="() => ReviewReportAsync(transfusionId)" data-report-review-save>Reviewed</button>

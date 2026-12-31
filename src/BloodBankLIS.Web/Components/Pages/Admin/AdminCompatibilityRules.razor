@@ -106,7 +106,7 @@
     <div @key="(_activateId, _retireId)" class="bb-card" style="margin-top:1rem;" data-scroll-on-show>
         <h2>@(_activateId is not null ? "Activate compatibility table" : "Retire compatibility table")</h2>
         <p class="muted">@(_activateId is not null ? "Activating retires the current active table. " : "")Reason is required (AABB 5.1.5 / 21 CFR 11.10).</p>
-        <div class="field"><label>Reason</label><input @bind="_actionReason" @bind:event="oninput" placeholder="Medical director approval / policy change" /></div>
+        <div class="field"><label class="req">Reason</label><input @bind="_actionReason" @bind:event="oninput" placeholder="Medical director approval / policy change" /></div>
         <div class="flex gap" style="margin-top:.6rem;">
             <button class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_actionReason))" @onclick="ConfirmVersionActionAsync">@(_activateId is not null ? "Activate table" : "Retire table")</button>
             <button class="btn btn-ghost" @onclick="CancelVersionAction">Cancel</button>

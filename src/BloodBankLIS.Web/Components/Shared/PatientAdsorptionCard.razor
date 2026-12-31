@@ -1,7 +1,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<div class="bb-card">
+<div class="bb-card" data-no-draft>
     <div class="bb-card-title">
         <h3>Adsorption</h3>
         @if (CanWrite && !_open) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => Begin(null)">Record an adsorption</button> }
@@ -14,7 +14,7 @@
             <div class="form-row">
                 <div class="field"><label>Specimen</label><select @bind="_specimen"><option value="0">Not listed</option>@foreach (var s in Specimens.Where(s => s.Status == SpecimenStatus.Accepted || s.Id == _specimen)) { <option value="@s.Id">@s.AccessionNumber</option> }</select></div>
                 <div class="field"><label>Cells from</label><select @bind="_kind"><option value="@AdsorptionKind.Autologous">The patient (autologous)</option><option value="@AdsorptionKind.Allogeneic">Others (allogeneic)</option></select></div>
-                <div class="field"><label>Cells used</label><input @bind="_cells" @bind:event="oninput" maxlength="200" placeholder="Donor numbers or phenotypes" /></div>
+                <div class="field"><label class="req">Cells used</label><input @bind="_cells" @bind:event="oninput" maxlength="200" placeholder="Donor numbers or phenotypes" /></div>
                 <div class="field"><label>Treatment (optional)</label><input @bind="_treatment" maxlength="200" /></div>
                 <div class="field"><label>Times adsorbed</label><input type="number" min="1" max="20" @bind="_times" /></div>
             </div>

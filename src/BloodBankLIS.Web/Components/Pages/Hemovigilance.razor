@@ -67,8 +67,8 @@
         <p class="muted">Enter the wording your program uses. None are supplied.</p>
         <div class="form-row">
             <div class="field"><label>List</label><select @bind="_kind" disabled="@(_termId is not null)"><option value="@HemovigilanceListKind.Category">Category</option><option value="@HemovigilanceListKind.Imputability">Imputability</option></select></div>
-            <div class="field"><label>Code</label><input class="mono" @bind="_code" @bind:event="oninput" maxlength="50" /></div>
-            <div class="field"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label class="req">Code</label><input class="mono" @bind="_code" @bind:event="oninput" maxlength="50" /></div>
+            <div class="field"><label class="req">Name</label><input @bind="_name" @bind:event="oninput" maxlength="200" /></div>
             <div class="field"><label>Order</label><input type="number" @bind="_order" /></div>
         </div>
         <label class="checkbox-item"><input type="checkbox" @bind="_active" /> In use</label>

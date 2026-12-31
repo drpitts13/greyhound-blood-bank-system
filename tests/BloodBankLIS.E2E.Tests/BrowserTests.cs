@@ -98,6 +98,35 @@ public class BrowserTests(AppFixture app) : IClassFixture<AppFixture>
         await Expect(user).ToHaveValueAsync("1");
     }
 
+    /// <summary>Entries typed and not saved come back after the window closes; the save button says what is missing; leaving asks first.</summary>
+    [BrowserFact]
+    public async Task UnsavedEntries_ComeBack_AndLeavingAsksFirst()
+    {
+        var page = await app.SignInAsync("admin", "/patients");
+        await Button(page, "Register patient").ClickAsync();
+        await Field(page, "MRN").PressSequentiallyAsync("DRAFT-1");
+        await Field(page, "Last name").PressSequentiallyAsync("Kept");
+        await page.WaitForTimeoutAsync(3500);
+
+        // A new window, as after a crash: nothing carried over in the browser.
+        var again = await app.SignInAsync("admin", "/patients");
+        await Expect(again.Locator(".bb-draft")).ToContainTextAsync("did not save them");
+        await Button(again, "Put them back").ClickAsync();
+        await Expect(again.Locator(".bb-draft")).ToContainTextAsync("Open that form first");
+        await Button(again, "Register patient").ClickAsync();
+        await Button(again, "Put them back").ClickAsync();
+        await Expect(Field(again, "MRN")).ToHaveValueAsync("DRAFT-1");
+        await Expect(Field(again, "Last name")).ToHaveValueAsync("Kept");
+
+        await again.Locator(".bb-nav a[href=alerts]").ClickAsync();
+        await Expect(again.Locator(".bb-confirm")).ToContainTextAsync("not saved");
+        await Button(again, "Stay here").ClickAsync();
+        await Expect(again).ToHaveURLAsync(app.Site + "/patients");
+        await again.Locator(".bb-nav a[href=alerts]").ClickAsync();
+        await Button(again, "Leave and lose them").ClickAsync();
+        await Expect(again).ToHaveURLAsync(app.Site + "/alerts");
+    }
+
     [BrowserFact]
     public async Task PagesNeedASession()
     {
@@ -162,8 +191,8 @@ public class BrowserTests(AppFixture app) : IClassFixture<AppFixture>
         const string chosen = "copper lantern river 42";
         var admin = await app.SignInAsync("admin", "/admin/users");
         await admin.Locator("tr", new() { HasText = "supervisor" }).GetByRole(AriaRole.Button, new() { Name = "Manage" }).First.ClickAsync();
-        admin.Dialog += (_, dialog) => dialog.AcceptAsync();
         await Button(admin, "Set temporary password").ClickAsync();
+        await Button(admin, "Replace password").ClickAsync();
         var temporary = (await admin.Locator("p.mono").First.InnerTextAsync()).Trim();
 
         var page = await app.SignInAsync("supervisor", "/patients", temporary);

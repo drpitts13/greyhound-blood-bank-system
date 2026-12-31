@@ -1,7 +1,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<div class="bb-card">
+<div class="bb-card" data-no-draft>
     <div class="bb-card-title">
         <h3>Antibody titers</h3>
         @if (Session.Has(PermissionCodes.ImmunoRecord) && !_adding) { <button type="button" class="btn btn-secondary btn-sm" @onclick="Begin">Record a titer</button> }
@@ -11,7 +11,7 @@
     {
         <div data-scroll-on-show>
             <div class="form-row">
-                <div class="field"><label>Antibody</label><input @bind="_name" @bind:event="oninput" list="titer-antibodies" placeholder="Such as anti-D" maxlength="100" />
+                <div class="field"><label class="req">Antibody</label><input @bind="_name" @bind:event="oninput" list="titer-antibodies" placeholder="Such as anti-D" maxlength="100" />
                     <datalist id="titer-antibodies">@foreach (var n in KnownNames) { <option value="@n"></option> }</datalist>
                 </div>
                 <div class="field"><label>Titer</label><select @bind="_titer"><option value="-1">Choose</option>@foreach (var t in Choices) { <option value="@t">@AntibodyTiterRule.Label(t)</option> }</select></div>
@@ -47,7 +47,7 @@
                     @if (_voidId == t.Id)
                     {
                         <tr data-scroll-on-show><td colspan="7">
-                            <div class="field"><label>Why is this titer wrong?</label><input @bind="_reason" @bind:event="oninput" /></div>
+                            <div class="field"><label class="req">Why is this titer wrong?</label><input @bind="_reason" @bind:event="oninput" /></div>
                             <button type="button" class="btn btn-danger btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="VoidAsync">Void it</button>
                             <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _voidId = null">Cancel</button>
                         </td></tr>

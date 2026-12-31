@@ -50,10 +50,10 @@
         <Outcome Value="_createFb" />
         <EditForm Model="_new" OnValidSubmit="CreateAsync">
             <div class="form-row">
-                <div class="field"><label>MRN</label><InputText class="" @bind-Value="_new.MedicalRecordNumber" /></div>
-                <div class="field"><label>Date of birth</label><InputDate @bind-Value="_new.DateOfBirth" @bind-Value:after="CheckDuplicatesAsync" /></div>
-                <div class="field"><label>Last name</label><InputText @bind-Value="_new.LastName" @bind-Value:after="CheckDuplicatesAsync" /></div>
-                <div class="field"><label>First name</label><InputText @bind-Value="_new.FirstName" @bind-Value:after="CheckDuplicatesAsync" /></div>
+                <div class="field"><label class="req">MRN</label><InputText class="" @bind-Value="_new.MedicalRecordNumber" /></div>
+                <div class="field"><label class="req">Date of birth</label><InputDate @bind-Value="_new.DateOfBirth" @bind-Value:after="CheckDuplicatesAsync" /></div>
+                <div class="field"><label class="req">Last name</label><InputText @bind-Value="_new.LastName" @bind-Value:after="CheckDuplicatesAsync" /></div>
+                <div class="field"><label class="req">First name</label><InputText @bind-Value="_new.FirstName" @bind-Value:after="CheckDuplicatesAsync" /></div>
                 <div class="field"><label>Middle name</label><InputText @bind-Value="_new.MiddleName" /></div>
                 <div class="field"><label>Sex</label>
                     <InputSelect @bind-Value="_new.Sex">

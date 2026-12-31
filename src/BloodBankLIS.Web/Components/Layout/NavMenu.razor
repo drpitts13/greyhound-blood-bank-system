@@ -1,6 +1,7 @@
 @using System.Text.Json
 @implements IDisposable
 @inject BloodBankApiClient Api
+@inject UndoService Undo
 @inject UserSession Session
 @inject NavigationManager Nav
 @inject UserPreferences Preferences
@@ -416,6 +417,12 @@
     {
         var next = _starred.Where(s => s.Href != href).ToList();
         if (next.Count == _starred.Count) next.Add(new Star(href, label));
+        else
+        {
+            var before = _starred.ToList();
+            Undo.Offer($"{label} is no longer starred.", () => Preferences.SaveAsync(UserPreferenceRule.Starred, JsonSerializer.Serialize(before)));
+        }
+
         await Preferences.SaveAsync(UserPreferenceRule.Starred, next.Count == 0 ? null : JsonSerializer.Serialize(next.TakeLast(MostStarred)));
     }
 

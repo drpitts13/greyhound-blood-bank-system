@@ -64,12 +64,14 @@
             </header>
             <div class="bb-content">
                 <AnnouncementBanner />
+                @if (!Session.HoldPage) { <DraftHost /> }
                 @if (!Session.HoldPage) { @Body }
             </div>
         </div>
     </div>
     <TableExportHost />
     <CommandBox />
+    <UndoBar />
     <ShortcutHelp />
     <UnsavedChangesGuard />
     <ScreenLock @ref="_lock" />

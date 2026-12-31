@@ -17,7 +17,7 @@
         <div class="bb-card-title"><h3>Print specimen label</h3></div>
         <Outcome Value="_specFb" />
         <div class="form-row">
-            <div class="field"><label>Accession number</label><input class="mono" @bind="_specimenAccession" @bind:event="oninput" @onkeydown="OnSpecimenKey" placeholder="Type or scan, e.g. ACC0001" /></div>
+            <div class="field"><label class="req">Accession number</label><input class="mono" @bind="_specimenAccession" @bind:event="oninput" @onkeydown="OnSpecimenKey" placeholder="Type or scan, e.g. ACC0001" /></div>
             <div class="field"><label>Format</label>
                 <select @bind="_specFormat">@foreach (var f in Enum.GetValues<LabelFormat>()) { <option value="@f">@FormatLabel(f)</option> }</select>
             </div>
@@ -52,7 +52,7 @@
         <div class="bb-card-title"><h3>Print compatibility tag</h3></div>
         <Outcome Value="_tagFb" />
         <div class="form-row">
-            <div class="field"><label>Unit number</label><input class="mono" @bind="_tagUnitNumber" @bind:event="oninput" @onkeydown="OnTagKey" placeholder="Issued unit; prints its latest issue" /></div>
+            <div class="field"><label class="req">Unit number</label><input class="mono" @bind="_tagUnitNumber" @bind:event="oninput" @onkeydown="OnTagKey" placeholder="Issued unit; prints its latest issue" /></div>
             <div class="field"><label>Format</label>
                 <select @bind="_tagFormat">@foreach (var f in Enum.GetValues<LabelFormat>()) { <option value="@f">@FormatLabel(f)</option> }</select>
             </div>
@@ -68,7 +68,7 @@
         <div class="bb-card-title"><h3>Print component label</h3></div>
         <Outcome Value="_compFb" />
         <div class="form-row">
-            <div class="field"><label>Unit number</label>
+            <div class="field"><label class="req">Unit number</label>
                 <UnitPickerComboBox Scope="UnitPickerScope.OnHand" @bind-Value="_unitId" />
             </div>
             <div class="field"><label>Format</label>

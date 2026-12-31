@@ -59,7 +59,7 @@
                                 <div class="flex gap" style="align-items:center;flex-wrap:wrap;">
                                     <label>Closed <input type="number" min="1" max="@ThawedExpirationRule.MaxHours" style="width:6rem;" @bind="_editHours" data-edit-closed /> hours</label>
                                     <label>Open system <input type="number" min="1" max="@ThawedExpirationRule.MaxHours" style="width:6rem;" @bind="_editOpenHours" placeholder="not set" data-edit-open /> hours</label>
-                                    <label>Pooled <input type="number" min="1" max="@ThawedExpirationRule.MaxHours" style="width:6rem;" @bind="_editPooledHours" placeholder="not set" data-edit-pooled /> hours</label>
+                                    <label class="req">Pooled <input type="number" min="1" max="@ThawedExpirationRule.MaxHours" style="width:6rem;" @bind="_editPooledHours" placeholder="not set" data-edit-pooled /> hours</label>
                                     <input placeholder="Reason for the change" @bind="_editReason" @bind:event="oninput" style="min-width:14rem;" />
                                     <button class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_editReason))" @onclick="() => SaveShelfLifeAsync(row.Id)">Save</button>
                                     <button class="btn btn-ghost btn-sm" @onclick="() => _editingId = null">Cancel</button>
@@ -101,7 +101,7 @@
         <h2>Add product code</h2>
         <div class="form-row">
             <div class="field">
-                <label>ISBT product code</label>
+                <label class="req">ISBT product code</label>
                 <select @bind="_productCode">
                     <option value="">— Select a product code —</option>
                     @foreach (var productCode in AvailableCodes)

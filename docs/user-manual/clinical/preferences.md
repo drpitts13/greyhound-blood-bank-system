@@ -58,6 +58,19 @@ Worklists marked **Live** reload on their own. They wait while the browser tab i
 
 If you try to leave a page with typed entries that were not saved, you are asked first.
 
+If the page closes, the connection drops, or you are signed out before you save, HemoCore keeps what you typed for 24 hours. The dashboard and the page itself then say so. Open the same form and choose **Put them back**. Check every field, then save: putting entries back saves nothing by itself. Choose **Discard them** if you do not need them.
+
+- Only you can see your kept entries. They are deleted once you save, discard them, or a day has passed.
+- Results, unit and patient scans, signatures, and passwords are never kept. Enter them again.
+- A list you search by typing must be chosen again.
+
+## What a form tells you
+
+- A red star marks a field you must fill in. Under a gray **Save** button the page lists what is still needed.
+- When a save is refused because of a field, that field is marked.
+- A second press on the same button does nothing while the first is still working.
+- After some small changes, such as removing a saved filter or finishing a task, **Undo** shows for ten seconds. Records have no undo; correct them as described on their own pages.
+
 ## Keyboard and screen readers
 
 You can work without a mouse. Press **Tab** to move, **Enter** or **Space** to choose, and **?** for shortcuts. A click on a caption goes to its box. Boxes have captions that a screen reader can say.

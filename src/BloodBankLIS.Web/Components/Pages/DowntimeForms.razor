@@ -16,7 +16,7 @@ else
         {
             <div data-scroll-on-show>
                 <div class="form-row">
-                    <div class="field" style="flex:2;"><label>What was down</label><input maxlength="200" @bind="_what" @bind:event="oninput" /></div>
+                    <div class="field" style="flex:2;"><label class="req">What was down</label><input maxlength="200" @bind="_what" @bind:event="oninput" /></div>
                     <div class="field"><label>Started</label><input type="datetime-local" @bind="_started" /></div>
                     <div class="field"><label>Ended</label><input type="datetime-local" @bind="_ended" /></div>
                     <div class="field"><label>Paper forms used</label><input type="number" min="0" @bind="_forms" /></div>

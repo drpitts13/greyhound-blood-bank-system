@@ -45,7 +45,7 @@
             }
             @if (CanImport)
             {
-                <div class="field" style="margin-top:1rem;"><label>Reason</label><input @bind="_reason" @bind:event="oninput" maxlength="300" /></div>
+                <div class="field" style="margin-top:1rem;"><label class="req">Reason</label><input @bind="_reason" @bind:event="oninput" maxlength="300" /></div>
                 <button type="button" class="btn btn-primary" disabled="@(_busy || _chosen.Count == 0 || string.IsNullOrWhiteSpace(_reason))" @onclick="ImportAsync">Bring in @_chosen.Count</button>
                 <p class="muted">All chosen records are brought in together, or none. A new compatibility table arrives not in use. Make it active on its own page.</p>
             }

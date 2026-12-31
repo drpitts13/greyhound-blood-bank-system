@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject UserPreferences Preferences
 @inject ListMemory Memory
+@inject UndoService Undo
 @inject NavigationManager Nav
 @inject IJSRuntime Js
 
@@ -89,8 +90,14 @@
 
     private async Task RemoveAsync(string name)
     {
-        _saved.Remove(name);
+        if (!_saved.Remove(name, out var gone)) return;
         await StoreAsync();
+        Undo.Offer($"Saved filter {name} removed.", async () =>
+        {
+            _saved[name] = gone;
+            await StoreAsync();
+            await InvokeAsync(StateHasChanged);
+        });
     }
 
     private async Task StoreAsync()

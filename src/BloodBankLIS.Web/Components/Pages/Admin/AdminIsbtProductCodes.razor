@@ -93,8 +93,8 @@
         <h4 style="margin-top:1rem;">Add one product code</h4>
         <p class="muted">For a single code looked up in your licensed ICCBBA database, such as a product a supplier has started shipping. It is saved as licensed under the version above, with the same acknowledgment and reason.</p>
         <div class="form-row">
-            <div class="field"><label>Product description code</label><input class="mono" maxlength="5" @bind="_oneCode" @bind:event="oninput" placeholder="E0000" data-isbt-one-code /></div>
-            <div class="field" style="flex:2;"><label>Description</label><input @bind="_oneDescription" @bind:event="oninput" placeholder="As in the ICCBBA database" data-isbt-one-description /></div>
+            <div class="field"><label class="req">Product description code</label><input class="mono" maxlength="5" @bind="_oneCode" @bind:event="oninput" placeholder="E0000" data-isbt-one-code /></div>
+            <div class="field" style="flex:2;"><label class="req">Description</label><input @bind="_oneDescription" @bind:event="oninput" placeholder="As in the ICCBBA database" data-isbt-one-description /></div>
             <div class="field"><label>Class</label>
                 <select @bind="_oneClass" data-isbt-one-class>
                     @foreach (var cls in Enum.GetValues<ComponentClass>())

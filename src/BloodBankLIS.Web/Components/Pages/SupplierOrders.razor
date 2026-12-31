@@ -25,7 +25,7 @@
         <div class="bb-card-title"><h3>New order from minimum stock</h3></div>
         <div class="form-row">
             <div class="field">
-                <label>Supplier</label>
+                <label class="req">Supplier</label>
                 <select @bind="_supplierId">
                     <option value="0">Select</option>
                     @foreach (var supplier in _suppliers)
@@ -211,7 +211,7 @@
         @if (IsDraft && CanEdit)
         {
             <div class="form-row" style="margin-top:1rem;">
-                <div class="field"><label>Password or PIN to sign</label><input type="password" @bind="_secret" @bind:event="oninput" autocomplete="off" /></div>
+                <div class="field"><label class="req">Password or PIN to sign</label><input type="password" @bind="_secret" @bind:event="oninput" autocomplete="off" /></div>
             </div>
             <button class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_secret))" @onclick="SubmitAsync">Sign and submit</button>
         }
@@ -220,7 +220,7 @@
         {
             <div class="form-row" style="margin-top:1rem;">
                 <div class="field">
-                    <label>Delivery received</label>
+                    <label class="req">Delivery received</label>
                     <select @bind="_deliveryId">
                         <option value="0">Select</option>
                         @foreach (var delivery in _deliveries.Where(d => d.BloodSupplierId == current.SupplierId))

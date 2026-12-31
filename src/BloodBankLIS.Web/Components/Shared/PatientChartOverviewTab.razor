@@ -58,7 +58,7 @@
         }
     </div>
 
-    <div class="bb-card">
+    <div class="bb-card" data-no-draft>
         <div class="bb-card-title"><h3>Blood type history</h3></div>
         @if (TypeHistory.Count == 0)
         {
@@ -110,7 +110,7 @@
                         <option value="@RhDVariant.PartialD">Partial D</option>
                     </select>
                 </div>
-                <div class="field" style="flex:2;"><label>Reason</label>
+                <div class="field" style="flex:2;"><label class="req">Reason</label>
                     <input @bind="_variantReason" @bind:event="oninput" maxlength="500" placeholder="e.g. Weak D on IAT, tube 2026-11-10" data-rhd-variant-reason />
                 </div>
                 <div class="field" style="align-self:end;">
@@ -430,7 +430,7 @@
         @if (_confirmId is long confirmId)
         {
             <div class="alert alert-info" data-antibody-confirm-form>
-                <div class="field"><label>Testing here that confirmed it</label>
+                <div class="field"><label class="req">Testing here that confirmed it</label>
                     <input @bind="_confirmNote" @bind:event="oninput" maxlength="@OutsideAntibodyReportRule.MaxDocumentationLength" placeholder="e.g. Panel 2026-11-10, antibody ID workup #12" data-antibody-confirm-note />
                 </div>
                 <Outcome Value="_confirmFb" />

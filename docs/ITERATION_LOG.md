@@ -32728,3 +32728,15 @@ Work from October that lets many workstations share one server was combined with
 ### Checked
 
 - TEST-BB-1615 to TEST-BB-1617.
+
+## Iteration 1284 — What the page says back (backlog 111-115, 118-120) (2026-12-30)
+
+- Entries typed and not saved are kept on the server for 24 hours and offered back to the same person. Results, scans, issue desks, and account pages are left out on purpose: putting those back later could attach them to the wrong tube, unit, or person.
+- Required fields are marked, a gray save button says what is missing, and an error marks the field it names.
+- One confirmation window replaces the browser's own. Cancel has the focus.
+- Undo for small, non-clinical changes. Empty lists offer the next step.
+- Migration 20270302000000_EntryDrafts adds one table.
+
+### Checked
+
+- TEST-BB-1618 and TEST-BB-1619.

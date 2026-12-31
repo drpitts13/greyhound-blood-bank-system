@@ -13,7 +13,11 @@ window.bbUi = {
     // Live refresh waits while nobody is looking or something typed is not saved yet.
     canRefresh: function () { return !document.hidden && !bbUnsaved.any(); },
     confirmLeave: function () {
-        return !bbUnsaved.any() || window.confirm('You have entries that are not saved. Leave this page and lose them?');
+        if (!bbUnsaved.any()) return true;
+        return bbConfirm.ask({ question: 'You have entries that are not saved. Leave this page and lose them?', yes: 'Leave and lose them', no: 'Stay here' }).then(function (leave) {
+            if (leave) { bbUnsaved.forget(); bbDrafts.drop(); }
+            return leave;
+        });
     },
 };
 
@@ -48,6 +52,13 @@ var bbUnsaved = (function () {
         any: function () {
             dirty.forEach(function (el) { if (!el.isConnected) dirty.delete(el); });
             return dirty.size > 0;
+        },
+        cards: function () { return api.any() ? Array.from(dirty) : []; },
+        add: function (el) { dirty.add(el.closest(scope) || el); },
+        // A save that has not been answered yet.
+        saving: function () {
+            saving.forEach(function (at, el) { if (!el.isConnected || Date.now() - at > 15000) saving.delete(el); });
+            return saving.size > 0;
         },
         forget: function () { dirty.clear(); saving.clear(); },
         failed: function () {

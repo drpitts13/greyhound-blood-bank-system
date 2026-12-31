@@ -990,7 +990,7 @@
         }
         <p class="sub" data-paper-issue-link>Issued on paper while the system was down? Enter it on <a href="/downtime/forms">Downtime forms</a>.</p>
         <div class="form-row">
-            <div class="field"><label>Unit number</label>
+            <div class="field"><label class="req">Unit number</label>
                 <UnitPickerComboBox Scope="UnitPickerScope.Issuable" @bind-Value="_issue.BloodUnitId" @bind-Value:after="OnIssueUnitPickedAsync" />
                 @if (!string.IsNullOrWhiteSpace(_issueUnitNotice))
                 {

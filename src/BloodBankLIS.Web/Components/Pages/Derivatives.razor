@@ -18,9 +18,9 @@
     <div class="bb-card" data-scroll-on-show>
         <h2>@(_productId is null ? "Add a product" : "Edit product")</h2>
         <div class="form-row">
-            <div class="field"><label>Code</label><input class="mono" @bind="_code" @bind:event="oninput" maxlength="50" /></div>
-            <div class="field" style="flex:2;"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="200" /></div>
-            <div class="field"><label>One item is</label><input @bind="_each" @bind:event="oninput" maxlength="100" placeholder="For example, 250 mL vial" /></div>
+            <div class="field"><label class="req">Code</label><input class="mono" @bind="_code" @bind:event="oninput" maxlength="50" /></div>
+            <div class="field" style="flex:2;"><label class="req">Name</label><input @bind="_name" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label class="req">One item is</label><input @bind="_each" @bind:event="oninput" maxlength="100" placeholder="For example, 250 mL vial" /></div>
             <div class="field"><label>Low-stock mark (0 = none)</label><input type="number" min="0" @bind="_minimum" /></div>
         </div>
         <label class="checkbox-item"><input type="checkbox" @bind="_active" /> In use</label>
@@ -35,11 +35,11 @@ else if (_form == "receive")
     <div class="bb-card" data-scroll-on-show>
         <h2>Receive a lot</h2>
         <div class="form-row">
-            <div class="field"><label>Product</label><select @bind="_receiveProductId"><option value="0">Choose</option>@foreach (var p in _rows.Where(p => p.IsActive)) { <option value="@p.Id">@p.Name (@p.UnitOfIssue)</option> }</select></div>
-            <div class="field"><label>Lot number</label><input class="mono" @bind="_lot" @bind:event="oninput" maxlength="50" /></div>
+            <div class="field"><label class="req">Product</label><select @bind="_receiveProductId"><option value="0">Choose</option>@foreach (var p in _rows.Where(p => p.IsActive)) { <option value="@p.Id">@p.Name (@p.UnitOfIssue)</option> }</select></div>
+            <div class="field"><label class="req">Lot number</label><input class="mono" @bind="_lot" @bind:event="oninput" maxlength="50" /></div>
             <div class="field"><label>Manufacturer (optional)</label><input @bind="_maker" maxlength="200" /></div>
-            <div class="field"><label>Expires</label><input type="date" @bind="_expires" /></div>
-            <div class="field"><label>How many</label><input type="number" min="1" @bind="_quantity" @bind:event="oninput" /></div>
+            <div class="field"><label class="req">Expires</label><input type="date" @bind="_expires" /></div>
+            <div class="field"><label class="req">How many</label><input type="number" min="1" @bind="_quantity" @bind:event="oninput" /></div>
         </div>
         <button type="button" class="btn btn-primary" disabled="@(_busy || _receiveProductId == 0 || string.IsNullOrWhiteSpace(_lot) || _expires is null || _quantity is null or < 1)" @onclick="() => RunAsync(Api.ReceiveDerivativeAsync(new(_receiveProductId, _lot, _maker, _expires!.Value, _quantity!.Value)))">Receive</button>
         <button type="button" class="btn btn-secondary" @onclick="CloseForm">Cancel</button>
@@ -63,10 +63,10 @@ else if (_form == "receive")
         @if (_form == "dispense")
         {
             <div class="form-row" style="margin-top:.75rem;">
-                <div class="field"><label>MRN</label><input class="mono" @bind="_mrn" @bind:event="oninput" /></div>
-                <div class="field"><label>Date of birth</label><input class="mono" @bind="_dob" @bind:event="oninput" placeholder="yyyy-MM-dd" /></div>
-                <div class="field"><label>How many</label><input type="number" min="1" @bind="_quantity" @bind:event="oninput" /></div>
-                <div class="field"><label>Given to (person or place)</label><input @bind="_to" @bind:event="oninput" maxlength="200" /></div>
+                <div class="field"><label class="req">MRN</label><input class="mono" @bind="_mrn" @bind:event="oninput" /></div>
+                <div class="field"><label class="req">Date of birth</label><input class="mono" @bind="_dob" @bind:event="oninput" placeholder="yyyy-MM-dd" /></div>
+                <div class="field"><label class="req">How many</label><input type="number" min="1" @bind="_quantity" @bind:event="oninput" /></div>
+                <div class="field"><label class="req">Given to (person or place)</label><input @bind="_to" @bind:event="oninput" maxlength="200" /></div>
             </div>
             <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _quantity is null or < 1 || string.IsNullOrWhiteSpace(_mrn) || string.IsNullOrWhiteSpace(_dob) || string.IsNullOrWhiteSpace(_to))" @onclick="() => RunAsync(Api.DispenseDerivativeAsync(new(lot.Id, _mrn, _dob, _quantity!.Value, _to)))">Give out</button>
             <button type="button" class="btn btn-secondary btn-sm" @onclick="CloseForm">Cancel</button>
@@ -75,15 +75,15 @@ else if (_form == "receive")
         {
             <div class="form-row" style="margin-top:.75rem;">
                 <div class="field"><label>What happened</label><select @bind="_kind"><option value="@DerivativeMoveKind.SentToWard">Sent as ward stock</option><option value="@DerivativeMoveKind.Discarded">Discarded</option><option value="@DerivativeMoveKind.Corrected">Counted a different number</option></select></div>
-                <div class="field"><label>@(_kind == DerivativeMoveKind.Corrected ? "Number counted" : "How many")</label><input type="number" min="0" @bind="_quantity" @bind:event="oninput" /></div>
-                <div class="field" style="flex:2;"><label>Reason</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
+                <div class="field"><label class="req">@(_kind == DerivativeMoveKind.Corrected ? "Number counted" : "How many")</label><input type="number" min="0" @bind="_quantity" @bind:event="oninput" /></div>
+                <div class="field" style="flex:2;"><label class="req">Reason</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
             </div>
             <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _quantity is null || string.IsNullOrWhiteSpace(_reason))" @onclick="() => RunAsync(Api.AdjustDerivativeAsync(lot.Id, new(_kind, _quantity!.Value, _reason)))">Save</button>
             <button type="button" class="btn btn-secondary btn-sm" @onclick="CloseForm">Cancel</button>
         }
         else if (_form == "hold")
         {
-            <div class="field" style="margin-top:.75rem;"><label>Why is it on hold?</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
+            <div class="field" style="margin-top:.75rem;"><label class="req">Why is it on hold?</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
             <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="() => RunAsync(Api.HoldDerivativeAsync(lot.Id, _reason))">Hold</button>
             <button type="button" class="btn btn-secondary btn-sm" @onclick="CloseForm">Cancel</button>
         }
@@ -106,8 +106,8 @@ else if (_form == "receive")
                         {
                             <tr><td colspan="6">
                                 <div class="form-row">
-                                    <div class="field"><label>How many came back</label><input type="number" min="1" @bind="_quantity" @bind:event="oninput" /></div>
-                                    <div class="field" style="flex:2;"><label>Why, and how it was stored</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
+                                    <div class="field"><label class="req">How many came back</label><input type="number" min="1" @bind="_quantity" @bind:event="oninput" /></div>
+                                    <div class="field" style="flex:2;"><label class="req">Why, and how it was stored</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
                                 </div>
                                 <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _quantity is null or < 1 || string.IsNullOrWhiteSpace(_reason))" @onclick="() => RunAsync(Api.ReturnDerivativeAsync(r.DispenseId, new(_quantity!.Value, _reason)))">Put back in stock</button>
                                 <button type="button" class="btn btn-secondary btn-sm" @onclick="CloseForm">Cancel</button>

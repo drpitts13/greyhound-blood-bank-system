@@ -16,7 +16,7 @@
         {
             <div data-scroll-on-show>
                 <div class="form-row">
-                    <div class="field"><label>Unit</label><UnitPickerComboBox Scope="UnitPickerScope.OnHand" @bind-Value="_unitId" /></div>
+                    <div class="field"><label class="req">Unit</label><UnitPickerComboBox Scope="UnitPickerScope.OnHand" @bind-Value="_unitId" /></div>
                     <div class="field"><label>Work</label><select @bind="_type">@foreach (var t in Enum.GetValues<ModificationType>()) { <option value="@t">@Name(t)</option> }</select></div>
                     <div class="field"><label>Needed by</label><input type="datetime-local" @bind="_needed" /></div>
                     <div class="field" style="flex:2;"><label>Comment (optional)</label><input maxlength="500" @bind="_comment" /></div>

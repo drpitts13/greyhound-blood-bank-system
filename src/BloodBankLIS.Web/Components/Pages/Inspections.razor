@@ -36,11 +36,11 @@
         @if (_editing)
         {
             <div class="form-row" data-scroll-on-show>
-                <div class="field" style="flex:2;"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="150" /></div>
+                <div class="field" style="flex:2;"><label class="req">Name</label><input @bind="_name" @bind:event="oninput" maxlength="150" /></div>
                 <div class="field"><label>Every (days, 0 = no set day)</label><input type="number" min="0" max="3650" @bind="_interval" /></div>
                 <div class="field"><label>Next due</label><input type="date" @bind="_next" /></div>
             </div>
-            <div class="field"><label>Questions, one on each line</label><textarea rows="8" @bind="_questions" @bind:event="oninput"></textarea></div>
+            <div class="field"><label class="req">Questions, one on each line</label><textarea rows="8" @bind="_questions" @bind:event="oninput"></textarea></div>
             <label class="checkbox-item" style="margin-bottom:.75rem;"><input type="checkbox" @bind="_active" /> In use</label>
             <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_name) || string.IsNullOrWhiteSpace(_questions))" @onclick="() => ActAsync(Api.SaveInspectionFormAsync(_id, new(_name, _interval, _next, _active, _questions)))">Save</button>
             <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _editing = false">Cancel</button>

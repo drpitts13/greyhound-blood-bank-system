@@ -38,7 +38,7 @@
             <Outcome Value="_xmFb" RequiresSignature="false" />
             <PatientRequirementsBanner PatientId="_xm.PatientId" />
             <div class="form-row">
-                <div class="field"><label>Unit number</label>
+                <div class="field"><label class="req">Unit number</label>
                     @* Opened for a patient with no unit (the chart's link), scanning the unit is the next step. *@
                     <UnitPickerComboBox Scope="UnitPickerScope.Crossmatch" @bind-Value="_xm.BloodUnitId"
                         OnlyIds="@(_xmShowAll ? null : _xmOffer?.Ids)"
@@ -140,7 +140,7 @@
         {
             <Outcome Value="_allocFb" />
             <div class="form-row">
-                <div class="field"><label>Unit number</label>
+                <div class="field"><label class="req">Unit number</label>
                     <UnitPickerComboBox Scope="UnitPickerScope.Available" @bind-Value="_alloc.BloodUnitId"
                         OnlyIds="@(_allocShowAll ? null : _allocCompatibleIds)" />
                     @if (_allocCompatibleNote is not null)

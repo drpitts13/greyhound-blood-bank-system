@@ -118,8 +118,8 @@
             </ul>
         </details>
         <div class="form-row">
-            <div class="field"><label>Code</label><input @bind="_code" @bind:event="oninput" /></div>
-            <div class="field"><label>Name</label><input @bind="_name" @bind:event="oninput" /></div>
+            <div class="field"><label class="req">Code</label><input @bind="_code" @bind:event="oninput" /></div>
+            <div class="field"><label class="req">Name</label><input @bind="_name" @bind:event="oninput" /></div>
             <div class="field"><label>Used for tests</label><input @bind="_testCodes" @bind:event="oninput" placeholder="ABORH, ABSC" /></div>
         </div>
         <button class="btn btn-primary btn-sm" disabled="@(string.IsNullOrWhiteSpace(_code) || string.IsNullOrWhiteSpace(_name))" @onclick="SaveReagentAsync">Save reagent</button>
@@ -225,7 +225,7 @@
         </div>
         <div class="form-row">
             <div class="field">
-                <label>Reagent</label>
+                <label class="req">Reagent</label>
                 <select @bind="_reagentId">
                     <option value="0">Select</option>
                     @foreach (var reagent in _reagents.Where(r => r.IsActive))
@@ -234,7 +234,7 @@
                     }
                 </select>
             </div>
-            <div class="field"><label>Lot number</label><input id="reagent-lot-number" @bind="_lotNumber" @bind:event="oninput" /></div>
+            <div class="field"><label class="req">Lot number</label><input id="reagent-lot-number" @bind="_lotNumber" @bind:event="oninput" /></div>
             <div class="field"><label>Expires</label><input type="datetime-local" @bind="_expiresLocal" /></div>
         </div>
         <button class="btn btn-primary btn-sm" disabled="@(_reagentId == 0 || string.IsNullOrWhiteSpace(_lotNumber))" @onclick="ReceiveLotAsync">Receive lot</button>
@@ -286,9 +286,9 @@
                             <tr data-lot-correct-form>
                                 <td colspan="5">
                                     <div class="form-row">
-                                        <div class="field"><label>Lot number</label><input class="mono" @bind="_correctNumber" @bind:event="oninput" data-lot-correct-number /></div>
+                                        <div class="field"><label class="req">Lot number</label><input class="mono" @bind="_correctNumber" @bind:event="oninput" data-lot-correct-number /></div>
                                         <div class="field"><label>Expires</label><input type="datetime-local" @bind="_correctExpires" data-lot-correct-expires /></div>
-                                        <div class="field" style="flex:2;"><label>Reason</label><input @bind="_correctReason" @bind:event="oninput" placeholder="e.g. expiry typed wrongly at receipt" data-lot-correct-reason /></div>
+                                        <div class="field" style="flex:2;"><label class="req">Reason</label><input @bind="_correctReason" @bind:event="oninput" placeholder="e.g. expiry typed wrongly at receipt" data-lot-correct-reason /></div>
                                     </div>
                                     <div class="flex gap" style="margin-top:.4rem;">
                                         <button class="btn btn-primary btn-sm" disabled="@(string.IsNullOrWhiteSpace(_correctReason) || string.IsNullOrWhiteSpace(_correctNumber))" @onclick="SaveCorrectAsync" data-lot-correct-save>Save correction</button>

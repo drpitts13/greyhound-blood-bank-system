@@ -43,6 +43,7 @@ public sealed class SqliteToSqlServerMigrator
         "Alerts",
         "UserPreferences",
         "RecentItems",
+        "EntryDrafts",
         "HistoricalImportRows",
         "CriticalResultDefinitions",
         "OrderSets",

@@ -431,7 +431,7 @@ else
     }
 
     private async Task<bool> ConfirmDiscardAsync() =>
-        !_dirty || await Js.InvokeAsync<bool>("confirm", "Discard unsaved translations for this field?");
+        !_dirty || await Js.ConfirmAsync("Discard unsaved translations for this field?", "Discard them", "Keep editing");
 
     private async Task SelectFieldAsync(string key)
     {

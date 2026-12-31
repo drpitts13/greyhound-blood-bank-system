@@ -1,0 +1,31 @@
+@implements IDisposable
+@inject UndoService Undo
+
+@* Shown at the bottom of the window for ten seconds after a small change that can be taken back. *@
+<div class="bb-undo-place" role="status">
+    @if (Undo.Text is not null)
+    {
+        <div class="bb-undo">
+            <span>@Undo.Text</span>
+            <button type="button" class="btn btn-sm btn-secondary" @onclick="Undo.TakeAsync">Undo</button>
+            <button type="button" class="btn btn-sm btn-ghost" @onclick="Undo.Close">Close</button>
+        </div>
+    }
+</div>
+
+@code {
+    private int _timed;
+
+    protected override void OnInitialized() => Undo.Changed += OnChanged;
+
+    private void OnChanged() => _ = InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        if (Undo.Text is null || _timed == Undo.Number) return;
+        var mine = _timed = Undo.Number;
+        await Task.Delay(TimeSpan.FromSeconds(10));
+        if (Undo.Number == mine && Undo.Text is not null) Undo.Close();
+    });
+
+    public void Dispose() => Undo.Changed -= OnChanged;
+}

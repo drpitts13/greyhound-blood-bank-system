@@ -33,6 +33,7 @@ public static class TeamworkEndpoints
         tasks.MapGet("/people", async (StaffTaskService service, CancellationToken ct) => Results.Ok(await service.PeopleAsync(ct)));
         tasks.MapPost("/", async (SaveStaffTaskRequest request, StaffTaskService service, CancellationToken ct) => EndpointResults.From(await service.SaveAsync(null, request, ct), t => new { t.Id }));
         tasks.MapPut("/{id:long}", async (long id, SaveStaffTaskRequest request, StaffTaskService service, CancellationToken ct) => EndpointResults.From(await service.SaveAsync(id, request, ct), t => new { t.Id }));
+        tasks.MapPost("/{id:long}/reopen", async (long id, StaffTaskService service, CancellationToken ct) => EndpointResults.From(await service.ReopenAsync(id, ct), t => new { t.Id }));
         tasks.MapPost("/{id:long}/end", async (long id, EndStaffTaskRequest request, StaffTaskService service, CancellationToken ct) => EndpointResults.From(await service.EndAsync(id, request, ct), t => new { t.Id }));
 
         var files = app.MapGroup("/api/files").WithTags("Teamwork").RequireAuthenticatedUser();

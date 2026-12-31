@@ -29,7 +29,7 @@
     @if (CanEdit)
     {
         <div class="form-row">
-            <div class="field" style="flex:2;"><label>Product</label><select @bind="_product"><option value="0">Choose</option>@foreach (var p in _products) { <option value="@p.Id">@p.ProductCode @p.Name</option> }</select></div>
+            <div class="field" style="flex:2;"><label class="req">Product</label><select @bind="_product"><option value="0">Choose</option>@foreach (var p in _products) { <option value="@p.Id">@p.ProductCode @p.Name</option> }</select></div>
             <div class="field"><label>Supplier</label><select @bind="_supplier"><option value="0">Any supplier</option>@foreach (var s in _suppliers) { <option value="@s.Id">@s.DisplayName</option> }</select></div>
             <div class="field"><label>Cost of one unit</label><input type="number" min="0" step="0.01" @bind="_cost" @bind:event="oninput" /></div>
             <div class="field"><label>In force from</label><input type="date" @bind="_since" /></div>

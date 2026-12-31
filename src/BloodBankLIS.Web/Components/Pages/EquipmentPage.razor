@@ -107,7 +107,7 @@ else
                 <p class="muted">@_recording.Value.Check.Instructions</p>
             }
             <div class="form-row">
-                <div class="field"><label>Result</label>
+                <div class="field"><label class="req">Result</label>
                     <select @bind="_recordPassed" data-record-result>
                         <option value="">Choose…</option>
                         <option value="pass">Passed</option>
@@ -213,7 +213,7 @@ else
                     @if (_service?.Id == e.Id)
                     {
                         <div class="form-row" data-service-form>
-                            <div class="field" style="flex:2;"><label>@(e.OutOfServiceUtc is null ? "Reason it is out of service" : "Why it can be used again")</label>
+                            <div class="field" style="flex:2;"><label class="req">@(e.OutOfServiceUtc is null ? "Reason it is out of service" : "Why it can be used again")</label>
                                 <input @bind="_serviceReason" @bind:event="oninput" data-service-reason />
                             </div>
                             <div class="field" style="align-self:end;">
@@ -233,7 +233,7 @@ else
                         <div class="bb-card" style="margin:.5rem 0;" data-retire-form>
                             <p class="muted" style="margin-top:0;">@RetireText(pending)</p>
                             <div class="form-row">
-                                <div class="field" style="flex:2;"><label>Reason</label><input @bind="_retireReason" @bind:event="oninput" data-retire-reason /></div>
+                                <div class="field" style="flex:2;"><label class="req">Reason</label><input @bind="_retireReason" @bind:event="oninput" data-retire-reason /></div>
                                 <div class="field" style="align-self:end;">
                                     <div class="flex gap">
                                         <button class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_retireReason))" @onclick="SaveRetireAsync" data-retire-save>@(pending.Kind == RetireKind.Restore ? "Restore" : "Retire")</button>
@@ -254,7 +254,7 @@ else
                                 <div class="field"><label>Serial number</label><input class="mono" @bind="_editSerial" /></div>
                                 <div class="field"><label>Used for tests</label><input class="mono" @bind="_editTests" placeholder="ABSC, XM" data-equipment-edit-tests /></div>
                             </div>
-                            <div class="field" style="margin-top:.4rem;"><label>Reason for the change</label><input @bind="_editReason" @bind:event="oninput" data-edit-reason /></div>
+                            <div class="field" style="margin-top:.4rem;"><label class="req">Reason for the change</label><input @bind="_editReason" @bind:event="oninput" data-edit-reason /></div>
                             <div class="flex gap" style="margin-top:.4rem;">
                                 <button class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_editReason))" @onclick="SaveEditAsync" data-edit-save>Save</button>
                                 <button class="btn btn-ghost btn-sm" type="button" @onclick="() => _editing = null">Cancel</button>
@@ -382,7 +382,7 @@ else
                                                     <div class="field"><label>Every (days)</label><input type="number" min="1" max="@EquipmentCheckRule.MaxIntervalDays" @bind="_editCheckInterval" data-edit-check-interval /></div>
                                                     <div class="field" style="flex:2;"><label>Instructions</label><input @bind="_editCheckInstructions" /></div>
                                                 </div>
-                                                <div class="field" style="margin-top:.4rem;"><label>Reason for the change</label><input @bind="_editCheckReason" @bind:event="oninput" data-edit-check-reason /></div>
+                                                <div class="field" style="margin-top:.4rem;"><label class="req">Reason for the change</label><input @bind="_editCheckReason" @bind:event="oninput" data-edit-check-reason /></div>
                                                 <div class="flex gap" style="margin-top:.4rem;">
                                                     <button class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_editCheckReason))" @onclick="SaveCheckEditAsync" data-edit-check-save>Save</button>
                                                     <button class="btn btn-ghost btn-sm" type="button" @onclick="() => _editingCheck = null">Cancel</button>

@@ -1,7 +1,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
-<div class="bb-card">
+<div class="bb-card" data-no-draft>
     <div class="bb-card-title">
         <h3>Cord blood</h3>
         @if (CanCord && !_cordOpen) { <button type="button" class="btn btn-secondary btn-sm" @onclick="() => BeginCord(null)">Record cord blood tests</button> }

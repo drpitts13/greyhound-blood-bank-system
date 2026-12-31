@@ -38,7 +38,7 @@
                 @if (Session.Has(PermissionCodes.IssueCreate))
                 {
                     <div class="form-row" style="margin-top:.5rem;">
-                        <div class="field"><label>System back at</label>
+                        <div class="field"><label class="req">System back at</label>
                             <input type="datetime-local" @bind="_endLocal" data-outage-end-time />
                         </div>
                         <div class="field" style="align-self:end;">
@@ -101,13 +101,13 @@
             <details style="margin-top:.75rem;" open="@(_episodes.Count == 0)" data-outage-record>
                 <summary>Record an outage</summary>
                 <div class="form-row" style="margin-top:.5rem;">
-                    <div class="field"><label>Started</label>
+                    <div class="field"><label class="req">Started</label>
                         <input type="datetime-local" @bind="_newStartLocal" data-outage-start />
                     </div>
                     <div class="field"><label>Ended (blank while still down)</label>
                         <input type="datetime-local" @bind="_newEndLocal" data-outage-ended />
                     </div>
-                    <div class="field" style="flex:2;"><label>What was down</label>
+                    <div class="field" style="flex:2;"><label class="req">What was down</label>
                         <input @bind="_newDescription" @bind:event="oninput" maxlength="200" placeholder="e.g. LIS upgrade, or network outage" data-outage-description />
                     </div>
                 </div>

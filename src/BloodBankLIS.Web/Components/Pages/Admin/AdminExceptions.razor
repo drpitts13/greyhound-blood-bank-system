@@ -86,7 +86,7 @@
     @if (_pendingActive is { } pending)
     {
         <div class="form-row" style="margin-top:.75rem;">
-            <div class="field" style="flex:1;"><label>Why @(pending.Active ? "activate" : "deactivate") @pending.RuleCode?</label><input @bind="_activeReason" @bind:event="oninput" placeholder="At least 8 characters" /></div>
+            <div class="field" style="flex:1;"><label class="req">Why @(pending.Active ? "activate" : "deactivate") @pending.RuleCode?</label><input @bind="_activeReason" @bind:event="oninput" placeholder="At least 8 characters" /></div>
             <button class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_activeReason))" @onclick="ConfirmSetActiveAsync">@(pending.Active ? "Activate" : "Deactivate")</button>
             <button class="btn btn-ghost btn-sm" @onclick="() => _pendingActive = null">Cancel</button>
         </div>

@@ -36,7 +36,7 @@
                     <div class="field"><label>Transplant date</label><input type="date" @bind="_date" /></div>
                     <div class="field"><label>Phase</label><select @bind="_phase">@foreach (var p in Enum.GetValues<TransplantPhase>()) { <option value="@p">@TransplantPhaseRule.Label(p)</option> }</select></div>
                 </div>
-                <div class="field"><label>Reason or source</label><input @bind="_reason" @bind:event="oninput" placeholder="Such as the transplant service's request" /></div>
+                <div class="field"><label class="req">Reason or source</label><input @bind="_reason" @bind:event="oninput" placeholder="Such as the transplant service's request" /></div>
                 <p class="muted">Before transplant: products suit the recipient type. Transition: both types. Donor type established: the donor type. A product that does not suit needs an authorized override with a reason. The usual ABO/Rh stops against the current type always apply.</p>
                 <div class="flex gap">
                     <button class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="SaveAsync">Save</button>

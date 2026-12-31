@@ -219,7 +219,7 @@
                     @if (Session.Has(PermissionCodes.ResultVerify))
                     {
                         <div class="form-row">
-                            <div class="field" style="flex:1;"><label>Why can it be posted?</label><input @bind="_releaseReason" @bind:event="oninput" placeholder="e.g. Reactions reviewed on the instrument; QC in range" data-inst-release-reason /></div>
+                            <div class="field" style="flex:1;"><label class="req">Why can it be posted?</label><input @bind="_releaseReason" @bind:event="oninput" placeholder="e.g. Reactions reviewed on the instrument; QC in range" data-inst-release-reason /></div>
                             <div class="field"><label>&nbsp;</label><button class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_releaseReason))" @onclick="ReleaseAsync" data-inst-release-button>Release held result</button></div>
                         </div>
                     }

@@ -18,7 +18,7 @@
     {
         <div data-scroll-on-show>
             <div class="form-row">
-                <div class="field"><label>Report</label><select @bind="_reportId"><option value="0">Choose</option>@foreach (var r in _reports) { <option value="@r.Id">@r.Name</option> }</select></div>
+                <div class="field"><label class="req">Report</label><select @bind="_reportId"><option value="0">Choose</option>@foreach (var r in _reports) { <option value="@r.Id">@r.Name</option> }</select></div>
                 <div class="field"><label>File</label><select @bind="_format"><option value="pdf">PDF</option><option value="xlsx">Excel</option><option value="csv">CSV</option></select></div>
                 <div class="field"><label>Run</label><select @bind="_frequency">@foreach (var f in Enum.GetValues<ReportFrequency>()) { <option value="@f">@Ui.EnumText(f)</option> }</select></div>
                 @if (_frequency == ReportFrequency.Weekly) { <div class="field"><label>On</label><select @bind="_weekday">@foreach (var d in Enum.GetValues<DayOfWeek>()) { <option value="@((int)d)">@d</option> }</select></div> }

@@ -21,8 +21,8 @@
     <div class="bb-card" data-scroll-on-show>
         <h2>@(_id is null ? "Add a procedure" : "Edit procedure")</h2>
         <div class="form-row">
-            <div class="field"><label>Number</label><input class="mono" @bind="_number" @bind:event="oninput" maxlength="40" /></div>
-            <div class="field" style="flex:2;"><label>Title</label><input @bind="_title" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label class="req">Number</label><input class="mono" @bind="_number" @bind:event="oninput" maxlength="40" /></div>
+            <div class="field" style="flex:2;"><label class="req">Title</label><input @bind="_title" @bind:event="oninput" maxlength="200" /></div>
             <div class="field"><label>Category (optional)</label><input @bind="_category" maxlength="100" /></div>
             <div class="field"><label>Review every (months, 0 = no set review)</label><input type="number" min="0" max="120" @bind="_months" /></div>
         </div>
@@ -125,8 +125,8 @@
             {
                 <div class="form-row" data-scroll-on-show style="margin-top:.75rem;">
                     <div class="field"><label>File (PDF is best, up to 10 MB)</label><InputFile accept="@RecordFileRule.Accept" OnChange="e => _chosen = e.File" /></div>
-                    <div class="field"><label>Version</label><input @bind="_label" @bind:event="oninput" maxlength="40" placeholder="For example, 3.0" /></div>
-                    <div class="field" style="flex:2;"><label>What changed</label><input @bind="_change" @bind:event="oninput" maxlength="1000" /></div>
+                    <div class="field"><label class="req">Version</label><input @bind="_label" @bind:event="oninput" maxlength="40" placeholder="For example, 3.0" /></div>
+                    <div class="field" style="flex:2;"><label class="req">What changed</label><input @bind="_change" @bind:event="oninput" maxlength="1000" /></div>
                 </div>
                 <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _chosen is null || string.IsNullOrWhiteSpace(_label) || string.IsNullOrWhiteSpace(_change))" @onclick="AddVersionAsync">Save as a draft</button>
                 <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _adding = null">Cancel</button>

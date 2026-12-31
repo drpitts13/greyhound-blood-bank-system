@@ -60,6 +60,7 @@ builder.Services.AddSingleton<ReportDownloadCache>();
 builder.Services.AddDataProtection();
 builder.Services.AddSingleton<SignInKeeper>();
 builder.Services.AddScoped<ListMemory>();
+builder.Services.AddScoped<UndoService>();
 var manualDirectory = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "..", "docs", "user-manual"));
 var helpCatalog = builder.Environment.IsDevelopment() && Directory.Exists(manualDirectory)
     ? HelpCatalog.LoadFromDirectory(manualDirectory)

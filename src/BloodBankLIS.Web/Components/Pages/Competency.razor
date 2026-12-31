@@ -18,8 +18,8 @@
     <div class="bb-card">
         <h2>@(_editId is null ? "Add an assessment" : "Edit assessment")</h2>
         <div class="form-row">
-            <div class="field"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="200" /></div>
-            <div class="field"><label>Lasts (months, 0 = never expires)</label><input type="number" min="0" max="120" @bind="_months" @bind:event="oninput" /></div>
+            <div class="field"><label class="req">Name</label><input @bind="_name" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label class="req">Lasts (months, 0 = never expires)</label><input type="number" min="0" max="120" @bind="_months" @bind:event="oninput" /></div>
             <div class="field" style="flex:2;"><label>What it covers (optional)</label><input @bind="_about" maxlength="1000" /></div>
         </div>
         <label class="checkbox-item"><input type="checkbox" @bind="_active" /> In use</label>
@@ -126,7 +126,7 @@ else
                                 <td class="right">@if (Manages && _tab == "staff" && h.VoidReason is null) { <button type="button" class="btn btn-ghost btn-sm" @onclick="() => (_voidId, _reason) = (h.Id, null)">Remove</button> }</td></tr>
                             @if (_voidId == h.Id)
                             {
-                                <tr><td colspan="6"><div class="field"><label>Why is it wrong?</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
+                                <tr><td colspan="6"><div class="field"><label class="req">Why is it wrong?</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
                                     <button type="button" class="btn btn-danger btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="VoidAsync">Remove it</button>
                                     <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _voidId = null">Cancel</button></td></tr>
                             }

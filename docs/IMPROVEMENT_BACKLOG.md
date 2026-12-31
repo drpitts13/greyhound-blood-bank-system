@@ -150,16 +150,16 @@ From a survey of the code and the running screens. The product owner picked all 
 | 108 | Getting around | Live counts beside menu items, such as results to verify and pickups waiting | M | Done |
 | 109 | Getting around | Going back to a list restores its filters, page, and scroll position | M | Done |
 | 110 | Getting around | Links to the next likely step after finishing an action | M | Done |
-| 111 | Messages and feedback | Save messages that stay in view wherever the page is scrolled, and are read out by screen readers | M | Picked |
-| 112 | Messages and feedback | Placeholder shapes while a list loads, in place of "Loading..." | S | Picked |
-| 113 | Messages and feedback | Buttons show that they are working and ignore a second click | M | Picked |
-| 114 | Messages and feedback | Errors shown beside the field they belong to, with required fields marked | L | Picked |
-| 115 | Messages and feedback | One consistent confirmation window in place of browser pop-ups, naming what will happen | M | Picked |
+| 111 | Messages and feedback | Save messages that stay in view wherever the page is scrolled, and are read out by screen readers | M | Done |
+| 112 | Messages and feedback | Placeholder shapes while a list loads, in place of "Loading..." | S | Done |
+| 113 | Messages and feedback | Buttons show that they are working and ignore a second click | M | Done |
+| 114 | Messages and feedback | Errors shown beside the field they belong to, with required fields marked | L | Done |
+| 115 | Messages and feedback | One consistent confirmation window in place of browser pop-ups, naming what will happen | M | Done |
 | 116 | Messages and feedback | Unavailable buttons look unavailable and say what is missing | S | Done |
 | 117 | Messages and feedback | Clear error, not-found, and lost-connection screens; the error bar close button now shows "??" | S | Done |
-| 118 | Messages and feedback | Undo for simple non-clinical actions, such as taking down a note or finishing a task | M | Picked |
-| 119 | Messages and feedback | Recover long unsaved notes after a lost connection or sign-out (Decision) | L | Picked |
-| 120 | Messages and feedback | Empty lists say what to do next, with a button | M | Picked |
+| 118 | Messages and feedback | Undo for simple non-clinical actions, such as taking down a note or finishing a task | M | Done |
+| 119 | Messages and feedback | Recover long unsaved notes after a lost connection or sign-out (Decision) | L | Done |
+| 120 | Messages and feedback | Empty lists say what to do next, with a button | M | Done |
 | 121 | Lists and tables | Saved filters on every main list; today only Inventory and Audit have them | M | Picked |
 | 122 | Lists and tables | Choose, order, and remember the columns of a list | L | Picked |
 | 123 | Lists and tables | Table headings and the first column stay in view while scrolling | S | Done |

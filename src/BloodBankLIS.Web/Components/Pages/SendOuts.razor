@@ -14,13 +14,13 @@
     <div class="bb-card" data-scroll-on-show>
         <h2>Send a specimen</h2>
         <div class="form-row">
-            <div class="field"><label>Specimen accession</label><input class="mono" @bind="_accession" @bind:event="oninput" placeholder="Scan or type" /></div>
-            <div class="field"><label>Reference laboratory</label><input @bind="_lab" @bind:event="oninput" maxlength="200" /></div>
-            <div class="field" style="flex:2;"><label>Tests requested</label><input @bind="_tests" @bind:event="oninput" maxlength="500" /></div>
+            <div class="field"><label class="req">Specimen accession</label><input class="mono" @bind="_accession" @bind:event="oninput" placeholder="Scan or type" /></div>
+            <div class="field"><label class="req">Reference laboratory</label><input @bind="_lab" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field" style="flex:2;"><label class="req">Tests requested</label><input @bind="_tests" @bind:event="oninput" maxlength="500" /></div>
         </div>
         <div class="form-row">
             <div class="field"><label>Sent</label><input type="datetime-local" @bind="_sent" /></div>
-            <div class="field"><label>Report due</label><input type="datetime-local" @bind="_due" /></div>
+            <div class="field"><label class="req">Report due</label><input type="datetime-local" @bind="_due" /></div>
             <div class="field"><label>Tracking number (optional)</label><input @bind="_tracking" maxlength="100" /></div>
         </div>
         <div class="flex gap">

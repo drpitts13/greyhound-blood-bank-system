@@ -1,7 +1,7 @@
-﻿@inject BloodBankApiClient Api
+@inject BloodBankApiClient Api
 @inject UserSession Session
 
-<div class="stack">
+<div class="stack" data-no-draft>
     <div class="flex gap" style="flex-wrap:wrap;">
         <div><span class="muted">Labeled type</span> <strong>@Ui.BloodType(Detail.LabeledAbo, Detail.LabeledRh)</strong></div>
         <div><span class="muted">Product</span> <strong>@Detail.ProductCode</strong> @Detail.ProductName</div>

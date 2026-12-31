@@ -96,6 +96,8 @@ public static class DependencyInjection
         services.AddScoped<AlertService>();
         services.AddScoped<UserPreferenceService>();
         services.AddScoped<RecordSearchService>();
+        services.AddScoped<IEntryDraftStore, EntryDraftStore>();
+        services.AddScoped<EntryDraftService>();
         services.AddSingleton<MenuCountCache>();
         services.AddScoped<MenuCountService>();
         services.AddScoped<AlertScanner>();

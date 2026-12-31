@@ -1,7 +1,7 @@
-﻿@using BloodBankLIS.Domain.Entities.Configuration
+@using BloodBankLIS.Domain.Entities.Configuration
 @inject BloodBankApiClient Api
 
-<div class="bb-dialog-backdrop">
+<div class="bb-dialog-backdrop" data-no-draft>
     <div class="bb-dialog" role="dialog" aria-modal="true" aria-labelledby="crossmatch-entry-title" style="width:min(960px,100%);" @onclick:stopPropagation="true">
         <h2 id="crossmatch-entry-title" style="margin:0;">Record crossmatch</h2>
         <p class="muted">Unit @Allocation.UnitNumber · @Allocation.ProductCode</p>

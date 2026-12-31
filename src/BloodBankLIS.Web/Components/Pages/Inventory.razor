@@ -648,7 +648,7 @@
                                 <td colspan="7">
                                     <div class="flex gap" style="align-items:flex-end;flex-wrap:wrap;">
                                         <div class="field" style="min-width:20rem;margin:0;">
-                                            <label>@(row.Status == UnitStatus.Missing ? "Where and how was it found?" : "What did the inspection show?")</label>
+                                            <label class="req">@(row.Status == UnitStatus.Missing ? "Where and how was it found?" : "What did the inspection show?")</label>
                                             <input @bind="_discrepancyNote" @bind:event="oninput" placeholder="@(row.Status == UnitStatus.Missing ? "e.g. Back of shelf 2, OR satellite fridge" : "e.g. Port intact, small crease in overwrap, no leak")" />
                                         </div>
                                         <button class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_discrepancyNote))"
@@ -723,7 +723,7 @@
                             <tr>
                                 <td colspan="7">
                                     <div class="flex gap" style="align-items:flex-end;flex-wrap:wrap;">
-                                        <div class="field" style="min-width:18rem;margin:0;"><label>How was the hold resolved?</label>
+                                        <div class="field" style="min-width:18rem;margin:0;"><label class="req">How was the hold resolved?</label>
                                             <input @bind="_holdReleaseReason" @bind:event="oninput" placeholder="e.g. Supplier paperwork received" />
                                         </div>
                                         <button class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_holdReleaseReason))" @onclick="() => ReleaseHoldAsync(row.UnitId)">Release from hold</button>

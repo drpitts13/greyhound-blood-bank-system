@@ -261,7 +261,7 @@
     private async Task ResetPasswordAsync()
     {
         if (_editId is null || _current is null) return;
-        if (_current.HasPassword && !await JS.InvokeAsync<bool>("confirm", $"Replace the password for {_current.UserName}? Their old one stops working and they are signed out everywhere."))
+        if (_current.HasPassword && !await JS.ConfirmAsync($"Replace the password for {_current.UserName}?", "Replace password", detail: "Their old one stops working and they are signed out everywhere."))
         {
             return;
         }

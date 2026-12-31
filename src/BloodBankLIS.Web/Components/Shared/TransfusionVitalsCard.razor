@@ -22,7 +22,7 @@
                     @if (_voidId == v.Id)
                     {
                         <tr><td colspan="10">
-                            <div class="field"><label>Why remove this reading?</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
+                            <div class="field"><label class="req">Why remove this reading?</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
                             <button type="button" class="btn btn-danger btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="VoidAsync">Remove</button>
                             <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _voidId = null">Close</button>
                         </td></tr>

@@ -1,0 +1,99 @@
+@implements IAsyncDisposable
+@inject BloodBankApiClient Api
+@inject UserSession Session
+@inject NavigationManager Nav
+@inject IJSRuntime Js
+
+@* Keeps typed entries that were not saved, and offers them back on the same page after a sign-out, a lost connection, or a closed window.
+   feedback.js reads and fills the fields. Putting entries back saves nothing: the person still checks them and chooses Save. *@
+@foreach (var d in Offered)
+{
+    <div class="alert alert-info bb-draft" role="status" @key="d.Address">
+        <span>You typed entries@(d.Title.Length > 0 ? $" in \"{d.Title}\"" : "") on @d.TypedUtc.FacilityText() and did not save them.@(_note is null ? "" : " " + _note)</span>
+        @if (d.Address == Here)
+        {
+            <button type="button" class="btn btn-sm btn-primary" @onclick="() => PutBackAsync(d)">Put them back</button>
+        }
+        else
+        {
+            <a class="btn btn-sm btn-secondary" href="@d.Address">Open that page</a>
+        }
+        <button type="button" class="btn btn-sm btn-ghost" @onclick="() => DropAsync(d.Address)">Discard them</button>
+    </div>
+}
+
+@code {
+    private List<EntryDraftDto> _drafts = new();
+    private string? _note;
+    private DotNetObjectReference<DraftHost>? _self;
+
+    private string Here => "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('#')[0];
+
+    // The dashboard lists them all; another page shows only its own.
+    private IEnumerable<EntryDraftDto> Offered => Here == "/" ? _drafts : _drafts.Where(d => d.Address == Here);
+
+    protected override void OnInitialized() => Nav.LocationChanged += OnLocationChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _self = DotNetObjectReference.Create(this);
+            await Js.InvokeVoidAsync("bbDrafts.start", _self);
+            if (await Api.GetDraftsAsync() is { Succeeded: true, Value: { Count: > 0 } kept })
+            {
+                _drafts = kept;
+                StateHasChanged();
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or HttpRequestException)
+        {
+        }
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(() => { _note = null; StateHasChanged(); });
+
+    [JSInvokable]
+    public async Task<bool> KeepAsync(string address, string title, string fields)
+    {
+        if (!Session.IsSignedIn || Session.IsLocked || EntryDraftRule.Validate(address, title, fields) is not null) return false;
+        return (await Api.SaveDraftAsync(new(address, title, fields))).Succeeded;
+    }
+
+    /// <summary>Saved or given up: the copy goes at once.</summary>
+    [JSInvokable]
+    public async Task DropAsync(string address)
+    {
+        if (!Session.IsSignedIn) return;
+        await Api.DropDraftAsync(address);
+        if (_drafts.RemoveAll(d => d.Address == address) > 0) StateHasChanged();
+    }
+
+    private async Task PutBackAsync(EntryDraftDto draft)
+    {
+        try
+        {
+            var r = await Js.InvokeAsync<PutBackResult>("bbDrafts.putBack", draft.Fields);
+            if (!r.Found) _note = "Open that form first, then choose Put them back.";
+            else
+            {
+                _drafts.Remove(draft);
+                _note = null;
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            _note = "They could not be put back.";
+        }
+    }
+
+    public sealed record PutBackResult(bool Found);
+
+    public ValueTask DisposeAsync()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        _self?.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}
