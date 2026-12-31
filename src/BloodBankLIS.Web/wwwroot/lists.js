@@ -232,6 +232,7 @@ window.bbLists = (function () {
         var places = new Set();
         document.querySelectorAll('.bb-content table.bb tbody .btn').forEach(function (b) { places.add(b.parentElement); });
         document.querySelectorAll('.bb-content [data-more]').forEach(function (b) { places.add(b.parentElement); });
+        document.querySelectorAll('.bb-content [data-fold-buttons]').forEach(function (b) { places.add(b); });
         places.forEach(function (box) {
             var old = box.querySelector(':scope > [data-more]');
             var all = Array.from(box.children).filter(function (c) { return c.matches('button.btn:not([data-more]), a.btn'); }), away = [];

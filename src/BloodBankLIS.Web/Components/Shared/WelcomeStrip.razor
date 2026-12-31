@@ -1,0 +1,31 @@
+@inject UserPreferences Preferences
+
+@* Offered once on the dashboard: the tour to someone new, or what changed since they last looked. It never opens by itself. *@
+@if (_show is { } show)
+{
+    <div class="bb-welcome" data-welcome>
+        <span>@(show == "tour" ? "New here? A short tour shows where things are." : "Some screens work differently now.")</span>
+        @if (show == "tour") { <button type="button" class="btn btn-secondary btn-sm" data-start-tour @onclick="DoneAsync">Take the tour</button> }
+        else { <button type="button" class="btn btn-secondary btn-sm" data-open-dialog="bb-whats-new" @onclick="DoneAsync">See what's new</button> }
+        <button type="button" class="btn btn-ghost btn-sm" @onclick="DoneAsync">Dismiss</button>
+    </div>
+}
+
+@code {
+    private string? _show;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Preferences.EnsureLoadedAsync();
+        _show = Preferences.Get(UserPreferenceRule.SeenTour) is null ? "tour"
+            : string.CompareOrdinal(Preferences.Get(UserPreferenceRule.SeenNews), WhatsNew.Newest) < 0 ? "news" : null;
+    }
+
+    private async Task DoneAsync()
+    {
+        // Someone new has nothing to compare with, so the tour also counts as having seen the changes.
+        if (_show == "tour") await Preferences.SaveAsync(UserPreferenceRule.SeenTour, "yes");
+        await Preferences.SaveAsync(UserPreferenceRule.SeenNews, WhatsNew.Newest);
+        _show = null;
+    }
+}

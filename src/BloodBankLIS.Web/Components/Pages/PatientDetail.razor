@@ -62,24 +62,27 @@ else
         OnCancelMerge="() => _showMerge = false"
         OnUnmerge="UnmergeAsync"
         OnRequirementAdded="ReloadRequirementsAsync"
-        OnPatientChanged="LoadAsync" />
+        OnPatientChanged="LoadAsync">
+        <Notices>
+            <ConsentNotice PatientId="Id" Version="_consentVersion" />
+            @* End-user testing pass 47: a second chart for the same person said nothing of the history on the first. *@
+            @foreach (var dup in _possibleDuplicates)
+            {
+                <div class="alert alert-warning" data-possible-duplicate>
+                    <strong>Possible duplicate chart:</strong>
+                    <a href="@($"/patients/{dup.Other.Id}")">@dup.Other.LastName, @dup.Other.FirstName (@dup.Other.MedicalRecordNumber)</a>
+                    @(string.IsNullOrWhiteSpace(dup.Reason) ? "" : $"({dup.Reason})").
+                    @if (!string.IsNullOrWhiteSpace(dup.Other.CurrentBloodType) || dup.Other.ActiveAntibodies is { Count: > 0 })
+                    {
+                        <span> That chart holds blood bank history: @(dup.Other.CurrentBloodType ?? "no type")@(dup.Other.ActiveAntibodies is { Count: > 0 } abs ? $", {string.Join(", ", abs)}" : "").</span>
+                    }
+                    If they are the same person, merge the charts (Merge duplicate) before testing or issue; if not, dismiss the pair on Possible duplicates.
+                </div>
+            }
+        </Notices>
+    </PatientChartHeader>
 
     <RecordNotes Kind="RecordKind.Patient" RecordId="Id" />
-    <ConsentNotice PatientId="Id" Version="_consentVersion" />
-    @* End-user testing pass 47: a second chart for the same person said nothing of the history on the first. *@
-    @foreach (var dup in _possibleDuplicates)
-    {
-        <div class="alert alert-warning" data-possible-duplicate>
-            <strong>Possible duplicate chart:</strong>
-            <a href="@($"/patients/{dup.Other.Id}")">@dup.Other.LastName, @dup.Other.FirstName (@dup.Other.MedicalRecordNumber)</a>
-            @(string.IsNullOrWhiteSpace(dup.Reason) ? "" : $"({dup.Reason})").
-            @if (!string.IsNullOrWhiteSpace(dup.Other.CurrentBloodType) || dup.Other.ActiveAntibodies is { Count: > 0 })
-            {
-                <span> That chart holds blood bank history: @(dup.Other.CurrentBloodType ?? "no type")@(dup.Other.ActiveAntibodies is { Count: > 0 } abs ? $", {string.Join(", ", abs)}" : "").</span>
-            }
-            If they are the same person, merge the charts (Merge duplicate) before testing or issue; if not, dismiss the pair on Possible duplicates.
-        </div>
-    }
     <PatientWorkflowRibbon Steps="WorkflowSteps" OnStepSelected="OpenWorkflowStepAsync" />
     <PatientChartTabBar Current="@_tab" OnSelect="SelectTab" />
 
@@ -1011,31 +1014,32 @@ else
         _patient = p.Value;
         await Api.RecordOpenedAsync(RecordSearchService.PatientKind, Id);
 
-        _currentType = (await Api.GetCurrentBloodTypeAsync(Id)).Value;
-        _possibleDuplicates = (await Api.GetPossibleDuplicatesOfAsync(Id)).Value ?? new();
-        _exm = (await Api.GetPatientElectronicCrossmatchEligibilityAsync(Id)).Value;
-        _typeHistory = (await Api.GetBloodTypeHistoryAsync(Id)).Value ?? new();
-        await LoadSecondAboPolicyAsync();
-        _antibodyHistory = (await Api.GetAntibodyHistoryAsync(Id)).Value ?? new();
-        _openReaction = (await Api.GetReactionUnderInvestigationAsync(Id)).Value?.FirstOrDefault();
-        if (Session.Has(PermissionCodes.ImmunoRecord) || Session.Has(PermissionCodes.ImmunoOverride))
-        {
-            _abidWorkups = (await Api.GetAntibodyIdWorkupsAsync(Id)).Value ?? new();
-        }
-        _antigenProfiles = (await Api.GetAntigenProfilesAsync(Id)).Value ?? new();
-        _bloodAttributeCatalog = (await Api.GetReferenceBloodAttributesAsync()).Value ?? new();
-        _specimens = (await Api.GetPatientSpecimensAsync(Id)).Value ?? new();
-        _specimenTypes = (await Api.GetReferenceSpecimenTypesAsync()).Value ?? new();
-        var collectorPolicy = await Api.GetFacilityPolicyFlagAsync(FacilityPolicyKeys.RequireSpecimenCollector);
-        _collectorRequired = collectorPolicy.Succeeded && collectorPolicy.Value?.Enabled == true;
-        _specialRequirements = (await Api.GetSpecialRequirementsAsync(Id)).Value ?? new();
-        _srCatalog = (await Api.GetReferenceSpecialRequirementsAsync()).Value ?? new();
+        // Nothing below needs an answer from another line, so they are asked for together. The chart shows once all are in.
+        async Task Read<T>(Task<ApiResult<T>> asked, Action<T?> keep) => keep((await asked).Value);
+        await Task.WhenAll(
+            Read(Api.GetCurrentBloodTypeAsync(Id), v => _currentType = v),
+            Read(Api.GetPossibleDuplicatesOfAsync(Id), v => _possibleDuplicates = v ?? new()),
+            Read(Api.GetPatientElectronicCrossmatchEligibilityAsync(Id), v => _exm = v),
+            Read(Api.GetBloodTypeHistoryAsync(Id), v => _typeHistory = v ?? new()),
+            LoadSecondAboPolicyAsync(),
+            Read(Api.GetAntibodyHistoryAsync(Id), v => _antibodyHistory = v ?? new()),
+            Read(Api.GetReactionUnderInvestigationAsync(Id), v => _openReaction = v?.FirstOrDefault()),
+            Session.Has(PermissionCodes.ImmunoRecord) || Session.Has(PermissionCodes.ImmunoOverride)
+                ? Read(Api.GetAntibodyIdWorkupsAsync(Id), v => _abidWorkups = v ?? new())
+                : Task.CompletedTask,
+            Read(Api.GetAntigenProfilesAsync(Id), v => _antigenProfiles = v ?? new()),
+            Read(Api.GetReferenceBloodAttributesAsync(), v => _bloodAttributeCatalog = v ?? new()),
+            Read(Api.GetPatientSpecimensAsync(Id), v => _specimens = v ?? new()),
+            Read(Api.GetReferenceSpecimenTypesAsync(), v => _specimenTypes = v ?? new()),
+            Read(Api.GetFacilityPolicyFlagAsync(FacilityPolicyKeys.RequireSpecimenCollector), v => _collectorRequired = v?.Enabled == true),
+            Read(Api.GetSpecialRequirementsAsync(Id), v => _specialRequirements = v ?? new()),
+            Read(Api.GetReferenceSpecialRequirementsAsync(), v => _srCatalog = v ?? new()),
+            EnsureWorkflowRibbonAsync());
         if (_srDefinitionId == 0 && _srCatalog.Count > 0)
         {
             _srDefinitionId = _srCatalog[0].Id;
         }
         await LoadPanelDefinitionAsync(_panelTestCode);
-        await EnsureWorkflowRibbonAsync();
         _loading = false;
     }
 

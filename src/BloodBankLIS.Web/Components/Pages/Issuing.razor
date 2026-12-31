@@ -1323,7 +1323,7 @@
 {
 <div class="bb-card" tabindex="-1" data-enter-flow>
     <div class="bb-card-title"><h3>Ward receipt</h3></div>
-    <p class="muted">The receiving location must acknowledge custody before transfusion can be documented (SoftBank remote-issue receipt).</p>
+    <p class="muted">The receiving location must acknowledge custody before transfusion can be documented.</p>
     @if (!Session.Has(PermissionCodes.TransfusionDocument))
     {
         <div class="muted">No permission to record ward receipt.</div>
@@ -1338,7 +1338,7 @@
         </div>
         <UnitScanVerificationPanel Scan="_wardScan"
             Title="Ward receipt scan"
-            Help="Scan the unit label at the receiving location. Required for ISBT-labeled units (SoftBank remote-issue chain)." />
+            Help="Scan the unit label at the receiving location. Required for ISBT-labeled units." />
         <PaperRecordDinField @bind-Value="_wardBackEntryDin" TimeLabel="Received at (from paper record)" @bind-Time="_wardBackEntryTime" />
         <div class="flex gap" style="margin-top:.75rem;">
             <button class="btn btn-primary btn-sm" disabled="@(_busy || _wardIssueId == 0)" @onclick="RecordWardReceiptAsync" data-ward-submit>Acknowledge receipt</button>

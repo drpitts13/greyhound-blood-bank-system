@@ -243,6 +243,85 @@ public class BrowserTests(AppFixture app) : IClassFixture<AppFixture>
         await Expect(form.Locator("[data-step-next]")).ToHaveCountAsync(0);
     }
 
+    /// <summary>The patient stays in view while the chart scrolls, and a number in the stock grid lists those units.</summary>
+    [BrowserFact]
+    public async Task KeyScreens_PatientBand_SplitWorklist_AndStockGrid()
+    {
+        var page = await app.SignInAsync("admin", "/patients");
+        var row = page.Locator(".bb-content table.bb tbody tr").First;
+        var mrn = (await row.Locator("td").First.InnerTextAsync()).Trim();
+        await row.Locator("a[href^='/patients/']").First.ClickAsync();
+        var band = page.Locator("[data-band] > div");
+        await Expect(page.Locator("[data-band-end] h1")).ToBeVisibleAsync();
+        await Expect(band).ToBeHiddenAsync();
+        await page.Mouse.WheelAsync(0, 3000);
+        await Expect(band).ToBeVisibleAsync();
+        await Expect(band).ToContainTextAsync(mrn);
+        await Expect(band).ToBeInViewportAsync();
+
+        await page.GotoAsync(new Uri(new Uri(page.Url), "/test-worklist").ToString());
+        await page.Locator("[data-bench-toggle]:enabled").First.ClickAsync();
+        var side = page.Locator("[data-bench-side]");
+        await Expect(side).ToBeVisibleAsync();
+        await Expect(page.Locator("tr[data-bench-entry]")).ToHaveCountAsync(0);
+        var list = (await page.Locator(".bb-split > .table-scroll").BoundingBoxAsync())!;
+        Assert.True((await side.BoundingBoxAsync())!.X >= list.X + list.Width, "The entry is beside the list.");
+        await page.Locator("[data-split-toggle]").ClickAsync();
+        await Expect(page.Locator("tr[data-bench-entry]")).ToHaveCountAsync(1);
+        await page.Locator("[data-split-toggle]").ClickAsync();
+        await Expect(side).ToBeVisibleAsync();
+
+        await page.GotoAsync(new Uri(new Uri(page.Url), "/inventory").ToString());
+        var cell = page.Locator(".bb-stock-cell").First;
+        var says = System.Text.RegularExpressions.Regex.Match((await cell.GetAttributeAsync("title"))!, @"(\d+) free, (\d+) reserved");
+        await cell.ClickAsync();
+        await Expect(page.Locator(".bb-content table.bb").Last.Locator("tbody tr")).ToHaveCountAsync(int.Parse(says.Groups[1].Value) + int.Parse(says.Groups[2].Value));
+
+        // A unit's page says where the unit is and what comes next.
+        await page.Locator(".bb-content table.bb").Last.Locator("tbody tr a[href^='/inventory/units/']").First.ClickAsync();
+        await Expect(page.Locator("[data-unit-life] [aria-current=step]")).ToHaveTextAsync("Available");
+        await Expect(page.Locator("[data-unit-next]")).ToContainTextAsync("Reserve it for a patient");
+
+        await page.GotoAsync(new Uri(new Uri(page.Url), "/supervisor").ToString());
+        var groups = page.Locator("[data-queue-group]");
+        await Expect(groups.First).ToBeVisibleAsync();
+        foreach (var group in await groups.AllAsync()) Assert.InRange(await group.Locator("tbody tr").CountAsync(), 1, 5);
+    }
+
+    /// <summary>A person's own dashboard is there after a reload; the tour points at things and ends; the legend opens.</summary>
+    [BrowserFact]
+    public async Task Dashboard_IsArranged_AndTheTourAndLegendOpen()
+    {
+        var page = await app.SignInAsync("admin", "/");
+        await page.Locator("[data-welcome] [data-start-tour]").ClickAsync();
+        var tour = page.Locator(".bb-tour");
+        await Expect(tour).ToContainTextAsync("The menu");
+        for (var i = 0; i < 5 && await tour.GetByRole(AriaRole.Button, new() { Name = "Next" }).CountAsync() > 0; i++) await tour.GetByRole(AriaRole.Button, new() { Name = "Next" }).ClickAsync();
+        await tour.GetByRole(AriaRole.Button, new() { Name = "Done" }).ClickAsync();
+        await Expect(tour).ToHaveCountAsync(0);
+        await Expect(page.Locator(".bb-tour-target, [data-welcome]")).ToHaveCountAsync(0);
+
+        await page.Locator("[data-arrange]").ClickAsync();
+        var names = page.Locator("[data-arrange-panel] li label");
+        var second = (await names.Nth(1).InnerTextAsync()).Trim();
+        await page.GetByRole(AriaRole.Button, new() { Name = $"Move {second} up", Exact = true }).ClickAsync();
+        await Expect(names.First).ToContainTextAsync(second);
+        await page.GetByLabel("Stock by product and blood type").CheckAsync();
+        await Expect(page.Locator("[data-stock-grid]")).ToBeVisibleAsync();
+        await page.WaitForTimeoutAsync(500);
+        await page.ReloadAsync();
+        await Expect(page.Locator("[data-stock-grid]")).ToBeVisibleAsync();
+        await Expect(page.Locator("[data-welcome]")).ToHaveCountAsync(0);
+        await page.Locator("[data-arrange]").ClickAsync();
+        await Expect(names.First).ToContainTextAsync(second);
+        await Button(page, "Put everything back").ClickAsync();
+        await Expect(page.Locator("[data-stock-grid]")).ToHaveCountAsync(0);
+
+        await page.Locator(".bb-user > summary").ClickAsync();
+        await page.Locator("[data-open-dialog=bb-legend]").ClickAsync();
+        await Expect(page.Locator("#bb-legend")).ToContainTextAsync("Needs someone to look at it");
+    }
+
     [BrowserFact]
     public async Task PagesNeedASession()
     {

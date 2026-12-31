@@ -1630,5 +1630,10 @@ Numbering: `TEST-BB-NNN` is assigned once and is not reused. Next free ID:
 | TEST-BB-1622 | D, page | `AlertAreaTests.OnlySystemAlerts_FallUnderSystem`; `AlertGroupRowTests.PickedAlerts_AreAcknowledgedTogether` | URS-BB-1344 / FRS-BB-1463 |
 | TEST-BB-1623 | E2E | `BrowserTests.Forms_TimesPickersAndLastChoices` | URS-BB-1345, 1346, 1348 / FRS-BB-1464, 1465, 1467 |
 | TEST-BB-1624 | E2E | `BrowserTests.Issue_GoesStepByStep_AndEmergencyShowsTheWholeForm` | URS-BB-1347 / FRS-BB-1466 |
+| TEST-BB-1625 | E2E | `BrowserTests.KeyScreens_PatientBand_SplitWorklist_AndStockGrid` | URS-BB-1349 / FRS-BB-1468 |
+| TEST-BB-1626 | Unit / API / E2E | `UnitLifeRuleTests.EveryStatus_HasAPlace_AndOnlyAFinishedUnitHasNothingNext`; `UnitLifeRuleTests.TheUsualPath_IsInOrder`; `UnitLifeRuleTests.AUnitSetAside_IsOffThePath`; `SecurityUpkeepApiTests.StockGrid_CountsReadyUnits_AndSeparatesReserved`; `BrowserTests.KeyScreens_PatientBand_SplitWorklist_AndStockGrid` | URS-BB-1350 / FRS-BB-1469 |
+| TEST-BB-1627 | Component | `PolicyTextTests.EveryPolicy_KeepsItsWords_AndItsExpertMark`; `PolicyTextTests.Page_OpensOneSectionAndOneSetting`; `SettingsToEnterPageTests.SettingsToEnter_AreNamedMarkedAndFiltered` | URS-BB-1351 / FRS-BB-1470 |
+| TEST-BB-1628 | Unit / E2E | `DashboardHomeTests.Personal_OrdersAndHidesQueues_ButNeverUrgentWork`; `BrowserTests.Dashboard_IsArranged_AndTheTourAndLegendOpen` | URS-BB-1352 / FRS-BB-1471 |
+| TEST-BB-1629 | E2E | `BrowserTests.Dashboard_IsArranged_AndTheTourAndLegendOpen` | URS-BB-1353 / FRS-BB-1472 |
 
 Layers: D = Domain.Tests, A = Application.Tests, I = Integration.Tests (including `tests/safety_regression`).

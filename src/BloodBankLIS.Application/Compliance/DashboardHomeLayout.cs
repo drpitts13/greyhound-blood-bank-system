@@ -128,6 +128,27 @@ public static class DashboardHome
     public static IReadOnlyList<DashboardCardState> BelowStartHere(IReadOnlyList<DashboardCardState> cards, DashboardCardState? startHere) =>
         startHere is null ? cards : cards.Where(c => c != startHere).ToList();
 
+    /// <summary>
+    /// A person's own order and hidden cards. Overdue and safety items are not touched: they lead in order of urgency and
+    /// cannot be hidden. Hidden queues are returned apart, so the page can still name those with work.
+    /// </summary>
+    public static (DashboardHomeLayout Layout, IReadOnlyList<DashboardCardState> Hidden) Personal(DashboardHomeLayout layout, IReadOnlyList<string> order, IReadOnlySet<string> hidden)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        int Place(DashboardCardState c) => order.ToList().IndexOf(c.Card.Key) is var i and >= 0 ? i : int.MaxValue;
+        bool Away(DashboardCardState c) => hidden.Contains(c.Card.Key);
+        var queues = layout.Queues.Where(c => !Away(c)).OrderBy(Place).ToList();
+        var other = layout.OtherDesks.Where(c => !Away(c)).OrderBy(Place).ToList();
+        return (layout with
+            {
+                StartHere = layout.Attention.FirstOrDefault() ?? queues.FirstOrDefault(),
+                Queues = queues,
+                Clear = layout.Clear.Where(c => !Away(c)).ToList(),
+                OtherDesks = other
+            },
+            layout.Queues.Concat(layout.OtherDesks).Where(c => Away(c) && c.Count > 0).ToList());
+    }
+
     private static bool HasNote(DashboardCardState card) => !string.IsNullOrWhiteSpace(card.Note);
 
     private static int Rank(string key)

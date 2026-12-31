@@ -180,6 +180,33 @@ public sealed class ParForecastService(IRepository<Issue> issues, IRepository<Bl
     }
 }
 
+/// <summary>Units ready to use. Free units have no patient; short-dated ones expire within the board's hours.</summary>
+public sealed record StockCellDto(AboGroup Abo, RhType RhD, int Free, int Reserved, int ExpiringSoon);
+
+public sealed record StockRowDto(long ProductTypeId, string ProductCode, string ProductName, IReadOnlyList<StockCellDto> Cells);
+
+public sealed record StockGridDto(int SoonHours, IReadOnlyList<StockRowDto> Rows);
+
+/// <summary>Available, unexpired units by product and blood type.</summary>
+public sealed class StockGridService(IRepository<BloodUnit> units, IRepository<ProductType> products, IRepository<Allocation> allocations, IClock clock)
+{
+    private const int SoonHours = 72;
+
+    public async Task<StockGridDto> GetAsync(CancellationToken ct = default)
+    {
+        var now = clock.UtcNow;
+        var soon = now.AddHours(SoonHours);
+        var ready = await units.ListAsync(u => u.Status == UnitStatus.Available && u.ExpiresUtc > now, ct);
+        var held = (await allocations.ListAsync(a => a.Status == AllocationStatus.Reserved, ct)).Select(a => a.BloodProductId).ToHashSet();
+        var productOf = (await products.ListAsync(ct)).ToDictionary(p => p.Id);
+        IReadOnlyList<StockRowDto> rows = ready.GroupBy(u => u.ProductTypeId).Where(g => productOf.ContainsKey(g.Key))
+            .Select(g => new StockRowDto(g.Key, productOf[g.Key].ProductCode, productOf[g.Key].Name, g.GroupBy(u => (u.Abo, u.RhD))
+                .Select(c => new StockCellDto(c.Key.Abo, c.Key.RhD, c.Count(u => !held.Contains(u.Id)), c.Count(u => held.Contains(u.Id)), c.Count(u => u.ExpiresUtc <= soon))).ToList()))
+            .OrderBy(x => x.ProductName).ToList();
+        return new(SoonHours, rows);
+    }
+}
+
 public sealed record DonationListRequest(string Text, string? Reason);
 
 public sealed record DonationListRowDto(string Din, bool Found, IReadOnlyList<string> Units, int Recipients, bool Recalled, string? Problem);

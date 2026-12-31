@@ -149,6 +149,7 @@ public static class DependencyInjection
         services.AddScoped<UnitFinderService>();
         services.AddScoped<InventoryCountService>();
         services.AddScoped<ParForecastService>();
+        services.AddScoped<StockGridService>();
         services.AddScoped<DonationListService>();
         services.AddScoped<DerivativeService>();
         services.AddScoped<DeviationCapaService>();

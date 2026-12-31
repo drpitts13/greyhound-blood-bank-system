@@ -3,6 +3,7 @@
 @inject UserSession Session
 @inject ReportDownloadCache Downloads
 @inject IJSRuntime Js
+@inject UserPreferences Preferences
 
 <PageTitle>Test Worklist &middot; HemoCore</PageTitle>
 
@@ -80,6 +81,7 @@
     <div class="bb-card-title">
         <h3>Pending tests</h3>
         <div class="flex gap">
+            <button class="btn btn-ghost btn-sm" aria-pressed="@(_split ? "true" : "false")" @onclick="ToggleSplitAsync" data-split-toggle>Side by side</button>
             <a class="btn btn-secondary btn-sm" href="/batch-results">Batch entry</a>
             <button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="PrintWorksheetAsync">Print worksheet</button>
             <button class="btn btn-secondary btn-sm" @onclick="() => LoadAsync()">Refresh</button>
@@ -198,6 +200,20 @@
         {
             <div class="alert alert-warning" data-block-shared-reason>@sharedBlock.Value.Count tests blocked: @sharedBlock.Value.Reason</div>
         }
+        var beside = _split ? ShownItems.FirstOrDefault(i => i.OrderLineId == _expandedLineId) : null;
+        <div class="@(beside is null ? null : "bb-split")">
+        @if (beside is not null)
+        {
+            <aside class="bb-split-side" aria-label="@($"{beside.TestName} for {beside.PatientName}")" data-bench-entry data-bench-side @key="beside.OrderLineId">
+                <div class="bb-split-who">
+                    <strong>@beside.PatientName</strong> <span class="mono">@beside.Mrn</span> <span class="mono">@(beside.CurrentBloodType ?? "No type on file")</span>
+                    @if (beside.HasAntibodyHistory) { <span class="badge badge-red">@beside.AntibodySummary</span> }
+                    <div>@beside.TestName · <span class="mono">@(beside.AccessionNumber ?? "no tube")</span></div>
+                </div>
+                <TestLineCommentEditor WorkItem="beside" />
+                <div data-bench-result><TestResultEntryPanel WorkItem="beside" OnSaved="OnResultSaved" /></div>
+            </aside>
+        }
         <div class="table-scroll">
         <table class="bb">
             <thead>
@@ -205,13 +221,13 @@
                     <th></th>
                     <th>Patient / MRN</th>
                     <th>ABO/Rh</th>
-                    <th>Antibodies</th>
+                    <th class="bb-wide">Antibodies</th>
                     <th>Test</th>
                     <th>Order / accession</th>
-                    <th>eXM</th>
+                    <th class="bb-wide">eXM</th>
                     <th>Result</th>
                     <th>Priority / ordered</th>
-                    <th>Comment</th>
+                    <th class="bb-wide">Comment</th>
                     <th></th>
                 </tr>
             </thead>
@@ -222,7 +238,7 @@
                         <td><input type="checkbox" aria-label="@($"Select {item.TestCode} for {item.PatientName}")" checked="@_picked.Contains(item.OrderLineId)" @onchange="() => Pick(item.OrderLineId)" /></td>
                         <td><a href="@($"/patients/{item.PatientId}?tab=tests")">@item.PatientName</a><span class="sub mono">@item.Mrn</span></td>
                         <td><strong>@(item.CurrentBloodType ?? "—")</strong></td>
-                        <td>
+                        <td class="bb-wide">
                             @if (item.HasAntibodyHistory)
                             {
                                 <span class="badge badge-amber" title="@item.AntibodySummary">@item.AntibodySummary</span>
@@ -253,7 +269,7 @@
                                 <span class="sub">—</span>
                             }
                         </td>
-                        <td>
+                        <td class="bb-wide">
                             @if (item.ElectronicXmEligible)
                             {
                                 <span class="badge badge-green">Eligible</span>
@@ -316,7 +332,7 @@
                                 @if (item.DueUtc is DateTime due) { <span class="sub nowrap">Due @due.FacilityHour()</span> }
                             }
                         </td>
-                        <td>@(string.IsNullOrWhiteSpace(item.Comment) ? "—" : item.Comment)</td>
+                        <td class="bb-wide">@(string.IsNullOrWhiteSpace(item.Comment) ? "—" : item.Comment)</td>
                         <td class="right nowrap">
                             <a class="btn btn-ghost btn-sm" href="@($"/patients/{item.PatientId}?tab=tests")">Open chart · Tests</a>
                             @if (item.NeedsSpecimenLink)
@@ -338,7 +354,7 @@
                             }
                         </td>
                     </tr>
-                    @if (_expandedLineId == item.OrderLineId)
+                    @if (_expandedLineId == item.OrderLineId && beside is null)
                     {
                         <tr data-bench-entry><td colspan="11">
                             <TestLineCommentEditor WorkItem="item" />
@@ -348,6 +364,7 @@
                 }
             </tbody>
         </table>
+        </div>
         </div>
     }
 </div>
@@ -740,6 +757,8 @@
 
     protected override async Task OnInitializedAsync()
     {
+        await Preferences.EnsureLoadedAsync();
+        _split = Preferences.Get(UserPreferenceRule.WorklistSplit) != "off";
         _show = ShowQuery?.Trim().ToLowerInvariant() switch
         {
             ShowVerify => ShowVerify,
@@ -1060,6 +1079,15 @@
     {
         _tube = string.Empty;
         _expandedLineId = null;
+    }
+
+    // The list on the left and the entry on the right, unless the person turned it off.
+    private bool _split = true;
+
+    private async Task ToggleSplitAsync()
+    {
+        _split = !_split;
+        await Preferences.SaveAsync(UserPreferenceRule.WorklistSplit, _split ? "on" : "off");
     }
 
     private void ToggleEntry(long orderLineId) =>

@@ -30,6 +30,10 @@ If you opened the screen and someone else posted an antibody before you saved, t
 
 > Hard stop. Electronic crossmatch is refused when policy disables it, when any antibody history exists, or when an identification workup is open.
 
+### Patient and unit side by side
+
+The patient and the unit are shown next to each other above the form, so you can compare blood type and antibodies with the unit. This only shows what is on file. The system still makes its own checks when you save.
+
 ## Reserve the unit
 
 After a compatible crossmatch, allocate the unit to the patient's product order. Allocation warns when the unit is not antigen-negative for a requirement the patient has, and when a red cell has not been retyped. Those warnings are there so you pick a different unit before issue, not so you can click past them without reading them. For a patient with no ABO/Rh on file (a newborn or a new admission not yet typed), only group O red cells or whole blood and group AB or A plasma can be reserved; another group of red cells or plasma is refused (*The patient has no ABO/Rh on file, so only group AB or A plasma can be reserved. This unit is group B.*) until the patient's type is recorded. Platelets and other components are not affected. For such a patient the unit picker offers just those units, each marked *Suits any recipient (patient not typed)*, and the note above it says the patient has no ABO/Rh on file (before, the picker fell back to every unit in stock). A unit still reserved for another patient is never offered, even if its status reads Available; the patient it is reserved for still sees it.

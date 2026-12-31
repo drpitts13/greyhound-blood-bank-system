@@ -322,4 +322,21 @@ public sealed class MenuCountApiTests(ApiFactory api) : IClassFixture<ApiFactory
         Assert.InRange(await api.WithDbAsync(db => db.Set<ChartAccess>().CountAsync(a => a.PatientId == id && a.UserName == "tech1")), Math.Max(1, before), before + 1);
         Assert.Equal(HttpStatusCode.NotFound, (await tech.GetAsync("/api/patients/999999/glance")).StatusCode);
     }
+
+    /// <summary>The stock grid counts available, unexpired units once each, and tells free from reserved.</summary>
+    [Fact]
+    public async Task StockGrid_CountsReadyUnits_AndSeparatesReserved()
+    {
+        var now = DateTime.UtcNow;
+        var ready = await api.WithDbAsync(db => db.BloodUnits.Where(u => u.Status == UnitStatus.Available && u.ExpiresUtc > now).Select(u => new { u.Id, u.ProductTypeId, u.Abo, u.RhD }).ToListAsync());
+        var held = await api.WithDbAsync(db => db.Allocations.Where(a => a.Status == AllocationStatus.Reserved).Select(a => a.BloodProductId).ToListAsync());
+        var tech = await api.SignedInAsync("tech1");
+        var rows = JsonNode.Parse(await tech.GetStringAsync("/api/inventory/stock-grid"))!["rows"]!.AsArray();
+        var cells = rows.SelectMany(r => r!["cells"]!.AsArray()).ToList();
+        Assert.NotEmpty(ready);
+        Assert.Equal(ready.Count(u => !held.Contains(u.Id)), cells.Sum(c => c!["free"]!.GetValue<int>()));
+        Assert.Equal(ready.Count(u => held.Contains(u.Id)), cells.Sum(c => c!["reserved"]!.GetValue<int>()));
+        Assert.Equal(ready.Select(u => u.ProductTypeId).Distinct().Count(), rows.Count);
+        Assert.Equal(ready.Select(u => (u.ProductTypeId, u.Abo, u.RhD)).Distinct().Count(), cells.Count);
+    }
 }

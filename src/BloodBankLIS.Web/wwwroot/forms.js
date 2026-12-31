@@ -143,3 +143,18 @@ document.addEventListener('click', function (e) {
         if (top < 0) form.scrollIntoView({ block: 'start' });
     }, 200);
 });
+
+// The patient band shows once the chart's heading has scrolled out of view.
+(function () {
+    function place() {
+        var band = document.querySelector('[data-band]'), head = document.querySelector('[data-band-end]'), root = document.documentElement;
+        var bar = parseFloat(getComputedStyle(root).getPropertyValue('--bb-topbar-h')) || 0;
+        var shown = !!band && !!head && head.getBoundingClientRect().bottom < bar;
+        if (band && band.hasAttribute('data-shown') !== shown) band.toggleAttribute('data-shown', shown);
+        var height = shown ? band.firstElementChild.offsetHeight + 'px' : '0px';
+        if (root.style.getPropertyValue('--bb-band-h') !== height) root.style.setProperty('--bb-band-h', height);
+    }
+    addEventListener('scroll', place, { passive: true });
+    addEventListener('resize', place);
+    bbPage.watch(place);
+})();

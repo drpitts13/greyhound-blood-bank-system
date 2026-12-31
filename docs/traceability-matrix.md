@@ -1462,6 +1462,23 @@ Layers: D = Domain.Tests, A = Application.Tests, H = HL7.Tests, I = Integration.
 | URS-BB-494 / FRS-BB-565 | Several units reserved for one order without reopening the panel | `PatientDetail.razor` | Run check | R | UI state only; exercised live in Cycle 390 |
 | OCD-041 / FRS-BB-517 | Issue override fields stored as named and trimmed; blank authorizer refused | `IssuingService` | TEST-BB-378 | I | |
 | URS-BB-435 / FRS-BB-472 | MTP pack report in facility local time | `IFacilityTimeZone`; `FacilityTimeZone`; `MtpPackingService`; `MtpPackReport.razor` | TEST-BB-328 | I | OCD-045 time decision |
+| URS-BB-1337 / FRS-BB-1456 | Every page has one compact frame: a one-row top bar, a menu that folds and can be searched, and starred screens. | PR-004 | TEST-BB-1615 | Web, D | |
+| URS-BB-1338 / FRS-BB-1457 | A reload or a new tab in the same browser stays signed in until the usual idle limit, sign-out, or the browser closes. A locked screen stays locked. | PR-004 | TEST-BB-1616 | Web, E2E | |
+| URS-BB-1339 / FRS-BB-1458 | Ctrl+K opens any screen, common action, or record; the menu shows how much waits; going back returns to the same rows; a saved step links to the next one. | PR-004 | TEST-BB-1617 | API, Web, E2E | |
+| URS-BB-1340 / FRS-BB-1459 | Entries typed and not saved can be put back for 24 hours by the person who typed them. Results, scans, signatures, and passwords are never kept. | PR-004 | TEST-BB-1618 | D, API, E2E | |
+| URS-BB-1341 / FRS-BB-1460 | A form marks what it needs, points at the field an error names, ignores a second press, and asks before anything typed is lost. | PR-004 | TEST-BB-1619 | API, E2E | |
+| URS-BB-1342 / FRS-BB-1461 | Each person can choose and order the columns of a list. A value always stays under its own heading, and columns with safety information stay on. | PR-004 | TEST-BB-1620 | E2E | |
+| URS-BB-1343 / FRS-BB-1462 | A list shows its filters in use, its times relative to now, a preview of a patient or unit, and works on a phone. | PR-004 | TEST-BB-1621 | API, E2E | |
+| URS-BB-1344 / FRS-BB-1463 | Alerts are grouped by severity and area. Several alerts or tasks can be handled together, each still recorded on its own. | PR-004 | TEST-BB-1622 | D, page | |
+| URS-BB-1345 / FRS-BB-1464 | A date and time field shall offer the current facility time, quick choices, and typed short forms, and shall say how far away the entered time is. | PR-004 | TEST-BB-1623 | E2E | |
+| URS-BB-1346 / FRS-BB-1465 | Where a form takes a patient, unit, or specimen number, it shall show whose or which record the number belongs to before the form is saved. Fields that check identity shall not be filled this way. | PR-004 | TEST-BB-1623 | E2E | |
+| URS-BB-1347 / FRS-BB-1466 | Issuing one unit and receiving a delivery shall be able to go one step at a time, ending with a read-back or a count, and shall show the whole form for an emergency or massive transfusion issue. | PR-004 | TEST-BB-1624 | E2E | |
+| URS-BB-1348 / FRS-BB-1467 | The system shall start a printer format or storage location choice with the person's last choice, and shall not do so for a clinical choice. | PR-004 | TEST-BB-1623 | E2E | |
+| URS-BB-1349 / FRS-BB-1468 | Keep in view who the patient is and what matters about them, and show the patient and the unit side by side at the crossmatch. | PR-004 | TEST-BB-1625 | E2E | |
+| URS-BB-1350 / FRS-BB-1469 | Show the test entry beside the list, stock at a glance, supervisor work by kind, and where a unit is in its life. | PR-004 | TEST-BB-1626 | Unit / API / E2E | |
+| URS-BB-1351 / FRS-BB-1470 | Read and change one facility setting at a time in everyday words, without losing anything its description says. | PR-004 | TEST-BB-1627 | Component | |
+| URS-BB-1352 / FRS-BB-1471 | Arrange my own dashboard without being able to hide overdue or safety work. | PR-004 | TEST-BB-1628 | Unit / E2E | |
+| URS-BB-1353 / FRS-BB-1472 | Tell every status by a mark and words as well as a color, and learn the screens from a short tour and a list of what changed. | PR-004 | TEST-BB-1629 | E2E | |
 
 Citations support validation evidence. They are **not** a claim that this software is AABB-accredited or FDA-cleared.
 

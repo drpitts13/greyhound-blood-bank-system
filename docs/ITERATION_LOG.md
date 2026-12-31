@@ -32758,3 +32758,12 @@ Work from October that lets many workstations share one server was combined with
 Date and time fields have Now, quick choices, and typed short forms. A patient, unit, or specimen number shows what it belongs to. Issuing and delivery receiving go one step at a time with a read-back or a count. Printer formats and storage locations start with the last choice.
 
 The Enter that ends a scan still never presses a button, so going to the next step is a deliberate press.
+
+## Iteration 1287: Key screens, own dashboard, marks, and tour (backlog 137-141, 143-150)
+
+- Patient band and one block of notices; worklist entry beside the list; stock grid; supervisor queue by kind; patient and unit side by side; unit life strip.
+- Facility Policy by section with one setting open at a time. Names of other vendors' products are gone from page text.
+- Each person arranges the dashboard. Overdue and safety items cannot be hidden; hidden queues with work are still named.
+- One mark for each status color, a legend, a tour, and What's new. Spacing and high contrast (148, 149) were built in Iteration 1283 and are now marked done.
+- Fixed: a sticky list heading covered the first row where an older scroll box wrapped the list. The patient chart asked for about 20 things one after another; it now asks for them together.
+- No clinical rule changed. This closes set 3 (items 101-150).

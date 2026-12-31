@@ -53,7 +53,7 @@ A queue you cannot open is left off the row. A queue that does not load shows an
 
 ## Focus and what comes first
 
-**Focus** sets which desk the page leads with: **Bench**, **Issue desk**, **Supervisor**, or **Everything**. The first focus comes from your permissions. A user who can work only one desk starts on that desk, and anyone else starts on Everything. Change it with the buttons. The choice is remembered for you in this browser only.
+**Focus** sets which desk the page leads with: **Bench**, **Issue desk**, **Supervisor**, or **Everything**. The first focus comes from your permissions. A user who can work only one desk starts on that desk, and anyone else starts on Everything. Change it with the buttons. The choice is remembered for you.
 
 | Focus | Its queues |
 |---|---|
@@ -73,6 +73,12 @@ The page is arranged in this order:
 Every queue you can open is still on the page. Focus changes only the order and grouping.
 
 Patients on file, available units, and units in quarantine stay on the next row. **Available units** says how many of them are reserved for patients (*4 reserved for patients*): those are not stock another patient can have, and Minimum stock does not count them. Charges waiting for review appear when you can see billing. Use a card or the sidebar to open the queue. The sidebar is the full map, grouped under headers: Patients and Testing, Inventory, Transfusion, Quality and Review, Reports and Billing, Interfaces, and Administration. Click a header to open or fold it. The header for the screen you are on opens by itself. **Help** is always present at the bottom.
+
+## Arrange your dashboard
+
+Choose **Arrange** to change your own dashboard. Untick a queue to hide it, move queues with the arrows, and add or remove the panels, such as the stock grid. **Put everything back** undoes it all.
+
+Overdue and safety items always show first, even if you hide their card. If a queue you hid has other work, its name and count still show in one line.
 
 ## Your access
 

@@ -27,6 +27,10 @@ public static class UserPreferenceRule
     public const string Columns = "ui.columns";
     public const string Rows = "ui.rows";
     public const string Guided = "ui.guided";
+    public const string WorklistSplit = "ui.worklist-split";
+    public const string HomeCards = "ui.home-cards";
+    public const string SeenTour = "seen.tour";
+    public const string SeenNews = "seen.news";
     public const string LastChoices = "last.choices";
 
     public static readonly IReadOnlyList<string> RowChoices = ["25", "50", "100", "200"];
@@ -58,6 +62,10 @@ public static class UserPreferenceRule
         [Columns] = null,
         [Rows] = [.. RowChoices],
         [Guided] = ["on", "off"],
+        [WorklistSplit] = ["on", "off"],
+        [HomeCards] = null,
+        [SeenTour] = ["yes"],
+        [SeenNews] = null,
         [LastChoices] = null
     };
 

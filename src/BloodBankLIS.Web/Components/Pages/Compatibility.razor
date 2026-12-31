@@ -110,6 +110,7 @@
                     <AuthorizerField @bind-Value="_xmAuthorizedBy" />
                 </div>
             }
+            <PatientUnitCompare Patient="@(_patients.FirstOrDefault(p => p.Id == _xm.PatientId))" UnitId="_xm.BloodUnitId" Tube="@(_xmSpecimens.FirstOrDefault(s => s.Id == _xm.SpecimenId) is { } tube ? FormatSpecimen(tube) : null)" />
             <button class="btn btn-primary" disabled="@(_busy || _xm.BloodUnitId is null || _xm.PatientId == 0 || _xm.SpecimenId == 0)" @onclick="RecordCrossmatchAsync">Record crossmatch</button>
             @if (CrossmatchMissingText.For(_xm.PatientId != 0, _xm.SpecimenId != 0, _xm.BloodUnitId is not null, _xmSpecimens, DateTime.UtcNow) is { } xmMissing)
             {

@@ -14,8 +14,8 @@
 <InventoryDeskRibbon Current="@(string.Equals(Board, "retype", StringComparison.OrdinalIgnoreCase) ? InventoryDeskRibbon.Desk.Retype : InventoryDeskRibbon.Desk.Inventory)" />
 
 <div class="flex-between" style="margin-bottom:1rem;">
-    <h1>Blood Product Inventory</h1>
-    <div class="flex gap">
+    <h1>Inventory</h1>
+    <div class="flex gap" data-fold-buttons>
         @if (Session.Has(PermissionCodes.InventoryReceive))
         {
             <a class="btn btn-primary" href="/inventory/deliveries/new">New delivery</a>
@@ -446,7 +446,7 @@
 {
     <div class="bb-card" id="quality-quarantine">
         <div class="bb-card-title"><h3>Quality quarantine</h3></div>
-        <p class="muted">Units held for quality disposition with a coded reason (SoftBank/SafeTrace). The board shows product, the storage location name, the recorded volume, and any ABO/Rh retype mismatch. A unit with no volume says so. Release from the row with the same second-verifier gate as Manage.</p>
+        <p class="muted">Units held for quality disposition with a coded reason. The board shows product, the storage location name, the recorded volume, and any ABO/Rh retype mismatch. A unit with no volume says so. Release from the row with the same second-verifier gate as Manage.</p>
         @if (Session.Has(PermissionCodes.InventoryRelease) && ExcursionReleasable.Count > 1)
         {
             @* End-user testing, 2026-11-12: a refrigerator excursion held 29 units, each to be released on its own row. *@
@@ -597,7 +597,7 @@
 {
     <div class="bb-card">
         <div class="bb-card-title"><h3>Inventory discrepancy</h3></div>
-        <p class="muted">Missing and damaged units awaiting locate or inspect (SoftBank/SafeTrace physical inventory). They cannot be issued.</p>
+        <p class="muted">Missing and damaged units awaiting locate or inspect. They cannot be issued.</p>
         @if (_discrepancyItems.Count == 0)
         {
             @BoardEmpty("discrepancy", "No missing or damaged units.")
@@ -863,7 +863,8 @@
 
 @if (_board == "search")
 {
-<div class="bb-card">
+<StockGrid @ref="_stock" OnPick="ShowStockAsync" />
+<div class="bb-card" id="inventory-search">
     <div class="bb-card-title"><h3>Search</h3></div>
     <div class="form-row">
         <div class="field"><label>Unit number</label><input @bind="_searchUnit" @bind:event="oninput" @onkeydown="OnUnitSearchKey" placeholder="Type or scan, then Enter" /></div>
@@ -1032,8 +1033,19 @@
         _picked.ExceptWith(done);
         // The panel closes when nothing is left to fix, so the result is shown above the list.
         _batchFb = _picked.Count == 0 ? Feedback.Succeed($"{done.Count} units done.") : null;
+        if (_stock is not null) await _stock.LoadAsync();
         await SearchAsync();
     }
+
+    private StockGrid? _stock;
+
+    private Task ShowStockAsync((long ProductTypeId, AboGroup Abo, RhType Rh) cell) => ApplyFilterAsync(new Dictionary<string, string?>
+    {
+        ["status"] = nameof(UnitStatus.Available),
+        ["product"] = cell.ProductTypeId.ToString(),
+        ["abo"] = cell.Abo.ToString(),
+        ["rh"] = cell.Rh.ToString()
+    });
 
     private Dictionary<string, string?> CurrentFilter() => new()
     {

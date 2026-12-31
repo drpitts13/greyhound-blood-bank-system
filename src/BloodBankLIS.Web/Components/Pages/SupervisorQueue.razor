@@ -67,28 +67,26 @@ else
         {
             <div class="alert alert-info" data-own-qc-shared>You performed @ownCount of these QC readings: another person reviews them.</div>
         }
+        @foreach (var group in Visible.GroupBy(i => i.Kind))
+        {
+            var rows = group.ToList();
+            var shown = _all.Contains(group.Key) ? rows : rows.Take(ShownAtFirst).ToList();
+            var urgent = rows.Count(i => i.DueSoon);
+        <details class="bb-queue" open @key="group.Key" data-queue-group="@group.Key">
+        <summary><h4>@KindLabel(group.Key)</h4> <span class="badge">@rows.Count</span> @if (urgent > 0) { <span class="badge badge-red">@urgent first</span> }</summary>
         <div class="table-scroll">
         <table class="bb">
             <thead>
                 <tr>
-                    <th>Kind</th>
                     <th>Item</th>
                     <th>Detail</th>
                     <th></th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var row in Visible)
+                @foreach (var row in shown)
                 {
                     <tr>
-                        <td>
-                            <span class="badge badge-gray">@KindLabel(row.Kind)</span>
-                            @if (row.DueSoon)
-                            {
-                                var firstBadge = SupervisorQueueRule.FirstBadge(row.Kind);
-                                <span class="badge badge-red" data-due-soon title="@firstBadge.Title">@firstBadge.Text</span>
-                            }
-                        </td>
                         <td>
                             @if (row.PatientId is long patientId)
                             {
@@ -98,8 +96,13 @@ else
                             {
                                 @row.Title
                             }
+                            @if (row.DueSoon)
+                            {
+                                var firstBadge = SupervisorQueueRule.FirstBadge(row.Kind);
+                                <span class="badge badge-red" data-due-soon title="@firstBadge.Title">@firstBadge.Text</span>
+                            }
                         </td>
-                        <td class="muted">@(sayOwnOnce ? WithoutOwnNote(row.Detail) : row.Detail)</td>
+                        <td class="muted"><details class="bb-clamp"><summary title="Press to show or hide the rest">@(sayOwnOnce ? WithoutOwnNote(row.Detail) : row.Detail)</summary></details></td>
                         <td class="right nowrap">
                             @if (row.Kind == SupervisorQueueRule.KindOverrideReview && row.ContextId is long overrideId)
                             {
@@ -151,6 +154,12 @@ else
             </tbody>
         </table>
         </div>
+        @if (rows.Count > shown.Count)
+        {
+            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _all.Add(group.Key)">Show all @rows.Count</button>
+        }
+        </details>
+        }
     </div>
 }
 
@@ -165,6 +174,8 @@ else
     private Feedback? _fb;
     private List<SupervisorQueueItemDto> _items = new();
     private string? _kind;
+    private const int ShownAtFirst = 5;
+    private readonly HashSet<string> _all = new();
 
     // A link may open one kind of work: /supervisor?kind=OverrideReview.
     [SupplyParameterFromQuery(Name = "kind")] public string? KindQuery { get; set; }

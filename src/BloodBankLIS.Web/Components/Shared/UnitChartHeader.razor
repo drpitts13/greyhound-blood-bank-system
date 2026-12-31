@@ -3,6 +3,15 @@
         <h1 class="mono" style="margin:0;font-size:1.2rem;">@Unit.UnitNumber</h1>
         <span class="@Ui.Badge(Unit.Status)">@Ui.StatusLabel(Unit.Status)</span>
     </div>
+    @{ var place = UnitLifeRule.For(Unit.Status); }
+    <ol class="bb-life" aria-label="Where this unit is" data-unit-life>
+        @for (var i = 0; i < UnitLifeRule.Steps.Count; i++)
+        {
+            <li aria-current="@(place.Step == i ? "step" : null)" data-past="@(place.Step > i ? "true" : null)">@UnitLifeRule.Steps[i]</li>
+        }
+        @if (place.Step is null) { <li class="off" aria-current="step">@Ui.StatusLabel(Unit.Status)</li> }
+    </ol>
+    @if (place.Next is not null) { <p class="sub" data-unit-next>Next: @place.Next</p> }
     <div class="form-row">
         <div class="field"><label>Product</label><div>@ProductCode · @ProductName</div></div>
         <div class="field"><label>ABO/Rh</label><div><strong>@Ui.BloodType(Unit.Abo, Unit.RhD)</strong></div></div>

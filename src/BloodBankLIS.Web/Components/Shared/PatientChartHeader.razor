@@ -3,7 +3,22 @@
 @inject NavigationManager Nav
 @inject BloodBankApiClient Api
 
-<div class="flex-between" style="margin-bottom:1rem;flex-wrap:wrap;">
+@* Who this chart is, kept in view once the heading has scrolled away. The heading below has the same facts for a screen reader. *@
+<div class="bb-band" data-band aria-hidden="true">
+    <div>
+        <strong>@DisplayName(Patient)</strong>
+        <span>MRN <span class="mono">@Patient.MedicalRecordNumber</span></span>
+        <span>DOB @Patient.DateOfBirth.ToString("yyyy-MM-dd")</span>
+        <span class="mono bb-band-type">@(CurrentType is null ? "No type on file" : Ui.BloodType(CurrentType.Abo, CurrentType.RhD))</span>
+        @if (AntibodyHistory.Count > 0) { <span class="badge badge-red">@string.Join(", ", AntibodyHistory.Select(AntibodyLabel))</span> }
+        else { <span class="muted">No antibodies on file</span> }
+        @if (ActiveSpecialRequirements.Count(r => !r.IsInformational) is > 0 and var needs) { <span class="badge badge-amber">@PatientBloodBankFlags.RequirementsLabel(needs)</span> }
+        @if (OpenReaction is not null) { <span class="badge badge-red">Reaction under investigation</span> }
+        @if (Patient.Status == PatientStatus.Merged) { <span class="badge badge-red">Merged record</span> }
+    </div>
+</div>
+
+<div class="flex-between" data-band-end style="margin-bottom:1rem;flex-wrap:wrap;">
     <div>
         <h1>@DisplayName(Patient)</h1>
         <div class="muted">
@@ -29,61 +44,6 @@
                 <span> &middot; @Patient.Comment</span>
             }
         </div>
-        @if (Patient.Unidentified && Patient.Status != PatientStatus.Merged)
-        {
-            <div class="alert alert-warning" style="margin-top:.5rem;" data-unidentified-banner>
-                <strong>Unidentified patient.</strong> The name and MRN are temporary and the date of birth is estimated.
-                When the patient is identified, merge this chart into theirs so the type, antibodies, and units are in one chart.
-                @if (Session.Has(PermissionCodes.PatientMerge))
-                {
-                    <div class="form-row" style="margin-top:.4rem;align-items:flex-end;">
-                        <div class="field"><label>Identified patient's MRN</label><RecordPick Kind="LookupHitKind.Patient" @bind-Value="_identifiedMrn" Label="Identified patient's MRN" /></div>
-                        <div class="field" style="flex:2;"><label>How identified</label><input @bind="_identifyReason" placeholder="For example: ID from family, matched to wristband" data-identify-reason /></div>
-                        <button class="btn btn-primary btn-sm" disabled="@_identifying" @onclick="IdentifyAsync" data-identify-submit>Merge into identified chart</button>
-                    </div>
-                    <Outcome Value="_identifyFb" />
-                }
-                else
-                {
-                    <span> Someone with the patient merge permission does this.</span>
-                }
-            </div>
-        }
-        @* Cycle 699: the patient received a unit from a recalled donation and the recipient notification is still open. *@
-        @if (_openLookback.Count > 0)
-        {
-            <div class="alert alert-warning" style="margin-top:.5rem;" data-chart-lookback>
-                <strong>Lookback: this patient received @(_openLookback.Count == 1 ? "a unit" : $"{_openLookback.Count} units") from a recalled donation.</strong>
-                The recipient notification is still open.
-                <div class="sub">
-                    @foreach (var n in _openLookback)
-                    {
-                        <span style="margin-right:.6rem;" data-chart-lookback-row>
-                            @if (n.UnitNumber is string unitNumber)
-                            {
-                                <a class="mono" href="@($"/inventory/units/{n.BloodProductId}")">@unitNumber</a>
-                            }
-                            donation <span class="mono">@n.Din</span> · @n.Status
-                        </span>
-                    }
-                    <a href="/lookback" data-chart-lookback-link>Open Lookback</a>
-                </div>
-            </div>
-        }
-        @if (_issuedUnderEarlier.Count > 0)
-        {
-            <div class="alert alert-warning" style="margin-top:.5rem;" data-issued-under-earlier>
-                <strong>@_issuedUnderEarlier.Count @(_issuedUnderEarlier.Count == 1 ? "unit is" : "units are") still out under @string.Join(", ", _issuedUnderEarlier.Select(i => i.IssuedUnder).Distinct(StringComparer.OrdinalIgnoreCase)).</strong>
-                The patient's wristband may still show that identity; the bedside check now uses MRN <span class="mono">@Patient.MedicalRecordNumber</span>.
-                Make sure the wristband and the unit tags agree before transfusing.
-                <div class="sub">
-                    @foreach (var i in _issuedUnderEarlier)
-                    {
-                        <span style="margin-right:.6rem;"><a class="mono" href="@($"/inventory/units/{i.BloodUnitId}")">@i.UnitNumber</a> issued @i.IssuedUtc.FacilityText()@(string.IsNullOrWhiteSpace(i.IssuedToLocation) ? "" : $" to {i.IssuedToLocation}")</span>
-                    }
-                </div>
-            </div>
-        }
         @if (_family is { } family)
         {
             <div class="muted" style="margin-top:.25rem;" data-family>
@@ -180,14 +140,6 @@
                 </div>
             }
             <Outcome Value="_familyFb" />
-        }
-        @foreach (var mtp in _activeMtp)
-        {
-            @* Pass 317: an open massive transfusion protocol, said on the chart and not only on the issue desk. *@
-            <div class="alert alert-danger" style="margin-top:.4rem;" data-chart-mtp="@mtp.Id">
-                @MtpChartBanner.For(mtp, DateTime.UtcNow)
-                <a class="btn btn-ghost btn-sm" href="/issuing">Open Issue &amp; Transfuse</a>
-            </div>
         }
         @if (SpecimenWindowBanner.For(_specimenWindow) is { } windowNote)
         {
@@ -412,81 +364,155 @@ else if (MergeFeedback is not null)
     <div data-merge-outcome><Outcome Value="MergeFeedback" /></div>
 }
 
-@if (AboDiscrepancyNotice is not null)
-{
-    <div class="alert alert-warning">
-        <strong>@AboDiscrepancyNotice</strong>
-    </div>
-}
-
-@if (ExmNotice is not null)
-{
-    <div class="alert alert-warning">
-        <strong>@ExmNotice</strong>
-    </div>
-}
-
-@if (SecondAboNotice is not null)
-{
-    <div class="alert alert-warning">
-        <strong>@SecondAboNotice</strong>
-        Routine red-cell issue stays blocked until that type is on file. Emergency release can still be authorized.
-    </div>
-}
-
-@if (SpecimenCue.BlocksIssue || SpecimenCue.ExpiresSoon)
-{
-    <div class="alert @(SpecimenCue.BlocksIssue ? "alert-danger" : "alert-warning")">
-        <strong>@SpecimenCue.Message</strong>
-        The issue gate reads this specimen.
-        @if (SpecimenCue.AwaitingNote is { } awaitingNote)
-        {
-            <div data-chart-tube-awaiting>
-                @awaitingNote
-                <a href="@BloodOrderPreparationRule.ReceiveTubeHref">Pending specimens</a>
+@* Every notice for this chart in one place: what stops work first, then warnings, then what is only for information. *@
+<section class="bb-notices" aria-label="Notices for this patient" data-chart-notices>
+    <h2>Notices</h2>
+    @foreach (var mtp in _activeMtp)
+    {
+        @* Pass 317: an open massive transfusion protocol, said on the chart and not only on the issue desk. *@
+        <div class="alert alert-danger" style="margin-top:.4rem;" data-chart-mtp="@mtp.Id">
+            @MtpChartBanner.For(mtp, DateTime.UtcNow)
+            <a class="btn btn-ghost btn-sm" href="/issuing">Open Issue &amp; Transfuse</a>
+        </div>
+    }
+    @if (OpenReaction is { } underInvestigation)
+    {
+        <div class="alert alert-danger" data-chart-reaction-open>
+            <strong>A transfusion reaction is under investigation for this patient</strong>
+            (#@underInvestigation.Id, reported @ClockText.Short(underInvestigation.ReportedUtc)). @ReactionHistoryBanner.UnderInvestigationAdvice
+            <a href="@($"/patients/{Patient.Id}?tab=history")">Product history</a>
+        </div>
+    }
+    @if (SpecimenCue.BlocksIssue)
+    {
+        <div class="alert alert-danger">
+            <strong>@SpecimenCue.Message</strong>
+            The issue gate reads this specimen.
+            @if (SpecimenCue.AwaitingNote is { } awaitingNote)
+            {
+                <div data-chart-tube-awaiting>
+                    @awaitingNote
+                    <a href="@BloodOrderPreparationRule.ReceiveTubeHref">Pending specimens</a>
+                </div>
+            }
+        </div>
+    }
+    @if (Patient.Unidentified && Patient.Status != PatientStatus.Merged)
+    {
+        <div class="alert alert-warning" style="margin-top:.5rem;" data-unidentified-banner>
+            <strong>Unidentified patient.</strong> The name and MRN are temporary and the date of birth is estimated.
+            When the patient is identified, merge this chart into theirs so the type, antibodies, and units are in one chart.
+            @if (Session.Has(PermissionCodes.PatientMerge))
+            {
+                <div class="form-row" style="margin-top:.4rem;align-items:flex-end;">
+                    <div class="field"><label>Identified patient's MRN</label><RecordPick Kind="LookupHitKind.Patient" @bind-Value="_identifiedMrn" Label="Identified patient's MRN" /></div>
+                    <div class="field" style="flex:2;"><label>How identified</label><input @bind="_identifyReason" placeholder="For example: ID from family, matched to wristband" data-identify-reason /></div>
+                    <button class="btn btn-primary btn-sm" disabled="@_identifying" @onclick="IdentifyAsync" data-identify-submit>Merge into identified chart</button>
+                </div>
+                <Outcome Value="_identifyFb" />
+            }
+            else
+            {
+                <span> Someone with the patient merge permission does this.</span>
+            }
+        </div>
+    }
+    @if (AntibodyHistory.Count > 0)
+    {
+        <div class="alert alert-warning" data-header-antibodies>
+            <strong>Antibody history:</strong>
+            @string.Join(", ", AntibodyHistory.Select(AntibodyLabel))
+        </div>
+    }
+    @if (ActiveSpecialRequirements.Any(r => !r.IsInformational))
+    {
+        <div class="alert alert-warning" data-header-requirements>
+            <strong>Special transfusion requirements:</strong>
+            @string.Join(", ", ActiveSpecialRequirements.Where(r => !r.IsInformational).Select(EnforcedLabel))
+        </div>
+    }
+    @if (AboDiscrepancyNotice is not null)
+    {
+        <div class="alert alert-warning">
+            <strong>@AboDiscrepancyNotice</strong>
+        </div>
+    }
+    @if (ExmNotice is not null)
+    {
+        <div class="alert alert-warning">
+            <strong>@ExmNotice</strong>
+        </div>
+    }
+    @if (SecondAboNotice is not null)
+    {
+        <div class="alert alert-warning">
+            <strong>@SecondAboNotice</strong>
+            Routine red-cell issue stays blocked until that type is on file. Emergency release can still be authorized.
+        </div>
+    }
+    @if (SpecimenCue is { BlocksIssue: false, ExpiresSoon: true })
+    {
+        <div class="alert alert-warning">
+            <strong>@SpecimenCue.Message</strong>
+            The issue gate reads this specimen.
+            @if (SpecimenCue.AwaitingNote is { } awaitingNote)
+            {
+                <div data-chart-tube-awaiting>
+                    @awaitingNote
+                    <a href="@BloodOrderPreparationRule.ReceiveTubeHref">Pending specimens</a>
+                </div>
+            }
+        </div>
+    }
+    @if (OpenReaction is null && ReactionNotice is not null)
+    {
+        <div class="alert alert-warning">
+            <strong>@ReactionNotice</strong>
+            <a href="@($"/patients/{Patient.Id}?tab=history")">Product history</a>
+        </div>
+    }
+    @if (_issuedUnderEarlier.Count > 0)
+    {
+        <div class="alert alert-warning" style="margin-top:.5rem;" data-issued-under-earlier>
+            <strong>@_issuedUnderEarlier.Count @(_issuedUnderEarlier.Count == 1 ? "unit is" : "units are") still out under @string.Join(", ", _issuedUnderEarlier.Select(i => i.IssuedUnder).Distinct(StringComparer.OrdinalIgnoreCase)).</strong>
+            The patient's wristband may still show that identity; the bedside check now uses MRN <span class="mono">@Patient.MedicalRecordNumber</span>.
+            Make sure the wristband and the unit tags agree before transfusing.
+            <div class="sub">
+                @foreach (var i in _issuedUnderEarlier)
+                {
+                    <span style="margin-right:.6rem;"><a class="mono" href="@($"/inventory/units/{i.BloodUnitId}")">@i.UnitNumber</a> issued @i.IssuedUtc.FacilityText()@(string.IsNullOrWhiteSpace(i.IssuedToLocation) ? "" : $" to {i.IssuedToLocation}")</span>
+                }
             </div>
-        }
-    </div>
-}
-
-@if (OpenReaction is { } underInvestigation)
-{
-    <div class="alert alert-danger" data-chart-reaction-open>
-        <strong>A transfusion reaction is under investigation for this patient</strong>
-        (#@underInvestigation.Id, reported @ClockText.Short(underInvestigation.ReportedUtc)). @ReactionHistoryBanner.UnderInvestigationAdvice
-        <a href="@($"/patients/{Patient.Id}?tab=history")">Product history</a>
-    </div>
-}
-else if (ReactionNotice is not null)
-{
-    <div class="alert alert-warning">
-        <strong>@ReactionNotice</strong>
-        <a href="@($"/patients/{Patient.Id}?tab=history")">Product history</a>
-    </div>
-}
-
-@if (AntibodyHistory.Count > 0)
-{
-    <div class="alert alert-warning" data-header-antibodies>
-        <strong>Antibody history:</strong>
-        @string.Join(", ", AntibodyHistory.Select(AntibodyLabel))
-    </div>
-}
-
-@* Informational requirements are a banner only; the rest are enforced at selection and issue. *@
-@foreach (var info in ActiveSpecialRequirements.Where(r => r.IsInformational))
-{
-    <div class="alert alert-info" data-special-requirement-banner>
-        <strong>@(info.Name ?? info.Code):</strong> @(info.Instruction ?? info.Reason)
-    </div>
-}
-@if (ActiveSpecialRequirements.Any(r => !r.IsInformational))
-{
-    <div class="alert alert-warning" data-header-requirements>
-        <strong>Special transfusion requirements:</strong>
-        @string.Join(", ", ActiveSpecialRequirements.Where(r => !r.IsInformational).Select(EnforcedLabel))
-    </div>
-}
+        </div>
+    }
+    @if (_openLookback.Count > 0)
+    {
+        <div class="alert alert-warning" style="margin-top:.5rem;" data-chart-lookback>
+            <strong>Lookback: this patient received @(_openLookback.Count == 1 ? "a unit" : $"{_openLookback.Count} units") from a recalled donation.</strong>
+            The recipient notification is still open.
+            <div class="sub">
+                @foreach (var n in _openLookback)
+                {
+                    <span style="margin-right:.6rem;" data-chart-lookback-row>
+                        @if (n.UnitNumber is string unitNumber)
+                        {
+                            <a class="mono" href="@($"/inventory/units/{n.BloodProductId}")">@unitNumber</a>
+                        }
+                        donation <span class="mono">@n.Din</span> · @n.Status
+                    </span>
+                }
+                <a href="/lookback" data-chart-lookback-link>Open Lookback</a>
+            </div>
+        </div>
+    }
+    @Notices
+    @foreach (var info in ActiveSpecialRequirements.Where(r => r.IsInformational))
+    {
+        <div class="alert alert-info" data-special-requirement-banner>
+            <strong>@(info.Name ?? info.Code):</strong> @(info.Instruction ?? info.Reason)
+        </div>
+    }
+</section>
 
 @code {
     private string _identifiedMrn = string.Empty;
@@ -510,6 +536,9 @@ else if (ReactionNotice is not null)
     }
 
     [Parameter, EditorRequired] public PatientDto Patient { get; set; } = default!;
+
+    /// <summary>Notices the page itself adds, shown with the warnings.</summary>
+    [Parameter] public RenderFragment? Notices { get; set; }
 
     // Mother and infant charts (information only): loaded when the chart changes.
     private PatientFamilyDto? _family;

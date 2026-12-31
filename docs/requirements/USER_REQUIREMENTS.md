@@ -516,6 +516,11 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1346 | Where a form takes a patient, unit, or specimen number, it shall show whose or which record the number belongs to before the form is saved. Fields that check identity shall not be filled this way. | P2 | FRS-BB-1465 |
 | URS-BB-1347 | Issuing one unit and receiving a delivery shall be able to go one step at a time, ending with a read-back or a count, and shall show the whole form for an emergency or massive transfusion issue. | P2 | FRS-BB-1466 |
 | URS-BB-1348 | The system shall start a printer format or storage location choice with the person's last choice, and shall not do so for a clinical choice. | P2 | FRS-BB-1467 |
+| URS-BB-1349 | Keep in view who the patient is and what matters about them, and show the patient and the unit side by side at the crossmatch. | P1 | FRS-BB-1468 |
+| URS-BB-1350 | Show the test entry beside the list, stock at a glance, supervisor work by kind, and where a unit is in its life. | P2 | FRS-BB-1469 |
+| URS-BB-1351 | Read and change one facility setting at a time in everyday words, without losing anything its description says. | P2 | FRS-BB-1470 |
+| URS-BB-1352 | Arrange my own dashboard without being able to hide overdue or safety work. | P2 | FRS-BB-1471 |
+| URS-BB-1353 | Tell every status by a mark and words as well as a color, and learn the screens from a short tour and a list of what changed. | P2 | FRS-BB-1472 |
 | URS-BB-417 | Staff can scan or type any patient, unit, specimen, or order identifier from one place on every screen and reach that record without first choosing the right page. | P9 | FRS-BB-452 |
 | URS-BB-418 | Staff can see a patient's visits, orders, specimens, results and corrections, antibodies, requirements, and product and transfusion events in one chronological view, with safety-relevant events marked. | P9 | FRS-BB-453 |
 | URS-BB-419 | Staff can see the full history of one specimen (collection, receipt, acceptance or rejection, relabel, overrides, results, and the crossmatches and reservations that used it) with who did each step and where. | P4 | FRS-BB-454 |

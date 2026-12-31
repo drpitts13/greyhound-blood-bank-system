@@ -19,6 +19,14 @@ Open **Preferences** from your name at the bottom of the sidebar. Each choice sa
 - **After a scan**: a high tone and green frame when a scan is accepted, two low tones and a red frame when it is not. Choose color only, or neither. The page always says the result in words too.
 - **Dashboard view**: which queues lead your dashboard. *Choose from my permissions* picks the view that fits your duties.
 
+## Colors and marks
+
+Each status color has its own mark: a check for good or ready, a dot for in progress, a triangle for needs a look, a square for stop, and an open circle for finished. Words are always beside it. **Colors and marks** in the account menu shows them.
+
+## Tour and what's new
+
+The account menu has a short **Tour of the screen** and **What's new**, a list of changes. The dashboard offers each once; choose **Dismiss** if you do not want it.
+
 ## Defaults
 
 The receiving location fills in on delivery receipt. The PDF and label printers are selected first on **Printing**. You can change any of them each time.

@@ -97,6 +97,8 @@ var bbUnsaved = (function () {
     document.addEventListener('click', function (e) {
         if (!(e.target instanceof Element)) return;
         if (e.target.closest('[data-open-shortcuts]')) document.getElementById('bb-shortcuts')?.showModal();
+        var opener = e.target.closest('[data-open-dialog]');
+        if (opener) document.getElementById(opener.dataset.openDialog)?.showModal();
         if (e.target.closest('[data-close-dialog]')) e.target.closest('dialog')?.close();
     });
 })();
@@ -549,7 +551,7 @@ window.bbIdle = (function () {
         toggles[target].closest('tr').scrollIntoView({ block: 'nearest' });
         // Blazor renders the entry row after the click; then the first usable field takes the cursor.
         setTimeout(function () {
-            var entry = document.querySelector('tr[data-bench-entry]');
+            var entry = document.querySelector('[data-bench-entry]');
             if (!entry) return;
             // The result panel's first field, not the line comment editor above it.
             function usable(f) { return !f.disabled && !f.readOnly && f.offsetParent !== null && f.type !== 'hidden'; }

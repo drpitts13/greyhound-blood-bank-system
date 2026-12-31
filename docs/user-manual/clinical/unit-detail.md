@@ -18,6 +18,10 @@ routes:
 
 Open a unit from Inventory, from a delivery, or from a patient's product row. The header shows the facility unit number, product, ABO and Rh, expiration, and status.
 
+## Where the unit is
+
+The strip under the unit number shows the steps from expected to final disposition, with the present one marked, and says what usually comes next. A unit set aside, such as one in quarantine, is off that path and its status says why.
+
 ## Tabs
 
 **Overview** shows where the unit is, why it is quarantined or on hold if it is, and the receipt inspection (appearance, temperature, visual notes).

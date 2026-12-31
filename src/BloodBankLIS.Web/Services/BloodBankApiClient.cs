@@ -302,6 +302,9 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<FindUnitsResult>> FindUnitsAsync(FindUnitsRequest req, CancellationToken ct = default) =>
         SendAsync<FindUnitsResult>(HttpMethod.Post, "api/inventory/find", req, ct);
 
+    public Task<ApiResult<StockGridDto>> GetStockGridAsync(CancellationToken ct = default) =>
+        SendAsync<StockGridDto>(HttpMethod.Get, "api/inventory/stock-grid", ct: ct);
+
     public Task<ApiResult<ParForecastDto>> GetParForecastAsync(int? days, int? cover, CancellationToken ct = default) =>
         SendAsync<ParForecastDto>(HttpMethod.Get, days is null || cover is null ? "api/stock-par/forecast" : $"api/stock-par/forecast?days={days}&cover={cover}", ct: ct);
 

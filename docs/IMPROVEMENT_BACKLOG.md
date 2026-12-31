@@ -176,20 +176,20 @@ From a survey of the code and the running screens. The product owner picked all 
 | 134 | Forms and entry | Guided issue screen: one step at a time, with a final summary | L | Done |
 | 135 | Forms and entry | Guided delivery receiving: scan, check, and finish, with running totals | M | Done |
 | 136 | Forms and entry | Remember the last non-clinical choices, such as printer and location | S | Done |
-| 137 | Key screens | Patient name, MRN, birth date, type, and antibodies stay in view on the whole chart | M | Picked |
-| 138 | Key screens | Patient chart notices grouped into one panel, most serious first | M | Picked |
-| 139 | Key screens | Test worklist with the list and the result entry side by side | L | Picked |
-| 140 | Key screens | Stock grid by product and blood type at the top of Inventory, with a tidier heading | M | Picked |
-| 141 | Key screens | Supervisor queue grouped by kind, with short details that expand; today it is over 10 screens long | M | Picked |
+| 137 | Key screens | Patient name, MRN, birth date, type, and antibodies stay in view on the whole chart | M | Done |
+| 138 | Key screens | Patient chart notices grouped into one panel, most serious first | M | Done |
+| 139 | Key screens | Test worklist with the list and the result entry side by side | L | Done |
+| 140 | Key screens | Stock grid by product and blood type at the top of Inventory, with a tidier heading | M | Done |
+| 141 | Key screens | Supervisor queue grouped by kind, with short details that expand; today it is over 10 screens long | M | Done |
 | 142 | Key screens | Alerts grouped by severity and area, with the reason and action on one line | M | Done |
-| 143 | Key screens | Compatibility shows the patient and the unit side by side before a crossmatch is recorded | M | Picked |
-| 144 | Key screens | Unit chart opens with a strip showing where the unit is in its life | M | Picked |
-| 145 | Key screens | Facility Policy with a section list, plain wording, and one setting open at a time; today it is 26 screens long | L | Picked |
-| 146 | Key screens | Dashboard cards each person can add, hide, and arrange | L | Picked |
-| 147 | Look and accessibility | Icons and one set of status colors on every screen, with a legend | L | Picked |
-| 148 | Look and accessibility | Compact or roomy spacing, chosen by each person | M | Picked |
-| 149 | Look and accessibility | High-contrast theme and colors that work for color-blind staff | M | Picked |
-| 150 | Look and accessibility | Short guided tour for new staff, and a What is new panel after an update | M | Picked |
+| 143 | Key screens | Compatibility shows the patient and the unit side by side before a crossmatch is recorded | M | Done |
+| 144 | Key screens | Unit chart opens with a strip showing where the unit is in its life | M | Done |
+| 145 | Key screens | Facility Policy with a section list, plain wording, and one setting open at a time; today it is 26 screens long | L | Done |
+| 146 | Key screens | Dashboard cards each person can add, hide, and arrange | L | Done |
+| 147 | Look and accessibility | Icons and one set of status colors on every screen, with a legend | L | Done |
+| 148 | Look and accessibility | Compact or roomy spacing, chosen by each person | M | Done |
+| 149 | Look and accessibility | High-contrast theme and colors that work for color-blind staff | M | Done |
+| 150 | Look and accessibility | Short guided tour for new staff, and a What is new panel after an update | M | Done |
 
 ### Decisions for the third set (2026-12-30)
 
