@@ -1519,7 +1519,7 @@ else
             return;
         }
 
-        _issueFb = r.ToFeedback($"Unit {_issuingAllocation!.UnitNumber} issued.");
+        _issueFb = r.ToFeedback($"Unit {_issuingAllocation!.UnitNumber} issued.").Then(IssuedNext(r.Value));
         if (r.Succeeded)
         {
             _lastIssue = r.Value;
@@ -1559,7 +1559,7 @@ else
             BuildPatientIssueRequest(_issueOverrideReason.Trim(), authorizedBy),
             sig.Value.Id);
         _busy = false;
-        _issueFb = r.ToFeedback($"Unit {_issuingAllocation!.UnitNumber} issued under override.");
+        _issueFb = r.ToFeedback($"Unit {_issuingAllocation!.UnitNumber} issued under override.").Then(IssuedNext(r.Value));
         if (r.Succeeded)
         {
             _lastIssue = r.Value;
@@ -1640,7 +1640,7 @@ else
         _allocFb = r.ToFeedback(
             r.Value?.CrossmatchTestCode is not null
                 ? $"Unit allocated; {r.Value.CrossmatchTestCode} attached to the product order."
-                : "Unit allocated.");
+                : "Unit allocated.").Then(Session.Has(PermissionCodes.IssueCreate) && r.Value is not null ? ("Issue this unit", $"/issuing?patientId={Id}&bloodUnitId={r.Value.Allocation.BloodUnitId}") : (null, null));
 
         if (r.Succeeded)
         {
@@ -1681,6 +1681,12 @@ else
         await LoadAllocationsAsync();
         await LoadOrdersAsync();
     }
+
+    private (string?, string?)[] IssuedNext(IssueDto? issue) => issue is null ? [] :
+    [
+        (Session.Has(PermissionCodes.PrintLabel) ? "Print the issue slip" : null, $"/printing?issueId={issue.Id}"),
+        ("Record the transfusion", $"/issuing?desk=transfuse&issueId={issue.Id}")
+    ];
 
     private void BeginAutoThaw(PatientAllocationRowDto allocation)
     {
@@ -2255,7 +2261,7 @@ else
                 ? $"Order {orderNumber} created and linked to the specimen. The form stays open for another order on this visit."
                 : $"Order {orderNumber} created. The form stays open for another order on this visit."),
             _newOrderTestCodes,
-            chosenType);
+            chosenType).Then(specimenId is > 0 ? ("Enter results", $"/patients/{Id}?tab=tests") : ("Accession the specimen", $"/patients/{Id}?tab=orders&panel=accession"));
         _newOrderTestCodes.Clear();
         _newOrderGrouperCodes.Clear();
         _newOrderProductTypeIds.Clear();
@@ -2857,7 +2863,7 @@ else
         _busy = true;
         var r = await Api.AcceptSpecimenAsync(specimenId);
         _busy = false;
-        _accessionFb = r.ToFeedback("Specimen accepted for testing.");
+        _accessionFb = r.ToFeedback("Specimen accepted for testing.").Then(("Enter results", $"/patients/{Id}?tab=tests"));
         if (r.Succeeded)
         {
             _acceptedSpecimen = r.Value;
@@ -2933,7 +2939,8 @@ else
         _busy = false;
         _accessionFb = r.ToFeedback(_acc.AcceptImmediately
             ? "Specimen accessioned." + (linked.Count > 0 ? $" Linked to {string.Join(", ", linked)}." : string.Empty)
-            : "Specimen collected. Receive it on the pending-specimens worklist.");
+            : "Specimen collected. Receive it on the pending-specimens worklist.")
+            .Then(_acc.AcceptImmediately ? ("Enter results", $"/patients/{Id}?tab=tests") : ("Open the worklist", "/test-worklist"));
         if (failed.Count > 0)
         {
             _accessionFb = Feedback.Fail($"Specimen accessioned, but not linked to {string.Join("; ", failed)}. Link it from the Orders tab.");

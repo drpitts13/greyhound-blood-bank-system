@@ -12,7 +12,8 @@ Open **Preferences** from your name at the bottom of the sidebar. Each choice sa
 
 ## Display
 
-- **Theme**: light, dark, or match this computer.
+- **Theme**: light, dark, high contrast, or match this computer.
+- **Spacing**: roomy, normal, or compact rows.
 - **Text size**: small, normal, large, larger, or largest. Text, fields, and buttons scale together. At the larger sizes, wide tables may need sideways scrolling.
 - **Touch layout**: larger buttons and fields, with the menu behind a **Menu** button. It comes on by itself on touch screens unless you choose otherwise.
 - **After a scan**: a high tone and green frame when a scan is accepted, two low tones and a red frame when it is not. Choose color only, or neither. The page always says the result in words too.
@@ -26,13 +27,28 @@ The receiving location fills in on delivery receipt. The PDF and label printers 
 
 **Inventory** search and **Audit Trail** have **Save filter**. Set the filters, save them with a name, and press that name later to apply them. You can keep ten on each page. An audit filter does not keep its dates, so it never hides newer events.
 
+## The menu
+
+- **Find a screen** at the top of the menu filters it as you type. Enter opens the first match.
+- The star beside a page name keeps that page at the top of your menu, up to twelve.
+- The button beside HemoCore folds the menu to icons.
+- A number beside a link is how much waits there: your open tasks, unread announcements, open alerts, results to verify, critical results to call, pickups, and open reaction investigations.
+
+## Find a screen or action
+
+Press **Ctrl+K** anywhere, also while typing. Type part of a screen name, an action such as *return* or *delivery*, or a number from a label. The arrow keys choose and Enter opens.
+
+## Going back
+
+The browser's **Back** button and the page trail at the top return you to the same place in a list. Lists with **Save filter** also show the same filter again.
+
 ## Find any record
 
 The box in the top bar opens a record from a scan, an identifier, or a name. See *Finding a record from the top bar*.
 
 ## Keyboard shortcuts
 
-Press **?** for the list. **/** goes to the search box. **g** then a letter opens a screen, such as **g** **p** for Patients. Keys are ignored while you type in a field.
+Press **?** for the list. **Ctrl+K** finds a screen or action. **/** goes to the search box. **g** then a letter opens a screen, such as **g** **p** for Patients. Keys are ignored while you type in a field.
 
 ## Live lists
 

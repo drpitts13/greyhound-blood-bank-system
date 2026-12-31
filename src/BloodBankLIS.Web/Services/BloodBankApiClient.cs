@@ -69,6 +69,9 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<object>> RecordOpenedAsync(string kind, long id, CancellationToken ct = default) =>
         SendAsync<object>(HttpMethod.Post, "api/workspace/recent", new { kind, id }, ct);
 
+    public Task<ApiResult<Dictionary<string, int>>> GetMenuCountsAsync(CancellationToken ct = default) =>
+        SendAsync<Dictionary<string, int>>(HttpMethod.Get, "api/workspace/menu-counts", ct: ct);
+
     public Task<ApiResult<Dictionary<string, string>>> GetPreferencesAsync(CancellationToken ct = default) =>
         SendAsync<Dictionary<string, string>>(HttpMethod.Get, "api/workspace/preferences", ct: ct);
 

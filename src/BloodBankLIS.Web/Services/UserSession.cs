@@ -3,7 +3,8 @@ namespace BloodBankLIS.Web.Services;
 /// <summary>
 /// Holds the signed-in operator's identity for the current Blazor circuit. The API is
 /// the security boundary; this app forwards the server-issued session token on every
-/// request via Authorization Bearer. The token stays in circuit memory, not localStorage.
+/// request via Authorization Bearer. The token stays in server memory and in an encrypted cookie
+/// page scripts cannot read (<see cref="Security.SignInKeeper"/>), never in localStorage.
 /// </summary>
 public sealed class UserSession
 {
@@ -39,8 +40,24 @@ public sealed class UserSession
     {
         if (IsLocked == locked) return;
         IsLocked = locked;
-        if (!locked) Touch();
+        if (!locked) { Touch(); HoldPage = false; }
         Changed?.Invoke();
+    }
+
+    /// <summary>Signed in again after a reload while the screen was locked: the page is not loaded until it is unlocked.</summary>
+    public bool HoldPage { get; private set; }
+
+    public void RestoreLocked()
+    {
+        HoldPage = true;
+        SetLocked(true);
+    }
+
+    /// <summary>Uses a session this browser already has. Not signed in until the API confirms it.</summary>
+    public void UseToken(string sessionToken, string workstation)
+    {
+        SessionToken = sessionToken;
+        if (!string.IsNullOrWhiteSpace(workstation)) Workstation = workstation;
     }
 
     public event Action? Changed;
@@ -117,7 +134,7 @@ public sealed class UserSession
 
     public void SignOut()
     {
-        IsLocked = false;
+        IsLocked = HoldPage = false;
         SessionToken = null;
         UserName = null;
         DisplayName = null;

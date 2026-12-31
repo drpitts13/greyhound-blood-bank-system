@@ -32717,3 +32717,14 @@ Work from October that lets many workstations share one server was combined with
 ### Checked
 
 - TEST-BB-1613 and TEST-BB-1614.
+
+## Iteration 1283 — The frame around every page, and getting around (backlog 101-110, 116, 117, 123, 133) (2026-12-30)
+
+- One-row top bar; the menu folds to icons, can be searched, and keeps starred screens at the top. One account menu.
+- A reload or a new tab stays signed in. The browser holds an encrypted cookie that scripts cannot read; the API still decides whether the session is good. A session that was locked opens locked, and no page is loaded behind the lock.
+- Ctrl+K finds screens, actions, and records. Menu links show how much waits. Back returns to the same filter and place. Common saves link to the next step.
+- Messages are announced to screen readers. Links between desks on Issue & Transfuse now open the desk they name.
+
+### Checked
+
+- TEST-BB-1615 to TEST-BB-1617.

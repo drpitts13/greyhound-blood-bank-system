@@ -74,7 +74,14 @@
         var r = await Api.UnlockScreenAsync(_secret);
         (_busy, _secret) = (false, "");
         _error = r.Succeeded ? null : r.StatusCode == 401 ? "This session has ended. Sign in again." : r.FailureSummary();
-        if (r.Succeeded) Session.SetLocked(false);
+        if (!r.Succeeded) return;
+        if (Session.HoldPage && await Api.GetMeAsync() is { Succeeded: true, Value: { } me })
+        {
+            // Reloaded while locked: what this person may do is read now, before the page opens.
+            Session.SignIn(me.UserName, me.DisplayName, Session.Workstation, me.Permissions, me.SecurityLevel);
+        }
+
+        Session.SetLocked(false);
     }
 
     private async Task SwitchAsync()

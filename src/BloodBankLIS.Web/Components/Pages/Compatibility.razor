@@ -714,7 +714,7 @@
             return;
         }
 
-        _allocFb = r.ToFeedback("Unit reserved.");
+        _allocFb = r.ToFeedback("Unit reserved.").Then(Session.Has(PermissionCodes.IssueCreate) ? ("Issue this unit", $"/issuing?patientId={_alloc.PatientId}&bloodUnitId={_alloc.BloodUnitId}") : (null, null), ("Open the chart", $"/patients/{_alloc.PatientId}"));
         if (r.Succeeded)
         {
             _lastAllocation = r.Value;

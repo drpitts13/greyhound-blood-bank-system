@@ -504,6 +504,9 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1334 | Try an HL7 message without saving it | P7 | FRS-BB-1453 |
 | URS-BB-1335 | Keep every page usable with a keyboard, a screen reader, or low vision | P7 | FRS-BB-1454 |
 | URS-BB-1336 | Install and update a live system, with a trial before the database changes | P7 | FRS-BB-1455 |
+| URS-BB-1337 | Every page has one compact frame: a one-row top bar, a menu that folds and can be searched, and starred screens. | P2 | FRS-BB-1456 |
+| URS-BB-1338 | A reload or a new tab in the same browser stays signed in until the usual idle limit, sign-out, or the browser closes. A locked screen stays locked. | P2 | FRS-BB-1457 |
+| URS-BB-1339 | Ctrl+K opens any screen, common action, or record; the menu shows how much waits; going back returns to the same rows; a saved step links to the next one. | P2 | FRS-BB-1458 |
 | URS-BB-417 | Staff can scan or type any patient, unit, specimen, or order identifier from one place on every screen and reach that record without first choosing the right page. | P9 | FRS-BB-452 |
 | URS-BB-418 | Staff can see a patient's visits, orders, specimens, results and corrections, antibodies, requirements, and product and transfusion events in one chronological view, with safety-relevant events marked. | P9 | FRS-BB-453 |
 | URS-BB-419 | Staff can see the full history of one specimen (collection, receipt, acceptance or rejection, relabel, overrides, results, and the crossmatches and reservations that used it) with who did each step and where. | P4 | FRS-BB-454 |

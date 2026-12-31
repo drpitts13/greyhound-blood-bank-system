@@ -955,7 +955,7 @@
         _busy = true;
         var r = await Api.AcceptSpecimenAsync(specimenId);
         _busy = false;
-        _fb = r.ToFeedback("Specimen accepted for testing.");
+        _fb = r.ToFeedback("Specimen accepted for testing.").Then(r.Value is null ? (null, null) : ("Enter results", $"/patients/{r.Value.PatientId}?tab=tests"));
         if (r.Succeeded)
         {
             _acceptedSpecimen = r.Value;

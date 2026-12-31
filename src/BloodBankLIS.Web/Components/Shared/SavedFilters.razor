@@ -1,5 +1,9 @@
 @using System.Text.Json
+@implements IDisposable
 @inject UserPreferences Preferences
+@inject ListMemory Memory
+@inject NavigationManager Nav
+@inject IJSRuntime Js
 
 @* Named filter sets, kept with the user's own preferences. *@
 <span class="flex" style="display:inline-flex;flex-wrap:wrap;margin-left:.5rem;">
@@ -38,8 +42,26 @@
     private string _name = string.Empty;
     private string? _error;
 
+    private string _address = string.Empty;
+
+    /// <summary>Coming back to this list with Back or the page trail puts its filter back.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || Memory.Find(_address) is not { } kept) return;
+        try
+        {
+            if (await Js.InvokeAsync<bool>("bbBack.came")) await OnApply.InvokeAsync(kept);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+        }
+    }
+
+    public void Dispose() => Memory.Keep(_address, Current());
+
     protected override async Task OnInitializedAsync()
     {
+        _address = PreferenceKey + " " + Nav.ToBaseRelativePath(Nav.Uri);
         await Preferences.EnsureLoadedAsync();
         try
         {

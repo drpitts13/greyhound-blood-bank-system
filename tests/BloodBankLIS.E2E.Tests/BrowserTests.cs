@@ -42,6 +42,62 @@ public class BrowserTests(AppFixture app) : IClassFixture<AppFixture>
         await Expect(page).ToHaveURLAsync(app.Site + "/patients", new() { Timeout = 15000 });
     }
 
+    /// <summary>A reload and a second tab stay signed in; a locked screen stays locked; signing out ends both.</summary>
+    [BrowserFact]
+    public async Task Reload_StaysSignedIn_LockedStaysLocked_AndSignOutEndsIt()
+    {
+        var page = await app.SignInAsync("tech1", "/patients");
+        await Expect(page.Locator(".bb-content table.bb tbody tr").First).ToBeVisibleAsync();
+        await WaitForCookieAsync(page, there: true);
+        await page.ReloadAsync();
+        await Expect(page.Locator(".bb-content table.bb tbody tr").First).ToBeVisibleAsync();
+        var second = await page.Context.NewPageAsync();
+        await second.GotoAsync(app.Site + "/inventory");
+        await Expect(second.Locator(".bb-content h1").First).ToContainTextAsync("Inventory");
+        // Page scripts cannot read the cookie.
+        Assert.DoesNotContain("hemocore-session", await page.EvaluateAsync<string>("document.cookie"));
+
+        await Button(page, "Lock").ClickAsync();
+        await Expect(page.GetByText("Screen locked")).ToBeVisibleAsync();
+        await page.WaitForTimeoutAsync(500);
+        await page.ReloadAsync();
+        await Expect(page.GetByText("Screen locked")).ToBeVisibleAsync();
+        await Expect(page.Locator(".bb-content table.bb")).ToHaveCountAsync(0);
+        await page.Locator("#bb-lock-password").FillAsync("demo");
+        await Button(page, "Unlock").ClickAsync();
+        await Expect(page.Locator(".bb-content table.bb tbody tr").First).ToBeVisibleAsync();
+
+        await page.Locator(".bb-user > summary").ClickAsync();
+        await page.Locator("[data-sign-out]").ClickAsync();
+        await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/login"));
+        await WaitForCookieAsync(page, there: false);
+        await page.GotoAsync(app.Site + "/patients");
+        await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/login"));
+    }
+
+    private static async Task WaitForCookieAsync(IPage page, bool there)
+    {
+        for (var i = 0; i < 50 && (await page.Context.CookiesAsync()).Any(c => c.Name == "hemocore-session") != there; i++) await Task.Delay(100);
+    }
+
+    /// <summary>Ctrl+K opens a screen by name, and Back returns to the filter that was showing.</summary>
+    [BrowserFact]
+    public async Task CommandBox_OpensAScreen_AndBackPutsTheFilterBack()
+    {
+        var page = await app.SignInAsync("admin", "/audit");
+        var user = page.Locator(".bb-content input[type=number]").First;
+        await Expect(page.Locator(".bb-content table.bb tbody tr").First).ToBeVisibleAsync();
+        await user.FillAsync("1");
+        await Button(page, "Search").ClickAsync();
+        await page.Keyboard.PressAsync("Control+k");
+        await page.Locator("#bb-command-text").FillAsync("storage temps");
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page).ToHaveURLAsync(app.Site + "/storage-temps");
+        await page.GoBackAsync();
+        await Expect(page).ToHaveURLAsync(app.Site + "/audit");
+        await Expect(user).ToHaveValueAsync("1");
+    }
+
     [BrowserFact]
     public async Task PagesNeedASession()
     {

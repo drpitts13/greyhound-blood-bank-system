@@ -1,5 +1,6 @@
-﻿@using System.Text.Json
+@using System.Text.Json
 @implements IDisposable
+@inject BloodBankApiClient Api
 @inject UserSession Session
 @inject NavigationManager Nav
 @inject UserPreferences Preferences
@@ -401,6 +402,8 @@
         {
             _self = DotNetObjectReference.Create(this);
             await Js.InvokeVoidAsync("bbMenu.start", _self);
+            await CountAsync();
+            _ = PollAsync();
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException)
         {
@@ -434,13 +437,46 @@
         }
     }
 
-    // Re-render on navigation so the section holding the new page opens.
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+    private readonly CancellationTokenSource _cts = new();
+
+    private async Task PollAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_cts.Token)) await InvokeAsync(() => BackgroundRequests.RunAsync(CountAsync));
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    /// <summary>How much waits behind each link. A missed count leaves the last one; the next tick tries again.</summary>
+    private async Task CountAsync()
+    {
+        if (Session.IsLocked) return;
+        try
+        {
+            var counts = await Api.GetMenuCountsAsync(_cts.Token);
+            if (counts is { Succeeded: true, Value: { } value }) await Js.InvokeVoidAsync("bbMenu.counts", _cts.Token, value);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or HttpRequestException)
+        {
+        }
+    }
+
+    // Re-render on navigation so the section holding the new page opens, and count again: the last page may have finished something.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        await CountAsync();
+    });
 
     public void Dispose()
     {
         Nav.LocationChanged -= OnLocationChanged;
         Preferences.Changed -= OnPreferencesChanged;
+        _cts.Cancel();
         _self?.Dispose();
     }
 

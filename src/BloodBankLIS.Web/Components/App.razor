@@ -16,7 +16,7 @@
 </head>
 
 <body>
-    <Routes @rendermode="InteractiveServer" ClientAddress="@HttpContext?.Connection.RemoteIpAddress?.ToString()" />
+    <Routes @rendermode="InteractiveServer" ClientAddress="@HttpContext?.Connection.RemoteIpAddress?.ToString()" SignInTicket="@_ticket" />
     <ReconnectModal />
     <script src="@Assets["ui.js"]"></script>
     <script src="@Assets["shell.js"]"></script>
@@ -27,4 +27,11 @@
 
 @code {
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
+    [Inject] private SignInKeeper Keeper { get; set; } = null!;
+    private string? _ticket;
+
+    protected override void OnInitialized()
+    {
+        if (Keeper.Read(HttpContext?.Request.Cookies[SignInKeeper.CookieName]) is { } kept) _ticket = Keeper.Issue(kept);
+    }
 }

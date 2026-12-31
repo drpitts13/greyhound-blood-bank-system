@@ -3,6 +3,9 @@ namespace BloodBankLIS.Web.Services;
 /// <summary>A single rule message (code + human-readable text) surfaced from the API.</summary>
 public sealed record RuleMessage(string Code, string Message);
 
+/// <summary>A link to the step that usually comes after what was just saved.</summary>
+public sealed record NextStep(string Label, string Href);
+
 /// <summary>
 /// Non-generic, render-ready summary of an API outcome for the shared Outcome component.
 /// </summary>
@@ -16,6 +19,15 @@ public sealed record Feedback(
     string? Error,
     bool Held = false)
 {
+    /// <summary>Shown as links under a success message. Never shown after a failure.</summary>
+    public IReadOnlyList<NextStep> Next { get; init; } = [];
+
+    /// <summary>Adds where to go next. A null label or address is left out, so a caller can test a permission in place.</summary>
+    public Feedback Then(params (string? Label, string? Href)[] steps) => !Success ? this : this with
+    {
+        Next = steps.Where(s => s.Label is not null && s.Href is not null).Select(s => new NextStep(s.Label!, s.Href!)).ToList()
+    };
+
     public static Feedback Fail(string error) =>
         new(false, null, Array.Empty<RuleMessage>(), false, false, Array.Empty<RuleMessage>(), error);
 

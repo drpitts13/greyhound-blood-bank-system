@@ -252,6 +252,17 @@
 
     private void OpenRegistered(PatientDto patient) => Nav.NavigateTo($"/patients/{patient.Id}");
 
+    /// <summary>Opened from the command box: the registration form is ready to fill in.</summary>
+    [SupplyParameterFromQuery(Name = "new")] public bool NewQuery { get; set; }
+
+    private bool _newOpened;
+
+    protected override void OnParametersSet()
+    {
+        if (NewQuery && !_newOpened && Session.Has(PermissionCodes.PatientWrite)) _showCreate = true;
+        _newOpened = NewQuery;
+    }
+
     private ElementReference _searchInput;
 
     // A link may open the list already filtered (for example to the chart that also holds an identifier).

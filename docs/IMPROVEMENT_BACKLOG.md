@@ -140,29 +140,29 @@ From a survey of the code and the running screens. The product owner picked all 
 
 | # | Area | Improvement | Size | Status |
 |---|---|---|---|---|
-| 101 | Getting around | Stay signed in after a page reload or in a new tab, until the usual idle limit (Decision) | M | Picked |
-| 102 | Getting around | One-row top bar; today it takes three rows on a common screen width | S | Picked |
-| 103 | Getting around | Narrow menu that folds to icons and remembers which sections were open | M | Picked |
-| 104 | Getting around | Star screens to pin them at the top of the menu | S | Picked |
-| 105 | Getting around | Type to filter the menu | S | Picked |
-| 106 | Getting around | Command box (Ctrl+K): type an action or screen name and go there | M | Picked |
-| 107 | Getting around | One account menu in place of four links under the menu | S | Picked |
-| 108 | Getting around | Live counts beside menu items, such as results to verify and pickups waiting | M | Picked |
-| 109 | Getting around | Going back to a list restores its filters, page, and scroll position | M | Picked |
-| 110 | Getting around | Links to the next likely step after finishing an action | M | Picked |
+| 101 | Getting around | Stay signed in after a page reload or in a new tab, until the usual idle limit (Decision) | M | Done |
+| 102 | Getting around | One-row top bar; today it takes three rows on a common screen width | S | Done |
+| 103 | Getting around | Narrow menu that folds to icons and remembers which sections were open | M | Done |
+| 104 | Getting around | Star screens to pin them at the top of the menu | S | Done |
+| 105 | Getting around | Type to filter the menu | S | Done |
+| 106 | Getting around | Command box (Ctrl+K): type an action or screen name and go there | M | Done |
+| 107 | Getting around | One account menu in place of four links under the menu | S | Done |
+| 108 | Getting around | Live counts beside menu items, such as results to verify and pickups waiting | M | Done |
+| 109 | Getting around | Going back to a list restores its filters, page, and scroll position | M | Done |
+| 110 | Getting around | Links to the next likely step after finishing an action | M | Done |
 | 111 | Messages and feedback | Save messages that stay in view wherever the page is scrolled, and are read out by screen readers | M | Picked |
 | 112 | Messages and feedback | Placeholder shapes while a list loads, in place of "Loading..." | S | Picked |
 | 113 | Messages and feedback | Buttons show that they are working and ignore a second click | M | Picked |
 | 114 | Messages and feedback | Errors shown beside the field they belong to, with required fields marked | L | Picked |
 | 115 | Messages and feedback | One consistent confirmation window in place of browser pop-ups, naming what will happen | M | Picked |
-| 116 | Messages and feedback | Unavailable buttons look unavailable and say what is missing | S | Picked |
-| 117 | Messages and feedback | Clear error, not-found, and lost-connection screens; the error bar close button now shows "??" | S | Picked |
+| 116 | Messages and feedback | Unavailable buttons look unavailable and say what is missing | S | Done |
+| 117 | Messages and feedback | Clear error, not-found, and lost-connection screens; the error bar close button now shows "??" | S | Done |
 | 118 | Messages and feedback | Undo for simple non-clinical actions, such as taking down a note or finishing a task | M | Picked |
 | 119 | Messages and feedback | Recover long unsaved notes after a lost connection or sign-out (Decision) | L | Picked |
 | 120 | Messages and feedback | Empty lists say what to do next, with a button | M | Picked |
 | 121 | Lists and tables | Saved filters on every main list; today only Inventory and Audit have them | M | Picked |
 | 122 | Lists and tables | Choose, order, and remember the columns of a list | L | Picked |
-| 123 | Lists and tables | Table headings and the first column stay in view while scrolling | S | Picked |
+| 123 | Lists and tables | Table headings and the first column stay in view while scrolling | S | Done |
 | 124 | Lists and tables | Active filters shown as removable chips, with Clear all | M | Picked |
 | 125 | Lists and tables | Side preview of a patient or unit without leaving the list | L | Picked |
 | 126 | Lists and tables | Less-used row buttons move into a More menu | M | Picked |
@@ -172,7 +172,7 @@ From a survey of the code and the running screens. The product owner picked all 
 | 130 | Lists and tables | Times also shown as "in 5 h" or "2 d ago", with overdue in color | S | Picked |
 | 131 | Forms and entry | One date and time box with Now, quick choices, and typed entry (31 screens) | L | Picked |
 | 132 | Forms and entry | The same scan-ready patient, unit, and specimen picker everywhere, showing who or what was picked | L | Picked |
-| 133 | Forms and entry | Save bar that stays in view on long forms | S | Picked |
+| 133 | Forms and entry | Save bar that stays in view on long forms | S | Done |
 | 134 | Forms and entry | Guided issue screen: one step at a time, with a final summary | L | Picked |
 | 135 | Forms and entry | Guided delivery receiving: scan, check, and finish, with running totals | M | Picked |
 | 136 | Forms and entry | Remember the last non-clinical choices, such as printer and location | S | Picked |

@@ -30,6 +30,8 @@ The sidebar shows only the areas your permissions allow. The dashboard lists tho
 
 The session ends after 30 minutes without activity, and it ends 12 hours after sign-in even if you are still working. Signing out, an administrator lock, or deactivating the account also ends it. When the session ends, the next action returns you to the sign-in screen. Finish or save the work you are in before you leave the bench.
 
+Reloading the page, or opening HemoCore in a second tab of the same browser, keeps you signed in. The time limits still apply. If the screen was locked, it opens locked and shows no record until you enter your password. Signing out in one tab signs out the others. Closing the browser ends it, unless the browser is set to reopen where it left off; then the time limits decide.
+
 > Warning. Do not share a signed-in session. The audit trail records the signed-in user as the person who performed the action.
 
 ## Training database

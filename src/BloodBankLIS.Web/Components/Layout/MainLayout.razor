@@ -27,10 +27,11 @@
                     <a href="/account/preferences">Preferences</a>
                     <a href="/account/mfa">Authenticator</a>
                     <a href="/account/security">Password and sessions</a>
+                    <button type="button" data-open-commands>Find a screen or action <kbd>Ctrl K</kbd></button>
                     <button type="button" data-open-shortcuts>Keyboard shortcuts</button>
                     @if (!Dev.Enabled)
                     {
-                        <button type="button" @onclick="SignOut">Sign out</button>
+                        <button type="button" data-sign-out @onclick="SignOut">Sign out</button>
                     }
                     @if (DesktopHost.ShutdownOnExit)
                     {
@@ -57,17 +58,18 @@
                 <div class="bb-topbar-end">
                     <FacilityClockBadge />
                     <AlertBadge />
-                    @if (!Dev.Enabled) { <button type="button" class="btn btn-secondary btn-sm" title="Cover this screen and keep unsaved work" @onclick="() => _lock!.LockAsync()"><Icon Name="lock" /> Lock</button> }
+                    @if (!Dev.Enabled) { <button type="button" data-lock-screen class="btn btn-secondary btn-sm" title="Cover this screen and keep unsaved work" @onclick="() => _lock!.LockAsync()"><Icon Name="lock" /> Lock</button> }
                     <a class="btn btn-secondary btn-sm" href="@HelpHref" title="Help for this page"><Icon Name="help" /> Help</a>
                 </div>
             </header>
             <div class="bb-content">
                 <AnnouncementBanner />
-                @Body
+                @if (!Session.HoldPage) { @Body }
             </div>
         </div>
     </div>
     <TableExportHost />
+    <CommandBox />
     <ShortcutHelp />
     <UnsavedChangesGuard />
     <ScreenLock @ref="_lock" />

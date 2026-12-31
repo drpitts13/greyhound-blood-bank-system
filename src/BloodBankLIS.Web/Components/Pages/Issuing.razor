@@ -2470,7 +2470,18 @@
         }
     }
 
-    protected override async Task OnInitializedAsync()
+    private string? _openedFor;
+
+    /// <summary>Opens the desk the address asks for, also when a link on this page leads to another desk here.</summary>
+    protected override async Task OnParametersSetAsync()
+    {
+        var asked = $"{DeskQuery}|{QueryIssueId}|{QueryPatientId}|{QueryBloodUnitId}";
+        if (_openedFor == asked) return;
+        _openedFor = asked;
+        await OpenDeskAsync();
+    }
+
+    private async Task OpenDeskAsync()
     {
         _desk = IssuingDeskQuery.Resolve(
             DeskQuery,
@@ -3048,7 +3059,7 @@
     {
         _busy = true;
         var r = await Api.IssueUnitAsync(BuildRequest(null, null));
-        _issueFb = r.ToFeedback("Unit issued.");
+        _issueFb = r.ToFeedback("Unit issued.").Then(IssuedNext(r.Value));
         if (r.Succeeded)
         {
             AddToRun(r.Value!);
@@ -3065,6 +3076,13 @@
         _busy = false;
         await Js.ScanSignalAsync(r.Succeeded);
     }
+
+    private (string?, string?)[] IssuedNext(IssueDto? issue) => issue is null ? [] :
+    [
+        (Session.Has(PermissionCodes.PrintLabel) ? "Print the issue slip" : null, $"/printing?issueId={issue.Id}"),
+        ("Record ward receipt", $"/issuing?desk=receipt&issueId={issue.Id}"),
+        ("Open the chart", $"/patients/{issue.PatientId}?tab=products")
+    ];
 
     private async Task PrintPreparedPtagAsync()
     {
@@ -3128,7 +3146,7 @@
         }
 
         var r = await Api.IssueUnitAsync(BuildRequest(_overrideReason, _authorizedBy.Trim()), sig.Value.Id);
-        _issueFb = r.ToFeedback("Unit issued under override.");
+        _issueFb = r.ToFeedback("Unit issued under override.").Then(IssuedNext(r.Value));
         if (r.Succeeded)
         {
             AddToRun(r.Value!);
@@ -3168,7 +3186,7 @@
             BackEntryDin: string.IsNullOrWhiteSpace(_wardBackEntryDin) ? null : _wardBackEntryDin.Trim(),
             ReceivedUtc: _wardBackEntryTime is DateTime paperTime ? FacilityTime.ToUtc(paperTime) : null));
         _busy = false;
-        _wardFb = r.ToFeedback("Ward receipt recorded.");
+        _wardFb = r.ToFeedback("Ward receipt recorded.").Then(r.Value is null ? (null, null) : ("Record the transfusion", $"/issuing?desk=transfuse&issueId={r.Value.Id}"));
         if (r.Succeeded)
         {
             if (receiving is not null) AddToReceiptRun(receiving, receivedBy);
@@ -3222,7 +3240,7 @@
             _returnVisualOk,
             Destination: _returnDestination));
         _returnFb = r.Succeeded && r.Value is { RetypePending: true }
-            ? Feedback.Succeed("Unit returned. Its ABO/Rh retype is not confirmed yet, so it went back to Received. Record the retype before it can be allocated or issued.")
+            ? Feedback.Succeed("Unit returned. Its ABO/Rh retype is not confirmed yet, so it went back to Received. Record the retype before it can be allocated or issued.").Then(("Open the retype desk", "/inventory?board=retype"))
             : r.ToFeedback("Unit returned.");
         if (r.Succeeded)
         {
@@ -3327,7 +3345,8 @@
             StopUtc: _txStopLocal is DateTime stop ? LocalEntry.ToUtc(stop) : null,
             VolumeTransfused: _txVolume, ReactionSuspected: _txReaction, PostVitals: _txPostVitals.ToVitals()));
         _busy = false;
-        _txFb = r.ToFeedback("Transfusion completed.");
+        var reactionNow = _txReaction == true;
+        _txFb = r.ToFeedback("Transfusion completed.").Then(reactionNow && Session.Has(PermissionCodes.ReactionInvestigate) ? ("Open the reaction investigations", "/reactions") : (null, null));
         _openedReactionId = null;
         var reactionReported = _txReaction == true;
         if (r.Succeeded && r.Value is not null)

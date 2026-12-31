@@ -23,6 +23,9 @@ public static class WorkspaceEndpoints
             return Results.Ok();
         });
 
+        group.MapGet("/menu-counts", async (MenuCountService service, CancellationToken ct) =>
+            Results.Ok(await service.GetAsync(ct)));
+
         group.MapGet("/preferences", async (UserPreferenceService service, CancellationToken ct) =>
             Results.Ok(await service.GetAsync(ct)));
 

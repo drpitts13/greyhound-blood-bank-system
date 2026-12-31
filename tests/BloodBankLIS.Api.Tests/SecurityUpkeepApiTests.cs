@@ -243,3 +243,25 @@ public sealed class SecurityUpkeepApiTests(ApiFactory api) : IClassFixture<ApiFa
         Assert.True(await api.WithDbAsync(db => db.Alerts.AnyAsync(a => a.Source == AlertRule.RestoreTestFailed && a.ResolvedUtc == null)));
     }
 }
+
+/// <summary>Counts beside the menu links.</summary>
+public sealed class MenuCountApiTests(ApiFactory api) : IClassFixture<ApiFactory>
+{
+    [Fact]
+    public async Task MenuCounts_CountOnlyMyTasks_AndUnreadAnnouncements()
+    {
+        await api.WithDbAsync(async db =>
+        {
+            db.Set<StaffTask>().AddRange(
+                new StaffTask { Title = "Mine", AssignedTo = "viewer", DueOn = new DateOnly(2027, 1, 1) },
+                new StaffTask { Title = "Done", AssignedTo = "viewer", DueOn = new DateOnly(2027, 1, 1), DoneUtc = DateTime.UtcNow },
+                new StaffTask { Title = "Someone else's", AssignedTo = "tech1", DueOn = new DateOnly(2027, 1, 1) });
+            db.Set<Announcement>().Add(new Announcement { Title = "New lot", Text = "Use it.", PostedUtc = DateTime.UtcNow });
+            return await db.SaveChangesAsync();
+        });
+        var counts = JsonNode.Parse(await (await api.SignedInAsync("viewer")).GetStringAsync("/api/workspace/menu-counts"))!;
+        Assert.Equal(1, counts["tasks"]!.GetValue<int>());
+        Assert.Equal(1, counts["announcements"]!.GetValue<int>());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync("/api/workspace/menu-counts")).StatusCode);
+    }
+}
