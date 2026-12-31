@@ -1,16 +1,34 @@
-﻿@implements IDisposable
+@using System.Text.Json
+@implements IDisposable
+@inject BloodBankApiClient Api
+@inject UndoService Undo
 @inject UserSession Session
 @inject NavigationManager Nav
+@inject UserPreferences Preferences
+@inject IJSRuntime Js
 
-<nav class="bb-nav">
-    <NavLink href="" Match="NavLinkMatch.All" ActiveClass="active">Dashboard</NavLink>
-    <NavLink href="alerts" ActiveClass="active">Alerts</NavLink>
-    <NavLink href="tasks" ActiveClass="active">Tasks</NavLink>
-    <NavLink href="announcements" ActiveClass="active">Announcements</NavLink>
+<div class="bb-nav-find">
+    <input type="search" data-menu-filter placeholder="Find a screen" aria-label="Find a screen in the menu" autocomplete="off" spellcheck="false" />
+</div>
+<nav class="bb-nav" aria-label="Main menu">
+    @if (_starred.Count > 0)
+    {
+        <div class="nav-starred">
+            <div class="group-label">Starred</div>
+            @foreach (var s in _starred)
+            {
+                <NavLink @key="s.Href" href="@s.Href" Match="NavLinkMatch.All" ActiveClass="active">@s.Label</NavLink>
+            }
+        </div>
+    }
+    <NavLink href="" Match="NavLinkMatch.All" ActiveClass="active" title="Dashboard"><Icon Name="home" /><span>Dashboard</span></NavLink>
+    <NavLink href="alerts" ActiveClass="active" title="Alerts"><Icon Name="bell" /><span>Alerts</span></NavLink>
+    <NavLink href="tasks" ActiveClass="active" title="Tasks"><Icon Name="task" /><span>Tasks</span></NavLink>
+    <NavLink href="announcements" ActiveClass="active" title="Announcements"><Icon Name="news" /><span>Announcements</span></NavLink>
 
     @* Each section is a collapsible header. The section holding the current page opens on its own; the rest stay folded until clicked. *@
     <details class="nav-section" open="@SectionOpen(PatientPaths)">
-        <summary>Patients &amp; Testing</summary>
+        <summary title="Patients &amp; Testing"><Icon Name="patient" /><span>Patients &amp; Testing</span></summary>
         <NavLink href="patients" ActiveClass="active">Patients</NavLink>
         @if (Session.Has(PermissionCodes.ResultEnter))
         {
@@ -40,7 +58,7 @@
     </details>
 
     <details class="nav-section" open="@SectionOpen(InventorySectionPaths)">
-        <summary>Inventory</summary>
+        <summary title="Inventory"><Icon Name="box" /><span>Inventory</span></summary>
         <NavLink href="inventory" Match="NavLinkMatch.All" ActiveClass="active">Inventory</NavLink>
         <NavLink href="inventory/find" ActiveClass="active">Find Units</NavLink>
         <NavLink href="inventory/counts" ActiveClass="active">Stock Counts</NavLink>
@@ -75,7 +93,7 @@
     </details>
 
     <details class="nav-section" open="@SectionOpen(TransfusionPaths)">
-        <summary>Transfusion</summary>
+        <summary title="Transfusion"><Icon Name="drop" /><span>Transfusion</span></summary>
         @if (Session.Has(PermissionCodes.CompatibilityAllocate))
         {
             <NavLink href="blood-orders" ActiveClass="active">Blood orders to prepare</NavLink>
@@ -106,7 +124,7 @@
         var supervisor = Session.HasAny(PermissionCodes.ImmunoOverride, PermissionCodes.ResultVerify, PermissionCodes.InventoryRelease, PermissionCodes.OverrideApprove);
     }
     <details class="nav-section" open="@SectionOpen(QualityPaths)">
-        <summary>Quality &amp; Review</summary>
+        <summary title="Quality &amp; Review"><Icon Name="shield" /><span>Quality &amp; Review</span></summary>
         @if (supervisor)
         {
             <NavLink href="supervisor" ActiveClass="active">Supervisor Queue</NavLink>
@@ -157,7 +175,7 @@
     @if (reports || billing || printing)
     {
         <details class="nav-section" open="@SectionOpen(ReportingPaths)">
-            <summary>Reports &amp; Billing</summary>
+            <summary title="Reports &amp; Billing"><Icon Name="chart" /><span>Reports &amp; Billing</span></summary>
             @if (reports)
             {
                 <NavLink href="reports" Match="NavLinkMatch.All" ActiveClass="active">Reports</NavLink>
@@ -185,7 +203,7 @@
     @if (Session.HasAny(PermissionCodes.Hl7Manage, PermissionCodes.InstrumentManage))
     {
         <details class="nav-section" open="@SectionOpen(InterfacePaths)">
-            <summary>Interfaces</summary>
+            <summary title="Interfaces"><Icon Name="link" /><span>Interfaces</span></summary>
             @if (Session.Has(PermissionCodes.Hl7Manage))
             {
                 <NavLink href="hl7" ActiveClass="active">HL7 Interface</NavLink>
@@ -202,7 +220,7 @@
     @if (Session.HasAny(PermissionCodes.AdminConfigView, PermissionCodes.AdminUsersManage, PermissionCodes.AdminRolesManage, PermissionCodes.ReportDesign, PermissionCodes.AdminAuditReview))
     {
         <details class="nav-section" open="@SectionOpen(AdminPaths)">
-            <summary>Administration</summary>
+            <summary title="Administration"><Icon Name="settings" /><span>Administration</span></summary>
             @if (Session.HasAny(PermissionCodes.AdminConfigView, PermissionCodes.AdminUsersManage, PermissionCodes.AdminRolesManage))
             {
                 <NavLink href="admin" Match="NavLinkMatch.All" ActiveClass="active">Admin Home</NavLink>
@@ -310,7 +328,8 @@
     }
 
     <div class="nav-footer">
-        <NavLink href="help" ActiveClass="active">Help</NavLink>
+        <NavLink href="help" ActiveClass="active" title="Help"><Icon Name="help" /><span>Help</span></NavLink>
+        <p class="bb-nav-none" hidden>No screen matches.</p>
     </div>
 </nav>
 
@@ -363,12 +382,110 @@
 
     private static readonly string[] DirectoryPaths = ["admin/history", "admin/backups", "admin/setup", "admin/approvals", "admin/move-settings", "admin/roles", "admin/users", "admin/access-keys", "admin/access-review"];
 
-    protected override void OnInitialized() => Nav.LocationChanged += OnLocationChanged;
+    private const int MostStarred = 12;
 
-    // Re-render on navigation so the section holding the new page opens.
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+    private sealed record Star(string Href, string Label);
 
-    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+    private List<Star> _starred = new();
+    private DotNetObjectReference<NavMenu>? _self;
+
+    protected override void OnInitialized()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+        Preferences.Changed += OnPreferencesChanged;
+        ReadStarred();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _self = DotNetObjectReference.Create(this);
+            await Js.InvokeVoidAsync("bbMenu.start", _self);
+            await CountAsync();
+            _ = PollAsync();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+        }
+    }
+
+    /// <summary>Stars or unstars a screen. The script sends only screens this person has a menu link for.</summary>
+    [JSInvokable]
+    public async Task ToggleStarAsync(string href, string label)
+    {
+        var next = _starred.Where(s => s.Href != href).ToList();
+        if (next.Count == _starred.Count) next.Add(new Star(href, label));
+        else
+        {
+            var before = _starred.ToList();
+            Undo.Offer($"{label} is no longer starred.", () => Preferences.SaveAsync(UserPreferenceRule.Starred, JsonSerializer.Serialize(before)));
+        }
+
+        await Preferences.SaveAsync(UserPreferenceRule.Starred, next.Count == 0 ? null : JsonSerializer.Serialize(next.TakeLast(MostStarred)));
+    }
+
+    private void OnPreferencesChanged()
+    {
+        ReadStarred();
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void ReadStarred()
+    {
+        try
+        {
+            _starred = Preferences.Get(UserPreferenceRule.Starred) is { } saved ? JsonSerializer.Deserialize<List<Star>>(saved) ?? new() : new();
+        }
+        catch (JsonException)
+        {
+            _starred = new();
+        }
+    }
+
+    private readonly CancellationTokenSource _cts = new();
+
+    private async Task PollAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_cts.Token)) await InvokeAsync(() => BackgroundRequests.RunAsync(CountAsync));
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    /// <summary>How much waits behind each link. A missed count leaves the last one; the next tick tries again.</summary>
+    private async Task CountAsync()
+    {
+        if (Session.IsLocked) return;
+        try
+        {
+            var counts = await Api.GetMenuCountsAsync(_cts.Token);
+            if (counts is { Succeeded: true, Value: { } value }) await Js.InvokeVoidAsync("bbMenu.counts", _cts.Token, value);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or HttpRequestException)
+        {
+        }
+    }
+
+    // Re-render on navigation so the section holding the new page opens, and count again: the last page may have finished something.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        await CountAsync();
+    });
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        Preferences.Changed -= OnPreferencesChanged;
+        _cts.Cancel();
+        _self?.Dispose();
+    }
 
     // A prefix matches the whole first segments only, so "admin/rules" does not open on "admin/rules-x" and "inventory" does not open on "inventory-x".
     private bool SectionOpen(string[] prefixes)

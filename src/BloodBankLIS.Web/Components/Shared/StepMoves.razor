@@ -1,0 +1,15 @@
+@* Back and Next under a step. The last step has the form's own save button instead of Next. *@
+<div class="flex gap bb-step-moves">
+    @if (Step > 1) { <button type="button" class="btn btn-secondary" data-step-go @onclick="() => StepChanged.InvokeAsync(Step - 1)">Back</button> }
+    @if (Step < Last) { <button type="button" class="btn btn-primary" data-step-go data-step-next @onclick="() => StepChanged.InvokeAsync(Step + 1)">Next: @NextTitle</button> }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public int Step { get; set; }
+
+    [Parameter] public EventCallback<int> StepChanged { get; set; }
+
+    [Parameter, EditorRequired] public int Last { get; set; }
+
+    [Parameter] public string? NextTitle { get; set; }
+}

@@ -33,7 +33,7 @@
     <div @key="_id" class="bb-card" data-scroll-on-show>
         <h2>@(_id is null ? "Add a critical result" : "Edit critical result")</h2>
         <div class="form-row">
-            <div class="field"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="100" /></div>
+            <div class="field"><label class="req">Name</label><input @bind="_name" @bind:event="oninput" maxlength="100" /></div>
             <div class="field"><label>Appears when</label><select @bind="_kind">@foreach (var k in Enum.GetValues<CriticalRuleKind>()) { <option value="@k">@KindText(k)</option> }</select></div>
             @if (_kind == CriticalRuleKind.ResultEquals)
             {

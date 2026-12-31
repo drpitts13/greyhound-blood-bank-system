@@ -504,6 +504,23 @@ that this software is AABB-accredited or FDA-cleared.
 | URS-BB-1334 | Try an HL7 message without saving it | P7 | FRS-BB-1453 |
 | URS-BB-1335 | Keep every page usable with a keyboard, a screen reader, or low vision | P7 | FRS-BB-1454 |
 | URS-BB-1336 | Install and update a live system, with a trial before the database changes | P7 | FRS-BB-1455 |
+| URS-BB-1337 | Every page has one compact frame: a one-row top bar, a menu that folds and can be searched, and starred screens. | P2 | FRS-BB-1456 |
+| URS-BB-1338 | A reload or a new tab in the same browser stays signed in until the usual idle limit, sign-out, or the browser closes. A locked screen stays locked. | P2 | FRS-BB-1457 |
+| URS-BB-1339 | Ctrl+K opens any screen, common action, or record; the menu shows how much waits; going back returns to the same rows; a saved step links to the next one. | P2 | FRS-BB-1458 |
+| URS-BB-1340 | Entries typed and not saved can be put back for 24 hours by the person who typed them. Results, scans, signatures, and passwords are never kept. | P2 | FRS-BB-1459 |
+| URS-BB-1341 | A form marks what it needs, points at the field an error names, ignores a second press, and asks before anything typed is lost. | P2 | FRS-BB-1460 |
+| URS-BB-1342 | Each person can choose and order the columns of a list. A value always stays under its own heading, and columns with safety information stay on. | P2 | FRS-BB-1461 |
+| URS-BB-1343 | A list shows its filters in use, its times relative to now, a preview of a patient or unit, and works on a phone. | P2 | FRS-BB-1462 |
+| URS-BB-1344 | Alerts are grouped by severity and area. Several alerts or tasks can be handled together, each still recorded on its own. | P2 | FRS-BB-1463 |
+| URS-BB-1345 | A date and time field shall offer the current facility time, quick choices, and typed short forms, and shall say how far away the entered time is. | P2 | FRS-BB-1464 |
+| URS-BB-1346 | Where a form takes a patient, unit, or specimen number, it shall show whose or which record the number belongs to before the form is saved. Fields that check identity shall not be filled this way. | P2 | FRS-BB-1465 |
+| URS-BB-1347 | Issuing one unit and receiving a delivery shall be able to go one step at a time, ending with a read-back or a count, and shall show the whole form for an emergency or massive transfusion issue. | P2 | FRS-BB-1466 |
+| URS-BB-1348 | The system shall start a printer format or storage location choice with the person's last choice, and shall not do so for a clinical choice. | P2 | FRS-BB-1467 |
+| URS-BB-1349 | Keep in view who the patient is and what matters about them, and show the patient and the unit side by side at the crossmatch. | P1 | FRS-BB-1468 |
+| URS-BB-1350 | Show the test entry beside the list, stock at a glance, supervisor work by kind, and where a unit is in its life. | P2 | FRS-BB-1469 |
+| URS-BB-1351 | Read and change one facility setting at a time in everyday words, without losing anything its description says. | P2 | FRS-BB-1470 |
+| URS-BB-1352 | Arrange my own dashboard without being able to hide overdue or safety work. | P2 | FRS-BB-1471 |
+| URS-BB-1353 | Tell every status by a mark and words as well as a color, and learn the screens from a short tour and a list of what changed. | P2 | FRS-BB-1472 |
 | URS-BB-417 | Staff can scan or type any patient, unit, specimen, or order identifier from one place on every screen and reach that record without first choosing the right page. | P9 | FRS-BB-452 |
 | URS-BB-418 | Staff can see a patient's visits, orders, specimens, results and corrections, antibodies, requirements, and product and transfusion events in one chronological view, with safety-relevant events marked. | P9 | FRS-BB-453 |
 | URS-BB-419 | Staff can see the full history of one specimen (collection, receipt, acceptance or rejection, relabel, overrides, results, and the crossmatches and reservations that used it) with who did each step and where. | P4 | FRS-BB-454 |

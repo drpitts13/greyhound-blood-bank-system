@@ -116,8 +116,8 @@
         {
             <div data-mfg-rename-form style="margin:.6rem 0;">
                 <div class="form-row">
-                    <div class="field"><label>Name</label><input @bind="_renameMfg.Name" @bind:event="oninput" /></div>
-                    <div class="field" style="flex:2;"><label>Reason for the change</label><input @bind="_renameMfg.Reason" @bind:event="oninput" placeholder="e.g. Name misspelt" /></div>
+                    <div class="field"><label class="req">Name</label><input @bind="_renameMfg.Name" @bind:event="oninput" /></div>
+                    <div class="field" style="flex:2;"><label class="req">Reason for the change</label><input @bind="_renameMfg.Reason" @bind:event="oninput" placeholder="e.g. Name misspelt" /></div>
                 </div>
                 <div class="flex gap">
                     <button class="btn btn-primary btn-sm" type="button" disabled="@(_busy || string.IsNullOrWhiteSpace(_renameMfg.Name) || string.IsNullOrWhiteSpace(_renameMfg.Reason))" @onclick="SaveManufacturerNameAsync">Save name</button>
@@ -191,8 +191,8 @@
         <h2>New manufacturer</h2>
         <p class="muted">In-house or commercial panel source. This does not identify antibodies.</p>
         <div class="form-row">
-            <div class="field"><label>Code</label><input class="mono" @bind="_mfgCode" @bind:event="oninput" /></div>
-            <div class="field"><label>Name</label><input @bind="_mfgName" @bind:event="oninput" /></div>
+            <div class="field"><label class="req">Code</label><input class="mono" @bind="_mfgCode" @bind:event="oninput" /></div>
+            <div class="field"><label class="req">Name</label><input @bind="_mfgName" @bind:event="oninput" /></div>
         </div>
         <div class="flex gap" style="margin-top:.6rem;">
             <button class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_mfgCode) || string.IsNullOrWhiteSpace(_mfgName))" @onclick="CreateManufacturerAsync">Create manufacturer</button>
@@ -266,7 +266,7 @@
                 </div>
             }
         }
-        <div class="field"><label>Reason (required)</label>
+        <div class="field"><label class="req">Reason (required)</label>
             <input @bind="_mfgReason" @bind:event="oninput" placeholder="Vendor withdrawn, replaced, or other reason." />
         </div>
         <div class="flex gap" style="margin-top:.6rem;">
@@ -398,9 +398,9 @@
             @* Panel name and expiry can be corrected at any time; the lot number, manufacturer and cells stay, so workups keep their lot. *@
             <div data-lot-details-form style="margin:.6rem 0;">
                 <div class="form-row">
-                    <div class="field"><label>Panel name</label><input @bind="_editDetails.PanelName" @bind:event="oninput" /></div>
+                    <div class="field"><label class="req">Panel name</label><input @bind="_editDetails.PanelName" @bind:event="oninput" /></div>
                     <div class="field"><label>Expires</label><input type="date" @bind="_editDetails.ExpiresOn" /></div>
-                    <div class="field" style="flex:2;"><label>Reason for the change</label><input @bind="_editDetails.Reason" @bind:event="oninput" placeholder="e.g. Expiry typed wrong; insert says 2027-11-30" /></div>
+                    <div class="field" style="flex:2;"><label class="req">Reason for the change</label><input @bind="_editDetails.Reason" @bind:event="oninput" placeholder="e.g. Expiry typed wrong; insert says 2027-11-30" /></div>
                 </div>
                 <div class="flex gap">
                     <button class="btn btn-primary btn-sm" type="button" disabled="@(_busy || string.IsNullOrWhiteSpace(_editDetails.PanelName) || string.IsNullOrWhiteSpace(_editDetails.Reason))" @onclick="SaveDetailsAsync">Save details</button>
@@ -524,7 +524,7 @@
         <h2>New antibody panel lot</h2>
         <p class="muted">Teaching or reagent panels only. This does not identify antibodies.</p>
         <div class="form-row">
-            <div class="field"><label>Manufacturer</label>
+            <div class="field"><label class="req">Manufacturer</label>
                 <select @bind="_createManufacturerId">
                     <option value="">Select manufacturer</option>
                     @foreach (var m in _manufacturers)
@@ -637,7 +637,7 @@
         @if (_correcting is not null)
         {
             <div class="field" style="margin-top:.6rem;">
-                <label>Reason for the correction</label>
+                <label class="req">Reason for the correction</label>
                 <input @bind="_correctReason" @bind:event="oninput" placeholder="e.g. Cell 4 Jka entered wrongly; manufacturer's corrected sheet" data-antigram-correct-reason />
             </div>
         }
@@ -728,7 +728,7 @@
                 </div>
             }
         }
-        <div class="field"><label>Reason (required)</label>
+        <div class="field"><label class="req">Reason (required)</label>
             <input @bind="_reason" @bind:event="oninput" placeholder="QC failure, recall, or other withdrawal reason." />
         </div>
         <div class="flex gap" style="margin-top:.6rem;">

@@ -1,0 +1,166 @@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@inject BloodBankApiClient Api
+@inject UserSession Session
+@inject UserPreferences Preferences
+@inject NavigationManager Nav
+
+@* The page side of lists.js: keeps the chosen columns and shows a patient or unit beside the list. *@
+@if (_open)
+{
+    <aside class="bb-preview" aria-labelledby="bb-preview-title" @ref="_panel" tabindex="-1" @onkeydown="OnKey">
+        <div class="flex-between">
+            <h2 id="bb-preview-title">@(_patient is { } who ? $"{who.LastName}, {who.FirstName} {who.MiddleName}".Trim() : _unit?.UnitNumber ?? (_isPatient ? "Patient" : "Unit"))</h2>
+            <button type="button" class="btn btn-ghost btn-sm" aria-label="Close the preview" @onclick="Close"><Icon Name="close" /></button>
+        </div>
+        @if (_loading) { <div class="loading">Loading...</div> }
+        else if (_error is not null) { <div class="alert alert-danger" role="alert">@_error</div> }
+        else if (_patient is { } p)
+        {
+            <dl class="bb-facts">
+                <dt>MRN</dt><dd class="mono">@p.MedicalRecordNumber</dd>
+                <dt>Born</dt><dd>@p.DateOfBirth.ToString("yyyy-MM-dd") · @p.Sex</dd>
+                <dt>ABO/Rh</dt><dd><strong class="mono">@(p.CurrentBloodType ?? "Not on file")</strong></dd>
+                <dt>Antibodies</dt><dd>@if (p.ActiveAntibodies is { Count: > 0 } ab) { <span class="badge badge-red">@string.Join(", ", ab)</span> } else { <span>None active on file</span> }</dd>
+                @if (p.MaternalAntibodies is { Count: > 0 } maternal) { <dt>Maternal</dt><dd><span class="badge badge-red">@string.Join(", ", maternal)</span></dd> }
+                <dt>Requirements</dt><dd>@if (p.ActiveSpecialRequirements > 0) { <span class="badge badge-amber">@PatientBloodBankFlags.RequirementsLabel(p.ActiveSpecialRequirements)</span> } else { <span>None in effect</span> }</dd>
+                <dt>Location</dt><dd>@(p.CurrentVisitNumber is null ? "No open visit" : string.IsNullOrEmpty(p.CurrentVisitWhere) ? p.CurrentVisitNumber : p.CurrentVisitWhere)</dd>
+                @if (p.InformationalNotes > 0) { <dt>Notes</dt><dd>@PatientBloodBankFlags.NotesLabel(p.InformationalNotes)</dd> }
+            </dl>
+            <div class="stack">
+                @if (p.Deceased) { <span class="badge badge-red">Deceased</span> }
+                @if (p.Status != PatientStatus.Active) { <span class="badge badge-gray">@Ui.EnumText(p.Status)</span> }
+                @if (p.ReactionUnderInvestigation) { <span class="badge badge-red">Reaction under investigation</span> }
+                @if (p.MtpActive) { <span class="badge badge-red">Massive transfusion protocol active</span> }
+            </div>
+            <p class="muted">A preview for finding the right chart. Open the chart before you act on it. Opening a preview is recorded like opening the chart.</p>
+            <a class="btn btn-primary" href="@($"/patients/{p.Id}")">Open chart</a>
+        }
+        else if (_unit is { } u)
+        {
+            <dl class="bb-facts">
+                <dt>Status</dt><dd><span class="@Ui.Badge(u.Status)">@Ui.StatusLabel(u.Status)</span></dd>
+                <dt>Product</dt><dd>@(_products?.FirstOrDefault(t => t.Id == u.ProductTypeId)?.Name ?? u.Isbt128ProductCode ?? "—")</dd>
+                <dt>ABO/Rh</dt><dd><strong class="mono">@u.BloodType</strong></dd>
+                <dt>Expires</dt><dd>@u.ExpiresUtc.FacilityText() @if (u.ExpiresUtc <= DateTime.UtcNow) { <span class="badge badge-red">Expired</span> }</dd>
+                <dt>Location</dt><dd>@(_places?.FirstOrDefault(l => l.Id == u.CurrentLocationId)?.Name ?? "—")</dd>
+                @foreach (var (label, text) in Reasons(u)) { <dt>@label</dt><dd>@text</dd> }
+            </dl>
+            <p class="muted">Open the unit for its tests, history, and actions.</p>
+            <a class="btn btn-primary" href="@($"/inventory/units/{u.Id}")">Open unit</a>
+        }
+    </aside>
+}
+
+@code {
+    private DotNetObjectReference<ListTools>? _reference;
+    private ElementReference _panel;
+    private bool _open, _loading, _isPatient, _focus;
+    private string? _error, _startedFor;
+    private long _id;
+    private PatientDto? _patient;
+    private BloodUnitDto? _unit;
+    private List<ProductTypeDto>? _products;
+    private List<InventoryLocationDto>? _places;
+
+    protected override void OnInitialized() => Nav.LocationChanged += OnMoved;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (_startedFor != Session.UserName)
+            {
+                _startedFor = Session.UserName;
+                await Preferences.EnsureLoadedAsync();
+                _reference ??= DotNetObjectReference.Create(this);
+                await Js.InvokeVoidAsync("bbLists.start", _reference, Preferences.Get(UserPreferenceRule.Columns));
+                await Js.InvokeVoidAsync("bbRemember.start", _reference, Preferences.Get(UserPreferenceRule.LastChoices));
+            }
+
+            if (_focus)
+            {
+                _focus = false;
+                await _panel.FocusAsync();
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or InvalidOperationException)
+        {
+        }
+    }
+
+    [JSInvokable]
+    public async Task SaveColumnsAsync(string json)
+    {
+        // One value holds every list; the oldest choices go first when it is full.
+        var all = System.Text.Json.Nodes.JsonNode.Parse(json) as System.Text.Json.Nodes.JsonObject ?? [];
+        while (all.Count > 0 && all.ToJsonString().Length > UserPreferenceRule.MaxValueLength) all.Remove(all.First().Key);
+        await Preferences.SaveAsync(UserPreferenceRule.Columns, all.Count == 0 ? null : all.ToJsonString());
+    }
+
+    [JSInvokable]
+    public async Task RememberAsync(string key, string value)
+    {
+        var all = System.Text.Json.Nodes.JsonNode.Parse(Preferences.Get(UserPreferenceRule.LastChoices) ?? "{}") as System.Text.Json.Nodes.JsonObject ?? [];
+        all[key] = value;
+        if (all.ToJsonString().Length <= UserPreferenceRule.MaxValueLength) await Preferences.SaveAsync(UserPreferenceRule.LastChoices, all.ToJsonString());
+    }
+
+    [JSInvokable]
+    public async Task PreviewAsync(bool patient, long id)
+    {
+        (_open, _loading, _focus, _isPatient, _id, _error, _patient, _unit) = (true, true, true, patient, id, null, null, null);
+        StateHasChanged();
+        string? error;
+        PatientDto? who = null;
+        BloodUnitDto? unit = null;
+        if (patient)
+        {
+            var r = await Api.GetPatientGlanceAsync(id);
+            (who, error) = (r.Value, r.Succeeded ? null : r.FailureSummary());
+        }
+        else
+        {
+            _products ??= (await Api.GetProductTypesAsync()).Value;
+            _places ??= (await Api.GetLocationsAsync()).Value;
+            var r = await Api.GetUnitAsync(id);
+            (unit, error) = (r.Value, r.Succeeded ? null : r.FailureSummary());
+        }
+
+        // A slower answer for an earlier choice must not show under a later one.
+        if (!_open || _isPatient != patient || _id != id) return;
+        (_patient, _unit, _error, _loading) = (who, unit, error, false);
+        StateHasChanged();
+    }
+
+    private static IEnumerable<(string Label, string Text)> Reasons(BloodUnitDto u)
+    {
+        if (!string.IsNullOrWhiteSpace(u.QuarantineReason)) yield return ("Quarantine", u.QuarantineReason);
+        if (!string.IsNullOrWhiteSpace(u.HoldReason)) yield return ("Hold", u.HoldReason);
+        if (!string.IsNullOrWhiteSpace(u.MissingReason)) yield return ("Missing", u.MissingReason);
+        if (!string.IsNullOrWhiteSpace(u.DamagedReason)) yield return ("Damaged", u.DamagedReason);
+    }
+
+    private void Close() => _open = false;
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") Close();
+    }
+
+    private void OnMoved(object? sender, LocationChangedEventArgs e) => InvokeAsync(() => { _open = false; StateHasChanged(); });
+
+    public async ValueTask DisposeAsync()
+    {
+        Nav.LocationChanged -= OnMoved;
+        try
+        {
+            if (_reference is not null) await Js.InvokeVoidAsync("bbLists.stop");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+        }
+
+        _reference?.Dispose();
+    }
+}

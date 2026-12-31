@@ -164,7 +164,7 @@
                     @if (_givingId == e.Id)
                     {
                         <div class="form-row" style="margin-top:.4rem;" data-rhig-give-form>
-                            <div class="field"><label>RhIG lot</label><input @bind="_givenLot" @bind:event="oninput" placeholder="Scan or type the lot" autocomplete="off" list="rhig-lots" data-rhig-given-lot />
+                            <div class="field"><label class="req">RhIG lot</label><input @bind="_givenLot" @bind:event="oninput" placeholder="Scan or type the lot" autocomplete="off" list="rhig-lots" data-rhig-given-lot />
                                 @* Registered lots in date (Cycle 721); once any is registered, the lot given must be one of them. *@
                                 <datalist id="rhig-lots">
                                     @foreach (var l in _rhigLots.Where(l => l.ExpiresOn >= FacilityTime.Day(DateTime.UtcNow)))

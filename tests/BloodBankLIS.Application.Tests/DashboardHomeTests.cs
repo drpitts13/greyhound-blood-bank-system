@@ -14,6 +14,21 @@ public class DashboardHomeTests
     private static DashboardCardState State(string key, int? count, string? note = null) =>
         new(AllCards.Single(c => c.Key == key), count, note);
 
+    /// <summary>A person may order and hide queues, but never hide what is overdue or a safety matter.</summary>
+    [Fact]
+    public void Personal_OrdersAndHidesQueues_ButNeverUrgentWork()
+    {
+        var layout = DashboardHome.Arrange([State(PendingTests, 7), State(BloodOrders, 2), State(AntibodyWorkups, 1), State(Reactions, 3)], WorkFocus.Everything);
+        var (mine, hidden) = DashboardHome.Personal(layout, [AntibodyWorkups, BloodOrders], new HashSet<string> { PendingTests, Reactions });
+        Assert.Equal([Reactions], mine.Attention.Select(c => c.Card.Key));
+        Assert.Equal(Reactions, mine.StartHere!.Card.Key);
+        Assert.Equal([AntibodyWorkups, BloodOrders], mine.Queues.Select(c => c.Card.Key));
+        Assert.Equal([PendingTests], hidden.Select(c => c.Card.Key));
+        var (same, none) = DashboardHome.Personal(layout, [], new HashSet<string>());
+        Assert.Equal(layout.Queues, same.Queues);
+        Assert.Empty(none);
+    }
+
     [Fact]
     public void InferFocus_OneDesk_PicksIt_SeveralOrNone_IsEverything()
     {

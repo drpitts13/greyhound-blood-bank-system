@@ -13,8 +13,8 @@
     <div class="bb-card" data-scroll-on-show>
         <h2>@(_id is null ? "Add a standing order" : "Edit standing order")</h2>
         <div class="form-row">
-            <div class="field"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="100" placeholder="For example, Monday red cells" /></div>
-            <div class="field"><label>Supplier</label><select @bind="_supplier"><option value="0">Choose</option>@foreach (var s in _suppliers) { <option value="@s.Id">@s.DisplayName</option> }</select></div>
+            <div class="field"><label class="req">Name</label><input @bind="_name" @bind:event="oninput" maxlength="100" placeholder="For example, Monday red cells" /></div>
+            <div class="field"><label class="req">Supplier</label><select @bind="_supplier"><option value="0">Choose</option>@foreach (var s in _suppliers) { <option value="@s.Id">@s.DisplayName</option> }</select></div>
         </div>
         <fieldset style="border:0;padding:0;margin:0 0 .75rem;"><legend>Draft on</legend><div class="flex gap" style="flex-wrap:wrap;">@foreach (var d in Enum.GetValues<DayOfWeek>()) { <label class="checkbox-item"><input type="checkbox" checked="@WeekdayRule.Has(_days, d)" @onchange="() => _days ^= 1 << (int)d" /> @d</label> }</div></fieldset>
         <div class="table-scroll">

@@ -1,0 +1,60 @@
+@inject BloodBankApiClient Api
+
+@* Units ready to use, by product and blood type. A number opens those units in the list below. *@
+@if (_grid is { Rows.Count: > 0 } grid)
+{
+    <details class="bb-card bb-stock" open data-stock-grid>
+        <summary><h3>Ready to use</h3> <span class="muted">Units not reserved. +2 means two more are reserved. ◷ 2 means two expire within @grid.SoonHours h.</span></summary>
+        <div class="table-scroll">
+        <table class="bb" data-no-sort data-no-columns data-no-cards>
+            <thead><tr><th>Product</th>@foreach (var (abo, rh) in Types) { <th class="center">@Ui.BloodType(abo, rh)</th> }<th class="center">Total</th></tr></thead>
+            <tbody>
+                @foreach (var row in grid.Rows)
+                {
+                    <tr @key="row.ProductTypeId">
+                        <th scope="row">@row.ProductName <span class="sub mono">@row.ProductCode</span></th>
+                        @foreach (var (abo, rh) in Types)
+                        {
+                            var cell = row.Cells.FirstOrDefault(c => c.Abo == abo && c.RhD == rh);
+                            <td class="center">
+                                @if (cell is null) { <span class="muted" aria-label="@($"No {Ui.BloodType(abo, rh)}")">–</span> }
+                                else
+                                {
+                                    <button type="button" class="bb-stock-cell" data-none="@(cell.Free == 0 ? "true" : null)" title="@Says(row, cell)" @onclick="() => OnPick.InvokeAsync((row.ProductTypeId, abo, rh))">
+                                        <strong>@cell.Free</strong><span class="visually-hidden"> @row.ProductName @Ui.BloodType(abo, rh) free</span>
+                                        @if (cell.Reserved > 0) { <span>+@cell.Reserved<span class="visually-hidden"> reserved</span></span> }
+                                        @if (cell.ExpiringSoon > 0) { <span class="soon"><span aria-hidden="true">◷ </span>@cell.ExpiringSoon<span class="visually-hidden"> expiring soon</span></span> }
+                                    </button>
+                                }
+                            </td>
+                        }
+                        <td class="center"><strong>@row.Cells.Sum(c => c.Free)</strong></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div>
+    </details>
+}
+
+@code {
+    private static readonly (AboGroup Abo, RhType Rh)[] Types =
+        [.. new[] { AboGroup.O, AboGroup.A, AboGroup.B, AboGroup.AB }.SelectMany(a => new[] { (a, RhType.Negative), (a, RhType.Positive) })];
+
+    private StockGridDto? _grid;
+
+    /// <summary>The product and blood type of the number pressed.</summary>
+    [Parameter] public EventCallback<(long ProductTypeId, AboGroup Abo, RhType Rh)> OnPick { get; set; }
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    public async Task LoadAsync()
+    {
+        var r = await Api.GetStockGridAsync();
+        if (r.Succeeded) _grid = r.Value;
+        StateHasChanged();
+    }
+
+    private static string Says(StockRowDto row, StockCellDto cell) =>
+        $"{row.ProductName}, {Ui.BloodType(cell.Abo, cell.RhD)}: {cell.Free} free, {cell.Reserved} reserved, {cell.ExpiringSoon} expiring soon";
+}

@@ -13,9 +13,9 @@
     <div class="bb-card" data-scroll-on-show>
         <h2>@(_id is null ? "Add a supply" : "Edit supply")</h2>
         <div class="form-row">
-            <div class="field" style="flex:2;"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="120" /></div>
+            <div class="field" style="flex:2;"><label class="req">Name</label><input @bind="_name" @bind:event="oninput" maxlength="120" /></div>
             <div class="field"><label>Kind</label><select @bind="_kind">@foreach (var k in Enum.GetValues<SupplyKind>()) { <option value="@k">@Ui.EnumText(k)</option> }</select></div>
-            <div class="field"><label>One counted item is</label><input @bind="_each" @bind:event="oninput" maxlength="60" placeholder="For example, box of 10" /></div>
+            <div class="field"><label class="req">One counted item is</label><input @bind="_each" @bind:event="oninput" maxlength="60" placeholder="For example, box of 10" /></div>
             <div class="field"><label>Vendor (optional)</label><input @bind="_vendor" maxlength="120" /></div>
             <div class="field"><label>Catalog number (optional)</label><input class="mono" @bind="_catalog" maxlength="60" /></div>
             <div class="field"><label>Reorder at (0 = no alert)</label><input type="number" min="0" @bind="_point" /></div>
@@ -55,7 +55,7 @@
                     @if (_receive == i.Id)
                     {
                         <tr><td colspan="5"><div class="flex gap" style="align-items:flex-end;flex-wrap:wrap;">
-                            <div class="field" style="margin:0;"><label>Lot number</label><input class="mono" @bind="_lotNumber" @bind:event="oninput" maxlength="60" /></div>
+                            <div class="field" style="margin:0;"><label class="req">Lot number</label><input class="mono" @bind="_lotNumber" @bind:event="oninput" maxlength="60" /></div>
                             <div class="field" style="margin:0;"><label>Expires (blank if it does not)</label><input type="date" @bind="_expires" /></div>
                             <div class="field" style="margin:0;"><label>How many</label><input type="number" min="1" @bind="_quantity" @bind:event="oninput" /></div>
                             <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_lotNumber) || _quantity is null or < 1)" @onclick="() => ActAsync(Api.ReceiveSupplyAsync(i.Id, new(_lotNumber, _expires, _quantity!.Value)))">Receive</button>

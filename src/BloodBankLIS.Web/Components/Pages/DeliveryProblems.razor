@@ -1,4 +1,5 @@
 @page "/inventory/discrepancies"
+@using BloodBankLIS.Application.Search
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
@@ -30,11 +31,11 @@
         @if (_adding)
         {
             <div class="form-row" data-scroll-on-show>
-                <div class="field" style="flex:2;"><label>Delivery</label><select @bind="_delivery"><option value="0">Choose</option>@foreach (var d in data.Deliveries) { <option value="@d.Id">@d.Text</option> }</select></div>
+                <div class="field" style="flex:2;"><label class="req">Delivery</label><select @bind="_delivery"><option value="0">Choose</option>@foreach (var d in data.Deliveries) { <option value="@d.Id">@d.Text</option> }</select></div>
                 <div class="field"><label>Problem</label><select @bind="_kind">@foreach (var k in Enum.GetValues<DiscrepancyKind>()) { <option value="@k">@KindText(k)</option> }</select></div>
                 <div class="field"><label>Units affected</label><input type="number" min="0" max="999" @bind="_quantity" /></div>
-                <div class="field"><label>Unit number (optional)</label><input class="mono" @bind="_unit" maxlength="50" /></div>
-                <div class="field" style="flex:2;"><label>What was wrong</label><input @bind="_text" @bind:event="oninput" maxlength="500" /></div>
+                <div class="field"><label>Unit number (optional)</label><RecordPick Kind="LookupHitKind.Unit" @bind-Value="_unit" Label="Unit number" /></div>
+                <div class="field" style="flex:2;"><label class="req">What was wrong</label><input @bind="_text" @bind:event="oninput" maxlength="500" /></div>
             </div>
             <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _delivery == 0 || string.IsNullOrWhiteSpace(_text))" @onclick="() => ActAsync(Api.RecordDiscrepancyAsync(new(_delivery, _kind, _quantity, _unit, _text)))">Save</button>
             <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _adding = false">Cancel</button>
@@ -63,8 +64,8 @@
                         @if (_open == r.Id)
                         {
                             <tr><td colspan="7"><div class="flex gap" style="align-items:flex-end;flex-wrap:wrap;">
-                                <div class="field" style="margin:0;"><label>@(r.Claim == ClaimStatus.None ? "Amount (optional)" : "Amount credited")</label><input type="number" min="0" step="0.01" @bind="_amount" @bind:event="oninput" /></div>
-                                <div class="field" style="margin:0;flex:1 1 14rem;"><label>@(r.Claim == ClaimStatus.None ? "Claim number (optional)" : "Note (needed if refused)")</label><input @bind="_note" @bind:event="oninput" maxlength="100" /></div>
+                                <div class="field" style="margin:0;"><label class="req">@(r.Claim == ClaimStatus.None ? "Amount (optional)" : "Amount credited")</label><input type="number" min="0" step="0.01" @bind="_amount" @bind:event="oninput" /></div>
+                                <div class="field" style="margin:0;flex:1 1 14rem;"><label class="req">@(r.Claim == ClaimStatus.None ? "Claim number (optional)" : "Note (needed if refused)")</label><input @bind="_note" @bind:event="oninput" maxlength="100" /></div>
                                 @if (r.Claim == ClaimStatus.None) { <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="() => ActAsync(Api.ClaimCreditAsync(r.Id, new(_amount, _note)))">Record the claim</button> }
                                 else
                                 {

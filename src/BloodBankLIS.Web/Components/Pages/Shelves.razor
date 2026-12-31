@@ -27,8 +27,8 @@
     @if (_editing)
     {
         <div class="form-row" data-scroll-on-show>
-            <div class="field"><label>Location</label><select @bind="_locationId" disabled="@(_id is not null)"><option value="0">Choose</option>@foreach (var l in _locations.Where(l => l.IsActive)) { <option value="@l.Id">@l.Name</option> }</select></div>
-            <div class="field"><label>Shelf or position</label><input @bind="_name" @bind:event="oninput" maxlength="60" placeholder="For example, Shelf 2 left" /></div>
+            <div class="field"><label class="req">Location</label><select @bind="_locationId" data-remember="shelf.location" disabled="@(_id is not null)"><option value="0">Choose</option>@foreach (var l in _locations.Where(l => l.IsActive)) { <option value="@l.Id">@l.Name</option> }</select></div>
+            <div class="field"><label class="req">Shelf or position</label><input @bind="_name" @bind:event="oninput" maxlength="60" placeholder="For example, Shelf 2 left" /></div>
             <label class="checkbox-item"><input type="checkbox" @bind="_active" /> In use</label>
         </div>
         <div class="flex gap" style="margin-bottom:.75rem;">

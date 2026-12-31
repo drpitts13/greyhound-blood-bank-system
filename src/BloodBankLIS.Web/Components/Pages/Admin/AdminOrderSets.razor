@@ -42,7 +42,7 @@
     <div @key="_id" class="bb-card" data-scroll-on-show>
         <h2>@(_id is null ? "New order set" : "Edit order set")</h2>
         <div class="form-row">
-            <div class="field" style="flex:2;"><label>Name</label><input @bind="_name" @bind:event="oninput" maxlength="100" /></div>
+            <div class="field" style="flex:2;"><label class="req">Name</label><input @bind="_name" @bind:event="oninput" maxlength="100" /></div>
             <div class="field"><label>Priority</label><select @bind="_priority">@foreach (var p in Enum.GetValues<OrderPriority>()) { <option value="@p">@Ui.EnumText(p)</option> }</select></div>
             <div class="field"><label>On</label><input type="checkbox" @bind="_active" /></div>
         </div>

@@ -31,3 +31,19 @@ public sealed class RecentItemConfiguration : IEntityTypeConfiguration<RecentIte
         b.HasIndex(r => new { r.UserName, r.OpenedUtc });
     }
 }
+
+public sealed class EntryDraftConfiguration : IEntityTypeConfiguration<EntryDraft>
+{
+    public void Configure(EntityTypeBuilder<EntryDraft> b)
+    {
+        b.ToTable("EntryDrafts");
+        b.Property(d => d.UserName).HasMaxLength(100).IsRequired();
+        b.Property(d => d.Address).HasMaxLength(400).IsRequired();
+        b.Property(d => d.Title).HasMaxLength(200).IsRequired();
+        b.Property(d => d.Fields).IsRequired();
+        b.Property(d => d.CreatedBy).HasMaxLength(100).IsRequired();
+        b.Property(d => d.ModifiedBy).HasMaxLength(100);
+        b.HasIndex(d => new { d.UserName, d.Address }).IsUnique();
+        b.HasIndex(d => d.TypedUtc);
+    }
+}

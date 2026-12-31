@@ -1,4 +1,5 @@
 @page "/surgery"
+@using BloodBankLIS.Application.Search
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
@@ -15,9 +16,9 @@
     <div @key="_id" class="bb-card" data-scroll-on-show>
         <h2>@(_id is null ? "Add a case" : "Change the case")</h2>
         <div class="form-row">
-            <div class="field"><label>MRN</label><input class="mono" @bind="_mrn" @bind:event="oninput" disabled="@(_id is not null)" /></div>
-            <div class="field" style="flex:2;"><label>Procedure</label><input @bind="_procedure" @bind:event="oninput" maxlength="200" /></div>
-            <div class="field"><label>Case time</label><input type="datetime-local" @bind="_when" /></div>
+            <div class="field"><label class="req">MRN</label><RecordPick Kind="LookupHitKind.Patient" @bind-Value="_mrn" Label="MRN" Disabled="@(_id is not null)" /></div>
+            <div class="field" style="flex:2;"><label class="req">Procedure</label><input @bind="_procedure" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label class="req">Case time</label><input type="datetime-local" @bind="_when" /></div>
         </div>
         <div class="form-row">
             <div class="field"><label>Units requested</label><input type="number" min="0" max="100" @bind="_units" /></div>
@@ -70,7 +71,7 @@
                     @if (_cancelId == c.Id)
                     {
                         <tr data-scroll-on-show><td colspan="6">
-                            <div class="field"><label>Why is the case cancelled?</label><input @bind="_reason" @bind:event="oninput" /></div>
+                            <div class="field"><label class="req">Why is the case cancelled?</label><input @bind="_reason" @bind:event="oninput" /></div>
                             <p class="muted">Units stay allocated. Release them on the chart if they are not needed.</p>
                             <button type="button" class="btn btn-danger btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="CancelAsync">Cancel the case</button>
                             <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _cancelId = null">Keep it</button>

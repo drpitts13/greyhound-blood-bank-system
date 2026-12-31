@@ -30,8 +30,8 @@ else
                     @foreach (var g in _ready.GroupBy(r => r.PatientId).OrderBy(g => g.First().PatientDisplayName)) { <option value="@g.Key">@g.First().PatientDisplayName (@g.First().MedicalRecordNumber) &middot; @g.Count() reserved</option> }
                 </select>
             </div>
-            <div class="field"><label>MRN from the request</label><input class="mono" @bind="_mrn" @bind:event="oninput" /></div>
-            <div class="field"><label>Date of birth from the request</label><input class="mono" @bind="_dob" @bind:event="oninput" placeholder="yyyy-MM-dd" /></div>
+            <div class="field"><label class="req">MRN from the request</label><input class="mono" @bind="_mrn" @bind:event="oninput" /></div>
+            <div class="field"><label class="req">Date of birth from the request</label><input class="mono" @bind="_dob" @bind:event="oninput" placeholder="yyyy-MM-dd" /></div>
         </div>
         <div class="form-row">
             <div class="field"><label>Issued to (person)</label><input @bind="_to" @bind:event="oninput" /></div>

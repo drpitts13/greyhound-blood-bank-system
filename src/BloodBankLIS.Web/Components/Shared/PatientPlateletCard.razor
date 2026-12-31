@@ -1,3 +1,4 @@
+@using BloodBankLIS.Application.Search
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
@@ -19,7 +20,7 @@
                 </div>
             }
             <div class="form-row">
-                <div class="field"><label>Unit number (optional)</label><input @bind="_unit" maxlength="50" /></div>
+                <div class="field"><label>Unit number (optional)</label><RecordPick Kind="LookupHitKind.Unit" @bind-Value="_unit" Label="Unit number" /></div>
                 <div class="field"><label>Transfusion ended</label><input type="datetime-local" @bind="_ended" /></div>
                 <div class="field"><label>Count before (10⁹/L)</label><input type="number" step="any" min="0" @bind="_before" @bind:event="oninput" /></div>
                 <div class="field"><label>Count after (10⁹/L)</label><input type="number" step="any" min="0" @bind="_after" @bind:event="oninput" /></div>

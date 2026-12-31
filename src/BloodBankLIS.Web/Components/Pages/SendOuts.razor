@@ -1,5 +1,7 @@
 @page "/send-outs"
+@using BloodBankLIS.Application.Search
 @inject BloodBankApiClient Api
+@inject UserPreferences Preferences
 @inject UserSession Session
 
 <PageTitle>Reference lab send-outs &middot; HemoCore</PageTitle>
@@ -14,13 +16,13 @@
     <div class="bb-card" data-scroll-on-show>
         <h2>Send a specimen</h2>
         <div class="form-row">
-            <div class="field"><label>Specimen accession</label><input class="mono" @bind="_accession" @bind:event="oninput" placeholder="Scan or type" /></div>
-            <div class="field"><label>Reference laboratory</label><input @bind="_lab" @bind:event="oninput" maxlength="200" /></div>
-            <div class="field" style="flex:2;"><label>Tests requested</label><input @bind="_tests" @bind:event="oninput" maxlength="500" /></div>
+            <div class="field"><label class="req">Specimen accession</label><RecordPick Kind="LookupHitKind.Specimen" @bind-Value="_accession" Label="Specimen accession" /></div>
+            <div class="field"><label class="req">Reference laboratory</label><input @bind="_lab" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field" style="flex:2;"><label class="req">Tests requested</label><input @bind="_tests" @bind:event="oninput" maxlength="500" /></div>
         </div>
         <div class="form-row">
             <div class="field"><label>Sent</label><input type="datetime-local" @bind="_sent" /></div>
-            <div class="field"><label>Report due</label><input type="datetime-local" @bind="_due" /></div>
+            <div class="field"><label class="req">Report due</label><input type="datetime-local" @bind="_due" /></div>
             <div class="field"><label>Tracking number (optional)</label><input @bind="_tracking" maxlength="100" /></div>
         </div>
         <div class="flex gap">
@@ -32,6 +34,7 @@
 <div class="flex gap" style="margin-bottom:1rem;">
     <button type="button" class="btn @(_showOpen ? "btn-primary" : "btn-secondary")" @onclick="() => ShowAsync(true)">Waiting for a report</button>
     <button type="button" class="btn @(_showOpen ? "btn-secondary" : "btn-primary")" @onclick="() => ShowAsync(false)">Closed</button>
+    <SavedFilters PreferenceKey="@UserPreferenceRule.SendOutFilters" CanSave="false" Current="@(() => new() { ["closed"] = _showOpen ? null : "1" })" OnApply="@(f => ShowAsync(f.GetValueOrDefault("closed") is null))" />
 </div>
 <div class="bb-card">
     @if (_page is null) { <div class="loading">Loading...</div> }
@@ -107,7 +110,7 @@
 </div>
 
 @code {
-    private const int PageSize = 50;
+    private int PageSize => Preferences.Rows(50);
     private PagedResult<SendOutDto>? _page;
     private bool _showOpen = true, _adding, _busy;
     private int _skip;
@@ -130,6 +133,7 @@
 
     private async Task LoadAsync()
     {
+        await Preferences.EnsureLoadedAsync();
         var r = await Api.GetSendOutsAsync(_showOpen, _skip, PageSize);
         if (r.Succeeded) _page = r.Value;
         else _fb = r.ToFeedback();

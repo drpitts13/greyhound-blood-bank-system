@@ -40,6 +40,11 @@ public sealed class ScheduledWorkService(IServiceScopeFactory scopes, IConfigura
                     if (released > 0) logger.LogInformation("Ended holds: {Count} released.", released);
                     if (problems.Count > 0) logger.LogWarning("Ended holds not released: {Problems}", string.Join("; ", problems));
                 }, stoppingToken);
+                await RunAsync("Unsaved entries", async services =>
+                {
+                    var gone = await services.GetRequiredService<BloodBankLIS.Application.Workspace.EntryDraftService>().DeleteExpiredAsync(stoppingToken);
+                    if (gone > 0) logger.LogInformation("Unsaved entries: {Count} older than a day deleted.", gone);
+                }, stoppingToken);
                 await RunAsync("Standing orders", async services =>
                 {
                     var made = await services.GetRequiredService<StandingOrderService>().DraftDueAsync(stoppingToken);

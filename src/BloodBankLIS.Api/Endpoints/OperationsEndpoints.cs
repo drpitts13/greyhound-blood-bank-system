@@ -61,6 +61,7 @@ public static class OperationsEndpoints
         app.MapPost("/api/inventory/find", async (FindUnitsRequest request, UnitFinderService service, CancellationToken ct) =>
             EndpointResults.From(await service.FindAsync(request, ct), r => r)).WithTags("Operations").RequireAuthenticatedUser();
         app.MapGet("/api/inventory/find/choices", async (UnitFinderService service, CancellationToken ct) => Results.Ok(await service.ChoicesAsync(ct))).WithTags("Operations").RequireAuthenticatedUser();
+        app.MapGet("/api/inventory/stock-grid", async (StockGridService service, CancellationToken ct) => Results.Ok(await service.GetAsync(ct))).WithTags("Operations").RequireAuthenticatedUser();
         app.MapGet("/api/stock-par/forecast", async (int? days, int? cover, ParForecastService service, CancellationToken ct) =>
             EndpointResults.From(await service.ForecastAsync(days, cover, ct), r => r)).WithTags("Operations").RequireAuthenticatedUser();
 

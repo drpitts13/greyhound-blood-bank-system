@@ -15,7 +15,7 @@
     @if (_adding)
     {
         <div class="bb-card" data-scroll-on-show>
-            <div class="field"><label>Note for everyone who opens this record</label><textarea rows="2" maxlength="@RecordNoteRule.MaxLength" @bind="_text" @bind:event="oninput"></textarea></div>
+            <div class="field"><label class="req">Note for everyone who opens this record</label><textarea rows="2" maxlength="@RecordNoteRule.MaxLength" @bind="_text" @bind:event="oninput"></textarea></div>
             <div class="field" style="max-width:16rem;"><label>Last day to show (optional)</label><input type="date" @bind="_lastDay" /></div>
             <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_text))" @onclick="AddAsync">Pin note</button>
             <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _adding = false">Cancel</button>

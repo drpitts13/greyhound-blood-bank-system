@@ -38,7 +38,7 @@
             <Outcome Value="_xmFb" RequiresSignature="false" />
             <PatientRequirementsBanner PatientId="_xm.PatientId" />
             <div class="form-row">
-                <div class="field"><label>Unit number</label>
+                <div class="field"><label class="req">Unit number</label>
                     @* Opened for a patient with no unit (the chart's link), scanning the unit is the next step. *@
                     <UnitPickerComboBox Scope="UnitPickerScope.Crossmatch" @bind-Value="_xm.BloodUnitId"
                         OnlyIds="@(_xmShowAll ? null : _xmOffer?.Ids)"
@@ -110,6 +110,7 @@
                     <AuthorizerField @bind-Value="_xmAuthorizedBy" />
                 </div>
             }
+            <PatientUnitCompare Patient="@(_patients.FirstOrDefault(p => p.Id == _xm.PatientId))" UnitId="_xm.BloodUnitId" Tube="@(_xmSpecimens.FirstOrDefault(s => s.Id == _xm.SpecimenId) is { } tube ? FormatSpecimen(tube) : null)" />
             <button class="btn btn-primary" disabled="@(_busy || _xm.BloodUnitId is null || _xm.PatientId == 0 || _xm.SpecimenId == 0)" @onclick="RecordCrossmatchAsync">Record crossmatch</button>
             @if (CrossmatchMissingText.For(_xm.PatientId != 0, _xm.SpecimenId != 0, _xm.BloodUnitId is not null, _xmSpecimens, DateTime.UtcNow) is { } xmMissing)
             {
@@ -140,7 +141,7 @@
         {
             <Outcome Value="_allocFb" />
             <div class="form-row">
-                <div class="field"><label>Unit number</label>
+                <div class="field"><label class="req">Unit number</label>
                     <UnitPickerComboBox Scope="UnitPickerScope.Available" @bind-Value="_alloc.BloodUnitId"
                         OnlyIds="@(_allocShowAll ? null : _allocCompatibleIds)" />
                     @if (_allocCompatibleNote is not null)
@@ -714,7 +715,7 @@
             return;
         }
 
-        _allocFb = r.ToFeedback("Unit reserved.");
+        _allocFb = r.ToFeedback("Unit reserved.").Then(Session.Has(PermissionCodes.IssueCreate) ? ("Issue this unit", $"/issuing?patientId={_alloc.PatientId}&bloodUnitId={_alloc.BloodUnitId}") : (null, null), ("Open the chart", $"/patients/{_alloc.PatientId}"));
         if (r.Succeeded)
         {
             _lastAllocation = r.Value;

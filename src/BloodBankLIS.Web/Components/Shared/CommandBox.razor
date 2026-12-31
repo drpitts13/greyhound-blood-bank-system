@@ -1,0 +1,44 @@
+@inject UserSession Session
+@inject DevModeState Dev
+
+@* Opened with Ctrl+K or from the account menu; shell.js lists the menu screens and these actions, and hands other text to the record search. *@
+<dialog id="bb-commands" class="bb-commands" aria-label="Find a screen or action">
+    <input id="bb-command-text" type="text" role="combobox" aria-expanded="true" aria-controls="bb-command-list" autocomplete="off" spellcheck="false"
+           aria-label="Type a screen, an action, or a record" placeholder="Type a screen, an action, an MRN, or a unit number" />
+    <ul id="bb-command-list" role="listbox" aria-label="Matches"></ul>
+    <p class="muted"><kbd>Up</kbd> <kbd>Down</kbd> to choose, <kbd>Enter</kbd> to open, <kbd>Esc</kbd> to close</p>
+</dialog>
+<div id="bb-command-actions" hidden>
+    @foreach (var a in Actions.Where(a => a.Needs is null || Session.Has(a.Needs)))
+    {
+        <a href="@a.Href" data-words="@a.Words">@a.Label</a>
+    }
+    <span data-click="[data-fold-menu]" data-words="sidebar hide">Fold or unfold the menu</span>
+    <span data-click="[data-open-shortcuts]" data-words="keys">Keyboard shortcuts</span>
+    @if (!Dev.Enabled)
+    {
+        <span data-click="[data-lock-screen]" data-words="cover away">Lock this screen</span>
+        <span data-click="[data-sign-out]" data-words="log off out exit">Sign out</span>
+    }
+</div>
+
+@code {
+    private sealed record Command(string Label, string Href, string? Needs = null, string Words = "");
+
+    private static readonly Command[] Actions =
+    [
+        new("Register a patient", "/patients?new=true", PermissionCodes.PatientWrite, "new add mrn"),
+        new("Receive a new delivery", "/inventory/deliveries/new", PermissionCodes.InventoryReceive, "units shipment supplier in"),
+        new("Issue a unit", "/issuing?desk=issue", PermissionCodes.IssueCreate, "dispense give blood"),
+        new("Return an issued unit", "/issuing?desk=return", null, "back"),
+        new("Record a transfusion", "/issuing?desk=transfuse", null, "start stop bedside"),
+        new("Receive a unit on the ward", "/issuing?desk=receipt", null, "nurse arrival"),
+        new("Move units", "/inventory/move", null, "refrigerator freezer location transfer"),
+        new("Ship units to another facility", "/inventory/ship-out", null, "send transfer"),
+        new("Return units to the supplier", "/inventory/return-to-supplier", null, "credit send back"),
+        new("Discard expired units", "/inventory/discard-expired", null, "waste outdated"),
+        new("Store a tube", "/specimens/store", null, "rack specimen sample"),
+        new("My preferences", "/account/preferences", null, "theme dark text size settings"),
+        new("My password and sessions", "/account/security", null, "pin change")
+    ];
+}

@@ -26,6 +26,8 @@ public static class CannedApi
         context.Services.AddMemoryCache();
         context.Services.TryAddSingleton<ReportDownloadCache>();
         context.Services.TryAddSingleton<UserPreferences>();
+        context.Services.TryAddSingleton<ListMemory>();
+        context.Services.TryAddSingleton<UndoService>();
         context.Services.TryAddSingleton<SystemMode>();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
     }

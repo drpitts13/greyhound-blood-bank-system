@@ -8,7 +8,7 @@
 <div class="flex-between">
     <h1>Facility Policy</h1>
 </div>
-<p class="muted">SoftBank / SafeTrace facility parameters that drive specimen windows, dual verification, electronic crossmatch, inventory receive, and record retention. Edits require a reason and are audited (21 CFR 11.10, AABB 5.1.5, CLIA 493.1251).</p>
+<p class="muted">The choices your facility makes, such as how long a specimen is good for. Choose a section, then press a setting to read about it or change it. Every change needs a reason and is kept in the change history.</p>
 @* Loop 3 tick 153: related setup is one line of links, not header buttons. *@
 <p class="muted" data-related-setup>Related setup:
     <a href="/admin/crossmatch-settings">Crossmatch settings</a> ·
@@ -42,7 +42,7 @@
 }
 
 <div class="flex gap" style="margin:1rem 0;flex-wrap:wrap;">
-    <input style="flex:1;min-width:16rem;" placeholder="Filter by name, key, or citation" @bind="_filter" @bind:event="oninput" />
+    <div class="field" style="flex:1;min-width:16rem;margin:0;"><input aria-label="Find a setting in every section" placeholder="Find a setting in every section" @bind="_filter" @bind:event="oninput" /></div>
     @if (_toEnterOnly)
     {
         <button class="btn btn-ghost btn-sm" @onclick="() => _toEnterOnly = false" data-settings-show-all>Show all settings</button>
@@ -55,93 +55,81 @@
 }
 else
 {
-    @foreach (var group in Filtered.GroupBy(p => p.Category))
-    {
-        <div class="bb-card" style="margin-bottom:1rem;">
-            <div class="bb-card-title"><h3>@group.Key</h3></div>
-            <div class="table-scroll">
-            <table class="bb">
-                <thead>
-                    <tr>
-                        <th>Parameter</th>
-                        <th>Value</th>
-                        <th>Citation</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var p in group)
+    var searching = _toEnterOnly || !string.IsNullOrWhiteSpace(_filter);
+    var groups = Filtered.GroupBy(p => p.Category).ToList();
+    var section = groups.Any(g => g.Key == _section) ? _section : groups.FirstOrDefault()?.Key;
+    <div class="bb-settings">
+        <nav aria-label="Sections">
+            @foreach (var g in groups)
+            {
+                <button type="button" aria-current="@(!searching && g.Key == section ? "true" : null)" disabled="@searching" @onclick="() => OpenSection(g.Key)">
+                    <span>@g.Key</span> <span class="n">@g.Count()</span>
+                </button>
+            }
+        </nav>
+        <div>
+            @if (groups.Count == 0) { <div class="empty">No setting matches.</div> }
+            @foreach (var g in groups.Where(g => searching || g.Key == section))
+            {
+                <section class="bb-card" @key="g.Key">
+                    <div class="bb-card-title"><h3>@g.Key</h3></div>
+                    @foreach (var p in g)
                     {
-                        <tr>
-                            <td>
-                                <strong>@p.DisplayName</strong>
-                                <div class="muted mono">@p.Key</div>
-                                <div class="muted">@p.Description</div>
-                            </td>
-                            <td class="mono">
-                                @if (_editId == p.Id && CanEdit)
-                                {
-                                    @if (p.Kind == "Boolean")
+                        var isOpen = _openId == p.Id;
+                        var (first, rest, check) = PolicyText.Split(p.Description);
+                        <div class="bb-setting" data-open="@(isOpen ? "true" : null)" @key="p.Id">
+                            <button type="button" aria-expanded="@(isOpen ? "true" : "false")" @onclick="() => Toggle(p)">
+                                <span class="name">@p.DisplayName</span>
+                                <span class="value">
+                                    @PolicyText.Value(p.Value, p.Kind)
+                                    @if (p.AwaitsEntry) { <span class="badge badge-amber" data-setting-to-enter title="Decided to be used; the value is waiting to be entered.">Not set</span> }
+                                    @if (p.LegalHold) { <span class="badge badge-amber">Legal hold</span> }
+                                </span>
+                                <span class="says">@first</span>
+                            </button>
+                            @if (isOpen)
+                            {
+                                <div class="more">
+                                    @if (rest is not null) { <p>@rest</p> }
+                                    @if (check is not null) { <p><span class="badge badge-amber">@check</span></p> }
+                                    @if (_editId == p.Id && CanEdit)
                                     {
-                                        <select @bind="_draftValue">
-                                            <option value="true">true</option>
-                                            <option value="false">false</option>
-                                        </select>
-                                    }
-                                    else if (p.Kind == "TimeZone")
-                                    {
-                                        <input class="mono" list="bb-time-zones" @bind="_draftValue" />
-                                        <datalist id="bb-time-zones">@foreach (var id in FacilityTime.CommonZoneIds) { <option value="@id"></option> }</datalist>
-                                        <div class="muted">Pick from the list or type a zone name, such as America/New_York.</div>
-                                    }
-                                    else
-                                    {
-                                        <input class="mono" @bind="_draftValue" />
-                                        @if (p.MinInclusive is not null || p.MaxInclusive is not null)
-                                        {
-                                            <div class="muted">@p.MinInclusive – @p.MaxInclusive</div>
-                                        }
-                                    }
-                                }
-                                else
-                                {
-                                    @p.Value
-                                    @if (p.AwaitsEntry)
-                                    {
-                                        <span class="badge badge-amber" data-setting-to-enter title="Decided to be used; the value is waiting to be entered.">Not set</span>
-                                    }
-                                    @if (p.LegalHold)
-                                    {
-                                        <span class="badge badge-amber">Legal hold</span>
-                                    }
-                                }
-                            </td>
-                            <td class="muted">@p.Citation</td>
-                            <td class="right nowrap">
-                                @if (CanEdit && !p.LegalHold)
-                                {
-                                    @if (_editId == p.Id)
-                                    {
-                                        <div class="field" style="margin-bottom:.4rem;">
-                                            <label>Reason</label>
-                                            <input @bind="_reason" placeholder="Why this change is required" />
+                                        <div class="form-row">
+                                            <div class="field"><label class="req">New value</label>
+                                                @if (p.Kind == "Boolean")
+                                                {
+                                                    <select @bind="_draftValue"><option value="true">Yes</option><option value="false">No</option></select>
+                                                }
+                                                else if (p.Kind == "TimeZone")
+                                                {
+                                                    <input class="mono" list="bb-time-zones" @bind="_draftValue" />
+                                                    <datalist id="bb-time-zones">@foreach (var id in FacilityTime.CommonZoneIds) { <option value="@id"></option> }</datalist>
+                                                    <div class="muted">Pick from the list or type a zone name, such as America/New_York.</div>
+                                                }
+                                                else
+                                                {
+                                                    <input class="mono" @bind="_draftValue" />
+                                                    @if (p.MinInclusive is not null || p.MaxInclusive is not null) { <div class="muted">From @p.MinInclusive to @p.MaxInclusive</div> }
+                                                }
+                                            </div>
+                                            <div class="field" style="flex:2;"><label class="req">Reason</label><input @bind="_reason" @bind:event="oninput" placeholder="Why this change is required" /></div>
                                         </div>
-                                        <button class="btn btn-primary btn-sm" disabled="@_busy" @onclick="() => SaveAsync(p)">Save</button>
+                                        <button class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="() => SaveAsync(p)">Save</button>
                                         <button class="btn btn-ghost btn-sm" @onclick="CancelEdit">Cancel</button>
                                     }
-                                    else
+                                    else if (CanEdit && !p.LegalHold)
                                     {
-                                        <button class="btn btn-ghost btn-sm" @onclick="() => Edit(p)">Edit</button>
+                                        <button class="btn btn-secondary btn-sm" @onclick="() => Edit(p)">Change</button>
                                     }
-                                }
-                            </td>
-                        </tr>
+                                    <p class="sub">Basis: @p.Citation. Setting key: <span class="mono">@p.Key</span></p>
+                                </div>
+                            }
+                        </div>
                     }
-                </tbody>
-            </table>
-            </div>
+                </section>
+            }
         </div>
-    }
+    </div>
 }
 
 @code {
@@ -154,6 +142,21 @@ else
     private long? _editId;
     private string _draftValue = string.Empty;
     private string _reason = string.Empty;
+    private string? _section;
+    private long? _openId;
+
+    private void OpenSection(string section)
+    {
+        _section = section;
+        _openId = null;
+        CancelEdit();
+    }
+
+    private void Toggle(FacilityPolicyDto p)
+    {
+        _openId = _openId == p.Id ? null : p.Id;
+        CancelEdit();
+    }
 
     private bool CanEdit => Session.Has(PermissionCodes.AdminConfigEdit);
 

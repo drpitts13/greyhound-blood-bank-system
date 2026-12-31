@@ -13,7 +13,11 @@ window.bbUi = {
     // Live refresh waits while nobody is looking or something typed is not saved yet.
     canRefresh: function () { return !document.hidden && !bbUnsaved.any(); },
     confirmLeave: function () {
-        return !bbUnsaved.any() || window.confirm('You have entries that are not saved. Leave this page and lose them?');
+        if (!bbUnsaved.any()) return true;
+        return bbConfirm.ask({ question: 'You have entries that are not saved. Leave this page and lose them?', yes: 'Leave and lose them', no: 'Stay here' }).then(function (leave) {
+            if (leave) { bbUnsaved.forget(); bbDrafts.drop(); }
+            return leave;
+        });
     },
 };
 
@@ -48,6 +52,13 @@ var bbUnsaved = (function () {
         any: function () {
             dirty.forEach(function (el) { if (!el.isConnected) dirty.delete(el); });
             return dirty.size > 0;
+        },
+        cards: function () { return api.any() ? Array.from(dirty) : []; },
+        add: function (el) { dirty.add(el.closest(scope) || el); },
+        // A save that has not been answered yet.
+        saving: function () {
+            saving.forEach(function (at, el) { if (!el.isConnected || Date.now() - at > 15000) saving.delete(el); });
+            return saving.size > 0;
         },
         forget: function () { dirty.clear(); saving.clear(); },
         failed: function () {
@@ -86,6 +97,8 @@ var bbUnsaved = (function () {
     document.addEventListener('click', function (e) {
         if (!(e.target instanceof Element)) return;
         if (e.target.closest('[data-open-shortcuts]')) document.getElementById('bb-shortcuts')?.showModal();
+        var opener = e.target.closest('[data-open-dialog]');
+        if (opener) document.getElementById(opener.dataset.openDialog)?.showModal();
         if (e.target.closest('[data-close-dialog]')) e.target.closest('dialog')?.close();
     });
 })();
@@ -128,7 +141,7 @@ var bbUnsaved = (function () {
 // screen; it asks the server for nothing and changes no record.
 window.bbTables = (function () {
     var host = null;
-    var sorted = new Map(); // table -> { col, dir, original }
+    var sorted = new Map(); // table -> { cell, dir, original }
     var watcher = new MutationObserver(function () { schedule(); });
     var pending = 0;
 
@@ -169,6 +182,15 @@ window.bbTables = (function () {
 
     function sortable(cell) { return cell.textContent.trim() !== '' && !cell.querySelector('button, input, select, a'); }
 
+    // The place for list tools, under the last row. Null for a list inside a list or one with a caption of its own.
+    function tools(table) {
+        if (table.parentElement.closest('table')) return null;
+        if (table.caption) return table.caption.matches('.bb-table-tools') ? table.caption : null;
+        var caption = table.createCaption();
+        caption.className = 'no-print bb-table-tools';
+        return caption;
+    }
+
     function prepare(table) {
         var cells = headings(table);
         if (!cells) return;
@@ -178,9 +200,9 @@ window.bbTables = (function () {
             cell.tabIndex = 0;
             cell.title = 'Sort the rows shown by ' + cell.textContent.trim();
         });
-        if (host && !table.caption && !table.parentElement.closest('table')) {
-            var caption = table.createCaption(), button = document.createElement('button');
-            caption.className = 'no-print bb-table-tools';
+        if (host && !table.querySelector(':scope > caption [data-save-csv]') && tools(table)) {
+            var caption = tools(table), button = document.createElement('button');
+            button.setAttribute('data-save-csv', '');
             button.type = 'button';
             button.className = 'btn btn-ghost btn-sm';
             button.textContent = 'Save as CSV';
@@ -208,7 +230,7 @@ window.bbTables = (function () {
         if (table.contains(document.activeElement) && document.activeElement.closest('tbody')) return;
         var list = groups(table);
         if (!list.length) return;
-        var keyed = list.map(function (g, i) { return { g: g, i: i, key: text(g.row?.cells[state.col]) }; });
+        var keyed = list.map(function (g, i) { return { g: g, i: i, key: text(g.row?.cells[state.cell.cellIndex]) }; });
         keyed.sort(function (x, y) {
             var ex = x.key === '' || x.key === '\u2014', ey = y.key === '' || y.key === '\u2014';
             if (ex || ey) return ex === ey ? x.i - y.i : ex ? 1 : -1;
@@ -234,8 +256,8 @@ window.bbTables = (function () {
     function sortBy(cell) {
         var table = cell.closest('table'), state = sorted.get(table);
         watcher.disconnect();
-        if (!state) sorted.set(table, state = { col: -1, dir: 0, original: new Map(groups(table).map(function (g, i) { return [g.nodes[0], i]; })) });
-        if (state.col !== cell.cellIndex) { state.col = cell.cellIndex; state.dir = 1; }
+        if (!state) sorted.set(table, state = { cell: null, dir: 0, original: new Map(groups(table).map(function (g, i) { return [g.nodes[0], i]; })) });
+        if (state.cell !== cell) { state.cell = cell; state.dir = 1; }
         else state.dir = state.dir === 1 ? -1 : 0;
         Array.from(cell.parentElement.cells).forEach(function (c) { c.removeAttribute('aria-sort'); });
         if (state.dir) {
@@ -259,7 +281,7 @@ window.bbTables = (function () {
 
     async function save(table, button) {
         var cells = Array.from(table.tHead.rows[0].cells);
-        var keep = cells.map(function (c, i) { return i; }).filter(function (i) { return cells[i].textContent.trim() !== ''; });
+        var keep = cells.map(function (c, i) { return i; }).filter(function (i) { return cells[i].textContent.trim() !== '' && !cells[i].hasAttribute('data-col-off'); });
         var rows = groups(table).map(function (g) { return keep.map(function (i) { return text(g.row?.cells[i]); }); });
         var names = keep.map(function (i) { return text(cells[i]); });
         button.disabled = true;
@@ -305,8 +327,9 @@ window.bbTables = (function () {
         setHost: function (reference) {
             host = reference;
             if (host) find(document.body);
-            else document.querySelectorAll('.bb-table-tools').forEach(function (n) { n.remove(); });
-        }
+            else document.querySelectorAll('[data-save-csv]').forEach(function (n) { n.remove(); });
+        },
+        tools: tools
     };
 })();
 
@@ -528,7 +551,7 @@ window.bbIdle = (function () {
         toggles[target].closest('tr').scrollIntoView({ block: 'nearest' });
         // Blazor renders the entry row after the click; then the first usable field takes the cursor.
         setTimeout(function () {
-            var entry = document.querySelector('tr[data-bench-entry]');
+            var entry = document.querySelector('[data-bench-entry]');
             if (!entry) return;
             // The result panel's first field, not the line comment editor above it.
             function usable(f) { return !f.disabled && !f.readOnly && f.offsetParent !== null && f.type !== 'hidden'; }

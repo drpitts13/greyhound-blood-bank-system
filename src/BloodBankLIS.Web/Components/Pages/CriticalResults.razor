@@ -1,5 +1,6 @@
 @page "/critical-results"
 @inject BloodBankApiClient Api
+@inject UserPreferences Preferences
 @inject UserSession Session
 
 <PageTitle>Critical results &middot; HemoCore</PageTitle>
@@ -91,7 +92,7 @@
 </div>
 
 @code {
-    private const int PageSize = 25;
+    private int PageSize => Preferences.Rows(25);
     private List<CriticalResultDto>? _rows;
     private PagedResult<CriticalNoticeDto>? _log;
     private CriticalResultDto? _open;
@@ -119,6 +120,7 @@
 
     private async Task LoadLogAsync()
     {
+        await Preferences.EnsureLoadedAsync();
         var r = await Api.GetCriticalResultLogAsync(_skip, PageSize);
         if (r.Succeeded) _log = r.Value;
         else _fb = r.ToFeedback();

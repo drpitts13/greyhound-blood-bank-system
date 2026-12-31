@@ -1,5 +1,6 @@
 @page "/patients/history-import"
 @inject BloodBankApiClient Api
+@inject UserPreferences Preferences
 @inject UserSession Session
 
 <PageTitle>Import patient history &middot; HemoCore</PageTitle>
@@ -25,7 +26,7 @@ else
         </p>
         <Outcome Value="_uploadFb" />
         <div class="form-row">
-            <div class="field"><label>Import name</label><input @bind="_batch" @bind:event="oninput" placeholder="Such as the old system and date" /></div>
+            <div class="field"><label class="req">Import name</label><input @bind="_batch" @bind:event="oninput" placeholder="Such as the old system and date" /></div>
             <div class="field"><label>File</label><InputFile OnChange="ReadAsync" accept=".csv" /></div>
         </div>
         <button class="btn btn-primary" disabled="@(_busy || _csv is null || string.IsNullOrWhiteSpace(_batch))" @onclick="UploadAsync">Upload for review</button>
@@ -96,7 +97,7 @@ else
             <Pager Skip="_page.Skip" Take="_page.Take" Total="_page.Total" OnPage="LoadAsync" />
             @if (Pending)
             {
-                <div class="field" style="margin-top:.75rem;"><label>Reason (required to reject)</label><input @bind="_reason" @bind:event="oninput" /></div>
+                <div class="field" style="margin-top:.75rem;"><label class="req">Reason (required to reject)</label><input @bind="_reason" @bind:event="oninput" /></div>
                 <div class="flex gap">
                     <button class="btn btn-primary" disabled="@(_busy || _selected.Count == 0)" @onclick="() => ReviewAsync(true)">Accept @_selected.Count into charts</button>
                     <button class="btn btn-danger" disabled="@(_busy || _selected.Count == 0 || string.IsNullOrWhiteSpace(_reason))" @onclick="() => ReviewAsync(false)">Reject @_selected.Count</button>
@@ -108,7 +109,7 @@ else
 
 @code {
     private const long MaxFileBytes = 5 * 1024 * 1024;
-    private const int PageSize = 50;
+    private int PageSize => Preferences.Rows(50);
     private string _batch = string.Empty, _reason = string.Empty;
     private string? _csv;
     private Feedback? _uploadFb, _reviewFb;
@@ -131,6 +132,7 @@ else
 
     private async Task LoadAsync(int skip)
     {
+        await Preferences.EnsureLoadedAsync();
         _selected.Clear();
         var r = await Api.GetHistoryImportAsync(_status, skip, PageSize);
         _page = r.Value ?? new PagedResult<HistoricalImportRowDto>([], 0, 0, PageSize);

@@ -21,3 +21,7 @@ Received red cells and whole blood typically wait on the retype board before the
 Autologous and directed units must be tied to the intended patient at receipt. They will not issue to anyone else. Converting a directed unit to general allogeneic stock is a separate, permissioned action later, with a reason.
 
 After receipt, open the unit chart if you need to print a component label or correct a data entry error. Identity correction (unit number or product code entered wrong) requires the inventory identity-correction permission and a reason. It is not an ordinary edit.
+
+## Step by step
+
+Enter the unit label, then its condition and storage place. The count at the top goes up with each unit, and the units you entered are listed below the form. **Finish the delivery** says whether the count agrees with the packing list.

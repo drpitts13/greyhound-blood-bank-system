@@ -1,15 +1,90 @@
-﻿@inject UserSession Session
+@implements IDisposable
+@inject UserSession Session
+@inject SignInKeeper Keeper
+@inject BloodBankApiClient Api
+@inject IJSRuntime Js
 
-<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
-    <Found Context="routeData">
-        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
-        <FocusOnNavigate RouteData="routeData" Selector="h1" />
-    </Found>
-</Router>
+@if (_restoring)
+{
+    <div class="bb-opening" role="status">Opening HemoCore...</div>
+}
+else
+{
+    <Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+        <Found Context="routeData">
+            <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        </Found>
+    </Router>
+}
 
 @code {
+    private bool _restoring;
+    private string? _kept;
+    private bool _drawn;
+
     /// <summary>Browser address captured from the initial HTTP request in App.razor.</summary>
     [Parameter] public string? ClientAddress { get; set; }
 
-    protected override void OnInitialized() => Session.UseClientAddress(ClientAddress);
+    /// <summary>Stands for the sign-in this browser already has, when there is one.</summary>
+    [Parameter] public string? SignInTicket { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Session.UseClientAddress(ClientAddress);
+        Session.Changed += OnSessionChanged;
+        if (string.IsNullOrEmpty(SignInTicket)) return;
+        // The first, static draw shows no record: the page is drawn once the live connection has checked the session.
+        _restoring = true;
+        if (!RendererInfo.IsInteractive) return;
+        if (Keeper.Take(SignInTicket) is { } kept)
+        {
+            _kept = kept.SessionToken;
+            Session.UseToken(kept.SessionToken, kept.Workstation);
+            var me = await Api.GetMeAsync();
+            if (me is { Succeeded: true, Value: { } profile })
+            {
+                Session.SignIn(profile.UserName, profile.DisplayName, kept.Workstation, profile.Permissions, profile.SecurityLevel, kept.SessionToken);
+            }
+            else if (me.StatusCode == 423 && kept.UserName.Length > 0)
+            {
+                // The API says nothing about a locked session, so the name comes from the cookie and the page waits.
+                Session.SignIn(kept.UserName, kept.DisplayName, kept.Workstation, [], 0, kept.SessionToken);
+                Session.RestoreLocked();
+            }
+            else
+            {
+                Session.SignOut();
+            }
+        }
+
+        _restoring = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _drawn = true;
+        await RememberAsync();
+    }
+
+    private void OnSessionChanged() => _ = InvokeAsync(RememberAsync);
+
+    /// <summary>The browser's cookie follows the session: written at sign-in, removed whenever the session ends.</summary>
+    private async Task RememberAsync()
+    {
+        if (!_drawn || _restoring || _kept == Session.SessionToken) return;
+        _kept = Session.SessionToken;
+        try
+        {
+            if (_kept is null) await Js.InvokeVoidAsync("bbSession.forget");
+            else await Js.InvokeVoidAsync("bbSession.keep", Keeper.Issue(new(_kept, Session.Workstation, Session.UserName ?? "", Session.DisplayName ?? "")));
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // Not remembered: a reload asks for the password, as before.
+        }
+    }
+
+    public void Dispose() => Session.Changed -= OnSessionChanged;
 }

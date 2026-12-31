@@ -1,0 +1,28 @@
+@* The legend, what changed, and the tour. Opened from the account menu; the tour's steps are in tour.js. *@
+<dialog id="bb-legend" class="bb-shortcuts" aria-labelledby="bb-legend-title">
+    <div class="flex-between">
+        <h2 id="bb-legend-title" style="margin:0;font-size:1.1rem;">Colors and marks</h2>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-dialog>Close</button>
+    </div>
+    <p class="muted">Each color has its own mark and always has words beside it, so you never need to tell colors apart.</p>
+    <dl class="bb-legend">
+        <dt><span class="badge badge-green">Available</span></dt><dd>Good, complete, or ready to use.</dd>
+        <dt><span class="badge badge-blue">Entered</span></dt><dd>In progress, or for your information.</dd>
+        <dt><span class="badge badge-amber">Quarantine</span></dt><dd>Needs someone to look at it.</dd>
+        <dt><span class="badge badge-red">Expired</span></dt><dd>Stop: a problem, a danger, or something that must not be used. Antibodies are shown this way too.</dd>
+        <dt><span class="badge badge-gray">Transfused</span></dt><dd>Finished, or nothing to do.</dd>
+    </dl>
+    <p class="muted">Preferences has a high-contrast theme, larger text, and roomier spacing.</p>
+</dialog>
+
+<dialog id="bb-whats-new" class="bb-shortcuts" aria-labelledby="bb-whats-new-title">
+    <div class="flex-between">
+        <h2 id="bb-whats-new-title" style="margin:0;font-size:1.1rem;">What's new</h2>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-dialog>Close</button>
+    </div>
+    @foreach (var (day, items) in WhatsNew.Entries)
+    {
+        <h3>@day.ToString("yyyy-MM-dd")</h3>
+        <ul>@foreach (var (title, text) in items) { <li><strong>@title.</strong> @text</li> }</ul>
+    }
+</dialog>

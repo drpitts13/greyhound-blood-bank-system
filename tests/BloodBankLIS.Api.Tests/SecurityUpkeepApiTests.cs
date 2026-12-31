@@ -243,3 +243,100 @@ public sealed class SecurityUpkeepApiTests(ApiFactory api) : IClassFixture<ApiFa
         Assert.True(await api.WithDbAsync(db => db.Alerts.AnyAsync(a => a.Source == AlertRule.RestoreTestFailed && a.ResolvedUtc == null)));
     }
 }
+
+/// <summary>Counts beside the menu links.</summary>
+public sealed class MenuCountApiTests(ApiFactory api) : IClassFixture<ApiFactory>
+{
+    [Fact]
+    public async Task MenuCounts_CountOnlyMyTasks_AndUnreadAnnouncements()
+    {
+        await api.WithDbAsync(async db =>
+        {
+            db.Set<StaffTask>().AddRange(
+                new StaffTask { Title = "Mine", AssignedTo = "viewer", DueOn = new DateOnly(2027, 1, 1) },
+                new StaffTask { Title = "Done", AssignedTo = "viewer", DueOn = new DateOnly(2027, 1, 1), DoneUtc = DateTime.UtcNow },
+                new StaffTask { Title = "Someone else's", AssignedTo = "tech1", DueOn = new DateOnly(2027, 1, 1) });
+            db.Set<Announcement>().Add(new Announcement { Title = "New lot", Text = "Use it.", PostedUtc = DateTime.UtcNow });
+            return await db.SaveChangesAsync();
+        });
+        var counts = JsonNode.Parse(await (await api.SignedInAsync("viewer")).GetStringAsync("/api/workspace/menu-counts"))!;
+        Assert.Equal(1, counts["tasks"]!.GetValue<int>());
+        Assert.Equal(1, counts["announcements"]!.GetValue<int>());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync("/api/workspace/menu-counts")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Draft_IsSeenOnlyByItsAuthor_AndIsDeletedWhenDroppedOrADayOld()
+    {
+        var mine = await api.SignedInAsync("tech1");
+        var body = new { address = "/deviations", title = "New deviation", fields = "{\"note\":1}" };
+        Assert.True((await mine.PutAsJsonAsync("/api/workspace/drafts", body)).IsSuccessStatusCode);
+        Assert.True((await mine.PutAsJsonAsync("/api/workspace/drafts", body with { fields = "{\"note\":2}" })).IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await mine.PutAsJsonAsync("/api/workspace/drafts", body with { address = "/batch-results" })).StatusCode);
+        var kept = Assert.Single(JsonNode.Parse(await mine.GetStringAsync("/api/workspace/drafts"))!.AsArray());
+        Assert.Contains("2", kept!["fields"]!.GetValue<string>());
+        Assert.Empty(JsonNode.Parse(await (await api.SignedInAsync("viewer")).GetStringAsync("/api/workspace/drafts"))!.AsArray());
+
+        await mine.PostAsJsonAsync("/api/workspace/drafts/drop", new { address = "/deviations" });
+        Assert.Equal(0, await api.WithDbAsync(db => db.EntryDrafts.CountAsync()));
+
+        await mine.PutAsJsonAsync("/api/workspace/drafts", body);
+        var gone = await api.WithDbAsync(async db =>
+        {
+            await db.EntryDrafts.ExecuteUpdateAsync(s => s.SetProperty(d => d.TypedUtc, DateTime.UtcNow.AddHours(-25)));
+            return await new EntryDraftStore(db).DeleteOlderAsync(DateTime.UtcNow - EntryDraftRule.Life);
+        });
+        Assert.Equal(1, gone);
+        Assert.Equal(0, await api.WithDbAsync(db => db.AuditEvents.CountAsync(a => a.EntityType == "EntryDraft")));
+    }
+
+    [Fact]
+    public async Task Task_EndedByMistake_IsReopenedOnlyByThatPerson_AndOnlyForAWhile()
+    {
+        var id = await api.WithDbAsync(async db =>
+        {
+            var t = new StaffTask { Title = "Count racks", AssignedTo = "tech1", DueOn = new DateOnly(2027, 1, 1) };
+            db.Add(t);
+            await db.SaveChangesAsync();
+            return t.Id;
+        });
+        var tech = await api.SignedInAsync("tech1");
+        Assert.True((await tech.PostAsJsonAsync($"/api/tasks/{id}/end", new { cancel = false })).IsSuccessStatusCode);
+        Assert.False((await (await api.SignedInAsync("admin")).PostAsync($"/api/tasks/{id}/reopen", null)).IsSuccessStatusCode);
+        Assert.True((await tech.PostAsync($"/api/tasks/{id}/reopen", null)).IsSuccessStatusCode);
+        Assert.Null(await api.WithDbAsync(db => db.Set<StaffTask>().Where(t => t.Id == id).Select(t => t.DoneUtc).SingleAsync()));
+        await tech.PostAsJsonAsync($"/api/tasks/{id}/end", new { cancel = false });
+        await api.WithDbAsync(db => db.Set<StaffTask>().Where(t => t.Id == id).ExecuteUpdateAsync(s => s.SetProperty(t => t.DoneUtc, DateTime.UtcNow.AddMinutes(-11))));
+        Assert.False((await tech.PostAsync($"/api/tasks/{id}/reopen", null)).IsSuccessStatusCode);
+    }
+
+    [Fact]
+    public async Task Glance_ShowsTypeAndAlerts_AndCountsAsChartAccess()
+    {
+        var id = await api.WithDbAsync(db => db.Patients.OrderBy(p => p.Id).Select(p => p.Id).FirstAsync());
+        var before = await api.WithDbAsync(db => db.Set<ChartAccess>().CountAsync(a => a.PatientId == id && a.UserName == "tech1"));
+        var tech = await api.SignedInAsync("tech1");
+        var listed = JsonNode.Parse(await (await tech.PostAsJsonAsync("/api/patients/search", new { take = 200 })).Content.ReadAsStringAsync())!["items"]!.AsArray().Single(p => p!["id"]!.GetValue<long>() == id)!;
+        var glance = JsonNode.Parse(await tech.GetStringAsync($"/api/patients/{id}/glance"))!;
+        Assert.Equal(listed.ToJsonString(), glance.ToJsonString());
+        Assert.InRange(await api.WithDbAsync(db => db.Set<ChartAccess>().CountAsync(a => a.PatientId == id && a.UserName == "tech1")), Math.Max(1, before), before + 1);
+        Assert.Equal(HttpStatusCode.NotFound, (await tech.GetAsync("/api/patients/999999/glance")).StatusCode);
+    }
+
+    /// <summary>The stock grid counts available, unexpired units once each, and tells free from reserved.</summary>
+    [Fact]
+    public async Task StockGrid_CountsReadyUnits_AndSeparatesReserved()
+    {
+        var now = DateTime.UtcNow;
+        var ready = await api.WithDbAsync(db => db.BloodUnits.Where(u => u.Status == UnitStatus.Available && u.ExpiresUtc > now).Select(u => new { u.Id, u.ProductTypeId, u.Abo, u.RhD }).ToListAsync());
+        var held = await api.WithDbAsync(db => db.Allocations.Where(a => a.Status == AllocationStatus.Reserved).Select(a => a.BloodProductId).ToListAsync());
+        var tech = await api.SignedInAsync("tech1");
+        var rows = JsonNode.Parse(await tech.GetStringAsync("/api/inventory/stock-grid"))!["rows"]!.AsArray();
+        var cells = rows.SelectMany(r => r!["cells"]!.AsArray()).ToList();
+        Assert.NotEmpty(ready);
+        Assert.Equal(ready.Count(u => !held.Contains(u.Id)), cells.Sum(c => c!["free"]!.GetValue<int>()));
+        Assert.Equal(ready.Count(u => held.Contains(u.Id)), cells.Sum(c => c!["reserved"]!.GetValue<int>()));
+        Assert.Equal(ready.Select(u => u.ProductTypeId).Distinct().Count(), rows.Count);
+        Assert.Equal(ready.Select(u => (u.ProductTypeId, u.Abo, u.RhD)).Distinct().Count(), cells.Count);
+    }
+}

@@ -1,0 +1,40 @@
+@inject UserPreferences Preferences
+
+@* The steps of a long form, which are complete, and the choice to see the whole form at once. Nothing is recorded by moving between steps. *@
+<div class="bb-steps">
+    @if (Guided)
+    {
+        <ol aria-label="Steps">
+            @for (var i = 1; i <= Steps.Count; i++)
+            {
+                var n = i;
+                var (title, done) = Steps[i - 1];
+                <li>
+                    <button type="button" class="bb-step" data-step-go aria-current="@(n == Step ? "step" : null)" data-done="@(done ? "true" : null)" @onclick="() => StepChanged.InvokeAsync(n)">
+                        <span class="n" aria-hidden="true">@(done ? "✓" : $"{n}")</span> @title @if (done) { <span class="visually-hidden">(filled in)</span> }
+                    </button>
+                </li>
+            }
+        </ol>
+    }
+    <button type="button" class="btn btn-ghost btn-sm" @onclick="ToggleAsync">@(Guided ? "Show the whole form" : "One step at a time")</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<(string Title, bool Done)> Steps { get; set; } = [];
+
+    [Parameter] public int Step { get; set; } = 1;
+
+    [Parameter] public EventCallback<int> StepChanged { get; set; }
+
+    [Parameter] public bool Guided { get; set; }
+
+    [Parameter] public EventCallback<bool> GuidedChanged { get; set; }
+
+    private async Task ToggleAsync()
+    {
+        var guided = !Guided;
+        await GuidedChanged.InvokeAsync(guided);
+        await Preferences.SaveAsync(UserPreferenceRule.Guided, guided ? "on" : "off");
+    }
+}

@@ -1,6 +1,7 @@
 @page "/audit"
 @using BloodBankLIS.Domain.Enums
 @inject BloodBankApiClient Api
+@inject UserPreferences Preferences
 @inject ReportDownloadCache Downloads
 @inject IJSRuntime Js
 @using BloodBankLIS.Application.Search
@@ -78,7 +79,7 @@
     </div>
     <button class="btn btn-secondary" disabled="@_busy" @onclick="() => LoadAsync(0)">Search</button>
     <button class="btn btn-ghost" disabled="@_busy" @onclick="ExportCsvAsync" title="Up to 50,000 rows with the current filters, newest first">Export CSV</button>
-    <SavedFilters PreferenceKey="@UserPreferenceRule.AuditFilters" Current="CurrentFilter" OnApply="ApplyFilterAsync" />
+    <SavedFilters PreferenceKey="@UserPreferenceRule.AuditFilters" Current="CurrentFilter" InUse="() => _inUse" Describe="DescribeFilter" Unsaved="@(["from", "to", "id"])" OnApply="ApplyFilterAsync" />
 </div>
 
 <div class="bb-card">
@@ -142,11 +143,7 @@
             </tbody>
         </table>
         </div>
-        <div class="flex gap" style="margin-top:.75rem;">
-            <span class="muted">@(_total == 0 ? 0 : _skip + 1)–@Math.Min(_skip + _events.Count, _total) of @_total</span>
-            <button class="btn btn-ghost btn-sm" disabled="@(_busy || _skip == 0)" @onclick="() => LoadAsync(Math.Max(0, _skip - _take))">Previous</button>
-            <button class="btn btn-ghost btn-sm" disabled="@(_busy || _skip + _take >= _total)" @onclick="() => LoadAsync(_skip + _take)">Next</button>
-        </div>
+        <Pager Skip="_skip" Take="_take" Total="_total" OnPage="LoadAsync" />
     }
 </div>
 
@@ -162,10 +159,24 @@
     private DateTime? _fromDate;
     private DateTime? _toDate;
 
-    // Dates are left out: a saved range would silently hide newer events later.
+    // Dates are never kept under a name: a saved range would silently hide newer events later.
     private Dictionary<string, string?> CurrentFilter() => new()
     {
-        ["event"] = _eventType, ["user"] = _userName, ["entity"] = _entityType, ["id"] = _entityId?.ToString()
+        ["event"] = _eventType, ["user"] = _userName, ["entity"] = _entityType, ["id"] = _entityId?.ToString(),
+        ["from"] = _fromDate?.ToString("yyyy-MM-dd"), ["to"] = _toDate?.ToString("yyyy-MM-dd")
+    };
+
+    private Dictionary<string, string?> _inUse = new();
+
+    private static string? DescribeFilter(string key, string value) => key switch
+    {
+        "event" => Ui.EnumText(value),
+        "user" => $"User {Ui.EnumText(value)}",
+        "entity" => Ui.CodeNameText(value),
+        "id" => $"Entity id {value}",
+        "from" => $"From {value}",
+        "to" => $"Through {value}",
+        _ => null
     };
 
     private async Task ApplyFilterAsync(IReadOnlyDictionary<string, string?> filter)
@@ -174,8 +185,12 @@
         _userName = filter.GetValueOrDefault("user");
         _entityType = filter.GetValueOrDefault("entity");
         _entityId = long.TryParse(filter.GetValueOrDefault("id"), out var id) ? id : null;
+        _fromDate = Day(filter.GetValueOrDefault("from"));
+        _toDate = Day(filter.GetValueOrDefault("to"));
         await LoadAsync(0);
     }
+
+    private static DateTime? Day(string? text) => DateTime.TryParseExact(text, "yyyy-MM-dd", null, System.Globalization.DateTimeStyles.None, out var day) ? day : null;
 
     // Most audit questions are about recent activity; one click sets both dates and searches. Null days = any date.
     private static readonly (string Label, int? Days)[] DatePresets =
@@ -330,6 +345,9 @@
         _loading = true;
         _busy = true;
         _skip = skip;
+        _inUse = CurrentFilter();
+        await Preferences.EnsureLoadedAsync();
+        _take = Preferences.Rows(200);
         var fromUtc = _fromDate is DateTime from ? FacilityTime.ToUtc(from.Date) : (DateTime?)null;
         var toUtc = _toDate is DateTime to ? FacilityTime.ToUtc(to.Date.AddDays(1)) : (DateTime?)null;
         var r = await Api.GetAuditEventsAsync(

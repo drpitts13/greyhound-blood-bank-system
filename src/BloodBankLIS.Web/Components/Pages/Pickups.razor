@@ -1,4 +1,5 @@
 @page "/pickups"
+@using BloodBankLIS.Application.Search
 @inject BloodBankApiClient Api
 @inject UserSession Session
 
@@ -18,9 +19,9 @@
     <div class="bb-card" data-scroll-on-show>
         <h2>New request</h2>
         <div class="form-row">
-            <div class="field"><label>MRN</label><input class="mono" @bind="_mrn" @bind:event="oninput" placeholder="Scan or type" /></div>
-            <div class="field"><label>Requested by</label><input @bind="_by" @bind:event="oninput" maxlength="200" /></div>
-            <div class="field"><label>Deliver to</label><input @bind="_to" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label class="req">MRN</label><RecordPick Kind="LookupHitKind.Patient" @bind-Value="_mrn" Label="MRN" /></div>
+            <div class="field"><label class="req">Requested by</label><input @bind="_by" @bind:event="oninput" maxlength="200" /></div>
+            <div class="field"><label class="req">Deliver to</label><input @bind="_to" @bind:event="oninput" maxlength="200" /></div>
             <div class="field"><label>Product</label>
                 <select @bind="_productId"><option value="">Any</option>@foreach (var p in _products) { <option value="@p.Id">@p.ChoiceLabel</option> }</select>
             </div>
@@ -78,7 +79,7 @@
                     @if (_askId == r.Id)
                     {
                         <tr data-scroll-on-show><td colspan="7">
-                            <div class="field"><label>@(_askStatus == PickupStatus.PickedUp ? "Who collected it?" : "Why is it cancelled?")</label><input @bind="_text" @bind:event="oninput" maxlength="200" /></div>
+                            <div class="field"><label class="req">@(_askStatus == PickupStatus.PickedUp ? "Who collected it?" : "Why is it cancelled?")</label><input @bind="_text" @bind:event="oninput" maxlength="200" /></div>
                             <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_text))" @onclick="() => MoveAsync(r.Id, _askStatus, _text)">Save</button>
                             <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _askId = null">Close</button>
                         </td></tr>

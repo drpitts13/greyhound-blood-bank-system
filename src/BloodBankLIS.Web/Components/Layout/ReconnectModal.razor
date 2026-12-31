@@ -7,25 +7,25 @@
             <div></div>
         </div>
         <p class="components-reconnect-first-attempt-visible">
-            Rejoining the server...
+            <strong>Connection lost.</strong> Reconnecting now. Keep this page open; what you typed is still here.
         </p>
         <p class="components-reconnect-repeated-attempt-visible">
-            Rejoin failed... trying again in <span id="components-seconds-to-next-attempt"></span> seconds.
+            <strong>Still not connected.</strong> Trying again in <span id="components-seconds-to-next-attempt"></span> seconds. Nothing is being saved until the connection is back.
         </p>
         <p class="components-reconnect-failed-visible">
-            Failed to rejoin.<br />Please retry or reload the page.
+            <strong>Could not reconnect.</strong> Check the network, then try again. If the server is down, follow the downtime plan.
         </p>
         <button id="components-reconnect-button" class="components-reconnect-failed-visible">
-            Retry
+            Try again
         </button>
         <p class="components-pause-visible">
-            The session has been paused by the server.
+            This page was paused because it was not used for a while.
         </p>
         <p class="components-resume-failed-visible">
-            Failed to resume the session.<br />Please retry or reload the page.
+            <strong>This page could not continue.</strong> Reload it to go on. Text that was not saved may need to be typed again.
         </p>
         <button id="components-resume-button" class="components-pause-visible components-resume-failed-visible">
-            Resume
+            Continue
         </button>
     </div>
 </dialog>

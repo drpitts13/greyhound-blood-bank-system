@@ -4,12 +4,18 @@
 {
     @if (Value.Success && !string.IsNullOrEmpty(Value.Message))
     {
-        <div class="alert alert-success">@Value.Message</div>
+        <div class="alert alert-success" role="status">
+            @Value.Message
+            @if (Value.Next.Count > 0)
+            {
+                <span class="bb-next">Next: @foreach (var step in Value.Next) { <a href="@step.Href">@step.Label</a> }</span>
+            }
+        </div>
     }
 
     @if (Value.Warnings.Count > 0)
     {
-        <div class="alert alert-warning">
+        <div class="alert alert-warning" role="status">
             <strong>Warnings</strong>
             <ul>
                 @foreach (var w in Value.Warnings)
@@ -22,7 +28,7 @@
 
     @if (Value.Blocked)
     {
-        <div class="alert @(Value.HardStops.Count > 0 ? "alert-danger" : "alert-warning")">
+        <div class="alert @(Value.HardStops.Count > 0 ? "alert-danger" : "alert-warning")" role="alert">
             <strong>@(Value.HardStops.Count > 0 ? "Action blocked by a safety rule" : "Override required")</strong>
             <ul>
                 @foreach (var h in Value.HardStops)
@@ -43,7 +49,7 @@
 
     @if (!string.IsNullOrEmpty(Value.Error))
     {
-        <div class="alert @(Value.Held ? "alert-info" : "alert-danger")" role="status">@Value.Error @if (Value.Held) { <a href="/admin/approvals">Open change approvals</a> }</div>
+        <div class="alert @(Value.Held ? "alert-info" : "alert-danger")" role="@(Value.Held ? "status" : "alert")">@Value.Error @if (Value.Held) { <a href="/admin/approvals">Open change approvals</a> }</div>
     }
 }
 

@@ -85,6 +85,10 @@ When another chart may be the same person (the same name and date of birth, or t
 
 **The antibody card names the blood bank.** The card prints the blood bank's name and telephone, so another hospital knows whom to call to confirm the history. They come from the server settings *Facility:Name* and *Facility:Phone*; while either is missing, the screen says so above the card (the warning is not printed).
 
+## Who this is, always in view
+
+When you scroll down the chart, a narrow band stays at the top with the name, MRN, birth date, blood type, and antibodies. Notices are together under the heading, the most serious first.
+
 ## Notes and files
 
 **Pin a note** puts a short message at the top of the chart for everyone who opens it, such as "Call the ward before issue". Set a last day, or choose **Take down** when it no longer applies. No safety check reads a note, so record antibodies, special requirements, and other clinical facts in their own places.

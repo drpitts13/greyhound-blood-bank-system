@@ -929,7 +929,7 @@
         }
 
         _busy = false;
-        _actionFb = r.ToFeedback("Modification completed.");
+        _actionFb = r.ToFeedback("Modification completed.").Then(("Print labels", "/printing/many"), ("Put the units away", "/inventory/shelves"));
         if (r.Succeeded)
         {
             _lastResult = r.Value;

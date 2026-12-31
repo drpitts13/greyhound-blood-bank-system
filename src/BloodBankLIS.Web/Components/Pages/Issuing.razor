@@ -3,6 +3,7 @@
 @inject BloodBankApiClient Api
 @inject UserSession Session
 @inject IJSRuntime Js
+@inject UserPreferences Preferences
 
 <PageTitle>Issue &amp; Transfuse &middot; HemoCore</PageTitle>
 
@@ -970,7 +971,7 @@
 
 @if (_desk == "issue")
 {
-<div class="bb-card" @ref="_issueForm" tabindex="-1" data-enter-flow>
+<div class="bb-card" @ref="_issueForm" tabindex="-1" data-enter-flow data-stepped>
     <div class="bb-card-title"><h3>Issue a unit</h3></div>
     @if (!Session.Has(PermissionCodes.IssueCreate))
     {
@@ -989,8 +990,10 @@
             </div>
         }
         <p class="sub" data-paper-issue-link>Issued on paper while the system was down? Enter it on <a href="/downtime/forms">Downtime forms</a>.</p>
+        <StepBar Steps="IssueSteps" @bind-Step="_step" @bind-Step:after="LoadReviewUnitAsync" Guided="IssueGuided" GuidedChanged="g => _guided = g" />
+        <section data-step-panel hidden="@StepHidden(1)">
         <div class="form-row">
-            <div class="field"><label>Unit number</label>
+            <div class="field"><label class="req">Unit number</label>
                 <UnitPickerComboBox Scope="UnitPickerScope.Issuable" @bind-Value="_issue.BloodUnitId" @bind-Value:after="OnIssueUnitPickedAsync" />
                 @if (!string.IsNullOrWhiteSpace(_issueUnitNotice))
                 {
@@ -1021,17 +1024,6 @@
                             title="Emergency patient without identification: register with a temporary MRN and choose them here">Unidentified patient…</button>
                 }
             </div>
-            <div class="field"><label>Issued to (person)</label><input @bind="_issue.IssuedTo" /></div>
-            <div class="field"><label>Issued to (location)</label><input @bind="_issue.IssuedToLocation" @bind:event="oninput" />
-                @if (string.IsNullOrWhiteSpace(_issue.IssuedToLocation) && _prefilledRow?.PatientVisitLocation is { Length: > 0 } visitLocation && _prefilledRow.BloodUnitId == _issue.BloodUnitId)
-                {
-                    <div class="sub" data-visit-location>
-                        Patient's visit: @visitLocation
-                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _issue.IssuedToLocation = visitLocation" title="Confirm the patient is still there; a visit location can lag behind a move to theatre or imaging">Use it</button>
-                    </div>
-                }
-            </div>
-            <div class="field"><label>Cooler / transport id</label><input list="cooler-codes" @bind="_issue.CoolerId" placeholder="Optional cooler checkout" /><CoolerCodeList /></div>
             <div class="field"><label>Issue type</label>
                 <select @bind="_issue.IssueType">@foreach (var t in AllowedIssueTypes) { <option value="@t">@Ui.EnumText(t)</option> }</select>
             </div>
@@ -1040,6 +1032,8 @@
         {
             <UnidentifiedPatientRegister OnRegistered="UseUnidentifiedAsync" OnCancel="() => _showUnidentified = false" />
         }
+        </section>
+        <section data-step-panel hidden="@StepHidden(2)">
         <div class="form-row">
             <div class="field"><label>Patient ID 1 (MRN)</label>
                 <input @bind="_issue.PatientIdentifier1Value" @bind:event="oninput" autocomplete="off" placeholder="Scan wristband or type" data-enter-step />
@@ -1060,6 +1054,7 @@
                     Placeholder="Different active user" />
             </div>
         </div>
+        </section>
         @if (_issue.IssueType == IssueType.MassiveTransfusion && _issue.PatientId > 0)
         {
             @if (IssueMtp is { } activeMtp)
@@ -1099,6 +1094,7 @@
                 </div>
             }
         }
+        <section data-step-panel hidden="@StepHidden(3)">
         <div class="flex gap" style="flex-wrap:wrap;margin:.5rem 0 1rem;">
             <AppearanceSelect Label="Appearance at issue" Style="min-width:14rem;" @bind-Value="_issue.Appearance" />
         </div>
@@ -1125,6 +1121,7 @@
                 <Outcome Value="_ptagFb" />
             </div>
         }
+        </section>
         @if (PrefillNotices.Count > 0)
         {
             <div class="alert alert-warning">
@@ -1145,7 +1142,7 @@
         }
         @if (_issueAckRequirements.Count > 0)
         {
-            <div class="alert alert-warning" style="margin-top:.75rem;">
+            <div class="alert alert-warning" style="margin-top:.75rem;" data-issue-acks>
                 <strong>Acknowledge special requirements</strong>
                 @foreach (var req in _issueAckRequirements)
                 {
@@ -1157,6 +1154,69 @@
             </div>
         }
 
+        <section data-step-panel hidden="@StepHidden(4)">
+        <div class="form-row">
+            <div class="field"><label>Issued to (person)</label><input @bind="_issue.IssuedTo" /></div>
+            <div class="field"><label>Issued to (location)</label><input @bind="_issue.IssuedToLocation" @bind:event="oninput" />
+                @if (string.IsNullOrWhiteSpace(_issue.IssuedToLocation) && _prefilledRow?.PatientVisitLocation is { Length: > 0 } visitLocation && _prefilledRow.BloodUnitId == _issue.BloodUnitId)
+                {
+                    <div class="sub" data-visit-location>
+                        Patient's visit: @visitLocation
+                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _issue.IssuedToLocation = visitLocation" title="Confirm the patient is still there; a visit location can lag behind a move to theatre or imaging">Use it</button>
+                    </div>
+                }
+            </div>
+            <div class="field"><label>Cooler / transport id</label><input list="cooler-codes" @bind="_issue.CoolerId" placeholder="Optional cooler checkout" /><CoolerCodeList /></div>
+        </div>
+        </section>
+        <section data-step-panel hidden="@StepHidden(5)">
+        @if (IssueGuided)
+        {
+            @* Read back before the unit is issued. The server runs every check again when it is. *@
+            <div class="bb-review" data-issue-review>
+                <div>
+                    <h4>Patient</h4>
+                    @if (IssuePatient is { } rp)
+                    {
+                        <dl class="bb-facts">
+                            <dt>Name</dt><dd><strong>@rp.LastName, @rp.FirstName @rp.MiddleName</strong></dd>
+                            <dt>MRN</dt><dd class="mono">@rp.MedicalRecordNumber</dd>
+                            <dt>Born</dt><dd>@rp.DateOfBirth.ToString("yyyy-MM-dd")</dd>
+                            <dt>ABO/Rh</dt><dd class="mono">@(rp.CurrentBloodType ?? "Not on file")</dd>
+                            <dt>Antibodies</dt><dd>@(rp.ActiveAntibodies is { Count: > 0 } ra ? string.Join(", ", ra) : "None active on file")</dd>
+                        </dl>
+                    }
+                    else { <p class="muted">No patient chosen.</p> }
+                </div>
+                <div>
+                    <h4>Unit</h4>
+                    @if (_reviewUnit is { } ru && ru.Id == _issue.BloodUnitId)
+                    {
+                        <dl class="bb-facts">
+                            <dt>Unit</dt><dd class="mono"><strong>@ru.UnitNumber</strong></dd>
+                            <dt>Product</dt><dd>@(_prefilledRow?.BloodUnitId == ru.Id ? _prefilledRow.ProductName : ru.Isbt128ProductCode ?? "—")</dd>
+                            <dt>ABO/Rh</dt><dd class="mono">@ru.BloodType</dd>
+                            <dt>Expires</dt><dd>@ru.ExpiresUtc.FacilityText()</dd>
+                            <dt>Appearance</dt><dd>@(_issue.Appearance is { } look ? Ui.EnumText(look) : "Not recorded")</dd>
+                        </dl>
+                    }
+                    else { <p class="muted">@(_issue.BloodUnitId is null ? "No unit chosen." : "Loading the unit...")</p> }
+                </div>
+                <div>
+                    <h4>Hand-over</h4>
+                    <dl class="bb-facts">
+                        <dt>To</dt><dd>@(string.Join(", ", new[] { _issue.IssuedTo, _issue.IssuedToLocation }.Where(t => !string.IsNullOrWhiteSpace(t))) is { Length: > 0 } to ? to : "Not recorded")</dd>
+                        <dt>Cooler</dt><dd>@(string.IsNullOrWhiteSpace(_issue.CoolerId) ? "None" : _issue.CoolerId)</dd>
+                        <dt>Verifier</dt><dd>@(string.IsNullOrWhiteSpace(_issue.SecondVerifier) ? "None" : _issue.SecondVerifier)</dd>
+                        <dt>Issue type</dt><dd>@Ui.EnumText(_issue.IssueType)</dd>
+                    </dl>
+                </div>
+            </div>
+            @if (IssueSteps.Take(4).Select((x, n) => (x.Title, x.Done, N: n + 1)).Where(x => !x.Done).ToList() is { Count: > 0 } open)
+            {
+                <p>Not filled in: @foreach (var o in open) { <button type="button" class="btn btn-ghost btn-sm" data-step-go @onclick="() => _step = o.N">@o.Title</button> }</p>
+            }
+        }
         <div class="alert alert-warning">
             <label class="flex"><input type="checkbox" @bind="_overrideOn" /> &nbsp;<strong>Override</strong> (emergency release / warning override)</label>
             @if (_overrideOn)
@@ -1183,6 +1243,8 @@
         {
             <span class="muted" style="margin-left:.5rem;" data-issue-missing>@issueMissing</span>
         }
+        </section>
+        @if (IssueGuided) { <StepMoves @bind-Step="_step" @bind-Step:after="LoadReviewUnitAsync" Last="5" NextTitle="@(_step < 5 ? IssueSteps[_step].Title : null)" /> }
 
         @if (_issue.PatientId > 0 && (_issuedThisRun.Count > 0 || NextInRun.Count > 0))
         {
@@ -1261,7 +1323,7 @@
 {
 <div class="bb-card" tabindex="-1" data-enter-flow>
     <div class="bb-card-title"><h3>Ward receipt</h3></div>
-    <p class="muted">The receiving location must acknowledge custody before transfusion can be documented (SoftBank remote-issue receipt).</p>
+    <p class="muted">The receiving location must acknowledge custody before transfusion can be documented.</p>
     @if (!Session.Has(PermissionCodes.TransfusionDocument))
     {
         <div class="muted">No permission to record ward receipt.</div>
@@ -1276,7 +1338,7 @@
         </div>
         <UnitScanVerificationPanel Scan="_wardScan"
             Title="Ward receipt scan"
-            Help="Scan the unit label at the receiving location. Required for ISBT-labeled units (SoftBank remote-issue chain)." />
+            Help="Scan the unit label at the receiving location. Required for ISBT-labeled units." />
         <PaperRecordDinField @bind-Value="_wardBackEntryDin" TimeLabel="Received at (from paper record)" @bind-Time="_wardBackEntryTime" />
         <div class="flex gap" style="margin-top:.75rem;">
             <button class="btn btn-primary btn-sm" disabled="@(_busy || _wardIssueId == 0)" @onclick="RecordWardReceiptAsync" data-ward-submit>Acknowledge receipt</button>
@@ -2167,7 +2229,35 @@
             FacilityTime.ToLocal(issued.IssuedUtc)));
         // The next unit is scanned and selected afresh; identity, destination, and cooler stay.
         _issue.BloodUnitId = null;
+        _reviewUnit = null;
+        _step = 1;
         _issueScan.Clear();
+    }
+
+    // One step at a time, for a routine issue only: in an emergency or a massive transfusion the whole form stays open.
+    private int _step = 1;
+    private bool? _guided;
+    private BloodUnitDto? _reviewUnit;
+
+    private bool IssueGuided => (_guided ?? Preferences.Get(UserPreferenceRule.Guided) != "off")
+        && _issue.IssueType is not (IssueType.EmergencyRelease or IssueType.MassiveTransfusion);
+
+    private bool StepHidden(int step) => IssueGuided && _step != step;
+
+    private IReadOnlyList<(string Title, bool Done)> IssueSteps =>
+    [
+        ("Unit and patient", _issue.BloodUnitId is not null && _issue.PatientId > 0),
+        ("Identity", !string.IsNullOrWhiteSpace(_issue.PatientIdentifier1Value) && !string.IsNullOrWhiteSpace(_issue.PatientIdentifier2Value)),
+        ("Check the unit", _issue.Appearance is not null && _issueScan.HasAny && !PtagScanMissing),
+        ("Destination", !string.IsNullOrWhiteSpace(_issue.IssuedTo) || !string.IsNullOrWhiteSpace(_issue.IssuedToLocation)),
+        ("Review and issue", false)
+    ];
+
+    private async Task LoadReviewUnitAsync()
+    {
+        if (_step != 5 || _issue.BloodUnitId is not long id || _reviewUnit?.Id == id) return;
+        var r = await Api.GetUnitAsync(id);
+        if (r.Succeeded && _issue.BloodUnitId == id) _reviewUnit = r.Value;
     }
 
     private void IssueNextInRun(ReadyToIssueWorkItemDto row)
@@ -2177,6 +2267,7 @@
         _issue.Appearance = null;
         _prefilledRow = row;
         _issueFb = null;
+        _step = 3;
         _focusIssueForm = true;
     }
 
@@ -2470,7 +2561,18 @@
         }
     }
 
-    protected override async Task OnInitializedAsync()
+    private string? _openedFor;
+
+    /// <summary>Opens the desk the address asks for, also when a link on this page leads to another desk here.</summary>
+    protected override async Task OnParametersSetAsync()
+    {
+        var asked = $"{DeskQuery}|{QueryIssueId}|{QueryPatientId}|{QueryBloodUnitId}";
+        if (_openedFor == asked) return;
+        _openedFor = asked;
+        await OpenDeskAsync();
+    }
+
+    private async Task OpenDeskAsync()
     {
         _desk = IssuingDeskQuery.Resolve(
             DeskQuery,
@@ -2572,6 +2674,7 @@
     {
         _issue.IssueType = IssueType.Standard;
         _overrideOn = false;
+        _step = 2;
         _desk = "issue";
         await PrefillReadyIssueAsync(row);
     }
@@ -3048,7 +3151,7 @@
     {
         _busy = true;
         var r = await Api.IssueUnitAsync(BuildRequest(null, null));
-        _issueFb = r.ToFeedback("Unit issued.");
+        _issueFb = r.ToFeedback("Unit issued.").Then(IssuedNext(r.Value));
         if (r.Succeeded)
         {
             AddToRun(r.Value!);
@@ -3065,6 +3168,13 @@
         _busy = false;
         await Js.ScanSignalAsync(r.Succeeded);
     }
+
+    private (string?, string?)[] IssuedNext(IssueDto? issue) => issue is null ? [] :
+    [
+        (Session.Has(PermissionCodes.PrintLabel) ? "Print the issue slip" : null, $"/printing?issueId={issue.Id}"),
+        ("Record ward receipt", $"/issuing?desk=receipt&issueId={issue.Id}"),
+        ("Open the chart", $"/patients/{issue.PatientId}?tab=products")
+    ];
 
     private async Task PrintPreparedPtagAsync()
     {
@@ -3128,7 +3238,7 @@
         }
 
         var r = await Api.IssueUnitAsync(BuildRequest(_overrideReason, _authorizedBy.Trim()), sig.Value.Id);
-        _issueFb = r.ToFeedback("Unit issued under override.");
+        _issueFb = r.ToFeedback("Unit issued under override.").Then(IssuedNext(r.Value));
         if (r.Succeeded)
         {
             AddToRun(r.Value!);
@@ -3168,7 +3278,7 @@
             BackEntryDin: string.IsNullOrWhiteSpace(_wardBackEntryDin) ? null : _wardBackEntryDin.Trim(),
             ReceivedUtc: _wardBackEntryTime is DateTime paperTime ? FacilityTime.ToUtc(paperTime) : null));
         _busy = false;
-        _wardFb = r.ToFeedback("Ward receipt recorded.");
+        _wardFb = r.ToFeedback("Ward receipt recorded.").Then(r.Value is null ? (null, null) : ("Record the transfusion", $"/issuing?desk=transfuse&issueId={r.Value.Id}"));
         if (r.Succeeded)
         {
             if (receiving is not null) AddToReceiptRun(receiving, receivedBy);
@@ -3222,7 +3332,7 @@
             _returnVisualOk,
             Destination: _returnDestination));
         _returnFb = r.Succeeded && r.Value is { RetypePending: true }
-            ? Feedback.Succeed("Unit returned. Its ABO/Rh retype is not confirmed yet, so it went back to Received. Record the retype before it can be allocated or issued.")
+            ? Feedback.Succeed("Unit returned. Its ABO/Rh retype is not confirmed yet, so it went back to Received. Record the retype before it can be allocated or issued.").Then(("Open the retype desk", "/inventory?board=retype"))
             : r.ToFeedback("Unit returned.");
         if (r.Succeeded)
         {
@@ -3327,7 +3437,8 @@
             StopUtc: _txStopLocal is DateTime stop ? LocalEntry.ToUtc(stop) : null,
             VolumeTransfused: _txVolume, ReactionSuspected: _txReaction, PostVitals: _txPostVitals.ToVitals()));
         _busy = false;
-        _txFb = r.ToFeedback("Transfusion completed.");
+        var reactionNow = _txReaction == true;
+        _txFb = r.ToFeedback("Transfusion completed.").Then(reactionNow && Session.Has(PermissionCodes.ReactionInvestigate) ? ("Open the reaction investigations", "/reactions") : (null, null));
         _openedReactionId = null;
         var reactionReported = _txReaction == true;
         if (r.Succeeded && r.Value is not null)

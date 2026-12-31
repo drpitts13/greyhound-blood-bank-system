@@ -291,7 +291,7 @@ else
         _busy = true;
         var r = await Api.CompleteDeliveryAsync(Id, _completionNote);
         _busy = false;
-        _feedback = r.Succeeded ? r.ToFeedback("Delivery completed.") : r.ToFeedback();
+        _feedback = r.Succeeded ? r.ToFeedback("Delivery completed.").Then(("Retype the units", "/inventory?board=retype"), ("Put the units away", "/inventory/shelves")) : r.ToFeedback();
         if (r.Succeeded && r.Value is not null) Apply(r.Value);
     }
 

@@ -14,8 +14,8 @@
 {
     <div class="bb-card" data-scroll-on-show>
         <h2>Post an announcement</h2>
-        <div class="field"><label>Title</label><input @bind="_title" @bind:event="oninput" maxlength="200" /></div>
-        <div class="field"><label>Message</label><textarea rows="4" @bind="_text" @bind:event="oninput" maxlength="4000"></textarea><span class="muted">Everyone sees this, so leave out patient details.</span></div>
+        <div class="field"><label class="req">Title</label><input @bind="_title" @bind:event="oninput" maxlength="200" /></div>
+        <div class="field"><label class="req">Message</label><textarea rows="4" @bind="_text" @bind:event="oninput" maxlength="4000"></textarea><span class="muted">Everyone sees this, so leave out patient details.</span></div>
         <div class="field" style="max-width:16rem;"><label>Last day to show (optional)</label><input type="date" @bind="_lastDay" /></div>
         <label class="checkbox-item"><input type="checkbox" @bind="_must" /> Each person must mark it read</label>
         <div class="flex gap" style="margin-top:.75rem;">

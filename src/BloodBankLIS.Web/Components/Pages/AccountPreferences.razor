@@ -14,12 +14,17 @@
     <div class="form-row">
         <div class="field"><label for="pref-theme">Theme</label>
             <select id="pref-theme" value="@Value(UserPreferenceRule.Theme, "light")" @onchange="e => SaveAsync(UserPreferenceRule.Theme, e)">
-                <option value="light">Light</option><option value="dark">Dark</option><option value="system">Match this computer</option>
+                <option value="light">Light</option><option value="dark">Dark</option><option value="system">Match this computer</option><option value="contrast">High contrast</option>
             </select>
         </div>
         <div class="field"><label for="pref-text">Text size</label>
             <select id="pref-text" value="@Value(UserPreferenceRule.TextSize, "normal")" @onchange="e => SaveAsync(UserPreferenceRule.TextSize, e)">
                 <option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option><option value="larger">Larger</option><option value="largest">Largest</option>
+            </select>
+        </div>
+        <div class="field"><label for="pref-density">Spacing</label>
+            <select id="pref-density" value="@Value(UserPreferenceRule.Density, "normal")" @onchange="e => SaveAsync(UserPreferenceRule.Density, e)">
+                <option value="roomy">Roomy</option><option value="normal">Normal</option><option value="compact">Compact: more rows on the screen</option>
             </select>
         </div>
         <div class="field"><label for="pref-touch">Touch layout</label>

@@ -164,6 +164,17 @@ public sealed class StaffTaskService(IRepository<StaffTask> tasks, IRepository<U
         await unitOfWork.SaveChangesAsync(ct);
         return OperationResult<StaffTask>.Ok(row);
     }
+
+    /// <summary>Undo for the person who just ended a task by mistake. Both changes stay in the audit trail.</summary>
+    public async Task<OperationResult<StaffTask>> ReopenAsync(long id, CancellationToken ct = default)
+    {
+        var row = await tasks.GetByIdAsync(id, ct);
+        if (row?.DoneUtc is not { } done || row.DoneBy != currentUser.UserName || clock.UtcNow - done > TimeSpan.FromMinutes(10))
+            return OperationResult<StaffTask>.Fail("Only the person who ended a task can reopen it, within 10 minutes.");
+        (row.DoneUtc, row.DoneBy, row.Cancelled, row.Outcome) = (null, null, false, null);
+        await unitOfWork.SaveChangesAsync(ct);
+        return OperationResult<StaffTask>.Ok(row);
+    }
 }
 
 public sealed record RecordFileDto(long Id, string FileName, int SizeBytes, string? Description, DateTime AddedUtc, string AddedBy);

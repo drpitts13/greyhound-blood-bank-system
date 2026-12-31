@@ -417,7 +417,7 @@
                                     <p class="muted" style="margin:0 0 .5rem;">Link specimen to order <span class="mono">@o.OrderNumber</span>. Tests on this order will appear on the worklist for the selected specimen.</p>
                                     <div class="flex gap" style="align-items:end;">
                                         <div class="field" style="flex:1;max-width:420px;margin:0;">
-                                            <label>Specimen</label>
+                                            <label class="req">Specimen</label>
                                             <select @bind="LinkSpecimenId" @bind:after="() => LinkSpecimenIdChanged.InvokeAsync(LinkSpecimenId)">
                                                 <option value="0">— Select —</option>
                                                 @foreach (var s in SpecimensFor(o))
@@ -489,7 +489,7 @@
                                     {
                                         <div class="flex gap" style="align-items:end;flex-wrap:wrap;">
                                             <div class="field" style="min-width:18rem;margin:0;">
-                                                <label>Modification</label>
+                                                <label class="req">Modification</label>
                                                 <select @bind="SelectedEligibleRuleId" @bind:after="() => SelectedEligibleRuleIdChanged.InvokeAsync(SelectedEligibleRuleId)">
                                                     <option value="0">— Select modification —</option>
                                                     @foreach (var mod in EligibleModifications.Where(m => m.IsAvailable))

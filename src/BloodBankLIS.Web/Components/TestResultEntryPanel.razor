@@ -1,4 +1,4 @@
-﻿@using BloodBankLIS.Application.Admin
+@using BloodBankLIS.Application.Admin
 @using BloodBankLIS.Application.Reference
 @using BloodBankLIS.Domain.Rules
 @using BloodBankLIS.Domain.ValueObjects
@@ -6,7 +6,7 @@
 @inject UserSession Session
 
 @* in-row-form: opened under a row of a wide board, the form stays in view instead of stretching across the board. *@
-<div class="stack in-row-form">
+<div class="stack in-row-form" data-no-draft>
     <Outcome Value="_fb" />
 
     <div class="muted" style="margin-bottom:.5rem;">
@@ -500,8 +500,8 @@
                             </div>
                             <AuthorizerField @bind-Value="_authorizedBy" />
                         </div>
-                        <div class="field"><label>Override reason</label><input @bind="_overrideReason" @bind:event="oninput" /></div>
-                        <div class="field"><label>Meaning of signature</label><input @bind="_signatureMeaning" @bind:event="oninput" placeholder="I authorize ABO/Rh discrepancy override" /></div>
+                        <div class="field"><label class="req">Override reason</label><input @bind="_overrideReason" @bind:event="oninput" /></div>
+                        <div class="field"><label class="req">Meaning of signature</label><input @bind="_signatureMeaning" @bind:event="oninput" placeholder="I authorize ABO/Rh discrepancy override" /></div>
                         <div class="field"><label>Password / PIN</label><input type="password" @bind="_signatureSecret" /></div>
                         <div class="flex gap" style="margin-top:.5rem;">
                             <button class="btn btn-danger btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_overrideReason) || string.IsNullOrWhiteSpace(_signatureMeaning))" @onclick="CompleteDeltaOverrideAsync">Sign &amp; verify with override</button>

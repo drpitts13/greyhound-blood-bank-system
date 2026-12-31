@@ -96,6 +96,10 @@ public static class DependencyInjection
         services.AddScoped<AlertService>();
         services.AddScoped<UserPreferenceService>();
         services.AddScoped<RecordSearchService>();
+        services.AddScoped<IEntryDraftStore, EntryDraftStore>();
+        services.AddScoped<EntryDraftService>();
+        services.AddSingleton<MenuCountCache>();
+        services.AddScoped<MenuCountService>();
         services.AddScoped<AlertScanner>();
         services.AddScoped<SupplierOrderService>();
         services.AddScoped<DatabaseBackupService>();
@@ -145,6 +149,7 @@ public static class DependencyInjection
         services.AddScoped<UnitFinderService>();
         services.AddScoped<InventoryCountService>();
         services.AddScoped<ParForecastService>();
+        services.AddScoped<StockGridService>();
         services.AddScoped<DonationListService>();
         services.AddScoped<DerivativeService>();
         services.AddScoped<DeviationCapaService>();

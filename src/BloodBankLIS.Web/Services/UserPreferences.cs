@@ -35,6 +35,9 @@ public sealed class UserPreferences
 
     public long? GetId(string key) => long.TryParse(Get(key), out var id) ? id : null;
 
+    /// <summary>Rows on one page of a list, as this person chose.</summary>
+    public int Rows(int usual = 50) => int.TryParse(Get(UserPreferenceRule.Rows), out var rows) ? rows : usual;
+
     public async Task<ApiResult<object>> SaveAsync(string key, string? value)
     {
         var result = await _api.SavePreferenceAsync(key, value);
@@ -50,7 +53,8 @@ public sealed class UserPreferences
 
     public ValueTask ApplyAppearanceAsync(IJSRuntime js) => js.InvokeVoidAsync(
         "bbAppearance.apply", Get(UserPreferenceRule.Theme) ?? "light", Get(UserPreferenceRule.TextSize) ?? "normal",
-        Get(UserPreferenceRule.Touch) ?? "auto", Get(UserPreferenceRule.ScanSignal) ?? "sound");
+        Get(UserPreferenceRule.Touch) ?? "auto", Get(UserPreferenceRule.ScanSignal) ?? "sound",
+        Get(UserPreferenceRule.Density) ?? "normal");
 
     private async Task LoadAsync()
     {

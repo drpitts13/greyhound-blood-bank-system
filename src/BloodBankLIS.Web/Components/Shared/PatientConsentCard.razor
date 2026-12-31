@@ -14,7 +14,7 @@
                 <div class="field"><label>The patient</label><select @bind="_kind"><option value="@ConsentKind.Consent">Consents</option><option value="@ConsentKind.Refusal">Refuses</option></select></div>
                 <div class="field"><label>Signed</label><input type="datetime-local" @bind="_signed" /></div>
                 <div class="field"><label>Last day it applies (optional)</label><input type="date" @bind="_lastDay" /></div>
-                <div class="field"><label>Obtained by</label><input @bind="_by" @bind:event="oninput" maxlength="100" /></div>
+                <div class="field"><label class="req">Obtained by</label><input @bind="_by" @bind:event="oninput" maxlength="100" /></div>
             </div>
             <fieldset class="field"><legend>Products. Choose none to cover every blood product.</legend>
                 <div class="flex gap" style="flex-wrap:wrap;">

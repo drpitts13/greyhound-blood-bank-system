@@ -1,0 +1,64 @@
+@inject BloodBankApiClient Api
+
+@* The patient and the unit next to each other, to read back before the work is recorded. It gives no verdict: the server's rules decide. *@
+@if (Patient is not null || _unit is not null)
+{
+    <div class="bb-review bb-pair" data-patient-unit-compare>
+        <div>
+            <h4>Patient</h4>
+            @if (Patient is { } p)
+            {
+                <div class="bb-pair-type">@(p.CurrentBloodType ?? "No type")</div>
+                <dl class="bb-facts">
+                    <dt>Name</dt><dd><strong>@p.LastName, @p.FirstName</strong></dd>
+                    <dt>MRN</dt><dd class="mono">@p.MedicalRecordNumber</dd>
+                    <dt>Born</dt><dd>@p.DateOfBirth.ToString("yyyy-MM-dd")</dd>
+                    <dt>Antibodies</dt><dd>@if (p.ActiveAntibodies is { Count: > 0 } ab) { <span class="badge badge-red">@string.Join(", ", ab)</span> } else { <span>None active on file</span> }</dd>
+                    @if (Tube is not null) { <dt>Specimen</dt><dd>@Tube</dd> }
+                </dl>
+            }
+            else { <p class="muted">Choose the patient.</p> }
+        </div>
+        <div>
+            <h4>Unit</h4>
+            @if (_unit is { } u)
+            {
+                <div class="bb-pair-type">@Ui.BloodType(u.Abo, u.RhD)</div>
+                <dl class="bb-facts">
+                    <dt>Unit</dt><dd class="mono"><strong>@u.UnitNumber</strong></dd>
+                    <dt>Product</dt><dd>@(_product ?? "—")</dd>
+                    <dt>Expires</dt><dd>@u.ExpiresUtc.FacilityText() @if (u.ExpiresUtc < DateTime.UtcNow) { <span class="badge badge-red">Expired</span> }</dd>
+                    <dt>Status</dt><dd><span class="@Ui.Badge(u.Status)">@Ui.StatusLabel(u.Status)</span></dd>
+                </dl>
+            }
+            else { <p class="muted">@(UnitId is null ? "Choose the unit." : "Loading the unit...")</p> }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public PatientDto? Patient { get; set; }
+
+    [Parameter] public long? UnitId { get; set; }
+
+    /// <summary>The specimen in use, as the form names it.</summary>
+    [Parameter] public string? Tube { get; set; }
+
+    private long? _asked;
+    private BloodUnitDto? _unit;
+    private string? _product;
+    private List<ProductTypeDto>? _products;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_asked == UnitId) return;
+        var id = _asked = UnitId;
+        (_unit, _product) = (null, null);
+        if (id is not long unitId) return;
+        var r = await Api.GetUnitAsync(unitId);
+        if (_asked != id || !r.Succeeded || r.Value is null) return;
+        _products ??= (await Api.GetProductTypesAsync()).Value?.ToList();
+        if (_asked != id) return;
+        (_unit, _product) = (r.Value, _products?.FirstOrDefault(p => p.Id == r.Value.ProductTypeId)?.Name);
+    }
+}

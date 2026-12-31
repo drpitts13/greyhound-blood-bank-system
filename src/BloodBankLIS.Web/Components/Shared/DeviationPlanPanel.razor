@@ -35,7 +35,7 @@
                     @if (_taskId == t.Id)
                     {
                         <tr><td colspan="4">
-                            <div class="field"><label>@(_cancel ? "Why is it cancelled?" : "What was done?")</label><input @bind="_note" @bind:event="oninput" maxlength="@(_cancel ? 500 : 1000)" /></div>
+                            <div class="field"><label class="req">@(_cancel ? "Why is it cancelled?" : "What was done?")</label><input @bind="_note" @bind:event="oninput" maxlength="@(_cancel ? 500 : 1000)" /></div>
                             <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_note))" @onclick="EndTaskAsync">@(_cancel ? "Cancel this task" : "Mark done")</button>
                             <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _taskId = null">Back</button>
                         </td></tr>
@@ -63,7 +63,7 @@
     else if (Plan.Status != DeviationStatus.Closed) { <p class="muted">Record this after the deviation is closed.</p> }
     else
     {
-        <div class="field"><label>What did you look at?</label><input @bind="_checkNote" @bind:event="oninput" maxlength="2000" /></div>
+        <div class="field"><label class="req">What did you look at?</label><input @bind="_checkNote" @bind:event="oninput" maxlength="2000" /></div>
         <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_checkNote))" @onclick="() => CheckAsync(true)">It worked</button>
         <button type="button" class="btn btn-secondary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_checkNote))" @onclick="() => CheckAsync(false)">It did not work, reopen</button>
     }

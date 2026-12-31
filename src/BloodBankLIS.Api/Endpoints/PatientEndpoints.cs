@@ -32,6 +32,14 @@ public static class PatientEndpoints
             return Results.Ok(patient);
         });
 
+        // The preview beside a list. It counts as opening the chart.
+        group.MapGet("/{id:long}/glance", async (long id, PatientService patients, CancellationToken ct) =>
+        {
+            if (await patients.GlanceAsync(id, ct) is not { } patient) return Results.NotFound();
+            await patients.RecordAccessAsync(id, ct);
+            return Results.Ok(patient);
+        });
+
         group.MapGet("/possible-duplicates/pairs", async (PatientService patients, CancellationToken ct) =>
             EndpointResults.From(await patients.ListPossibleDuplicatePairsAsync(ct), d => d))
             .RequirePermission(PermissionCodes.PatientMerge);

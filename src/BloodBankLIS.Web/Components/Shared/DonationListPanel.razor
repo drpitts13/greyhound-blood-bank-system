@@ -7,7 +7,7 @@
     <div class="field"><label>Donation numbers</label><textarea class="mono" rows="6" value="@_text" @oninput="e => Change(e.Value?.ToString())"></textarea></div>
     <div class="form-row">
         <div class="field"><label>Or choose a file</label><InputFile OnChange="ReadAsync" accept=".txt,.csv" /></div>
-        <div class="field" style="flex:2;"><label>Recall reason</label><input @bind="_reason" @bind:event="oninput" placeholder="Required to recall" /></div>
+        <div class="field" style="flex:2;"><label class="req">Recall reason</label><input @bind="_reason" @bind:event="oninput" placeholder="Required to recall" /></div>
     </div>
     <div class="flex gap" style="flex-wrap:wrap;align-items:center;">
         <button type="button" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_text))" @onclick="() => RunAsync(false)">Check the list</button>

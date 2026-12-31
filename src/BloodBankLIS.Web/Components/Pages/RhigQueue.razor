@@ -39,8 +39,8 @@
     @if (_receiving)
     {
         <div class="form-row" data-rhig-lot-form>
-            <div class="field"><label>Lot number</label><input class="mono" @bind="_newLot" @bind:event="oninput" data-rhig-lot-number /></div>
-            <div class="field"><label>Product (as on the carton)</label><input @bind="_newProduct" @bind:event="oninput" placeholder="e.g. RhIG 300 µg" data-rhig-lot-product /></div>
+            <div class="field"><label class="req">Lot number</label><input class="mono" @bind="_newLot" @bind:event="oninput" data-rhig-lot-number /></div>
+            <div class="field"><label class="req">Product (as on the carton)</label><input @bind="_newProduct" @bind:event="oninput" placeholder="e.g. RhIG 300 µg" data-rhig-lot-product /></div>
             <div class="field"><label>Expires</label><input type="date" @bind="_newExpires" data-rhig-lot-expires /></div>
             <div class="field"><label>Vials received</label><input type="number" min="1" @bind="_newVials" data-rhig-lot-vials /></div>
         </div>

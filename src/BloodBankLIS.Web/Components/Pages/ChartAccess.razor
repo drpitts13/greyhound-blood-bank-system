@@ -1,4 +1,5 @@
 @page "/chart-access"
+@using BloodBankLIS.Application.Search
 @inject BloodBankApiClient Api
 
 <PageTitle>Chart access &middot; HemoCore</PageTitle>
@@ -10,7 +11,7 @@
     <div class="form-row">
         <div class="field"><label>From</label><input type="date" @bind="_from" /></div>
         <div class="field"><label>Through</label><input type="date" @bind="_through" /></div>
-        <div class="field"><label>MRN (optional)</label><input @bind="_mrn" maxlength="50" /></div>
+        <div class="field"><label>MRN (optional)</label><RecordPick Kind="LookupHitKind.Patient" @bind-Value="_mrn" Label="MRN" /></div>
         <div class="field"><label>Username (optional)</label><input @bind="_user" maxlength="100" /></div>
         <div class="field"><label>&nbsp;</label><div class="flex gap"><button type="button" class="btn btn-primary" disabled="@_busy" @onclick="LoadAsync">Show</button><button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="PrintAsync">Print</button></div></div>
     </div>

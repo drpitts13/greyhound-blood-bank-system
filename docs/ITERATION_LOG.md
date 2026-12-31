@@ -32717,3 +32717,53 @@ Work from October that lets many workstations share one server was combined with
 ### Checked
 
 - TEST-BB-1613 and TEST-BB-1614.
+
+## Iteration 1283 — The frame around every page, and getting around (backlog 101-110, 116, 117, 123, 133) (2026-12-30)
+
+- One-row top bar; the menu folds to icons, can be searched, and keeps starred screens at the top. One account menu.
+- A reload or a new tab stays signed in. The browser holds an encrypted cookie that scripts cannot read; the API still decides whether the session is good. A session that was locked opens locked, and no page is loaded behind the lock.
+- Ctrl+K finds screens, actions, and records. Menu links show how much waits. Back returns to the same filter and place. Common saves link to the next step.
+- Messages are announced to screen readers. Links between desks on Issue & Transfuse now open the desk they name.
+
+### Checked
+
+- TEST-BB-1615 to TEST-BB-1617.
+
+## Iteration 1284 — What the page says back (backlog 111-115, 118-120) (2026-12-30)
+
+- Entries typed and not saved are kept on the server for 24 hours and offered back to the same person. Results, scans, issue desks, and account pages are left out on purpose: putting those back later could attach them to the wrong tube, unit, or person.
+- Required fields are marked, a gray save button says what is missing, and an error marks the field it names.
+- One confirmation window replaces the browser's own. Cancel has the focus.
+- Undo for small, non-clinical changes. Empty lists offer the next step.
+- Migration 20270302000000_EntryDrafts adds one table.
+
+### Checked
+
+- TEST-BB-1618 and TEST-BB-1619.
+
+## Iteration 1285 — Lists (backlog 121, 122, 124-130, 142) (2026-12-30)
+
+- Columns can be chosen and ordered. The risk is a value under the wrong heading, so a heading and its cells move as one, before the page is drawn, and a list with irregular rows is left as it is.
+- Filters in use, saved filters on more lists, page jump and rows per page, a side preview, a More menu, relative times, and cards on phones.
+- Alerts are grouped by severity and area, one line each. Alerts and tasks can be selected and handled together.
+- A window as narrow as a phone now gets the folding menu.
+- The accessibility check opens three windows at once.
+
+### Checked
+
+- TEST-BB-1620 to TEST-BB-1622.
+
+## Iteration 1286 - Quicker and safer entry (items 131, 132, 134-136)
+
+Date and time fields have Now, quick choices, and typed short forms. A patient, unit, or specimen number shows what it belongs to. Issuing and delivery receiving go one step at a time with a read-back or a count. Printer formats and storage locations start with the last choice.
+
+The Enter that ends a scan still never presses a button, so going to the next step is a deliberate press.
+
+## Iteration 1287: Key screens, own dashboard, marks, and tour (backlog 137-141, 143-150)
+
+- Patient band and one block of notices; worklist entry beside the list; stock grid; supervisor queue by kind; patient and unit side by side; unit life strip.
+- Facility Policy by section with one setting open at a time. Names of other vendors' products are gone from page text.
+- Each person arranges the dashboard. Overdue and safety items cannot be hidden; hidden queues with work are still named.
+- One mark for each status color, a legend, a tour, and What's new. Spacing and high contrast (148, 149) were built in Iteration 1283 and are now marked done.
+- Fixed: a sticky list heading covered the first row where an older scroll box wrapped the list. The patient chart asked for about 20 things one after another; it now asks for them together.
+- No clinical rule changed. This closes set 3 (items 101-150).

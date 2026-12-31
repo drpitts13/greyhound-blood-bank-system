@@ -187,6 +187,10 @@ public sealed class PatientService
         return new PagedResult<PatientDto>(await ToListDtosAsync(rows, ids, ct), total, from, size);
     }
 
+    /// <summary>The patient as the list shows them, with blood type, antibodies, and alerts.</summary>
+    public async Task<PatientDto?> GlanceAsync(long id, CancellationToken ct = default) =>
+        await _patients.GetByIdAsync(id, ct) is { } patient ? (await ToListDtosAsync([patient], [id], ct)).Single() : null;
+
     public async Task<PatientDto?> GetDtoAsync(long id, CancellationToken ct = default)
     {
         var patient = await _patients.GetByIdAsync(id, ct);

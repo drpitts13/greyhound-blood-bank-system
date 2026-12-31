@@ -1,4 +1,5 @@
 @page "/inventory/orders"
+@using BloodBankLIS.Application.Search
 @inject BloodBankApiClient Api
 @inject UserSession Session
 @inject ReportDownloadCache Downloads
@@ -25,7 +26,7 @@
         <div class="bb-card-title"><h3>New order from minimum stock</h3></div>
         <div class="form-row">
             <div class="field">
-                <label>Supplier</label>
+                <label class="req">Supplier</label>
                 <select @bind="_supplierId">
                     <option value="0">Select</option>
                     @foreach (var supplier in _suppliers)
@@ -161,7 +162,7 @@
                     </select>
                 </div>
                 <div class="field" style="flex:2;"><label>Requirements</label><input @bind="_newLine.Requirements" maxlength="500" placeholder="e.g. irradiated, CMV-negative, K-negative" /></div>
-                <div class="field"><label>For patient (MRN)</label><input @bind="_newLine.PatientMrn" placeholder="Blank for stock" /></div>
+                <div class="field"><label>For patient (MRN)</label><RecordPick Kind="LookupHitKind.Patient" @bind-Value="_newLine.PatientMrn" Label="For patient (MRN)" Placeholder="Blank for stock" /></div>
                 <div class="field" style="max-width:6rem;"><label>Quantity</label><input type="number" min="1" max="@SupplierOrderRule.MaxLineQuantity" @bind="_newLine.Quantity" /></div>
                 <button class="btn btn-secondary btn-sm" disabled="@(_busy || _newLine.ProductTypeId == 0 || _newLine.Quantity < 1)" @onclick="AddLineAsync">Add line</button>
             </div>
@@ -211,7 +212,7 @@
         @if (IsDraft && CanEdit)
         {
             <div class="form-row" style="margin-top:1rem;">
-                <div class="field"><label>Password or PIN to sign</label><input type="password" @bind="_secret" @bind:event="oninput" autocomplete="off" /></div>
+                <div class="field"><label class="req">Password or PIN to sign</label><input type="password" @bind="_secret" @bind:event="oninput" autocomplete="off" /></div>
             </div>
             <button class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_secret))" @onclick="SubmitAsync">Sign and submit</button>
         }
@@ -220,7 +221,7 @@
         {
             <div class="form-row" style="margin-top:1rem;">
                 <div class="field">
-                    <label>Delivery received</label>
+                    <label class="req">Delivery received</label>
                     <select @bind="_deliveryId">
                         <option value="0">Select</option>
                         @foreach (var delivery in _deliveries.Where(d => d.BloodSupplierId == current.SupplierId))

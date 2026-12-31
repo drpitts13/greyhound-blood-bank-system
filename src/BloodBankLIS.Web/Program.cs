@@ -57,6 +57,10 @@ builder.Services.AddScoped<IdentityHeaderHandler>();
 var apiBaseUrl = builder.Configuration["Api:BaseUrl"] ?? BloodBankApiClient.DefaultBaseUrl;
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<ReportDownloadCache>();
+builder.Services.AddDataProtection();
+builder.Services.AddSingleton<SignInKeeper>();
+builder.Services.AddScoped<ListMemory>();
+builder.Services.AddScoped<UndoService>();
 var manualDirectory = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "..", "docs", "user-manual"));
 var helpCatalog = builder.Environment.IsDevelopment() && Directory.Exists(manualDirectory)
     ? HelpCatalog.LoadFromDirectory(manualDirectory)
@@ -119,6 +123,7 @@ app.MapGet("/downloads/reports/{token}", (string token, ReportDownloadCache cach
         : Results.File(file.Bytes, file.ContentType, file.FileName);
 });
 
+app.MapSignInKeeper();
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

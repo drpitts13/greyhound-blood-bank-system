@@ -1,4 +1,4 @@
-﻿@page "/patients/{PatientId:long}/antibody-id"
+@page "/patients/{PatientId:long}/antibody-id"
 @page "/patients/{PatientId:long}/antibody-id/{WorkupId:long}"
 @inject BloodBankApiClient Api
 @inject UserSession Session
@@ -122,7 +122,7 @@ else if (_workup is null)
                         }
                     </select>
                 </div>
-                <div class="field"><label>Panel lot</label>
+                <div class="field"><label class="req">Panel lot</label>
                     <select @bind="_newLotId">
                         <option value="">Select an in-date lot</option>
                         @foreach (var lot in NewWorkupPanelLots)
@@ -613,7 +613,7 @@ else
             <div class="field"><label>Review comment</label><input @bind="_reviewComment" /></div>
             <div class="flex gap">
                 <button class="btn btn-primary" disabled="@(_busy || IncompleteBlocksComplete || LinkedSpecimenUnusable || LinkedSpecimenNotReady || AttachedLotInactive || ReviewAckBlocksAccept || OwnInterpretationBlocksAccept)" @onclick="() => ReviewAsync(true)">Accept</button>
-                <button class="btn btn-danger" disabled="@_busy" @onclick="() => ReviewAsync(false)">Reject</button>
+                <button class="btn btn-danger" disabled="@_busy" data-confirm="Reject this workup? It goes back to the technologist who did it." data-confirm-yes="Reject" @onclick="() => ReviewAsync(false)">Reject</button>
             </div>
             }
         </div>
@@ -669,7 +669,7 @@ else
             {
                 <div class="alert alert-warning">This patient has reserved or issued units. Voiding abandons identification of record without posting antibodies that may change antigen-negative needs. The void reason does not identify antibodies.</div>
             }
-            <div class="field"><label>Void reason</label><input @bind="_voidReason" @bind:event="oninput" /></div>
+            <div class="field"><label class="req">Void reason</label><input @bind="_voidReason" @bind:event="oninput" /></div>
             <button class="btn btn-danger" disabled="@(_busy || string.IsNullOrWhiteSpace(_voidReason))" @onclick="VoidAsync">Void workup</button>
         </div>
     }

@@ -62,24 +62,27 @@ else
         OnCancelMerge="() => _showMerge = false"
         OnUnmerge="UnmergeAsync"
         OnRequirementAdded="ReloadRequirementsAsync"
-        OnPatientChanged="LoadAsync" />
+        OnPatientChanged="LoadAsync">
+        <Notices>
+            <ConsentNotice PatientId="Id" Version="_consentVersion" />
+            @* End-user testing pass 47: a second chart for the same person said nothing of the history on the first. *@
+            @foreach (var dup in _possibleDuplicates)
+            {
+                <div class="alert alert-warning" data-possible-duplicate>
+                    <strong>Possible duplicate chart:</strong>
+                    <a href="@($"/patients/{dup.Other.Id}")">@dup.Other.LastName, @dup.Other.FirstName (@dup.Other.MedicalRecordNumber)</a>
+                    @(string.IsNullOrWhiteSpace(dup.Reason) ? "" : $"({dup.Reason})").
+                    @if (!string.IsNullOrWhiteSpace(dup.Other.CurrentBloodType) || dup.Other.ActiveAntibodies is { Count: > 0 })
+                    {
+                        <span> That chart holds blood bank history: @(dup.Other.CurrentBloodType ?? "no type")@(dup.Other.ActiveAntibodies is { Count: > 0 } abs ? $", {string.Join(", ", abs)}" : "").</span>
+                    }
+                    If they are the same person, merge the charts (Merge duplicate) before testing or issue; if not, dismiss the pair on Possible duplicates.
+                </div>
+            }
+        </Notices>
+    </PatientChartHeader>
 
     <RecordNotes Kind="RecordKind.Patient" RecordId="Id" />
-    <ConsentNotice PatientId="Id" Version="_consentVersion" />
-    @* End-user testing pass 47: a second chart for the same person said nothing of the history on the first. *@
-    @foreach (var dup in _possibleDuplicates)
-    {
-        <div class="alert alert-warning" data-possible-duplicate>
-            <strong>Possible duplicate chart:</strong>
-            <a href="@($"/patients/{dup.Other.Id}")">@dup.Other.LastName, @dup.Other.FirstName (@dup.Other.MedicalRecordNumber)</a>
-            @(string.IsNullOrWhiteSpace(dup.Reason) ? "" : $"({dup.Reason})").
-            @if (!string.IsNullOrWhiteSpace(dup.Other.CurrentBloodType) || dup.Other.ActiveAntibodies is { Count: > 0 })
-            {
-                <span> That chart holds blood bank history: @(dup.Other.CurrentBloodType ?? "no type")@(dup.Other.ActiveAntibodies is { Count: > 0 } abs ? $", {string.Join(", ", abs)}" : "").</span>
-            }
-            If they are the same person, merge the charts (Merge duplicate) before testing or issue; if not, dismiss the pair on Possible duplicates.
-        </div>
-    }
     <PatientWorkflowRibbon Steps="WorkflowSteps" OnStepSelected="OpenWorkflowStepAsync" />
     <PatientChartTabBar Current="@_tab" OnSelect="SelectTab" />
 
@@ -197,8 +200,8 @@ else
                         </div>
                         <AuthorizerField @bind-Value="_deltaAuthorizedBy" />
                     </div>
-                    <div class="field"><label>Override reason</label><input @bind="_deltaOverrideReason" @bind:event="oninput" /></div>
-                    <div class="field"><label>Meaning of signature</label><input @bind="_deltaSignatureMeaning" @bind:event="oninput" /></div>
+                    <div class="field"><label class="req">Override reason</label><input @bind="_deltaOverrideReason" @bind:event="oninput" /></div>
+                    <div class="field"><label class="req">Meaning of signature</label><input @bind="_deltaSignatureMeaning" @bind:event="oninput" /></div>
                     <div class="field"><label>Password / PIN</label><input type="password" @bind="_deltaSignatureSecret" /></div>
                     <div class="flex gap" style="margin-top:.5rem;">
                         <button class="btn btn-danger btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_deltaOverrideReason) || string.IsNullOrWhiteSpace(_deltaSignatureMeaning))" @onclick="VerifyWithDeltaOverrideAsync">Sign &amp; verify with override</button>
@@ -1011,31 +1014,32 @@ else
         _patient = p.Value;
         await Api.RecordOpenedAsync(RecordSearchService.PatientKind, Id);
 
-        _currentType = (await Api.GetCurrentBloodTypeAsync(Id)).Value;
-        _possibleDuplicates = (await Api.GetPossibleDuplicatesOfAsync(Id)).Value ?? new();
-        _exm = (await Api.GetPatientElectronicCrossmatchEligibilityAsync(Id)).Value;
-        _typeHistory = (await Api.GetBloodTypeHistoryAsync(Id)).Value ?? new();
-        await LoadSecondAboPolicyAsync();
-        _antibodyHistory = (await Api.GetAntibodyHistoryAsync(Id)).Value ?? new();
-        _openReaction = (await Api.GetReactionUnderInvestigationAsync(Id)).Value?.FirstOrDefault();
-        if (Session.Has(PermissionCodes.ImmunoRecord) || Session.Has(PermissionCodes.ImmunoOverride))
-        {
-            _abidWorkups = (await Api.GetAntibodyIdWorkupsAsync(Id)).Value ?? new();
-        }
-        _antigenProfiles = (await Api.GetAntigenProfilesAsync(Id)).Value ?? new();
-        _bloodAttributeCatalog = (await Api.GetReferenceBloodAttributesAsync()).Value ?? new();
-        _specimens = (await Api.GetPatientSpecimensAsync(Id)).Value ?? new();
-        _specimenTypes = (await Api.GetReferenceSpecimenTypesAsync()).Value ?? new();
-        var collectorPolicy = await Api.GetFacilityPolicyFlagAsync(FacilityPolicyKeys.RequireSpecimenCollector);
-        _collectorRequired = collectorPolicy.Succeeded && collectorPolicy.Value?.Enabled == true;
-        _specialRequirements = (await Api.GetSpecialRequirementsAsync(Id)).Value ?? new();
-        _srCatalog = (await Api.GetReferenceSpecialRequirementsAsync()).Value ?? new();
+        // Nothing below needs an answer from another line, so they are asked for together. The chart shows once all are in.
+        async Task Read<T>(Task<ApiResult<T>> asked, Action<T?> keep) => keep((await asked).Value);
+        await Task.WhenAll(
+            Read(Api.GetCurrentBloodTypeAsync(Id), v => _currentType = v),
+            Read(Api.GetPossibleDuplicatesOfAsync(Id), v => _possibleDuplicates = v ?? new()),
+            Read(Api.GetPatientElectronicCrossmatchEligibilityAsync(Id), v => _exm = v),
+            Read(Api.GetBloodTypeHistoryAsync(Id), v => _typeHistory = v ?? new()),
+            LoadSecondAboPolicyAsync(),
+            Read(Api.GetAntibodyHistoryAsync(Id), v => _antibodyHistory = v ?? new()),
+            Read(Api.GetReactionUnderInvestigationAsync(Id), v => _openReaction = v?.FirstOrDefault()),
+            Session.Has(PermissionCodes.ImmunoRecord) || Session.Has(PermissionCodes.ImmunoOverride)
+                ? Read(Api.GetAntibodyIdWorkupsAsync(Id), v => _abidWorkups = v ?? new())
+                : Task.CompletedTask,
+            Read(Api.GetAntigenProfilesAsync(Id), v => _antigenProfiles = v ?? new()),
+            Read(Api.GetReferenceBloodAttributesAsync(), v => _bloodAttributeCatalog = v ?? new()),
+            Read(Api.GetPatientSpecimensAsync(Id), v => _specimens = v ?? new()),
+            Read(Api.GetReferenceSpecimenTypesAsync(), v => _specimenTypes = v ?? new()),
+            Read(Api.GetFacilityPolicyFlagAsync(FacilityPolicyKeys.RequireSpecimenCollector), v => _collectorRequired = v?.Enabled == true),
+            Read(Api.GetSpecialRequirementsAsync(Id), v => _specialRequirements = v ?? new()),
+            Read(Api.GetReferenceSpecialRequirementsAsync(), v => _srCatalog = v ?? new()),
+            EnsureWorkflowRibbonAsync());
         if (_srDefinitionId == 0 && _srCatalog.Count > 0)
         {
             _srDefinitionId = _srCatalog[0].Id;
         }
         await LoadPanelDefinitionAsync(_panelTestCode);
-        await EnsureWorkflowRibbonAsync();
         _loading = false;
     }
 
@@ -1519,7 +1523,7 @@ else
             return;
         }
 
-        _issueFb = r.ToFeedback($"Unit {_issuingAllocation!.UnitNumber} issued.");
+        _issueFb = r.ToFeedback($"Unit {_issuingAllocation!.UnitNumber} issued.").Then(IssuedNext(r.Value));
         if (r.Succeeded)
         {
             _lastIssue = r.Value;
@@ -1559,7 +1563,7 @@ else
             BuildPatientIssueRequest(_issueOverrideReason.Trim(), authorizedBy),
             sig.Value.Id);
         _busy = false;
-        _issueFb = r.ToFeedback($"Unit {_issuingAllocation!.UnitNumber} issued under override.");
+        _issueFb = r.ToFeedback($"Unit {_issuingAllocation!.UnitNumber} issued under override.").Then(IssuedNext(r.Value));
         if (r.Succeeded)
         {
             _lastIssue = r.Value;
@@ -1640,7 +1644,7 @@ else
         _allocFb = r.ToFeedback(
             r.Value?.CrossmatchTestCode is not null
                 ? $"Unit allocated; {r.Value.CrossmatchTestCode} attached to the product order."
-                : "Unit allocated.");
+                : "Unit allocated.").Then(Session.Has(PermissionCodes.IssueCreate) && r.Value is not null ? ("Issue this unit", $"/issuing?patientId={Id}&bloodUnitId={r.Value.Allocation.BloodUnitId}") : (null, null));
 
         if (r.Succeeded)
         {
@@ -1681,6 +1685,12 @@ else
         await LoadAllocationsAsync();
         await LoadOrdersAsync();
     }
+
+    private (string?, string?)[] IssuedNext(IssueDto? issue) => issue is null ? [] :
+    [
+        (Session.Has(PermissionCodes.PrintLabel) ? "Print the issue slip" : null, $"/printing?issueId={issue.Id}"),
+        ("Record the transfusion", $"/issuing?desk=transfuse&issueId={issue.Id}")
+    ];
 
     private void BeginAutoThaw(PatientAllocationRowDto allocation)
     {
@@ -2255,7 +2265,7 @@ else
                 ? $"Order {orderNumber} created and linked to the specimen. The form stays open for another order on this visit."
                 : $"Order {orderNumber} created. The form stays open for another order on this visit."),
             _newOrderTestCodes,
-            chosenType);
+            chosenType).Then(specimenId is > 0 ? ("Enter results", $"/patients/{Id}?tab=tests") : ("Accession the specimen", $"/patients/{Id}?tab=orders&panel=accession"));
         _newOrderTestCodes.Clear();
         _newOrderGrouperCodes.Clear();
         _newOrderProductTypeIds.Clear();
@@ -2857,7 +2867,7 @@ else
         _busy = true;
         var r = await Api.AcceptSpecimenAsync(specimenId);
         _busy = false;
-        _accessionFb = r.ToFeedback("Specimen accepted for testing.");
+        _accessionFb = r.ToFeedback("Specimen accepted for testing.").Then(("Enter results", $"/patients/{Id}?tab=tests"));
         if (r.Succeeded)
         {
             _acceptedSpecimen = r.Value;
@@ -2933,7 +2943,8 @@ else
         _busy = false;
         _accessionFb = r.ToFeedback(_acc.AcceptImmediately
             ? "Specimen accessioned." + (linked.Count > 0 ? $" Linked to {string.Join(", ", linked)}." : string.Empty)
-            : "Specimen collected. Receive it on the pending-specimens worklist.");
+            : "Specimen collected. Receive it on the pending-specimens worklist.")
+            .Then(_acc.AcceptImmediately ? ("Enter results", $"/patients/{Id}?tab=tests") : ("Open the worklist", "/test-worklist"));
         if (failed.Count > 0)
         {
             _accessionFb = Feedback.Fail($"Specimen accessioned, but not linked to {string.Join("; ", failed)}. Link it from the Orders tab.");
@@ -3464,8 +3475,8 @@ else
                             </div>
                             <AuthorizerField @bind-Value="_deltaAuthorizedBy" />
                         </div>
-                        <div class="field"><label>Override reason</label><input @bind="_deltaOverrideReason" @bind:event="oninput" /></div>
-                        <div class="field"><label>Meaning of signature</label><input @bind="_deltaSignatureMeaning" @bind:event="oninput" /></div>
+                        <div class="field"><label class="req">Override reason</label><input @bind="_deltaOverrideReason" @bind:event="oninput" /></div>
+                        <div class="field"><label class="req">Meaning of signature</label><input @bind="_deltaSignatureMeaning" @bind:event="oninput" /></div>
                         <div class="field"><label>Password / PIN</label><input type="password" @bind="_deltaSignatureSecret" /></div>
                         <div class="flex gap" style="margin-top:.5rem;">
                             <button class="btn btn-danger btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_deltaOverrideReason) || string.IsNullOrWhiteSpace(_deltaSignatureMeaning))" @onclick="VerifyWithDeltaOverrideAsync">Sign &amp; verify with override</button>
@@ -3533,7 +3544,7 @@ else
                                     }
                                     <div class="form-row">
                                         <div class="field"><label>New value</label><input @bind="_correctValue" /></div>
-                                        <div class="field"><label>Reason</label><input @bind="_correctReason" @bind:event="oninput" /></div>
+                                        <div class="field"><label class="req">Reason</label><input @bind="_correctReason" @bind:event="oninput" /></div>
                                     </div>
                                     <button class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_correctReason))" @onclick="() => CorrectAsync(s.Id)">Save correction</button>
                                     <button class="btn btn-secondary btn-sm" @onclick="() => _correctId = null">Cancel</button>
@@ -3548,7 +3559,7 @@ else
                                             Open antibody-identification workup(s). Invalidating this ABO/Rh or antigen result withdraws interpretation and review. Stored type is not auto-reverted. Invalidate still succeeds.
                                         </div>
                                     }
-                                    <div class="field"><label>Invalidation reason</label><input @bind="_invalidateReason" @bind:event="oninput" /></div>
+                                    <div class="field"><label class="req">Invalidation reason</label><input @bind="_invalidateReason" @bind:event="oninput" /></div>
                                     <button class="btn btn-danger btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_invalidateReason))" @onclick="() => InvalidateAsync(s.Id)">Invalidate result</button>
                                     <button class="btn btn-secondary btn-sm" @onclick="() => _invalidateId = null">Cancel</button>
                                 </td></tr>

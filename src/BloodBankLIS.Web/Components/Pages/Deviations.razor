@@ -18,8 +18,8 @@ else
         <div class="bb-card">
             <div class="bb-card-title"><h3>Record deviation</h3></div>
             <Outcome Value="_createFb" />
-            <div class="field"><label>Title</label><input @bind="_title" @bind:event="oninput" /></div>
-            <div class="field"><label>Description</label><textarea rows="3" @bind="_description" @bind:event="oninput"></textarea></div>
+            <div class="field"><label class="req">Title</label><input @bind="_title" @bind:event="oninput" /></div>
+            <div class="field"><label class="req">Description</label><textarea rows="3" @bind="_description" @bind:event="oninput"></textarea></div>
             <div class="form-row">
                 <div class="field"><label>Severity</label>
                     <select @bind="_severity">@foreach (var s in Enum.GetValues<DeviationSeverity>()) { <option value="@s">@Ui.EnumText(s)</option> }</select>

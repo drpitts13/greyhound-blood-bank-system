@@ -27,6 +27,10 @@ routes:
 
 The row shows the storage location by name. A missing name falls back to the location code so you can still see where the unit was filed.
 
+## Stock at a glance
+
+The grid counts available, unexpired units by product and blood type. Reserved units and those that expire within 72 hours are counted apart. Press a number to list its units.
+
 ## Boards
 
 **Retype** (`board=retype`, including a unit id) opens the front-type desk. A unit already reserved for a patient says **Reserved for** and the patient (linked to their products) and is listed first, since a patient is waiting on it; the rest are listed soonest-expiring first, with outdated units last; each row shows when the unit expires ("expires in 3 d") and how long it has waited since it was received. The **Test** column names the retype test the entry uses: the product's Rh+ or Rh− retype test for the unit's labelled Rh, or the catalog ABO/Rh retype. When no retype has been started on the unit it says **Not started** under the test; *No retype test set up for this product* means the product has no retype test to use (set one in Admin › Products). **Scan a unit to retype**: scan the unit label (or type the number) and press Enter to open that unit's retype entry, so a box of new units is worked label by label. A unit not waiting for a retype says so. After you record a retype, the cursor goes back to the scan field for the next label. Received units need a type confirmation before they become available. A match releases the unit. A mismatch quarantines it. An outdated unit that matches is marked expired instead of available. The test worklist lists the same units and opens this board.

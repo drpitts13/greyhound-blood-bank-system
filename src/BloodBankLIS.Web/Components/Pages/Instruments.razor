@@ -1,5 +1,6 @@
 @page "/instruments"
 @inject BloodBankApiClient Api
+@inject UserPreferences Preferences
 @inject UserSession Session
 
 <PageTitle>Instrument Interfaces · HemoCore</PageTitle>
@@ -115,6 +116,7 @@
             </div>
             <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="SearchAsync" data-inst-search-apply>Search</button>
         </div>
+        <SavedFilters PreferenceKey="@UserPreferenceRule.InstrumentFilters" Current="CurrentFilter" InUse="() => _inUse" Describe="DescribeFilter" Unsaved="@(["search"])" OnApply="ApplyFilterAsync" />
         <div class="flex gap" style="margin:.3rem 0 .6rem;" data-inst-show>
             @foreach (var (key, label) in ShowChoices)
             {
@@ -219,7 +221,7 @@
                     @if (Session.Has(PermissionCodes.ResultVerify))
                     {
                         <div class="form-row">
-                            <div class="field" style="flex:1;"><label>Why can it be posted?</label><input @bind="_releaseReason" @bind:event="oninput" placeholder="e.g. Reactions reviewed on the instrument; QC in range" data-inst-release-reason /></div>
+                            <div class="field" style="flex:1;"><label class="req">Why can it be posted?</label><input @bind="_releaseReason" @bind:event="oninput" placeholder="e.g. Reactions reviewed on the instrument; QC in range" data-inst-release-reason /></div>
                             <div class="field"><label>&nbsp;</label><button class="btn btn-primary btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_releaseReason))" @onclick="ReleaseAsync" data-inst-release-button>Release held result</button></div>
                         </div>
                     }
@@ -318,7 +320,7 @@
 @code {
     private List<InstrumentStatusDto> _status = new();
     private List<InstrumentLogDto> _logs = new();
-    private const int PageSize = 50;
+    private int PageSize => Preferences.Rows(50);
     private int _skip, _total;
     private long _logInstrumentId;
     private bool _logProblemsOnly;
@@ -394,6 +396,19 @@
         }
     }
 
+    private string? _searched;
+    private Dictionary<string, string?> CurrentFilter() => new() { ["search"] = _search, ["show"] = _show == "all" ? null : _show };
+    private Dictionary<string, string?> _inUse => new() { ["search"] = _searched, ["show"] = _show == "all" ? null : _show };
+    private static string? DescribeFilter(string key, string value) =>
+        key == "search" ? $"Has {value.Trim()}" : ShowChoices.FirstOrDefault(c => c.Item1 == value).Item2;
+
+    private Task ApplyFilterAsync(IReadOnlyDictionary<string, string?> filter)
+    {
+        _search = filter.GetValueOrDefault("search") ?? string.Empty;
+        _show = filter.GetValueOrDefault("show") ?? "all";
+        return SearchAsync();
+    }
+
     /// <summary>A new search starts at its first page.</summary>
     private Task SearchAsync()
     {
@@ -403,9 +418,11 @@
 
     private async Task LoadAsync()
     {
+        await Preferences.EnsureLoadedAsync();
         _busy = true;
         var status = await Api.GetInstrumentStatusAsync();
         var logs = await Api.GetInstrumentLogsAsync();
+        _searched = _search;
         var messages = await Api.GetInstrumentMessagesAsync(_skip, PageSize, _search);
         _status = status.Value ?? new();
         _logs = logs.Value ?? new();

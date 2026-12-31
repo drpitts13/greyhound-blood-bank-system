@@ -69,6 +69,18 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<object>> RecordOpenedAsync(string kind, long id, CancellationToken ct = default) =>
         SendAsync<object>(HttpMethod.Post, "api/workspace/recent", new { kind, id }, ct);
 
+    public Task<ApiResult<List<EntryDraftDto>>> GetDraftsAsync(CancellationToken ct = default) =>
+        SendAsync<List<EntryDraftDto>>(HttpMethod.Get, "api/workspace/drafts", ct: ct);
+
+    public Task<ApiResult<object>> SaveDraftAsync(SaveDraftRequest request, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Put, "api/workspace/drafts", request, ct);
+
+    public Task<ApiResult<object>> DropDraftAsync(string address, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "api/workspace/drafts/drop", new DropDraftRequest(address), ct);
+
+    public Task<ApiResult<Dictionary<string, int>>> GetMenuCountsAsync(CancellationToken ct = default) =>
+        SendAsync<Dictionary<string, int>>(HttpMethod.Get, "api/workspace/menu-counts", ct: ct);
+
     public Task<ApiResult<Dictionary<string, string>>> GetPreferencesAsync(CancellationToken ct = default) =>
         SendAsync<Dictionary<string, string>>(HttpMethod.Get, "api/workspace/preferences", ct: ct);
 
@@ -290,6 +302,9 @@ public sealed class BloodBankApiClient
     public Task<ApiResult<FindUnitsResult>> FindUnitsAsync(FindUnitsRequest req, CancellationToken ct = default) =>
         SendAsync<FindUnitsResult>(HttpMethod.Post, "api/inventory/find", req, ct);
 
+    public Task<ApiResult<StockGridDto>> GetStockGridAsync(CancellationToken ct = default) =>
+        SendAsync<StockGridDto>(HttpMethod.Get, "api/inventory/stock-grid", ct: ct);
+
     public Task<ApiResult<ParForecastDto>> GetParForecastAsync(int? days, int? cover, CancellationToken ct = default) =>
         SendAsync<ParForecastDto>(HttpMethod.Get, days is null || cover is null ? "api/stock-par/forecast" : $"api/stock-par/forecast?days={days}&cover={cover}", ct: ct);
 
@@ -347,6 +362,9 @@ public sealed class BloodBankApiClient
 
     public Task<ApiResult<List<PatientDto>>> GetPatientsAsync(CancellationToken ct = default) =>
         SendAsync<List<PatientDto>>(HttpMethod.Get, "api/patients", ct: ct);
+
+    public Task<ApiResult<PatientDto>> GetPatientGlanceAsync(long id, CancellationToken ct = default) =>
+        SendAsync<PatientDto>(HttpMethod.Get, $"api/patients/{id}/glance", ct: ct);
 
     public Task<ApiResult<PatientDto>> GetPatientAsync(long id, CancellationToken ct = default) =>
         SendAsync<PatientDto>(HttpMethod.Get, $"api/patients/{id}", ct: ct);
@@ -472,6 +490,8 @@ public sealed class BloodBankApiClient
 
     public Task<ApiResult<object>> SaveStaffTaskAsync(long? id, SaveStaffTaskRequest request, CancellationToken ct = default) =>
         SendAsync<object>(id is null ? HttpMethod.Post : HttpMethod.Put, id is null ? "api/tasks" : $"api/tasks/{id}", request, ct: ct);
+
+    public Task<ApiResult<object>> ReopenStaffTaskAsync(long id, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/tasks/{id}/reopen", ct: ct);
 
     public Task<ApiResult<object>> EndStaffTaskAsync(long id, EndStaffTaskRequest request, CancellationToken ct = default) => SendAsync<object>(HttpMethod.Post, $"api/tasks/{id}/end", request, ct: ct);
 

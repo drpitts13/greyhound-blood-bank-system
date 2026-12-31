@@ -16,6 +16,8 @@
     <LiveRefresh OnRefresh="LoadCountsAsync" Seconds="60" />
 </div>
 
+<WelcomeStrip />
+
 @if (_cards.Count > 0)
 {
     <div class="flex-between" style="margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem;">
@@ -28,8 +30,41 @@
                 <button type="button" class="btn btn-sm @(_focus == c ? "btn-primary" : "btn-secondary")"
                         aria-pressed="@(_focus == c ? "true" : "false")" @onclick="() => SetFocusAsync(c)">@DashboardHome.Label(c)</button>
             }
+            <button type="button" class="btn btn-sm btn-ghost" aria-expanded="@(_arranging ? "true" : "false")" @onclick="() => _arranging = !_arranging" data-arrange>Arrange</button>
         </div>
     </div>
+
+    @if (_arranging)
+    {
+        <div class="bb-card" data-arrange-panel>
+            <div class="bb-card-title"><h3>Arrange your dashboard</h3><button type="button" class="btn btn-primary btn-sm" @onclick="() => _arranging = false">Done</button></div>
+            <p class="muted">Only your own dashboard changes. Overdue and safety items always show first, even if you hide their card here.</p>
+            <div class="bb-arrange">
+                <fieldset>
+                    <legend>Extra panels</legend>
+                    @foreach (var (key, label) in HomePanels)
+                    {
+                        <label class="checkbox-item"><input type="checkbox" checked="@Shows(key)" @onchange="() => TogglePanelAsync(key)" /> @label</label>
+                    }
+                </fieldset>
+                <fieldset>
+                    <legend>Queues, in the order they show</legend>
+                    <ol>
+                        @foreach (var card in Ordered)
+                        {
+                            var key = card.Key;
+                            <li @key="key">
+                                <label class="checkbox-item"><input type="checkbox" checked="@(!_mine.Hidden.Contains(key))" @onchange="() => ToggleCardAsync(key)" /> @card.Label</label>
+                                <button type="button" class="btn btn-ghost btn-sm" aria-label="@($"Move {card.Label} up")" disabled="@(card == Ordered[0])" @onclick="() => MoveAsync(key, -1)">↑</button>
+                                <button type="button" class="btn btn-ghost btn-sm" aria-label="@($"Move {card.Label} down")" disabled="@(card == Ordered[^1])" @onclick="() => MoveAsync(key, 1)">↓</button>
+                            </li>
+                        }
+                    </ol>
+                </fieldset>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => SaveMineAsync(new())">Put everything back</button>
+        </div>
+    }
 
     @if (!_loaded)
     {
@@ -37,7 +72,7 @@
     }
     else
     {
-        var home = Layout;
+        var (home, away) = DashboardHome.Personal(Layout, _mine.Order, _mine.Hidden.ToHashSet());
         var attention = DashboardHome.BelowStartHere(home.Attention, home.StartHere);
         var queues = DashboardHome.BelowStartHere(home.Queues, home.StartHere);
         @if (home.StartHere is { } start)
@@ -93,6 +128,14 @@
             </div>
         }
 
+        @if (away.Count > 0)
+        {
+            <div class="bb-home-clear" data-home-hidden>
+                <span class="muted">Hidden by you, with work:</span>
+                @foreach (var card in away) { <a class="bb-chip" href="@card.Card.Href">@card.Card.Label (@card.Count)</a> }
+            </div>
+        }
+
         @if (home.OtherDesks.Count > 0)
         {
             <details class="bb-help" style="margin-top:.75rem;">
@@ -116,6 +159,13 @@
     </div>
 }
 
+@if (Shows("stock"))
+{
+    <div style="margin-top:1.25rem;"><StockGrid OnPick="@(c => Nav.NavigateTo($"/inventory?status=Available&productTypeId={c.ProductTypeId}&abo={c.Abo}&rhD={c.Rh}"))" /></div>
+}
+
+@if (Shows("numbers"))
+{
 <div class="bb-grid cols-4" style="margin-top:1.25rem;">
     <a class="stat" href="/patients">
         <div class="label">Patients</div>
@@ -142,7 +192,10 @@
         </a>
     }
 </div>
+}
 
+@if (Shows("actions"))
+{
 <div class="bb-card" style="margin-top:1.25rem;">
     <div class="bb-card-title"><h3>Quick actions</h3></div>
     <div class="flex gap" style="flex-wrap:wrap;">
@@ -156,6 +209,7 @@
         }
     </div>
 </div>
+}
 
 @* Collapsed by default: the full permission list is rarely needed and pushed the rest of the page down. *@
 <div class="bb-card">
@@ -184,6 +238,51 @@
     private IReadOnlyList<DashboardQueueCatalog.Card> _cards = [];
     private WorkFocus _focus = WorkFocus.Everything;
     private bool _loaded;
+    private bool _arranging;
+    private Mine _mine = new();
+
+    /// <summary>One person's dashboard: queue order, queues put away, and extra panels switched from their usual state.</summary>
+    private sealed record Mine
+    {
+        public List<string> Order { get; init; } = [];
+        public List<string> Hidden { get; init; } = [];
+        public List<string> Switched { get; init; } = [];
+    }
+
+    private static readonly (string Key, string Label)[] HomePanels = [("stock", "Stock by product and blood type"), ("numbers", "Patients, units, and quarantine totals"), ("actions", "Quick actions")];
+
+    // The stock grid is off until a person adds it.
+    private bool Shows(string panel) => _mine.Switched.Contains(panel) != (panel != "stock");
+
+    private List<DashboardQueueCatalog.Card> Ordered =>
+        _cards.OrderBy(c => _mine.Order.IndexOf(c.Key) is var i and >= 0 ? i : int.MaxValue).ToList();
+
+    private static List<string> Flip(List<string> keys, string key) => keys.Contains(key) ? [.. keys.Where(k => k != key)] : [.. keys, key];
+
+    private Task TogglePanelAsync(string key) => SaveMineAsync(_mine with { Switched = Flip(_mine.Switched, key) });
+
+    private Task ToggleCardAsync(string key) => SaveMineAsync(_mine with { Hidden = Flip(_mine.Hidden, key) });
+
+    private Task MoveAsync(string key, int by)
+    {
+        var keys = Ordered.Select(c => c.Key).ToList();
+        var from = keys.IndexOf(key);
+        if (from + by < 0 || from + by >= keys.Count) return Task.CompletedTask;
+        (keys[from], keys[from + by]) = (keys[from + by], keys[from]);
+        return SaveMineAsync(_mine with { Order = keys });
+    }
+
+    private async Task SaveMineAsync(Mine mine)
+    {
+        _mine = mine;
+        await Preferences.SaveAsync(UserPreferenceRule.HomeCards, System.Text.Json.JsonSerializer.Serialize(mine));
+    }
+
+    private static Mine ReadMine(string? saved)
+    {
+        try { return string.IsNullOrWhiteSpace(saved) ? new() : System.Text.Json.JsonSerializer.Deserialize<Mine>(saved) ?? new(); }
+        catch (System.Text.Json.JsonException) { return new(); }
+    }
     private readonly Dictionary<string, int> _counts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _notes = new(StringComparer.Ordinal);
     private int? _patients;
@@ -205,6 +304,7 @@
     {
         _cards = DashboardQueueCatalog.Select(Session.Has);
         await Preferences.EnsureLoadedAsync();
+        _mine = ReadMine(Preferences.Get(UserPreferenceRule.HomeCards));
         _focus = DashboardHome.ResolveFocus(Preferences.Get(UserPreferenceRule.HomeView), Session.Has);
         await LoadCountsAsync();
     }

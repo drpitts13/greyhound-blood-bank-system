@@ -26,7 +26,7 @@ else
                 @if (_removing == f.Id)
                 {
                     <tr data-scroll-on-show><td colspan="4">
-                        <div class="field"><label>Why remove it? The file is hidden here and kept in the database.</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
+                        <div class="field"><label class="req">Why remove it? The file is hidden here and kept in the database.</label><input @bind="_reason" @bind:event="oninput" maxlength="500" /></div>
                         <button type="button" class="btn btn-danger btn-sm" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="RemoveAsync">Remove file</button>
                         <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _removing = null">Cancel</button>
                     </td></tr>
